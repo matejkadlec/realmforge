@@ -179,8 +179,11 @@ wood to netherite (Matěj, 2026-11-04; RLM-617). Their damage is counted from th
 - **Icons:** generated placeholders in the material's colour until their art (A1's second part, RLM-643).
 
 What Matěj's decision left open, Claude chose: the recipes, the placeholder look, the enchantments (no Sweeping
-Edge), no shield lock, Better Combat's presets taken unchanged, and the reach as a tooltip line. Each is a question
-for the deferred playtest ([open questions](#open-questions)).
+Edge), no shield lock, Better Combat's presets taken unchanged, and the reach as a tooltip line. The batch merged
+unplayed: Matěj deferred its playtest in the session that built it (2026-12-23, his waiver of
+[ADR 0022](../decisions/0022-playtest-before-the-pull-request.md)'s playtest before the pull request for this
+batch), and RLM-683 is the playtest he still owes it. Each choice is a question for that playtest
+([open questions](#open-questions)).
 
 ### Caster: robes and wands
 
@@ -492,8 +495,12 @@ Matěj's answers to the design's questions (RLM-511, 2026-10-30 and 2026-10-31),
 1. **Spell Power on curios under system C.** Spell Power is flat points since RLM-534, and the ring's spell power
    affix (Curios, above) was sized as a percent, 1–2 → 4–6 %, against the old stat. Its size in flat points waits for
    Matěj (RLM-511 comment 23232: no agent picks new numbers); RLM-556 needs it for the ring.
-2. **The Katana, the Hammer and the Rapier** (RLM-617, a deferred playtest): Claude's choices where Matěj's table
-   said nothing, each his to change: (a) the three recipes; (b) no shield lock on the Katana and the Hammer (Better
+2. **The Katana, the Hammer and the Rapier** (RLM-617): Claude's choices where Matěj's table said nothing, built that
+   way and merged unplayed. That is Matěj's decision of 2026-12-23 for the `flow1 cloud` session that built it, a
+   waiver of [ADR 0022](../decisions/0022-playtest-before-the-pull-request.md)'s playtest before the pull request
+   for this batch, given in its session and quoted in RLM-683: "no playtests now. If a batch needs one, make it a
+   deferred-playtest batch like RLM-659". RLM-683 is the deferred playtest he still owes it, and each choice is his
+   to change there: (a) the three recipes; (b) no shield lock on the Katana and the Hammer (Better
    Combat already empties the off hand while one is held); (c) Better Combat's `katana`, `hammer` and `rapier` presets
    unchanged, the Hammer's single slam as "the area slam"; (d) the Katana's reach as a +0.5 Entity Interaction Range
    line in its tooltip; (e) the melee weapon enchantments without Sweeping Edge.
