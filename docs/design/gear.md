@@ -134,6 +134,54 @@ Apotheosis already gives the saved health back on the first tick after a login (
 leaving the End keep it through our health rule, and GameTests check all three
 ([architecture 8.2](../architecture.md#82-where-modifiers-come-from)).
 
+### Our melee weapons: the Katana, the Hammer and the Rapier
+
+Three weapon types of ours next to vanilla's sword, axe, mace, spear and trident, each in vanilla's seven materials,
+wood to netherite (Matěj, 2026-11-04; RLM-617). Their damage is counted from the sword of the same material:
+
+| Weapon | Hands | Attack speed | Damage | Other |
+| --- | --- | --- | --- | --- |
+| Katana | Two-handed | Fast (2.0) | Sword − 1 | Reach 3.5, a Better Combat combo |
+| Hammer | Two-handed | Slow (0.9) | Sword × 1.75 | An area slam, 10 % Armor Shred |
+| Rapier | One-handed | Fast (1.8) | Sword − 1 | 10 % Armor Shred |
+
+| Material | Sword | Katana | Hammer | Rapier |
+| --- | --- | --- | --- | --- |
+| Wooden | 4 | 3 | 7 | 3 |
+| Stone | 5 | 4 | 8.75 | 4 |
+| Copper | 5 | 4 | 8.75 | 4 |
+| Iron | 6 | 5 | 10.5 | 5 |
+| Golden | 4 | 3 | 7 | 3 |
+| Diamond | 7 | 6 | 12.25 | 6 |
+| Netherite | 8 | 7 | 14 | 7 |
+
+- **Sword-like:** the Katana and the Rapier count for the Human's Sword Specialization (+10 % damage); the Hammer
+  never does (Matěj, 2026-11-04), as vanilla's Mace.
+- **Better Combat** swings them by its own presets, unchanged: the Katana's combo of four swings, the Hammer's one
+  slam that hits a box in front of the player (the area slam), the Rapier's slash and stab. No weapons mod besides
+  YDM's Weapon Master joins the pack for them (Matěj, 2026-11-04).
+- **Reach:** the Katana reaches 3.5 blocks, half a block over a player's 3, and shows it in its tooltip
+  (+0.5 Entity Interaction Range); the others reach as a sword.
+- **Two hands:** the Katana and the Hammer are raised to block with held right click, like every two-handed weapon
+  (RLM-297), and no shield counts in the off hand while one is held (Better Combat's rule). They take no shield lock:
+  the 3 minute lock is the wands' (Matěj, 2026-10-26), and the design asks for none on a melee weapon.
+- **As gear:** durability, enchantability and the repair material of the sword of the same material; the melee
+  weapon enchantments (Sharpness, Fire Aspect, Looting, Knockback, Unbreaking, Mending) without Sweeping Edge, the
+  sword's own; Apotheosis's `melee_weapon` category, so its melee affixes and gems as on a sword. All three are melee
+  weapons for the Warrior's spells.
+- **Recipes:** in the crafting table from the material and sticks, the netherite ones as smithing upgrades of the
+  diamond ones:
+
+  | Katana | Hammer | Rapier |
+  | --- | --- | --- |
+  | two of the material in a diagonal over a stick (`··M` / `·M·` / `S··`) | five of the material round a stick, on a second stick (`MMM` / `MSM` / `·S·`) | two of the material over a third beside a stick (`·M` / `·M` / `MS`) |
+
+- **Icons:** generated placeholders in the material's colour until their art (A1's second part, RLM-643).
+
+What Matěj's decision left open, Claude chose: the recipes, the placeholder look, the enchantments (no Sweeping
+Edge), no shield lock, Better Combat's presets taken unchanged, and the reach as a tooltip line. Each is a question
+for the deferred playtest ([open questions](#open-questions)).
+
 ### Caster: robes and wands
 
 New affixes of our own, through the `apotheosis_new_affixes` content type (`type: apotheosis:attribute`), all `stat`
@@ -444,3 +492,8 @@ Matěj's answers to the design's questions (RLM-511, 2026-10-30 and 2026-10-31),
 1. **Spell Power on curios under system C.** Spell Power is flat points since RLM-534, and the ring's spell power
    affix (Curios, above) was sized as a percent, 1–2 → 4–6 %, against the old stat. Its size in flat points waits for
    Matěj (RLM-511 comment 23232: no agent picks new numbers); RLM-556 needs it for the ring.
+2. **The Katana, the Hammer and the Rapier** (RLM-617, a deferred playtest): Claude's choices where Matěj's table
+   said nothing, each his to change: (a) the three recipes; (b) no shield lock on the Katana and the Hammer (Better
+   Combat already empties the off hand while one is held); (c) Better Combat's `katana`, `hammer` and `rapier` presets
+   unchanged, the Hammer's single slam as "the area slam"; (d) the Katana's reach as a +0.5 Entity Interaction Range
+   line in its tooltip; (e) the melee weapon enchantments without Sweeping Edge.
