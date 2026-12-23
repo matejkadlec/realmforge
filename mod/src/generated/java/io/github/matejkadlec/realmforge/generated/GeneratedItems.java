@@ -14,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -23,10 +24,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.component.Weapon;
 import net.minecraft.world.item.enchantment.Repairable;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -194,6 +197,59 @@ public final class GeneratedItems {
                                     .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false)),
                             Component.translatable("item.realmforge.copper_coin.flavor")))));
 
+    /** {@code realmforge:copper_hammer} from {@code content/items/copper_hammer.yaml}. */
+    public static final DeferredItem<Item> COPPER_HAMMER =
+            ITEMS.registerSimpleItem("copper_hammer", properties -> properties
+                    .durability(190)
+                    .enchantable(13)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:copper_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 7.75, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:copper_katana} from {@code content/items/copper_katana.yaml}. */
+    public static final DeferredItem<Item> COPPER_KATANA =
+            ITEMS.registerSimpleItem("copper_katana", properties -> properties
+                    .durability(190)
+                    .enchantable(13)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:copper_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:copper_rapier} from {@code content/items/copper_rapier.yaml}. */
+    public static final DeferredItem<Item> COPPER_RAPIER =
+            ITEMS.registerSimpleItem("copper_rapier", properties -> properties
+                    .durability(190)
+                    .enchantable(13)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:copper_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
     /** {@code realmforge:copper_wand} from {@code content/items/copper_wand.yaml}. */
     public static final DeferredItem<Item> COPPER_WAND =
             ITEMS.registerSimpleItem("copper_wand", properties -> properties
@@ -208,6 +264,59 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:diamond_hammer} from {@code content/items/diamond_hammer.yaml}. */
+    public static final DeferredItem<Item> DIAMOND_HAMMER =
+            ITEMS.registerSimpleItem("diamond_hammer", properties -> properties
+                    .durability(1561)
+                    .enchantable(10)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:diamond_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 11.25, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:diamond_katana} from {@code content/items/diamond_katana.yaml}. */
+    public static final DeferredItem<Item> DIAMOND_KATANA =
+            ITEMS.registerSimpleItem("diamond_katana", properties -> properties
+                    .durability(1561)
+                    .enchantable(10)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:diamond_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 5.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:diamond_rapier} from {@code content/items/diamond_rapier.yaml}. */
+    public static final DeferredItem<Item> DIAMOND_RAPIER =
+            ITEMS.registerSimpleItem("diamond_rapier", properties -> properties
+                    .durability(1561)
+                    .enchantable(10)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:diamond_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 5.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:diamond_wand} from {@code content/items/diamond_wand.yaml}. */
@@ -239,6 +348,59 @@ public final class GeneratedItems {
                                     .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false)),
                             Component.translatable("item.realmforge.gold_coin.flavor")))));
 
+    /** {@code realmforge:golden_hammer} from {@code content/items/golden_hammer.yaml}. */
+    public static final DeferredItem<Item> GOLDEN_HAMMER =
+            ITEMS.registerSimpleItem("golden_hammer", properties -> properties
+                    .durability(32)
+                    .enchantable(22)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:gold_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 6.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:golden_katana} from {@code content/items/golden_katana.yaml}. */
+    public static final DeferredItem<Item> GOLDEN_KATANA =
+            ITEMS.registerSimpleItem("golden_katana", properties -> properties
+                    .durability(32)
+                    .enchantable(22)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:gold_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:golden_rapier} from {@code content/items/golden_rapier.yaml}. */
+    public static final DeferredItem<Item> GOLDEN_RAPIER =
+            ITEMS.registerSimpleItem("golden_rapier", properties -> properties
+                    .durability(32)
+                    .enchantable(22)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:gold_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
     /** {@code realmforge:golden_wand} from {@code content/items/golden_wand.yaml}. */
     public static final DeferredItem<Item> GOLDEN_WAND =
             ITEMS.registerSimpleItem("golden_wand", properties -> properties
@@ -260,6 +422,59 @@ public final class GeneratedItems {
             ITEMS.registerSimpleItem("ice_signet_shard", properties -> properties.fireResistant()
                     .component(DataComponents.LORE, new ItemLore(List.of(
                             Component.translatable("item.realmforge.ice_signet_shard.flavor")))));
+
+    /** {@code realmforge:iron_hammer} from {@code content/items/iron_hammer.yaml}. */
+    public static final DeferredItem<Item> IRON_HAMMER =
+            ITEMS.registerSimpleItem("iron_hammer", properties -> properties
+                    .durability(250)
+                    .enchantable(14)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:iron_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 9.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:iron_katana} from {@code content/items/iron_katana.yaml}. */
+    public static final DeferredItem<Item> IRON_KATANA =
+            ITEMS.registerSimpleItem("iron_katana", properties -> properties
+                    .durability(250)
+                    .enchantable(14)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:iron_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 4.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:iron_rapier} from {@code content/items/iron_rapier.yaml}. */
+    public static final DeferredItem<Item> IRON_RAPIER =
+            ITEMS.registerSimpleItem("iron_rapier", properties -> properties
+                    .durability(250)
+                    .enchantable(14)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:iron_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 4.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
 
     /** {@code realmforge:iron_wand} from {@code content/items/iron_wand.yaml}. */
     public static final DeferredItem<Item> IRON_WAND =
@@ -299,6 +514,40 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/head/3", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .build()));
 
+    /** {@code realmforge:netherite_hammer} from {@code content/items/netherite_hammer.yaml}. */
+    public static final DeferredItem<Item> NETHERITE_HAMMER =
+            ITEMS.registerSimpleItem("netherite_hammer", properties -> properties.fireResistant()
+                    .durability(2031)
+                    .enchantable(15)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:netherite_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 13.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:netherite_katana} from {@code content/items/netherite_katana.yaml}. */
+    public static final DeferredItem<Item> NETHERITE_KATANA =
+            ITEMS.registerSimpleItem("netherite_katana", properties -> properties.fireResistant()
+                    .durability(2031)
+                    .enchantable(15)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:netherite_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 6.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
     /** {@code realmforge:netherite_pants} from {@code content/items/netherite_pants.yaml}. */
     public static final DeferredItem<Item> NETHERITE_PANTS =
             ITEMS.registerSimpleItem("netherite_pants", properties -> properties.fireResistant()
@@ -315,6 +564,25 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/legs/1", 1.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/legs/2", 40.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/legs/3", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
+                            .build()));
+
+    /** {@code realmforge:netherite_rapier} from {@code content/items/netherite_rapier.yaml}. */
+    public static final DeferredItem<Item> NETHERITE_RAPIER =
+            ITEMS.registerSimpleItem("netherite_rapier", properties -> properties.fireResistant()
+                    .durability(2031)
+                    .enchantable(15)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:netherite_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 6.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:netherite_robes} from {@code content/items/netherite_robes.yaml}. */
@@ -487,11 +755,64 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/feet/2", 15.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .build()));
 
+    /** {@code realmforge:stone_hammer} from {@code content/items/stone_hammer.yaml}. */
+    public static final DeferredItem<Item> STONE_HAMMER =
+            ITEMS.registerSimpleItem("stone_hammer", properties -> properties
+                    .durability(131)
+                    .enchantable(5)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:stone_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 7.75, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
     /** {@code realmforge:stone_heart} from {@code content/items/stone_heart.yaml}. */
     public static final DeferredItem<Item> STONE_HEART =
             ITEMS.registerSimpleItem("stone_heart", properties -> properties.fireResistant()
                     .component(DataComponents.LORE, new ItemLore(List.of(
                             Component.translatable("item.realmforge.stone_heart.flavor")))));
+
+    /** {@code realmforge:stone_katana} from {@code content/items/stone_katana.yaml}. */
+    public static final DeferredItem<Item> STONE_KATANA =
+            ITEMS.registerSimpleItem("stone_katana", properties -> properties
+                    .durability(131)
+                    .enchantable(5)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:stone_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:stone_rapier} from {@code content/items/stone_rapier.yaml}. */
+    public static final DeferredItem<Item> STONE_RAPIER =
+            ITEMS.registerSimpleItem("stone_rapier", properties -> properties
+                    .durability(131)
+                    .enchantable(5)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:stone_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
 
     /** {@code realmforge:stone_wand} from {@code content/items/stone_wand.yaml}. */
     public static final DeferredItem<Item> STONE_WAND =
@@ -538,6 +859,59 @@ public final class GeneratedItems {
                             Component.translatable("tooltip.realmforge.signet_not_consumed")
                                     .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false))))));
 
+    /** {@code realmforge:wooden_hammer} from {@code content/items/wooden_hammer.yaml}. */
+    public static final DeferredItem<Item> WOODEN_HAMMER =
+            ITEMS.registerSimpleItem("wooden_hammer", properties -> properties
+                    .durability(59)
+                    .enchantable(15)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:wooden_tool_materials")))))
+                    .component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 6.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:wooden_katana} from {@code content/items/wooden_katana.yaml}. */
+    public static final DeferredItem<Item> WOODEN_KATANA =
+            ITEMS.registerSimpleItem("wooden_katana", properties -> properties
+                    .durability(59)
+                    .enchantable(15)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:wooden_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "minecraft:entity_interaction_range"), modifier("realmforge:gear/mainhand/0", 0.5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
+    /** {@code realmforge:wooden_rapier} from {@code content/items/wooden_rapier.yaml}. */
+    public static final DeferredItem<Item> WOODEN_RAPIER =
+            ITEMS.registerSimpleItem("wooden_rapier", properties -> properties
+                    .durability(59)
+                    .enchantable(15)
+                    .delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable(
+                            context.getOrThrow(TagKey.create(Registries.ITEM, Identifier.parse("minecraft:wooden_tool_materials")))))
+                    .delayedComponent(DataComponents.TOOL, context -> new Tool(List.of(
+                                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                                    Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                            1.0F, 2, false))
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .delayedComponent(DataComponents.ATTRIBUTE_MODIFIERS, context -> ItemAttributeModifiers.builder()
+                            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
     /** {@code realmforge:wooden_wand} from {@code content/items/wooden_wand.yaml}. */
     public static final DeferredItem<Item> WOODEN_WAND =
             ITEMS.registerSimpleItem("wooden_wand", properties -> properties
@@ -574,12 +948,27 @@ public final class GeneratedItems {
                 event.accept(ARCANE_SILK_PANTS);
                 event.accept(ARCANE_SILK_ROBES);
                 event.accept(ARCANE_SILK_SANDALS);
+                event.accept(COPPER_HAMMER);
+                event.accept(COPPER_KATANA);
+                event.accept(COPPER_RAPIER);
                 event.accept(COPPER_WAND);
+                event.accept(DIAMOND_HAMMER);
+                event.accept(DIAMOND_KATANA);
+                event.accept(DIAMOND_RAPIER);
                 event.accept(DIAMOND_WAND);
+                event.accept(GOLDEN_HAMMER);
+                event.accept(GOLDEN_KATANA);
+                event.accept(GOLDEN_RAPIER);
                 event.accept(GOLDEN_WAND);
+                event.accept(IRON_HAMMER);
+                event.accept(IRON_KATANA);
+                event.accept(IRON_RAPIER);
                 event.accept(IRON_WAND);
                 event.accept(NETHERITE_CAP);
+                event.accept(NETHERITE_HAMMER);
+                event.accept(NETHERITE_KATANA);
                 event.accept(NETHERITE_PANTS);
+                event.accept(NETHERITE_RAPIER);
                 event.accept(NETHERITE_ROBES);
                 event.accept(NETHERITE_SANDALS);
                 event.accept(NETHERITE_WAND);
@@ -587,7 +976,13 @@ public final class GeneratedItems {
                 event.accept(SPELLWEAVE_PANTS);
                 event.accept(SPELLWEAVE_ROBES);
                 event.accept(SPELLWEAVE_SANDALS);
+                event.accept(STONE_HAMMER);
+                event.accept(STONE_KATANA);
+                event.accept(STONE_RAPIER);
                 event.accept(STONE_WAND);
+                event.accept(WOODEN_HAMMER);
+                event.accept(WOODEN_KATANA);
+                event.accept(WOODEN_RAPIER);
                 event.accept(WOODEN_WAND);
             }
             case "minecraft:ingredients" -> {

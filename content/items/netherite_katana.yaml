@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# One of the seven Katanas of RLM-617, a fast two-handed blade from wood to netherite.
+# Matěj's numbers (2026-11-04): the sword of the same material - 1 damage, attack speed 2.0, reach 3.5 (half a
+# block over a player's 3, as an entity interaction range modifier, which Better Combat, vanilla and our melee
+# spells all read) and a Better Combat combo (its `katana` preset: four swings). Sword-like: the Human's Sword
+# Specialization counts it. Two-handed by the preset: no shield with it (Better Combat empties the off hand), held
+# right click raises it to block (RLM-297), and it takes no shield lock, which is the wands' (Claude's reading).
+# Durability, enchantability and the repair material are vanilla's sword of the same material (Claude's).
+# Upgraded from the Diamond Katana at the smithing table, as vanilla's netherite tools (Claude's).
+# The generated placeholder texture until A1's art.
+id: netherite_katana
+name:
+  en_us: Netherite Katana
+fire_resistant: true
+creative_tabs:
+  - minecraft:combat
+color: "#4A3F3F"
+gear:
+  kind: weapon
+  weapon_type: katana
+  durability: 2031
+  enchantability: 15
+  repair_with: "#minecraft:netherite_tool_materials"
+  attack_damage: 7
+  attack_speed: 2.0
+  modifiers:
+    - {attribute: minecraft:entity_interaction_range, operation: add_value, amount: 0.5}
+recipe:
+  template: minecraft:netherite_upgrade_smithing_template
+  base: realmforge:diamond_katana
+  addition: "#minecraft:netherite_tool_materials"

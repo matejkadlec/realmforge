@@ -1,0 +1,25 @@
+{
+  "values": [
+    "realmforge:copper_hammer",
+    "realmforge:copper_katana",
+    "realmforge:copper_rapier",
+    "realmforge:diamond_hammer",
+    "realmforge:diamond_katana",
+    "realmforge:diamond_rapier",
+    "realmforge:golden_hammer",
+    "realmforge:golden_katana",
+    "realmforge:golden_rapier",
+    "realmforge:iron_hammer",
+    "realmforge:iron_katana",
+    "realmforge:iron_rapier",
+    "realmforge:netherite_hammer",
+    "realmforge:netherite_katana",
+    "realmforge:netherite_rapier",
+    "realmforge:stone_hammer",
+    "realmforge:stone_katana",
+    "realmforge:stone_rapier",
+    "realmforge:wooden_hammer",
+    "realmforge:wooden_katana",
+    "realmforge:wooden_rapier"
+  ]
+}

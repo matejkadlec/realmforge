@@ -176,7 +176,9 @@ Rules:
   `neoforge:never` condition makes NeoForge skip it.
 - `items/` may make an item a piece of `gear` ([architecture 13](../docs/architecture.md#13-items-gear-and-loot)),
   which always stacks to 1: its `kind`, `wand` (a caster's weapon, its stats in the main hand only, worn down by every
-  spell its holder casts and every hit; `attack_damage` and `attack_speed` as its tooltip shows them, required) or
+  spell its holder casts and every hit; `attack_damage` and `attack_speed` as its tooltip shows them, required),
+  `weapon` (a melee weapon, RLM-617: the same two fields and its `weapon_type`, `katana`, `hammer` or `rapier`, which
+  sets its Better Combat preset, whether it takes both hands and whether it is sword-like) or
   `head`, `chest`, `legs`, `feet` (armor; `look` required, its equipment asset shared by a set, its worn textures
   composed from the look's cloth and trim tiles ([art/README.md](../art/README.md), step 4) or, until it has a cloth
   tile, a placeholder in the items' `color`, which the items of one look share; `equip_sound`, leather's by default); its
@@ -184,11 +186,17 @@ Rules:
   `repair_with` (an item or a `#`tag that repairs it in an anvil); and its fixed stats, `modifiers` (one per attribute,
   in the units of the stat rules: `amount_percent` for a share, `amount` for points), which count only in its slot,
   each with the id `realmforge:gear/<slot>/<n>` ([8.2](../docs/architecture.md#82-where-modifiers-come-from)). Gear
-  never modifies max health (it comes from vitality), attack damage or attack speed (a wand's own fields). A wand
-  joins `realmforge:wands`, which the spell engine reads, and with `two_handed: true` (every wand) also
+  never modifies max health (it comes from vitality), attack damage or attack speed (a wand's and a weapon's own
+  fields). A wand joins `realmforge:wands`, which the spell engine reads, and with `two_handed: true` (every wand) also
   `realmforge:two_handed`: no shield can be held while it is in the main hand, and every shield stays locked for 3
-  minutes after; gear joins vanilla's enchantable tags of its kind (Unbreaking
-  and Mending, and armor its slot's enchantments and the Curse of Binding). Armor pieces are named by their archetype
+  minutes after. A weapon joins `realmforge:melee_weapons` (the melee spells need one) and, when its type is
+  sword-like (the Katana, the Rapier), `realmforge:sword_like` (the Human's Sword Specialization); it gets a Better
+  Combat weapon attributes file with its type's preset, a sword's tool component, and the item model parent
+  `minecraft:item/handheld`. A two-handed type (the Katana, the Hammer) is two-handed to Better Combat: raised to
+  block with right click, no shield beside it, and no shield lock (`two_handed` is a wand's field). A weapon's other
+  numbers are `modifiers`: Armor Shred, and reach as `minecraft:entity_interaction_range` (the Katana's +0.5). Gear
+  joins vanilla's enchantable tags of its kind (Unbreaking and Mending, a weapon the melee weapon enchantments
+  without Sweeping Edge, and armor its slot's enchantments and the Curse of Binding). Armor pieces are named by their archetype
   ([realms design, Gear archetypes](../docs/design/realms.md#gear-archetypes)): a caster's Cap, Robes, Pants and
   Sandals. Our armor is the caster's, so each piece is the robe loot category of its slot to Apotheosis
   (`realmforge:robe_<kind>`, its data map `apotheosis:loot_category_overrides`; RLM-546), never its armor. Armor with

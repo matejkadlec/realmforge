@@ -407,7 +407,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `rooms/` (NBT plus a YAML sidecar; [15.4](#154-rooms)) | validated and copied, normalized, to `data/realmforge/structure/rooms/` | structure templates |
 | `room_specs/`, `room_themes/` (exist, A4d; [15.4](#154-rooms)) | each kept seed of a spec built by the room generator into `data/realmforge/structure/rooms/generated/<spec>/seed_<n>.nbt`; themes name the blocks it builds with | structure templates |
 | `set_pieces/` (NBT plus a YAML fit rule; exist, RLM-280; [15.4](#154-rooms)) | the template, normalized, at `data/realmforge/structure/set_pieces/<id>.nbt`; its spots, and the blocks of it that vary, in the dungeon type entries that place it ([ADR 0078](decisions/0078-a-set-pieces-variants-are-data-drawn-with-the-layout.md)); QA expectations | structure templates; the planner's set-piece draw |
-| item YAML with a weapon preset | `data/realmforge/weapon_attributes/<item>.json` (Better Combat format) | read by Better Combat |
+| item YAML of a melee weapon (`gear.weapon_type`; exists, RLM-617) | `data/realmforge/weapon_attributes/<item>.json` (Better Combat format: its preset as `parent`) | read by Better Combat |
 | mob YAML | Xaero's Minimap icon files (*verify* format) | read by Xaero's Minimap |
 | `texts/` (exists) | lang keys `<group>.realmforge.<name>`, `GeneratedTexts` constants | translations |
 | `art/textures/<kind>/<id>.png` (not content: the approved art, the cleaned texture of the candidate picked in the gallery; A1, RLM-642, [ADR 0007](decisions/0007-asset-pipeline.md), [art/README.md](../art/README.md)) | in place of the generated placeholder: an item's texture (`item`; or, named in `art/textures/variants.yaml`, another item's texture recoloured ramp by ramp, ADR 0007's variants scripted from one base, `art/variants.py`, RLM-505: three of the four caster sets' icons), a status effect's icon (`effect`, a 16 x 16 one centred on vanilla's 18 x 18), a spell's icon as the GUI sprite `textures/gui/sprites/spell/<id>.png` with `GeneratedSpellIcons`, the list of the spells that have one (`spell`), the tiles a generator composes a GUI texture of (`gui`: the spellbook's book, `generate/spellbook.py`), the cloth and trim tiles of an armor look (`armor`, `armor_trim`), from which `generate/worn_armor.py` composes the look's two worn textures on vanilla's 64 x 32 humanoid armor layout (RLM-505: a cap, robes, pants and sandals, shaded down the palette's ramps), and a block's tile (`block`, RLM-301: a `simple` block's texture, and for the Gatewright Bricks the one tile every look of the realm portal's frame is made from, `art/frame_looks.py`, `generate/portal_frame.py`); re-encoded by our own encoder, so the bytes are the same on every machine (`art/approved.py`). Validation refuses a file that names no content or that `rf art clean` did not write (its size, half-transparent pixels, colours outside the palette) | assets |
@@ -1048,7 +1048,13 @@ both pytest and JUnit, will keep the two implementations equal.
 Taken unchanged ([ADR 0004](decisions/0004-build-rpg-systems-in-house.md)); the core mod compiles against the pack's
 build only to read which weapons are two-handed ([9.3](#93-blocking-with-two-handed-weapons)). Our
 weapons get Better Combat weapon attribute files generated from item YAML:
-`data/realmforge/weapon_attributes/<item>.json` with `"parent": "bettercombat:<preset>"`.
+`data/realmforge/weapon_attributes/<item>.json` with `"parent": "bettercombat:<preset>"`, the preset of the item's
+`gear.weapon_type` (RLM-617: `katana`, `hammer`, `rapier`; `schema/item.py` `WEAPON_TYPES`). Without a file Better
+Combat guesses a preset from the item's id (`config/bettercombat/fallback_compatibility.json`), which reads "hammer"
+as its one-handed mace, so every weapon of ours gets its file. Better Combat adds a preset's `range_bonus` only to an
+item without a range attribute of its own (`EntityAttributeHelper#itemHasRangeAttribute`), and reads the attack range
+from `minecraft:entity_interaction_range`: a weapon's reach is therefore a modifier of that attribute in its `gear`
+(the Katana's +0.5), which vanilla and our melee spells read too.
 
 Casting and Better Combat ([ADR 0020](decisions/0020-cast-animations-and-melee-while-casting.md), spike 4):
 
@@ -1124,8 +1130,9 @@ configuration binds the components (the same event), when it joins, and after ev
 (`TagsUpdatedEvent.ClientPacketReceived`): a `/reload` there sends the server's tags, which replace the items' own
 without this binding, and posts no `DefaultDataComponentsBoundEvent` on the client. `ItemStack#is` reads the holder's
 own set of tags; the tag's list of items, which the core mod's data replaces with an empty one (Sword Blocking
-Mechanics' default is every sword), stays empty. The server logs the raised weapons when it starts. The pack has no two-handed weapon yet but the spears; the QA mod's
-`realmforge_qa:test_greatsword` is one (Better Combat's fallback reads it as a claymore). A Better Combat preset set
+Mechanics' default is every sword), stays empty. The server logs the raised weapons when it starts. Our Katanas and Hammers are two-handed by their presets
+(RLM-617), so they are raised, and vanilla's spears are two-handed but keep their charge; the QA mod's
+`realmforge_qa:test_greatsword` is one too (Better Combat's fallback reads it as a claymore). A Better Combat preset set
 on a single stack does not count, since the tag is per item. The same binding fills `#realmforge:two_handed_weapons`
 with every weapon Better Combat calls two-handed, spears included (RLM-541): Two-Handed Specialization applies
 while one is in the main hand. It is not `#realmforge:two_handed`, our two-handed gear (wands), which locks shields.
@@ -2778,6 +2785,21 @@ proc engine at its end exists since C3a and serves passive spells.
     so `PlayerChangedDimensionEvent` and the End's respawn put what is left of the lock on the shields' cooldown again.
     The lock is its own, not the cooldown, so a shield an axe disabled stays in hand. It is not Better Combat's
     two-handed weapons, which block with right click ([9.3](#93-blocking-with-two-handed-weapons));
+  - a **melee weapon** (`kind: weapon`, RLM-617; [gear design](design/gear.md#our-melee-weapons-the-katana-the-hammer-and-the-rapier))
+    names its `weapon_type`, `katana`, `hammer` or `rapier`, which says what the game makes of it
+    (`schema/item.py` `WEAPON_TYPES`): its Better Combat preset ([9.2](#92-better-combat)), whether it takes both
+    hands and whether it is sword-like. Like a wand it adds its base attack damage and speed and vanilla's `WEAPON`
+    component (a hit wears it by one), and vanilla's `TOOL` component as a sword's: 2 wear for a block broken, no
+    block broken in creative mode, and for the sword-like types the sword's rules (cobwebs, what swords cut at once
+    and faster), read from the block tags when the components are built. It joins `realmforge:melee_weapons` (the
+    melee spells' requirement), `realmforge:sword_like` when its type is (the Human's Sword Specialization: the
+    Katana and the Rapier, never the Hammer), and `minecraft:enchantable/melee_weapon` (Sharpness, Fire Aspect,
+    Looting, Knockback) but not `minecraft:swords`, so it takes no Sweeping Edge and no sword-only data of another
+    mod. Its item model's parent is `minecraft:item/handheld`, so it is held like a tool. Its other numbers are
+    plain modifiers: Armor Shred, and the Katana's reach as `minecraft:entity_interaction_range`. A two-handed type
+    is two-handed to Better Combat alone: it is raised to block and empties the off hand while held
+    ([9.3](#93-blocking-with-two-handed-weapons)), and takes no shield lock (`gear.two_handed` is a wand's field).
+    To Apotheosis it is a `melee_weapon`, by its attack damage ([19.4](#194-optional-integrations));
   - **armor** (`head`, `chest`, `legs`, `feet`) gets vanilla's `EQUIPPABLE` component with its slot, equip sound and
     look: an equipment asset `assets/realmforge/equipment/<look>.json` with a body and a leggings layer, whose two
     textures the pipeline composes from the look's cloth and trim tiles (RLM-505, `generate/worn_armor.py`,
@@ -2788,8 +2810,7 @@ proc engine at its end exists since C3a and serves passive spells.
     `enchantable/equippable`), not vanilla's armor tags, so robes take armor enchantments but no armor trims.
 
   Recipes come in vanilla's three kinds (shaped, shapeless, smithing upgrade), with vanilla item tags as ingredients.
-  Better Combat presets for weapons and vanilla's rarity (`Item.Properties#rarity`) come with the first weapons that
-  need them.
+  Vanilla's rarity (`Item.Properties#rarity`) comes with the first items that need it.
 - **Netherite upgrades** (RLM-566; [gear design](design/gear.md#netherite-upgrades)): a Ruby, Sapphire or Topaz
   Upgrade (eight gems around a diamond) goes on one netherite piece at a smithing table with a Netherite Upgrade
   Smithing Template, at most one per piece and no set bonuses. `item/NetheriteUpgradeRecipe` is a smithing recipe of

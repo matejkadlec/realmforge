@@ -126,7 +126,12 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   (RLM-505: three sets' icons are the Arcane Silk icons recoloured, `art/textures/variants.yaml`, and a set's worn
   textures are composed by the pipeline from its cloth and trim tiles, as a cap, robes, pants and sandals); Arcane
   Dust drops from witches, evokers and
-  illusioners through a NeoForge loot modifier. A netherite piece takes one netherite upgrade at a smithing table
+  illusioners through a NeoForge loot modifier. Three melee weapon types of ours exist in the seven materials (RLM-617,
+  an item's `gear` of kind `weapon`): the Katana (two-handed, speed 2.0, the sword's damage − 1, reach 3.5), the Hammer
+  (two-handed, speed 0.9, the sword's × 1.75, 10 % Armor Shred) and the Rapier (one-handed, speed 1.8, the sword's − 1,
+  10 % Armor Shred), swung by Better Combat's presets from our weapon attribute files; the Katana and the Rapier are
+  sword-like, the two-handed ones block and take no shield lock, and their icons are placeholders (merged unplayed:
+  Matěj deferred their playtest on 2026-12-23, RLM-683). A netherite piece takes one netherite upgrade at a smithing table
   (RLM-566, `content/netherite_upgrades/`): a Ruby, Sapphire or Topaz Upgrade (eight gems around a diamond) gives
   offense, defense or utility by the piece's archetype (melee: vanilla's netherite armor; caster: the Netherite robes)
   while worn, through a data component of ours that names the upgrade's registry entry.

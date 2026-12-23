@@ -62,7 +62,7 @@
             }
           ],
           "default": null,
-          "description": "A wand's attack damage, as its tooltip shows it (a bare hand is 1). Wands only, and required.",
+          "description": "A wand's or a weapon's attack damage, as its tooltip shows it (a bare hand is 1). Required for both, and theirs only.",
           "title": "Attack Damage"
         },
         "attack_speed": {
@@ -76,7 +76,7 @@
             }
           ],
           "default": null,
-          "description": "A wand's attacks per second, as its tooltip shows it (a bare hand is 4). Wands only, and required.",
+          "description": "A wand's or a weapon's attacks per second, as its tooltip shows it (a bare hand is 4). Required for both, and theirs only.",
           "title": "Attack Speed"
         },
         "durability": {
@@ -109,9 +109,10 @@
           "type": "string"
         },
         "kind": {
-          "description": "wand: a caster's weapon, its stats in the main hand only, worn down by every spell its holder casts and every hit, as a sword by hits; head, chest, legs, feet: armor worn in that slot, worn down by hits taken.",
+          "description": "wand: a caster's weapon, its stats in the main hand only, worn down by every spell its holder casts and every hit, as a sword by hits; weapon: a melee weapon of weapon_type, its stats in the main hand only, worn down by hits as a sword; head, chest, legs, feet: armor worn in that slot, worn down by hits taken.",
           "enum": [
             "wand",
+            "weapon",
             "head",
             "chest",
             "legs",
@@ -170,6 +171,24 @@
           "description": "Wands only: it takes both hands, so no shield can be held with it. While it is in the main hand every shield is locked and stays locked for 3 minutes after; a locked shield taken in hand goes into the bag, or drops at the player's feet when the bag is full.",
           "title": "Two Handed",
           "type": "boolean"
+        },
+        "weapon_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "katana",
+                "hammer",
+                "rapier"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Weapons only, and required: how it is swung, through the Better Combat preset of its type. katana: two-handed, a four-slash combo, sword-like; hammer: two-handed, one slam that hits every enemy in front; rapier: one-handed, a slash and a stab, sword-like. A two-handed weapon is raised with right click to block, and the off hand is empty while it is held. Sword-like weapons count for the Human's Sword Specialization.",
+          "title": "Weapon Type"
         }
       },
       "required": [
@@ -509,7 +528,7 @@
         }
       ],
       "default": null,
-      "description": "Optional: makes the item a wand or a piece of armor, with its fixed stats."
+      "description": "Optional: makes the item a wand, a melee weapon or a piece of armor, with its fixed stats."
     },
     "id": {
       "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",

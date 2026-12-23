@@ -20,6 +20,7 @@ import io.github.matejkadlec.realmforge.compat.apotheosis.ApotheosisCompat;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
 import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
+import io.github.matejkadlec.realmforge.spell.SpellRequirement;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -245,6 +246,25 @@ final class ApotheosisLoot {
         // The tooltips name the category by our texts.
         helper.assertValueEqual(wand.getDescId(), GeneratedTexts.LOOT_CATEGORY_WAND, "its name's key");
         helper.assertValueEqual(wand.getDescIdPlural(), GeneratedTexts.LOOT_CATEGORY_WAND_PLURAL, "its plural's key");
+        helper.succeed();
+    }
+
+    /**
+     * RLM-617: our Katanas, Hammers and Rapiers are Apotheosis's melee weapons, as a sword (their default modifiers
+     * give more than 1 attack damage in the main hand), so they take its melee affixes and gems.
+     */
+    static void ourMeleeWeaponsAreMeleeWeapons(GameTestHelper helper) {
+        int weapons = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            ItemStack stack = new ItemStack(item);
+            if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("realmforge")
+                    && stack.is(SpellRequirement.MELEE_WEAPONS)) {
+                helper.assertTrue(LootCategory.forItem(stack) == Apoth.LootCategories.MELEE_WEAPON,
+                        item + " is a melee weapon to Apotheosis");
+                weapons++;
+            }
+        }
+        helper.assertValueEqual(weapons, 21, "the Katana, the Hammer and the Rapier in seven materials");
         helper.succeed();
     }
 

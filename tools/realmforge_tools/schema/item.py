@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, get_args
+from typing import Any, Literal, NamedTuple, get_args
 
 from pydantic import Field, model_validator
 
@@ -26,10 +26,33 @@ ItemUse = Literal["unlearn_stat_points"]
 ITEM_USES: tuple[str, ...] = get_args(ItemUse)
 USE_TEXT_GROUP = "item_use"
 
-# What a piece of gear is (architecture 13): a wand, a caster's weapon whose stats count in the main hand, or armor
-# worn in one of the four armor slots.
-GearKind = Literal["wand", "head", "chest", "legs", "feet"]
+# What a piece of gear is (architecture 13): a wand, a caster's weapon whose stats count in the main hand; a melee
+# weapon of one of our weapon types (RLM-617), held in the main hand too; or armor worn in one of the four armor slots.
+GearKind = Literal["wand", "weapon", "head", "chest", "legs", "feet"]
 ARMOR_KINDS: tuple[str, ...] = ("head", "chest", "legs", "feet")
+# The kinds held in the main hand: their attack damage and speed are the item's own, and their stats count there.
+HELD_KINDS: tuple[str, ...] = ("wand", "weapon")
+# Our melee weapon types (RLM-617; Matěj, 2026-11-04): the Katana, the Hammer and the Rapier, each in the seven vanilla
+# materials. A type is how the weapon is swung, not its numbers, which are each item's own.
+WeaponType = Literal["katana", "hammer", "rapier"]
+
+
+class WeaponTypeDef(NamedTuple):
+    """What a melee weapon type is to the game: the Better Combat preset its weapon attributes file inherits (its
+    attacks, pose and whether it takes both hands), whether Better Combat calls that preset two-handed (such a weapon
+    is raised to block, architecture 9.3, and Better Combat empties the off hand while it is held), and whether it is
+    sword-like (the Human's Sword Specialization; blades also cut cobwebs as a sword does)."""
+
+    preset: str
+    two_handed: bool
+    sword_like: bool
+
+
+WEAPON_TYPES: dict[str, WeaponTypeDef] = {
+    "katana": WeaponTypeDef(preset="bettercombat:katana", two_handed=True, sword_like=True),
+    "hammer": WeaponTypeDef(preset="bettercombat:hammer", two_handed=True, sword_like=False),
+    "rapier": WeaponTypeDef(preset="bettercombat:rapier", two_handed=False, sword_like=True),
+}
 # The item tag of every wand: the spell engine reads it, so casting a spell wears the wand in the main hand (RLM-172).
 WANDS_TAG = f"{MOD_ID}:wands"
 # The item tag of two-handed gear: while one is in a player's main hand, no shield can be held, and every shield stays
@@ -37,12 +60,12 @@ WANDS_TAG = f"{MOD_ID}:wands"
 # player raises with right click to block (combat/WeaponBlocks).
 TWO_HANDED_TAG = f"{MOD_ID}:two_handed"
 # The item tag of melee weapons (RLM-499): a player's melee spell needs one in the main hand. Vanilla's swords, axes,
-# spears, the trident and the mace; our own melee weapon types (katana, hammer, dagger) join it once they exist. Bows,
-# crossbows, wands and tools such as pickaxes are no melee weapons.
+# spears, the trident and the mace, and every melee weapon of ours (gear of kind weapon, RLM-617). Bows, crossbows,
+# wands and tools such as pickaxes are no melee weapons.
 MELEE_WEAPONS_TAG = f"{MOD_ID}:melee_weapons"
 # The item tag of sword-like weapons (Matěj, 2026-10-15, RLM-219): the Human's Sword Specialization. Swords, katanas
-# and rapiers, never hammers (Matěj, 2026-11-04, RLM-563): vanilla's swords today, and RLM-617 adds its Katana and
-# Rapier.
+# and rapiers, never hammers (Matěj, 2026-11-04, RLM-563): vanilla's swords and our weapons of a sword-like type
+# (WEAPON_TYPES, RLM-617).
 SWORD_LIKE_TAG = f"{MOD_ID}:sword_like"
 # The item tag of two-handed weapons (RLM-541): Two-Handed Specialization applies while one is in the main hand.
 # Every weapon Better Combat calls two-handed, spears included; Better Combat decides that at run time, so the data
@@ -84,6 +107,12 @@ FIXED_ITEM_TAGS: dict[str, tuple[str, ...]] = {
 # its modifiers plus these.
 PLAYER_ATTACK_DAMAGE = 1.0
 PLAYER_ATTACK_SPEED = 4.0
+# Vanilla's tag of the items that take the melee enchantments (Sharpness, Smite, Bane of Arthropods, Looting, Knockback
+# and Fire Aspect, through the tags that include it): vanilla's swords and spears, and our melee weapons. Not
+# vanilla's sword tag, which would also make a Hammer a sword to every other mod.
+ENCHANTABLE_MELEE_WEAPON_TAG = "minecraft:enchantable/melee_weapon"
+# Where Better Combat reads a weapon's attributes: data/<namespace>/weapon_attributes/<item>.json (architecture 9.2).
+WEAPON_ATTRIBUTES_FOLDER = "weapon_attributes"
 # Vanilla's leather armor equip sound, the default for cloth.
 LEATHER_EQUIP_SOUND = "minecraft:item.armor.equip_leather"
 # Attributes our gear never modifies directly (architecture 8.2): its max health comes from primary stats only
@@ -94,6 +123,11 @@ GEAR_FORBIDDEN_ATTRIBUTES: dict[str, str] = {
     "minecraft:attack_damage": "a weapon's attack damage is its attack_damage",
     "minecraft:attack_speed": "a weapon's attack speed is its attack_speed",
 }
+
+
+def weapon_attributes_path(item_id: str) -> str:
+    """Where a melee weapon's Better Combat file lives under ``data/``: ``realmforge/weapon_attributes/<item>.json``."""
+    return f"{MOD_ID}/{WEAPON_ATTRIBUTES_FOLDER}/{item_id}.json"
 
 
 def use_tag(use: str) -> str:
@@ -128,9 +162,20 @@ class GearDef(StrictModel):
     kind: GearKind = Field(
         description=(
             "wand: a caster's weapon, its stats in the main hand only, worn down by every spell its holder casts "
-            "and every hit, as a sword by hits; head, chest, legs, feet: armor worn in that slot, worn down by hits "
+            "and every hit, as a sword by hits; weapon: a melee weapon of weapon_type, its stats in the main hand "
+            "only, worn down by hits as a sword; head, chest, legs, feet: armor worn in that slot, worn down by hits "
             "taken."
         )
+    )
+    weapon_type: WeaponType | None = Field(
+        default=None,
+        description=(
+            "Weapons only, and required: how it is swung, through the Better Combat preset of its type. katana: "
+            "two-handed, a four-slash combo, sword-like; hammer: two-handed, one slam that hits every enemy in front; "
+            "rapier: one-handed, a slash and a stab, sword-like. A two-handed weapon is raised with right click to "
+            "block, and the off hand is empty while it is held. Sword-like weapons count for the Human's Sword "
+            "Specialization."
+        ),
     )
     durability: int = Field(ge=1, le=100000, description="Uses before it breaks (vanilla's max damage).")
     enchantability: int | None = Field(
@@ -153,12 +198,18 @@ class GearDef(StrictModel):
     attack_damage: FiniteNumber | None = Field(
         default=None,
         gt=0,
-        description="A wand's attack damage, as its tooltip shows it (a bare hand is 1). Wands only, and required.",
+        description=(
+            "A wand's or a weapon's attack damage, as its tooltip shows it (a bare hand is 1). Required for both, "
+            "and theirs only."
+        ),
     )
     attack_speed: FiniteNumber | None = Field(
         default=None,
         gt=0,
-        description="A wand's attacks per second, as its tooltip shows it (a bare hand is 4). Wands only, and required.",
+        description=(
+            "A wand's or a weapon's attacks per second, as its tooltip shows it (a bare hand is 4). Required for "
+            "both, and theirs only."
+        ),
     )
     look: ContentId | None = Field(
         default=None,
@@ -193,20 +244,28 @@ class GearDef(StrictModel):
 
     @model_validator(mode="after")
     def _kind_fields(self) -> GearDef:
-        if self.kind == "wand":
+        if self.kind in HELD_KINDS:
             if self.attack_damage is None or self.attack_speed is None:
-                raise ValueError("a wand needs attack_damage and attack_speed")
+                raise ValueError(f"a {self.kind} needs attack_damage and attack_speed")
             if self.look is not None or "equip_sound" in self.model_fields_set:
-                raise ValueError("a wand is held, not worn: no look and no equip_sound")
+                raise ValueError(f"a {self.kind} is held, not worn: no look and no equip_sound")
+            if self.netherite_upgradable:
+                raise ValueError("only armor takes a netherite upgrade")
         else:
             if self.look is None:
                 raise ValueError(f"{self.kind} armor needs a look: how it looks worn")
             if self.attack_damage is not None or self.attack_speed is not None:
-                raise ValueError("attack_damage and attack_speed are a wand's")
-            if self.two_handed:
-                raise ValueError("only a wand is two-handed: armor is worn, not held")
-        if self.kind == "wand" and self.netherite_upgradable:
-            raise ValueError("only armor takes a netherite upgrade")
+                raise ValueError("attack_damage and attack_speed are a wand's or a weapon's")
+        if self.kind == "weapon":
+            if self.weapon_type is None:
+                raise ValueError("a weapon needs its weapon_type: katana, hammer or rapier")
+        elif self.weapon_type is not None:
+            raise ValueError("weapon_type is a weapon's: only gear of kind weapon has one")
+        if self.two_handed and self.kind != "wand":
+            raise ValueError(
+                "two_handed is a wand's shield lock: a weapon takes both hands when its weapon_type does, and armor "
+                "is worn, not held"
+            )
         attributes = [modifier.attribute for modifier in self.modifiers]
         repeated = sorted({attribute for attribute in attributes if attributes.count(attribute) > 1})
         if repeated:
@@ -215,8 +274,13 @@ class GearDef(StrictModel):
 
     @property
     def slot(self) -> str:
-        """The equipment slot its stats count in: ``mainhand`` for a wand, else its armor slot."""
-        return "mainhand" if self.kind == "wand" else self.kind
+        """The equipment slot its stats count in: ``mainhand`` for a wand or a weapon, else its armor slot."""
+        return "mainhand" if self.kind in HELD_KINDS else self.kind
+
+    @property
+    def weapon(self) -> WeaponTypeDef | None:
+        """What its weapon type is to the game (``WEAPON_TYPES``); ``None`` for gear that is no melee weapon."""
+        return WEAPON_TYPES[self.weapon_type] if self.weapon_type is not None else None
 
     def modifier_id(self, n: int) -> str:
         """The id of its ``n``-th modifier, unique per slot and position (architecture 8.2)."""
@@ -282,7 +346,8 @@ class ItemDef(StrictModel):
         description="Optional: the recipe that makes the item: shaped, shapeless or a smithing upgrade.",
     )
     gear: GearDef | None = Field(
-        default=None, description="Optional: makes the item a wand or a piece of armor, with its fixed stats."
+        default=None,
+        description="Optional: makes the item a wand, a melee weapon or a piece of armor, with its fixed stats.",
     )
     coin: CoinDef | None = Field(
         default=None,

@@ -14,6 +14,13 @@ trim tiles (``worn_armor.py``, RLM-505), or one placeholder for both until it ha
 A coin (``coin``, RLM-284) joins ``realmforge:coins`` and gets its tooltip lines from the chain of coins: what using it
 merges into, and what sneaking and using it breaks it into (``item/CoinConverter``).
 
+A melee weapon (``kind: weapon``, RLM-617) is built as a wand is, with its type's part on top: it joins
+``realmforge:melee_weapons`` (melee spells need one), ``realmforge:sword_like`` when its type is (the Human's Sword
+Specialization) and vanilla's melee enchantments; it is no tool, so it breaks no block in creative mode and wears by 2
+for a block broken, and a sword-like one cuts cobwebs and what swords cut, as vanilla's sword; its model is held as a
+tool is (``minecraft:item/handheld``); and Better Combat reads how it is swung from
+``data/realmforge/weapon_attributes/<item>.json``, which inherits the preset of its type (architecture 9.2).
+
 An item a vanilla mob drops (``dropped_by``) gets a loot table per mob and a NeoForge loot modifier that adds it to the
 mob's own loot (``neoforge:add_table``), so the mob's loot table stays vanilla's."""
 
@@ -38,10 +45,14 @@ from realmforge_tools.schema.item import (
     COIN_BREAK_TEXT,
     COIN_MERGE_TEXT,
     COINS_TAG,
+    ENCHANTABLE_MELEE_WEAPON_TAG,
     FIXED_ITEM_TAGS,
+    HELD_KINDS,
+    MELEE_WEAPONS_TAG,
     NETHERITE_UPGRADABLE_CASTER_TAG,
     PLAYER_ATTACK_DAMAGE,
     PLAYER_ATTACK_SPEED,
+    SWORD_LIKE_TAG,
     TWO_HANDED_TAG,
     USE_TEXT_GROUP,
     WANDS_TAG,
@@ -50,6 +61,7 @@ from realmforge_tools.schema.item import (
     drop_path,
     entity_loot_table,
     use_tag,
+    weapon_attributes_path,
 )
 from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.schema.recipe import is_tag
@@ -84,6 +96,16 @@ WAND_IMPORTS = (
     "net.minecraft.world.entity.ai.attributes.Attributes",
     "net.minecraft.world.item.component.Weapon",
 )
+# What a melee weapon's tool component needs (_gear_properties): no rules for a blunt one, a sword's for a blade.
+TOOL_IMPORTS = (
+    "java.util.List",
+    "net.minecraft.world.item.component.Tool",
+)
+BLADE_IMPORTS = (
+    "net.minecraft.core.HolderSet",
+    "net.minecraft.tags.BlockTags",
+    "net.minecraft.world.level.block.Blocks",
+)
 ARMOR_IMPORTS = (
     "net.minecraft.world.entity.EquipmentSlot",
     "net.minecraft.world.item.equipment.EquipmentAssets",
@@ -112,8 +134,14 @@ ENCHANTABLE_DURABILITY_TAG = "minecraft:enchantable/durability"
 ENCHANTABLE_EQUIPPABLE_TAG = "minecraft:enchantable/equippable"
 # Worn armor's texture layers: the body (head, chest, feet) and the leggings.
 EQUIPMENT_LAYERS = ("humanoid", "humanoid_leggings")
-# How much a wand wears per melee hit, as a sword (vanilla's Weapon component).
+# How much a wand or a melee weapon wears per melee hit, as a sword (vanilla's Weapon component).
 WAND_WEAR_PER_HIT = 1
+# A melee weapon's tool component, as vanilla's sword (ToolMaterial#applySwordProperties): default mining speed 1, 2
+# wear for a block broken, and no block broken in creative mode.
+WEAPON_WEAR_PER_BLOCK = 2
+# The model a melee weapon's item model inherits: held in the hand as vanilla's swords and tools.
+HANDHELD_MODEL = "minecraft:item/handheld"
+GENERATED_MODEL = "minecraft:item/generated"
 
 
 def translation_key(item_id: str) -> str:
@@ -137,7 +165,9 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         # stays in models/item/.
         definition = {"model": {"type": "minecraft:model", "model": f"{MOD_ID}:item/{item_id}"}}
         files[assets / "items" / f"{item_id}.json"] = dump_json(definition)
-        model = {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD_ID}:item/{item_id}"}}
+        gear = entry.model.gear
+        parent = HANDHELD_MODEL if gear is not None and gear.kind == "weapon" else GENERATED_MODEL
+        model = {"parent": parent, "textures": {"layer0": f"{MOD_ID}:item/{item_id}"}}
         files[assets / "models" / "item" / f"{item_id}.json"] = dump_json(model)
         # The item's approved art (art/textures/item/, RLM-642), or its placeholder until it has one.
         files[assets / "textures" / "item" / f"{item_id}.png"] = approved.placeholder_or_approved(
@@ -159,6 +189,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         tag_file = paths.mod_generated / "resources" / "data" / namespace / "tags" / "item" / f"{path}.json"
         files[tag_file] = dump_json({"values": sorted(items)})
 
+    files.update(_weapon_attributes(content, paths))
     files.update(_drops(content, paths))
     files.update(_loot_categories(content, paths))
 
@@ -170,13 +201,17 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
 
 
 def _gear_tags(gear: GearDef | None) -> list[str]:
-    """The item tags gear joins: a wand ``realmforge:wands``, and ``realmforge:two_handed`` when it is; all gear
-    vanilla's durability enchantments, and armor its slot's armor enchantments and the Curse of Binding; a netherite
-    caster piece ``realmforge:netherite_upgradable/caster`` (RLM-566)."""
+    """The item tags gear joins: a wand ``realmforge:wands``, and ``realmforge:two_handed`` when it is; a melee weapon
+    ``realmforge:melee_weapons``, ``realmforge:sword_like`` when its type is, and vanilla's melee enchantments
+    (RLM-617); all gear vanilla's durability enchantments, and armor its slot's armor enchantments and the Curse of
+    Binding; a netherite caster piece ``realmforge:netherite_upgradable/caster`` (RLM-566)."""
     if gear is None:
         return []
     if gear.kind == "wand":
         return [WANDS_TAG, *([TWO_HANDED_TAG] if gear.two_handed else []), ENCHANTABLE_DURABILITY_TAG]
+    if gear.weapon is not None:
+        sword_like = [SWORD_LIKE_TAG] if gear.weapon.sword_like else []
+        return [MELEE_WEAPONS_TAG, *sword_like, ENCHANTABLE_MELEE_WEAPON_TAG, ENCHANTABLE_DURABILITY_TAG]
     upgradable = [NETHERITE_UPGRADABLE_CASTER_TAG] if gear.netherite_upgradable else []
     return [
         ENCHANTABLE_ARMOR_TAGS[gear.kind],
@@ -217,6 +252,19 @@ def _looks(content: Content, paths: RepoPaths, assets: Path) -> dict[Path, bytes
         for name in EQUIPMENT_LAYERS:
             files[assets / "textures" / "entity" / "equipment" / name / f"{look}.png"] = textures[name]
     return files
+
+
+def _weapon_attributes(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
+    """Each melee weapon's Better Combat weapon attributes file (architecture 9.2): the preset of its type and nothing
+    else, so its attacks, pose and hands are Better Combat's. Its reach is no ``range_bonus`` here: a weapon that
+    reaches further says so with ``minecraft:entity_interaction_range`` among its modifiers, which vanilla, our melee
+    spells and Better Combat all read (Better Combat adds no range bonus to an item with that attribute)."""
+    data = paths.mod_generated / "resources" / "data"
+    return {
+        data / weapon_attributes_path(entry.model.id): dump_json({"parent": entry.model.gear.weapon.preset})
+        for entry in content.items
+        if entry.model.gear is not None and entry.model.gear.weapon is not None
+    }
 
 
 def _loot_categories(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
@@ -390,8 +438,12 @@ def _gear_properties(gear: GearDef) -> tuple[str, set[str]]:
         java += f"{line}.delayedComponent(DataComponents.REPAIRABLE, context -> new Repairable({inner}{material}))"
     group = f"EquipmentSlotGroup.{SLOT_CONSTANTS[gear.slot]}"
     modifiers: list[str] = []
-    if gear.kind == "wand":
+    if gear.kind in HELD_KINDS:
         imports.update(WAND_IMPORTS)
+        if gear.weapon is not None:
+            tool, tool_imports = _weapon_tool(gear.weapon.sword_like)
+            java += tool
+            imports.update(tool_imports)
         java += f"{line}.component(DataComponents.WEAPON, new Weapon({WAND_WEAR_PER_HIT}))"
         assert gear.attack_damage is not None and gear.attack_speed is not None
         modifiers += [
@@ -428,6 +480,33 @@ def _gear_properties(gear: GearDef) -> tuple[str, set[str]]:
             + f"{inner}.build())"
         )
     return java, imports
+
+
+def _weapon_tool(blade: bool) -> tuple[str, set[str]]:
+    """A melee weapon's tool component as Java appended to ``properties``, and its imports: it mines nothing faster,
+    wears by 2 for a block broken and breaks no block in creative mode, as vanilla's sword; a blade also has the
+    sword's rules (cobwebs fast and dropped, what swords cut at once, what they cut faster). The block tags are read
+    from the registries the components are built with."""
+    line = "\n                    "
+    inner = "\n                            "
+    imports = set(TOOL_IMPORTS)
+    if not blade:
+        return (
+            f"{line}.component(DataComponents.TOOL, new Tool(List.of(), 1.0F, {WEAPON_WEAR_PER_BLOCK}, false))",
+            imports,
+        )
+    imports.update(BLADE_IMPORTS)
+    rules = (
+        "Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),",
+        "Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),",
+        "Tool.Rule.overrideSpeed(context.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5F)),",
+    )
+    return (
+        f"{line}.delayedComponent(DataComponents.TOOL, context -> new Tool(List.of("
+        + "".join(f"{inner}        {rule}" for rule in rules)
+        + f"{inner}1.0F, {WEAPON_WEAR_PER_BLOCK}, false))",
+        imports,
+    )
 
 
 def _lore(item: ItemDef, realm: RealmDef | None, coins: list[ItemDef]) -> str:
@@ -507,7 +586,8 @@ def _gear_expectation(gear: GearDef | None) -> str:
         f"{indent}{string_literal(gear.kind)}, {string_literal(gear.slot)}, {gear.durability}, "
         f"{gear.enchantability or 0}, {string_literal(gear.repair_with or '')},\n"
         f"{indent}{_double(gear.attack_damage or 0)}, {_double(gear.attack_speed or 0)}, "
-        f"{string_literal(f'{MOD_ID}:{gear.look}' if gear.look else '')}, {str(gear.two_handed).lower()},\n"
+        f"{string_literal(f'{MOD_ID}:{gear.look}' if gear.look else '')}, {str(gear.two_handed).lower()}, "
+        f"{string_literal(gear.weapon_type or '')},\n"
         f"{indent}{_java_list(modifiers, indent + ' ' * 8)}))"
     )
 
@@ -558,13 +638,15 @@ def _expectations(content: Content, paths: RepoPaths) -> bytes:
         "    }\n"
         "\n"
         "    /**\n"
-        "     * A piece of gear: its kind ({@code wand}, {@code head}, ...), the slot its stats count in ({@code mainhand}\n"
-        "     * or the armor slot), its durability, enchantability (0: none) and repair material (an item, a {@code #}tag\n"
-        "     * or empty), a wand's attack damage and speed as the tooltip shows them (0 for armor), armor's equipment\n"
-        "     * asset (empty for a wand), whether it is two-handed, and its fixed stats.\n"
+        "     * A piece of gear: its kind ({@code wand}, {@code weapon}, {@code head}, ...), the slot its stats count in\n"
+        "     * ({@code mainhand} or the armor slot), its durability, enchantability (0: none) and repair material (an\n"
+        "     * item, a {@code #}tag or empty), a wand's or a weapon's attack damage and speed as the tooltip shows them\n"
+        "     * (0 for armor), armor's equipment asset (empty for held gear), whether it is a two-handed wand (the shield\n"
+        "     * lock), a melee weapon's type ({@code katana}, {@code hammer}, {@code rapier}; empty for other gear), and\n"
+        "     * its fixed stats.\n"
         "     */\n"
         "    public record Gear(String kind, String slot, int durability, int enchantability, String repairWith,\n"
-        "            double attackDamage, double attackSpeed, String look, boolean twoHanded,\n"
+        "            double attackDamage, double attackSpeed, String look, boolean twoHanded, String weaponType,\n"
         "            List<GearModifier> modifiers) {\n"
         "    }\n"
         "\n"

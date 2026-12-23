@@ -91,6 +91,12 @@ public final class ApotheosisLootGameTests {
         ApotheosisLoot.aWandIsAWandNotAMeleeWeapon(helper);
     }
 
+    /** RLM-617: our Katanas, Hammers and Rapiers are Apotheosis's melee weapons, as a sword. */
+    @QaGameTest
+    public static void ourMeleeWeaponsAreMeleeWeapons(GameTestHelper helper) {
+        ApotheosisLoot.ourMeleeWeaponsAreMeleeWeapons(helper);
+    }
+
     /**
      * Done when of RLM-273: no affix can roll on a wand at any rarity, so never a melee one; a sword still has its
      * affixes. The wand's own affixes are RLM-562's.
