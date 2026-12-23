@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# One of the seven Hammers of RLM-617, a slow two-handed weapon from wood to netherite.
+# Matěj's numbers (2026-11-04): the sword of the same material x 1.75 damage, attack speed 0.9, 10 % Armor Shred
+# and an area slam (Better Combat's `hammer` preset: one slam that hits a box in front of the player). Not
+# sword-like: the Human's Sword Specialization leaves it out. Two-handed by the preset: no shield with it (Better
+# Combat empties the off hand), held right click raises it to block (RLM-297), and it takes no shield lock, which
+# is the wands' (Claude's reading).
+# Durability, enchantability and the repair material are vanilla's sword of the same material (Claude's).
+# Recipe (Claude's): a head of five of the material round a stick, on a second stick.
+# The generated placeholder texture until A1's art.
+id: stone_hammer
+name:
+  en_us: Stone Hammer
+creative_tabs:
+  - minecraft:combat
+color: "#8A8A8A"
+gear:
+  kind: weapon
+  weapon_type: hammer
+  durability: 131
+  enchantability: 5
+  repair_with: "#minecraft:stone_tool_materials"
+  attack_damage: 8.75
+  attack_speed: 0.9
+  modifiers:
+    - {attribute: realmforge:armor_shred, operation: add_value, amount_percent: 10}
+recipe:
+  pattern:
+    - "MMM"
+    - "MSM"
+    - " S "
+  key:
+    M: "#minecraft:stone_tool_materials"
+    S: minecraft:stick
+  category: equipment

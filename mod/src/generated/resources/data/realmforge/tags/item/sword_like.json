@@ -1,5 +1,19 @@
 {
   "values": [
-    "#minecraft:swords"
+    "#minecraft:swords",
+    "realmforge:copper_katana",
+    "realmforge:copper_rapier",
+    "realmforge:diamond_katana",
+    "realmforge:diamond_rapier",
+    "realmforge:golden_katana",
+    "realmforge:golden_rapier",
+    "realmforge:iron_katana",
+    "realmforge:iron_rapier",
+    "realmforge:netherite_katana",
+    "realmforge:netherite_rapier",
+    "realmforge:stone_katana",
+    "realmforge:stone_rapier",
+    "realmforge:wooden_katana",
+    "realmforge:wooden_rapier"
   ]
 }

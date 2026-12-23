@@ -713,10 +713,17 @@ def test_passive_modifier_ids_name_the_race() -> None:
 def test_the_melee_and_sword_like_tags_are_generated() -> None:
     files = generate(RepoPaths())
     melee = json.loads(files[f"{DATA}/tags/item/melee_weapons.json"])
-    assert melee == {"values": sorted(FIXED_ITEM_TAGS[MELEE_WEAPONS_TAG])}
+    # Our own weapons join both tags from their YAML (RLM-617): every type is a melee weapon, and the Katana and the
+    # Rapier are sword-like, the Hammer never (Matěj, 2026-11-04).
+    materials = ("wooden", "stone", "copper", "iron", "golden", "diamond", "netherite")
+    weapons = {
+        f"realmforge:{material}_{kind}" for material in materials for kind in ("katana", "hammer", "rapier")
+    }
+    assert melee == {"values": sorted([*FIXED_ITEM_TAGS[MELEE_WEAPONS_TAG], *weapons])}
     assert "#minecraft:swords" in melee["values"] and "minecraft:mace" in melee["values"]
     sword_like = json.loads(files[f"{DATA}/tags/item/sword_like.json"])
-    assert sword_like == {"values": ["#minecraft:swords"]}
+    blades = sorted(weapon for weapon in weapons if not weapon.endswith("_hammer"))
+    assert sword_like == {"values": ["#minecraft:swords", *blades]}
 
 
 def test_the_fixed_tags_name_vanilla_ids_that_exist() -> None:

@@ -19,13 +19,15 @@ public final class GeneratedItemExpectations {
     }
 
     /**
-     * A piece of gear: its kind ({@code wand}, {@code head}, ...), the slot its stats count in ({@code mainhand}
-     * or the armor slot), its durability, enchantability (0: none) and repair material (an item, a {@code #}tag
-     * or empty), a wand's attack damage and speed as the tooltip shows them (0 for armor), armor's equipment
-     * asset (empty for a wand), whether it is two-handed, and its fixed stats.
+     * A piece of gear: its kind ({@code wand}, {@code weapon}, {@code head}, ...), the slot its stats count in
+     * ({@code mainhand} or the armor slot), its durability, enchantability (0: none) and repair material (an
+     * item, a {@code #}tag or empty), a wand's or a weapon's attack damage and speed as the tooltip shows them
+     * (0 for armor), armor's equipment asset (empty for held gear), whether it is a two-handed wand (the shield
+     * lock), a melee weapon's type ({@code katana}, {@code hammer}, {@code rapier}; empty for other gear), and
+     * its fixed stats.
      */
     public record Gear(String kind, String slot, int durability, int enchantability, String repairWith,
-            double attackDamage, double attackSpeed, String look, boolean twoHanded,
+            double attackDamage, double attackSpeed, String look, boolean twoHanded, String weaponType,
             List<GearModifier> modifiers) {
     }
 
@@ -46,7 +48,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "feet", "feet", 65, 15, "#minecraft:wool",
-                            0.0, 0.0, "realmforge:apprentice", false,
+                            0.0, 0.0, "realmforge:apprentice", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/feet/0", "realmforge:magic_shield", "add_value", 1.0),
                                     new GearModifier("realmforge:gear/feet/1", "realmforge:spell_power", "add_value", 0.3),
@@ -60,7 +62,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "head", "head", 55, 15, "#minecraft:wool",
-                            0.0, 0.0, "realmforge:apprentice", false,
+                            0.0, 0.0, "realmforge:apprentice", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/head/0", "realmforge:magic_shield", "add_value", 1.0),
                                     new GearModifier("realmforge:gear/head/1", "realmforge:spell_power", "add_value", 0.3),
@@ -74,7 +76,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "legs", "legs", 75, 15, "#minecraft:wool",
-                            0.0, 0.0, "realmforge:apprentice", false,
+                            0.0, 0.0, "realmforge:apprentice", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/legs/0", "realmforge:magic_shield", "add_value", 2.0),
                                     new GearModifier("realmforge:gear/legs/1", "realmforge:spell_power", "add_value", 0.6),
@@ -88,7 +90,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "chest", "chest", 80, 15, "#minecraft:wool",
-                            0.0, 0.0, "realmforge:apprentice", false,
+                            0.0, 0.0, "realmforge:apprentice", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/chest/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/chest/1", "realmforge:spell_power", "add_value", 0.8),
@@ -124,7 +126,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "head", "head", 363, 10, "realmforge:arcane_silk",
-                            0.0, 0.0, "realmforge:arcane_silk", false,
+                            0.0, 0.0, "realmforge:arcane_silk", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/head/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/head/1", "realmforge:spell_power", "add_value", 0.7),
@@ -139,7 +141,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "legs", "legs", 495, 10, "realmforge:arcane_silk",
-                            0.0, 0.0, "realmforge:arcane_silk", false,
+                            0.0, 0.0, "realmforge:arcane_silk", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/legs/0", "realmforge:magic_shield", "add_value", 6.0),
                                     new GearModifier("realmforge:gear/legs/1", "realmforge:spell_power", "add_value", 1.3),
@@ -154,7 +156,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "chest", "chest", 528, 10, "realmforge:arcane_silk",
-                            0.0, 0.0, "realmforge:arcane_silk", false,
+                            0.0, 0.0, "realmforge:arcane_silk", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/chest/0", "realmforge:magic_shield", "add_value", 8.0),
                                     new GearModifier("realmforge:gear/chest/1", "realmforge:spell_power", "add_value", 1.8),
@@ -169,7 +171,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "feet", "feet", 429, 10, "realmforge:arcane_silk",
-                            0.0, 0.0, "realmforge:arcane_silk", false,
+                            0.0, 0.0, "realmforge:arcane_silk", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/feet/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/feet/1", "realmforge:spell_power", "add_value", 0.7),
@@ -185,6 +187,42 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:copper_hammer",
+                    "item.realmforge.copper_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 190, 13, "#minecraft:copper_tool_materials",
+                            8.75, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:copper_katana",
+                    "item.realmforge.copper_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 190, 13, "#minecraft:copper_tool_materials",
+                            4.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:copper_rapier",
+                    "item.realmforge.copper_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 190, 13, "#minecraft:copper_tool_materials",
+                            4.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:copper_wand",
                     "item.realmforge.copper_wand",
                     1,
@@ -192,11 +230,47 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 190, 13, "#minecraft:copper_tool_materials",
-                            2.0, 1.0, "", true,
+                            2.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 2.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.05),
                                     new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:diamond_hammer",
+                    "item.realmforge.diamond_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 1561, 10, "#minecraft:diamond_tool_materials",
+                            12.25, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:diamond_katana",
+                    "item.realmforge.diamond_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 1561, 10, "#minecraft:diamond_tool_materials",
+                            6.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:diamond_rapier",
+                    "item.realmforge.diamond_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 1561, 10, "#minecraft:diamond_tool_materials",
+                            6.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:diamond_wand",
@@ -206,7 +280,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 1561, 10, "#minecraft:diamond_tool_materials",
-                            4.0, 1.0, "", true,
+                            4.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 4.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.1),
@@ -221,6 +295,42 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:golden_hammer",
+                    "item.realmforge.golden_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 32, 22, "#minecraft:gold_tool_materials",
+                            7.0, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:golden_katana",
+                    "item.realmforge.golden_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 32, 22, "#minecraft:gold_tool_materials",
+                            3.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:golden_rapier",
+                    "item.realmforge.golden_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 32, 22, "#minecraft:gold_tool_materials",
+                            3.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:golden_wand",
                     "item.realmforge.golden_wand",
                     1,
@@ -228,7 +338,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 32, 22, "#minecraft:gold_tool_materials",
-                            3.0, 1.0, "", true,
+                            3.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.08),
@@ -243,6 +353,42 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:iron_hammer",
+                    "item.realmforge.iron_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 250, 14, "#minecraft:iron_tool_materials",
+                            10.5, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:iron_katana",
+                    "item.realmforge.iron_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 250, 14, "#minecraft:iron_tool_materials",
+                            5.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:iron_rapier",
+                    "item.realmforge.iron_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 250, 14, "#minecraft:iron_tool_materials",
+                            5.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:iron_wand",
                     "item.realmforge.iron_wand",
                     1,
@@ -250,7 +396,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 250, 14, "#minecraft:iron_tool_materials",
-                            3.0, 1.0, "", true,
+                            3.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.08),
@@ -272,12 +418,36 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "head", "head", 407, 15, "#minecraft:repairs_netherite_armor",
-                            0.0, 0.0, "realmforge:netherite", false,
+                            0.0, 0.0, "realmforge:netherite", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/head/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/head/1", "realmforge:spell_power", "add_value", 0.9),
                                     new GearModifier("realmforge:gear/head/2", "realmforge:max_mana", "add_value", 40.0),
                                     new GearModifier("realmforge:gear/head/3", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:netherite_hammer",
+                    "item.realmforge.netherite_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 2031, 15, "#minecraft:netherite_tool_materials",
+                            14.0, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:netherite_katana",
+                    "item.realmforge.netherite_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 2031, 15, "#minecraft:netherite_tool_materials",
+                            7.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:netherite_pants",
@@ -287,12 +457,24 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "legs", "legs", 555, 15, "#minecraft:repairs_netherite_armor",
-                            0.0, 0.0, "realmforge:netherite", false,
+                            0.0, 0.0, "realmforge:netherite", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/legs/0", "realmforge:magic_shield", "add_value", 6.0),
                                     new GearModifier("realmforge:gear/legs/1", "realmforge:spell_power", "add_value", 1.8),
                                     new GearModifier("realmforge:gear/legs/2", "realmforge:max_mana", "add_value", 40.0),
                                     new GearModifier("realmforge:gear/legs/3", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:netherite_rapier",
+                    "item.realmforge.netherite_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 2031, 15, "#minecraft:netherite_tool_materials",
+                            7.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:netherite_robes",
@@ -302,7 +484,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "chest", "chest", 592, 15, "#minecraft:repairs_netherite_armor",
-                            0.0, 0.0, "realmforge:netherite", false,
+                            0.0, 0.0, "realmforge:netherite", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/chest/0", "realmforge:magic_shield", "add_value", 8.0),
                                     new GearModifier("realmforge:gear/chest/1", "realmforge:spell_power", "add_value", 2.4),
@@ -317,7 +499,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "feet", "feet", 481, 15, "#minecraft:repairs_netherite_armor",
-                            0.0, 0.0, "realmforge:netherite", false,
+                            0.0, 0.0, "realmforge:netherite", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/feet/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/feet/1", "realmforge:spell_power", "add_value", 0.9),
@@ -332,7 +514,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 2031, 15, "#minecraft:netherite_tool_materials",
-                            5.0, 1.0, "", true,
+                            5.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 5.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.15),
@@ -410,7 +592,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "head", "head", 165, 9, "realmforge:spellweave",
-                            0.0, 0.0, "realmforge:spellweave", false,
+                            0.0, 0.0, "realmforge:spellweave", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/head/0", "realmforge:magic_shield", "add_value", 2.0),
                                     new GearModifier("realmforge:gear/head/1", "realmforge:spell_power", "add_value", 0.5),
@@ -424,7 +606,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "legs", "legs", 225, 9, "realmforge:spellweave",
-                            0.0, 0.0, "realmforge:spellweave", false,
+                            0.0, 0.0, "realmforge:spellweave", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/legs/0", "realmforge:magic_shield", "add_value", 5.0),
                                     new GearModifier("realmforge:gear/legs/1", "realmforge:spell_power", "add_value", 1.1),
@@ -438,7 +620,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "chest", "chest", 240, 9, "realmforge:spellweave",
-                            0.0, 0.0, "realmforge:spellweave", false,
+                            0.0, 0.0, "realmforge:spellweave", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/chest/0", "realmforge:magic_shield", "add_value", 6.0),
                                     new GearModifier("realmforge:gear/chest/1", "realmforge:spell_power", "add_value", 1.4),
@@ -452,11 +634,23 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "feet", "feet", 195, 9, "realmforge:spellweave",
-                            0.0, 0.0, "realmforge:spellweave", false,
+                            0.0, 0.0, "realmforge:spellweave", false, "",
                             List.of(
                                     new GearModifier("realmforge:gear/feet/0", "realmforge:magic_shield", "add_value", 2.0),
                                     new GearModifier("realmforge:gear/feet/1", "realmforge:spell_power", "add_value", 0.5),
                                     new GearModifier("realmforge:gear/feet/2", "realmforge:max_mana", "add_value", 15.0)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:stone_hammer",
+                    "item.realmforge.stone_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 131, 5, "#minecraft:stone_tool_materials",
+                            8.75, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:stone_heart",
@@ -467,6 +661,30 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:stone_katana",
+                    "item.realmforge.stone_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 131, 5, "#minecraft:stone_tool_materials",
+                            4.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:stone_rapier",
+                    "item.realmforge.stone_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 131, 5, "#minecraft:stone_tool_materials",
+                            4.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:stone_wand",
                     "item.realmforge.stone_wand",
                     1,
@@ -474,7 +692,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 131, 5, "#minecraft:stone_tool_materials",
-                            2.0, 1.0, "", true,
+                            2.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 2.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.05),
@@ -529,6 +747,42 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:wooden_hammer",
+                    "item.realmforge.wooden_hammer",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 59, 15, "#minecraft:wooden_tool_materials",
+                            7.0, 0.9, "", false, "hammer",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:wooden_katana",
+                    "item.realmforge.wooden_katana",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 59, 15, "#minecraft:wooden_tool_materials",
+                            3.0, 2.0, "", false, "katana",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "minecraft:entity_interaction_range", "add_value", 0.5)))),
+                    List.of()),
+            new ItemExpectation(
+                    "realmforge:wooden_rapier",
+                    "item.realmforge.wooden_rapier",
+                    1,
+                    List.of("minecraft:combat"),
+                    "",
+                    Optional.of(new Gear(
+                            "weapon", "mainhand", 59, 15, "#minecraft:wooden_tool_materials",
+                            3.0, 1.8, "", false, "rapier",
+                            List.of(
+                                    new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:wooden_wand",
                     "item.realmforge.wooden_wand",
                     1,
@@ -536,7 +790,7 @@ public final class GeneratedItemExpectations {
                     "",
                     Optional.of(new Gear(
                             "wand", "mainhand", 59, 15, "#minecraft:wooden_tool_materials",
-                            1.0, 1.0, "", true,
+                            1.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 1.0),
                                     new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.03),

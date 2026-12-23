@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# One of the seven Rapiers of RLM-617, a fast one-handed blade from wood to netherite.
+# Matěj's numbers (2026-11-04): the sword of the same material - 1 damage, attack speed 1.8 and 10 % Armor Shred;
+# Better Combat's `rapier` preset swings it (a slash, then a stab). Sword-like: the Human's Sword Specialization
+# counts it. One-handed: a shield goes with it.
+# Durability, enchantability and the repair material are vanilla's sword of the same material (Claude's).
+# Upgraded from the Diamond Rapier at the smithing table, as vanilla's netherite tools (Claude's).
+# The generated placeholder texture until A1's art.
+id: netherite_rapier
+name:
+  en_us: Netherite Rapier
+fire_resistant: true
+creative_tabs:
+  - minecraft:combat
+color: "#4A3F3F"
+gear:
+  kind: weapon
+  weapon_type: rapier
+  durability: 2031
+  enchantability: 15
+  repair_with: "#minecraft:netherite_tool_materials"
+  attack_damage: 7
+  attack_speed: 1.8
+  modifiers:
+    - {attribute: realmforge:armor_shred, operation: add_value, amount_percent: 10}
+recipe:
+  template: minecraft:netherite_upgrade_smithing_template
+  base: realmforge:diamond_rapier
+  addition: "#minecraft:netherite_tool_materials"

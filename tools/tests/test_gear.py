@@ -1,5 +1,5 @@
-"""Gear on items (wands, armor: schema/item.py GearDef, generate/items.py) and the drops of vanilla mobs an item names
-(``dropped_by``): RLM-172, RLM-197."""
+"""Gear on items (wands, melee weapons, armor: schema/item.py GearDef, generate/items.py) and the drops of vanilla mobs
+an item names (``dropped_by``): RLM-172, RLM-197, RLM-617."""
 
 from __future__ import annotations
 
@@ -36,6 +36,23 @@ gear:
     - {attribute: realmforge:spell_power, operation: add_value, amount: 2}
     - {attribute: realmforge:magic_shield, operation: add_value, amount: 3}
 """
+WEAPON = """\
+id: test_{type}
+name: {{en_us: Test Weapon}}
+gear:
+  kind: weapon
+  weapon_type: {type}
+  durability: 250
+  enchantability: 14
+  repair_with: '#minecraft:iron_tool_materials'
+  attack_damage: 10.5
+  attack_speed: 0.9
+  modifiers:
+    - {{attribute: realmforge:armor_shred, operation: add_value, amount_percent: 10}}
+"""
+# Vanilla's sword damage as its tooltip shows it, by our material prefix (a player's 1 + the sword's 3 + the material's
+# bonus), which RLM-617's weapons are counted from.
+SWORD_DAMAGE = {"wooden": 4, "stone": 5, "copper": 5, "iron": 6, "golden": 4, "diamond": 7, "netherite": 8}
 CAP = """\
 id: test_cap
 name: {en_us: Test Cap}
@@ -121,6 +138,100 @@ def test_a_wand_gets_durability_its_attack_and_its_stats_in_the_main_hand(repo: 
     )
 
 
+@pytest.mark.parametrize(
+    ("weapon_type", "preset", "sword_like"),
+    [
+        ("katana", "bettercombat:katana", True),
+        ("hammer", "bettercombat:hammer", False),
+        ("rapier", "bettercombat:rapier", True),
+    ],
+)
+def test_a_melee_weapon_gets_its_tags_its_tool_and_its_better_combat_preset(
+    repo: RepoPaths, weapon_type: str, preset: str, sword_like: bool
+) -> None:
+    """RLM-617: a weapon is a melee weapon for spells and enchantments, sword-like when its type is, never a wand and
+    never under the wands' shield lock; Better Combat reads its preset from a weapon attributes file of ours."""
+    item = f"test_{weapon_type}"
+    write(repo.content / "items" / f"{item}.yaml", WEAPON.format(type=weapon_type))
+    files = generate(repo)
+    weapon = registration(files[GENERATED_JAVA].decode(), item)
+    assert ".durability(250)" in weapon
+    assert ".component(DataComponents.WEAPON, new Weapon(1))" in weapon
+    assert (
+        "new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 9.5, AttributeModifier.Operation.ADD_VALUE), "
+        "EquipmentSlotGroup.MAINHAND" in weapon
+    ), "the tooltip's 10.5 attack damage less a bare hand's 1"
+    assert "new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1" in weapon, (
+        "0.9 attacks a second less a hand's 4"
+    )
+    assert (
+        'attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, '
+        "AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND" in weapon
+    )
+    assert "EQUIPPABLE" not in weapon
+    # Vanilla's sword: 2 wear for a block broken, no block broken in creative mode; a blade cuts as a sword does.
+    assert "1.0F, 2, false))" in weapon
+    assert ("Blocks.COBWEB" in weapon) == sword_like
+    assert ("BlockTags.SWORD_EFFICIENT" in weapon) == sword_like
+    assert ("new Tool(List.of(), 1.0F, 2, false)" in weapon) == (not sword_like)
+
+    def tag(path: str) -> list[str]:
+        return json.loads(files[f"{DATA}/{path}.json"])["values"]
+
+    full_id = f"realmforge:{item}"
+    assert full_id in tag("realmforge/tags/item/melee_weapons")
+    assert (full_id in tag("realmforge/tags/item/sword_like")) == sword_like
+    assert "#minecraft:swords" in tag("realmforge/tags/item/sword_like"), "vanilla's swords stay in the tag"
+    assert full_id in tag("minecraft/tags/item/enchantable/melee_weapon")
+    assert full_id in tag("minecraft/tags/item/enchantable/durability")
+    assert full_id not in tag("realmforge/tags/item/wands")
+    assert full_id not in tag("realmforge/tags/item/two_handed"), "the shield lock is the wands'"
+    assert json.loads(files[f"{DATA}/realmforge/weapon_attributes/{item}.json"]) == {"parent": preset}
+    assert json.loads(files[f"{ASSETS}/models/item/{item}.json"])["parent"] == "minecraft:item/handheld"
+    assert (
+        '"weapon", "mainhand", 250, 14, "#minecraft:iron_tool_materials",'
+        in files[EXPECTATIONS_JAVA].decode()
+    )
+    assert f'10.5, 0.9, "", false, "{weapon_type}",' in files[EXPECTATIONS_JAVA].decode()
+
+
+def test_only_weapons_get_a_weapon_attributes_file_and_the_handheld_model(repo: RepoPaths) -> None:
+    write(repo.content / "items" / "test_wand.yaml", WAND)
+    files = generate(repo)
+    assert f"{DATA}/realmforge/weapon_attributes/test_wand.json" not in files
+    assert json.loads(files[f"{ASSETS}/models/item/test_wand.json"])["parent"] == "minecraft:item/generated"
+
+
+def test_the_weapons_follow_matejs_table_in_every_material(repo: RepoPaths) -> None:
+    """Matěj's table of 2026-11-04 (RLM-617), written here on its own: the Katana and the Rapier hit for the sword of
+    their material - 1, the Hammer for it x 1.75; attack speeds 2.0, 0.9 and 1.8; the Hammer and the Rapier shred 10 %
+    of armor and the Katana reaches half a block farther; each is made as its pattern, netherite at the smithing table."""
+    content, _ = load_and_validate(repo)
+    items = {entry.model.id: entry.model for entry in content.items}
+    reach = [{"attribute": "minecraft:entity_interaction_range", "operation": "add_value", "amount": 0.5}]
+    shred = [{"attribute": "realmforge:armor_shred", "operation": "add_value", "amount_percent": 10.0}]
+    rows = {
+        "katana": (lambda sword: sword - 1, 2.0, reach, ["  M", " M ", "S  "]),
+        "hammer": (lambda sword: sword * 1.75, 0.9, shred, ["MMM", "MSM", " S "]),
+        "rapier": (lambda sword: sword - 1, 1.8, shred, [" M", " M", "MS"]),
+    }
+    for weapon_type, (damage, speed, modifiers, pattern) in rows.items():
+        for material, sword in SWORD_DAMAGE.items():
+            item = items[f"{material}_{weapon_type}"]
+            gear = item.gear
+            assert gear is not None and gear.kind == "weapon" and gear.weapon_type == weapon_type, item.id
+            assert gear.attack_damage == damage(sword), item.id
+            assert gear.attack_speed == speed, item.id
+            assert [m.model_dump(exclude_none=True) for m in gear.modifiers] == modifiers, item.id
+            recipe = item.recipe.model_dump(exclude_none=True)
+            if material == "netherite":
+                assert recipe["base"] == f"realmforge:diamond_{weapon_type}", item.id
+                assert item.fire_resistant, item.id
+            else:
+                assert recipe["pattern"] == pattern, item.id
+                assert set(recipe["key"].values()) == {gear.repair_with, "minecraft:stick"}, item.id
+
+
 def test_armor_gets_its_slot_look_and_placeholder_textures(repo: RepoPaths) -> None:
     write(repo.content / "items" / "test_cap.yaml", CAP)
     files = generate(repo)
@@ -187,7 +298,36 @@ def test_every_armor_piece_is_the_robe_category_of_its_slot_to_apotheosis(repo: 
             "held, not worn",
         ),
         ("  kind: chest\n  durability: 10\n", "chest armor needs a look"),
-        ("  kind: head\n  durability: 10\n  look: x\n  two_handed: true\n", "only a wand is two-handed"),
+        (
+            "  kind: head\n  durability: 10\n  look: x\n  two_handed: true\n",
+            "two_handed is a wand's shield lock",
+        ),
+        (
+            "  kind: weapon\n  durability: 10\n  attack_damage: 2\n  attack_speed: 1\n",
+            "a weapon needs its weapon_type",
+        ),
+        (
+            "  kind: weapon\n  weapon_type: katana\n  durability: 10\n  attack_damage: 2\n",
+            "a weapon needs attack_damage and attack_speed",
+        ),
+        (
+            "  kind: weapon\n  weapon_type: katana\n  durability: 10\n  attack_damage: 2\n  attack_speed: 1\n"
+            "  two_handed: true\n",
+            "two_handed is a wand's shield lock",
+        ),
+        (
+            "  kind: weapon\n  weapon_type: hammer\n  durability: 10\n  attack_damage: 2\n  attack_speed: 1\n"
+            "  look: x\n",
+            "held, not worn",
+        ),
+        (
+            "  kind: weapon\n  weapon_type: axe\n  durability: 10\n  attack_damage: 2\n  attack_speed: 1\n",
+            "weapon_type",
+        ),
+        (
+            "  kind: wand\n  weapon_type: rapier\n  durability: 10\n  attack_damage: 2\n  attack_speed: 1\n",
+            "weapon_type is a weapon's",
+        ),
         ("  kind: feet\n  durability: 10\n  look: x\n  attack_speed: 1\n", "are a wand's"),
         ("  kind: head\n  durability: 0\n  look: x\n", "durability"),
         (

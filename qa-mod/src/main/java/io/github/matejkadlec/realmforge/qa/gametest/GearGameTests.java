@@ -17,6 +17,7 @@ import io.github.matejkadlec.realmforge.spell.CastResult;
 import io.github.matejkadlec.realmforge.spell.Resources;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
+import io.github.matejkadlec.realmforge.spell.SpellRequirement;
 import io.github.matejkadlec.realmforge.spell.Spells;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,7 +95,8 @@ public final class GearGameTests {
     /**
      * Every piece of gear has its durability, enchantability and repair material, stacks to 1, joins the enchantable
      * tags of its kind, and is a wand (the wand tag the spell engine reads, a weapon that hits for its attack damage at
-     * its attack speed) or armor (its slot and look).
+     * its attack speed), a melee weapon (the melee weapons' tag and enchantments, a tool component, its attack damage
+     * and speed; RLM-617) or armor (its slot and look).
      */
     @QaGameTest
     public static void gearHasItsComponents(GameTestHelper helper) {
@@ -115,8 +117,17 @@ public final class GearGameTests {
             assertRepairable(helper, id, stack, gear.repairWith());
             helper.assertTrue(stack.is(ItemTags.DURABILITY_ENCHANTABLE), id + " takes Unbreaking and Mending");
             Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-            if (gear.kind().equals("wand")) {
-                helper.assertTrue(stack.is(SpellCaster.WANDS), id + " is not in the wand tag the spell engine reads");
+            if (held(gear)) {
+                boolean weapon = gear.kind().equals("weapon");
+                helper.assertValueEqual(stack.is(SpellCaster.WANDS), !weapon,
+                        id + " in the wand tag the spell engine reads");
+                helper.assertValueEqual(stack.is(SpellRequirement.MELEE_WEAPONS), weapon,
+                        id + " in the melee weapons' tag the melee spells read");
+                helper.assertValueEqual(stack.is(ItemTags.MELEE_WEAPON_ENCHANTABLE), weapon,
+                        id + " takes the melee weapon enchantments");
+                helper.assertValueEqual(stack.get(DataComponents.TOOL) != null, weapon,
+                        id + " has a tool component (wear for a block, no block broken in creative mode)");
+                helper.assertValueEqual(gear.weaponType().isEmpty(), !weapon, id + " names its weapon type");
                 helper.assertValueEqual(stack.is(TwoHandedGear.TWO_HANDED), gear.twoHanded(),
                         id + " in the two-handed tag the shield lock reads");
                 helper.assertTrue(stack.get(DataComponents.WEAPON) != null, id + " wears down with hits");
@@ -150,9 +161,9 @@ public final class GearGameTests {
     }
 
     /**
-     * Each piece gives its fixed stats, with their ids per slot (architecture 8.2), only in its own slot: a wand in the
-     * main hand and not in the off hand, armor where it is worn and not in the main hand. A wand's attack damage and
-     * speed count in the main hand too.
+     * Each piece gives its fixed stats, with their ids per slot (architecture 8.2), only in its own slot: a wand or a
+     * melee weapon in the main hand and not in the off hand, armor where it is worn and not in the main hand. A wand's
+     * and a weapon's attack damage and speed count in the main hand too.
      */
     @QaGameTest
     public static void gearGivesItsStatsOnlyInItsSlot(GameTestHelper helper) {
@@ -165,9 +176,9 @@ public final class GearGameTests {
                 }
                 Gear gear = expected.gear().get();
                 String id = expected.id();
-                boolean wand = gear.kind().equals("wand");
-                EquipmentSlot slot = wand ? EquipmentSlot.MAINHAND : ARMOR_SLOTS.get(gear.kind());
-                EquipmentSlot wrong = wand ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+                boolean held = held(gear);
+                EquipmentSlot slot = held ? EquipmentSlot.MAINHAND : ARMOR_SLOTS.get(gear.kind());
+                EquipmentSlot wrong = held ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
 
                 player.setItemSlot(slot, new ItemStack(item(id)));
                 player.doTick();
@@ -179,7 +190,7 @@ public final class GearGameTests {
                             id + " " + modifier.attribute() + " operation");
                     assertClose(helper, applied.amount(), modifier.amount(), id + " " + modifier.attribute());
                 }
-                if (wand) {
+                if (held) {
                     assertClose(helper, player.getAttributeValue(Attributes.ATTACK_SPEED), gear.attackSpeed(),
                             id + " attack speed in the main hand");
                     helper.assertTrue(player.getAttribute(Attributes.ATTACK_DAMAGE)
@@ -661,6 +672,11 @@ public final class GearGameTests {
             LivingEntity target) {
         CastResult result = SpellCaster.cast(caster, spell, target);
         helper.assertTrue(result.success(), spell.identifier() + " was refused: " + result.failure());
+    }
+
+    /** Whether the gear is held in the main hand (a wand, a melee weapon) rather than worn. */
+    private static boolean held(Gear gear) {
+        return gear.kind().equals("wand") || gear.kind().equals("weapon");
     }
 
     private static void assertClose(GameTestHelper helper, double got, double want, String what) {
