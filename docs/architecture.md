@@ -4238,8 +4238,15 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   stands on the origin's chunk border), and its entities can load a tick or more after the last unit ran, above all
   in a cell that was just freed and taken again. After a restart, a plot asks again
   for the chunks it does not hold, and a build released before any of its units ran loads none. The GameTest server
-  runs its ticks back to back, so the background loading of a new plot cell (seconds) would outlast the tests' tick
-  timeouts; there the QA mod loads the chunks plots wait for before each tick (`GameTestChunkLoads`).
+  runs its ticks back to back, hundreds a second while little runs, so the background loading of a new plot cell
+  (seconds) would outlast the tests' tick timeouts; there the QA mod loads the chunks plots wait for before each tick
+  and waits for their entities too (`GameTestChunkLoads`). The entities are read by an IO thread, which opens a region
+  file for a cell's first read, in real time that no tick waits for: on a busy disk 600 ticks passed within a second
+  or two of one read, and whichever test waited for a plot timed out with it still building (RLM-677). The wait pumps
+  the instance dimension's chunk tasks and the entity manager's pending loads, as vanilla's
+  `ServerLevel#waitForEntities` does, for at most 30 s of real time a tick, after which it logs an error and never
+  waits for those chunks again; it reads the entity manager itself, so a chunk a test holds back
+  ([19.3](#193-mixins-and-access-transformers)) still reads as not loaded to the plots.
 - **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the final
   boss's death and the objectives of W5 and W6, and `/qa instance complete` until then): its players stay until they
   leave or the plot closes, which is now 5 minutes from then, however much time was left (`PortalTimer
@@ -4803,12 +4810,14 @@ still has the plain list; once a pinned build fixes it, the mixin can be removed
 fixed and level-free ([14.4](#144-merchants), RLM-285; `MerchantGameTests`): `VillagerSpecialPricesMixin` makes
 `Villager#updateSpecialPrices`, private and called by every `startTrading`, do nothing for a profession in
 `#realmforge:fixed_price` (Hero of the Village's discount is unconditional there), and `MerchantProgressBarMixin`
-makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has three, for dev
+makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has four, for dev
 runs only: `GameTestServerMixin` gives the
 GameTest world the data pack dimensions, which vanilla leaves out ([20](#20-tests-per-layer)), `ServerLevelMixin`
 makes `ServerLevel#areEntitiesLoaded` read false for a chunk a GameTest holds back (`HeldBackEntities`, with a
 deadline, RLM-651), as while its entities still load on the entity manager's IO thread, which a test cannot otherwise
-slow down, and
+slow down, `ServerLevelAccessor` reads the level's private entity manager, so that the GameTest server can wait for
+the entities of the chunks plots load with a limit of its own and past that held-back answer
+([15.5](#155-instances), `GameTestChunkLoads`, RLM-677), and
 `MinecraftProfileLookupMixin`, a client mixin (the config's `client` list), retries the dev client's one profile
 lookup at startup up to three times, 1 s and then 2 s apart (`ProfileLookupRetry`, RLM-570;
 `ProfileLookupRetryGameTests`). Mojang's session server sometimes times out there, and vanilla then plays the whole

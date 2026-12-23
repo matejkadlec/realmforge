@@ -53,6 +53,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -68,7 +69,11 @@ import net.minecraft.world.phys.Vec3;
  * structure are relative to the template's corner: the stone floor is at y = 0.
  */
 public final class InstanceGameTests {
-    /** Building and clearing take a few dozen ticks; this leaves room for a slow CI machine. */
+    /**
+     * Building and clearing take a few dozen ticks. The GameTest server runs its ticks back to back, hundreds a second,
+     * so this is ticks of work and no time: what a plot waits for in real time, its chunks and their entities, is
+     * loaded before each tick ({@code GameTestChunkLoads}, RLM-677).
+     */
     private static final int TIMEOUT = 600;
     /**
      * How long a test holds back a chunk's entities at most: long enough for a build, short enough that a test failing
@@ -352,6 +357,7 @@ public final class InstanceGameTests {
     @QaGameTest(timeoutTicks = TIMEOUT)
     public static void aGoodPlotOpenedBesideAFailedBuildHoldsItsChunks(GameTestHelper helper) {
         InstanceManager manager = manager(helper);
+        ServerLevel instances = InstanceDimension.level(helper.getLevel().getServer());
         StructureTemplateManager templates = helper.getLevel().getStructureManager();
         Identifier gone = RealmforgeQa.id("gametest/gone_beside_a_good_plot");
         templates.getOrCreate(gone).fillFromWorld(helper.getLevel(), helper.absolutePos(BlockPos.ZERO),
@@ -375,14 +381,14 @@ public final class InstanceGameTests {
         helper.startSequence()
                 // Free, or already taken again by another test's run.
                 .thenWaitUntil(() -> helper.assertTrue(failed.state() == PlotState.FREE
-                        || (failed.run() != 0L && failed.run() != failedRun), "the failed plot is " + failed.state()))
+                        || (failed.run() != 0L && failed.run() != failedRun),
+                        "the failed " + describe(instances, failed)))
                 .thenExecute(() -> {
                     Plot next = manager.open(SpikeLayouts.spike(), List.of());
                     good.put(next, next.run());
                 })
                 .thenWaitUntil(() -> good.forEach((plot, run) -> helper.assertTrue(
-                        plot.run() == run && plot.state() == PlotState.READY,
-                        "plot " + plot.id() + " is " + plot.state())))
+                        plot.run() == run && plot.state() == PlotState.READY, describe(instances, plot))))
                 .thenExecute(() -> good.keySet().forEach(manager::release))
                 .thenSucceed();
     }
@@ -552,6 +558,28 @@ public final class InstanceGameTests {
         InstanceManager manager = InstanceManager.get(helper.getLevel().getServer());
         helper.assertTrue(manager != null, "the GameTest world has no realmforge:instances dimension");
         return manager;
+    }
+
+    /**
+     * What a plot is doing and what it still waits for, for a wait's failure message: its state, the unit it is at, and
+     * each chunk it wants and does not hold, with whether that chunk's blocks and entities have loaded. "plot 1 is
+     * BUILDING" alone left the cause of RLM-677 to be guessed.
+     */
+    private static String describe(ServerLevel instances, Plot plot) {
+        List<BoundingBox> toPlace = plot.state() == PlotState.BUILDING ? plot.rooms() : List.of();
+        StringBuilder text = new StringBuilder("plot " + plot.id() + " is " + plot.state() + " at unit " + plot.step()
+                + " of " + PlotWork.units(plot.dirty(), toPlace).size() + ", holding " + plot.chunks().size() + " of "
+                + plot.wantedChunks().size() + " chunks");
+        for (long chunk : plot.wantedChunks()) {
+            if (!plot.chunks().contains(chunk)) {
+                boolean blocks =
+                        instances.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) != null;
+                text.append("; chunk ").append(ChunkPos.unpack(chunk)).append(blocks ? " has" : " lacks")
+                        .append(" its blocks and ").append(instances.areEntitiesLoaded(chunk) ? "has" : "lacks")
+                        .append(" its entities");
+            }
+        }
+        return text.toString();
     }
 
     /** The plot {@code InstanceManager#open} takes next: the lowest free one, else a new one after the last. */
