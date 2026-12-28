@@ -4,6 +4,10 @@ import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpellIcons;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellRegistries;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import javax.imageio.ImageIO;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTestHelper;
 
@@ -27,6 +31,22 @@ public final class SpellIconGameTests {
             helper.assertTrue(spells.containsKey(Realmforge.id(path)), "an icon for no spell: " + path);
             helper.assertTrue(Realmforge.class.getResource(SPRITES + path + ".png") != null,
                     "the icon's sprite is not in the mod's resources: " + path);
+        }
+        helper.succeed();
+    }
+
+    /** The client draws an icon in {@code FULL_SLOT} 22 pixels wide and any other 16 (RLM-701), so its file is that size. */
+    @QaGameTest
+    public static void anIconsFileHasTheSizeItIsDrawnAt(GameTestHelper helper) throws IOException {
+        helper.assertTrue(GeneratedSpellIcons.SPELLS.containsAll(GeneratedSpellIcons.FULL_SLOT),
+                "a spell fills its slot but has no icon");
+        for (String path : GeneratedSpellIcons.SPELLS) {
+            int size = GeneratedSpellIcons.FULL_SLOT.contains(path) ? 22 : 16;
+            try (InputStream file = Realmforge.class.getResourceAsStream(SPRITES + path + ".png")) {
+                BufferedImage icon = ImageIO.read(file);
+                helper.assertTrue(icon.getWidth() == size && icon.getHeight() == size,
+                        path + " is " + icon.getWidth() + " x " + icon.getHeight() + ", not " + size + " x " + size);
+            }
         }
         helper.succeed();
     }

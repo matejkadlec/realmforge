@@ -13,9 +13,9 @@ import net.minecraft.util.ARGB;
 
 /**
  * Draws a spell bar slot (C3b, RLM-25), on the HUD ({@link SpellBarHud}) and in the spellbook: a dark square framed in
- * the spell's school colour (a spell of no school: black, filled dark grey), the spell's icon in its middle
- * ({@link SpellIcons}; A1, RLM-642: the frame and the key stay, the initials go, Matěj 2026-10-21) or, for a spell
- * without an icon, its initials; a passive spell's slot has its corners cut, a medallion instead of a square, which
+ * the spell's school colour (a spell of no school: black, filled dark grey), the spell's icon, which
+ * fills it or, an older one, stands in its middle ({@link SpellIcons}; A1, RLM-642, RLM-701: the frame and the key
+ * stay, the initials go, Matěj 2026-10-21) or, for a spell without an icon, its initials; a passive spell's slot has its corners cut, a medallion instead of a square, which
  * sets it apart from the spells a player casts (RLM-588, RLM-591); a blue tint while the player lacks its resource,
  * the cooldown sweep ({@link CooldownSweep}) with the seconds left of a long cooldown, a gold frame while it is being
  * cast, and the slot's key in the corner. A spell usable only in its window (RLM-540: Overpower, Victory Rush) is greyed out while the
@@ -83,8 +83,7 @@ public final class SpellSlots {
             area(graphics, x, y, size, 1, cut, ARGB.color(alpha, spell.get().color()));
             Optional<Identifier> icon = SpellIcons.sprite(slot.key());
             if (icon.isPresent()) {
-                int inset = (size - SpellIcons.SIZE) / 2;
-                SpellIcons.draw(graphics, icon.get(), x + inset, y + inset, 255);
+                icon(graphics, icon.get(), x, y, size, SpellIcons.size(slot.key().get(), size - 2), cut);
             } else {
                 graphics.centeredText(font, initials(Language.getInstance().getOrDefault(spell.get().name())),
                         x + size / 2 + 1 + initialsX, textY + initialsY, TEXT);
@@ -168,6 +167,23 @@ public final class SpellSlots {
             int indent = Math.max(inset, indent(row, size, cut));
             graphics.fill(x + indent, y + row, x + size - indent, y + row + 1, color);
         }
+    }
+
+    /**
+     * Draws the icon {@code sprite}, {@code iconSize} pixels square, in the middle of the slot. With a {@code cut} the
+     * rows that reach into the slot's corners are drawn shorter, so a picture that fills the slot keeps its shape.
+     */
+    private static void icon(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int size, int iconSize,
+            int cut) {
+        int inset = (size - iconSize) / 2;
+        int corner = Math.max(0, cut - 2 * inset);
+        for (int row = 0; row < corner; row++) {
+            int lost = indent(row + inset, size, cut) - inset;
+            SpellIcons.drawRows(graphics, sprite, x + inset, y + inset, iconSize, row, row + 1, lost);
+            SpellIcons.drawRows(graphics, sprite, x + inset, y + inset, iconSize, iconSize - 1 - row, iconSize - row,
+                    lost);
+        }
+        SpellIcons.drawRows(graphics, sprite, x + inset, y + inset, iconSize, corner, iconSize - corner, 0);
     }
 
     /** The slot's frame, one pixel wide: a square's outline, or with a {@code cut} the outline round the corners. */
