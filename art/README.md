@@ -20,14 +20,17 @@ images before they are processed into game textures. Nothing here is loaded by t
 
 ## Branding
 
-Matěj's picks of 2026-12-28 (RLM-691), in place of the first logo (RLM-414). All files are RGBA PNGs with a transparent
-background.
+Matěj's picks of 2026-12-28 (RLM-691), in place of the first logo (RLM-414). The logos and
+the icon are RGBA PNGs with a transparent background.
 
 | File in `branding/` | What | Used by |
 | --- | --- | --- |
 | `realmforge-logo.png` | the square logo, 2048 x 2048: REALM over FORGE before a round stone gate with nine coloured stones, one per realm of v1, on an anvil | `mod/src/main/resources/realmforge-logo.png`, its 256 x 256 copy |
 | `realmforge-qa-logo.png` | the same with a white "QA" at the bottom right, so the two mods are easy to tell apart | `qa-mod/src/main/resources/realmforge-qa-logo.png`, its 256 x 256 copy |
 | `realmforge-icon-<size>.png` | the logo without its words, at 1024, 256, 128, 64, 48, 32 and 16 pixels | the game's window (RLM-693) |
+| `realmforge-title-background.png` | the title screen's background, 960 x 540: the gate in a block landscape at dusk. Enlarge it without smoothing, to 1920 x 1080 or 3840 x 2160 | the title screen (RLM-693) |
+| `realmforge-title-logo.png` | the title screen's words, 1363 x 282, transparent: "JIM MORIORIARTY PRESENTS" over REALMFORGE in one line, the logo's letters and colours drawn smooth | the title screen (RLM-693) |
+| `realmforge-title-mockup.png` | the approved mock-up at 1920 x 1080, GUI scale 2: both of them with the buttons where vanilla has them. The buttons are stand-ins, not their final look | nothing in the game |
 
 - **The copies in the jars** are scaled with Lanczos, with the colours weighted by their alpha; each mod's `logoFile`
   names its copy, which both Mods screens draw. When a logo changes, scale its copy again.
