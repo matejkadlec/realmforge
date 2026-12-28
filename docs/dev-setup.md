@@ -415,7 +415,10 @@ comment on tickets on their own. Cloud sessions use the claude.ai Atlassian conn
 **Pictures.** Agents draw them in Python code with our library
 [draw-with-python](https://github.com/matejkadlec/draw-with-python)
 ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), rule 14 of
-[AGENTS.md](../AGENTS.md#rules)). It needs no account, key or MCP server, and works in local and cloud sessions alike.
+[AGENTS.md](../AGENTS.md#rules)). `uv sync` installs it
+with the other development dependencies, and `uv run rf art draw <script>` runs a script of `art/draw/`
+([art/README.md](../art/README.md#texture-pipeline)). It needs no account, key or MCP server, and works in local and
+cloud sessions alike.
 The Retro Diffusion server that some machines still have is no longer used: `claude mcp remove --scope user
 retro-diffusion` takes it out.
 

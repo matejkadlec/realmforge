@@ -39,4 +39,11 @@ class SpellSlotsTest {
         assertEquals(3, SpellSlots.indent(0, 18, 3));
         assertEquals(0, SpellSlots.indent(3, 18, 3));
     }
+
+    @Test
+    void anIconThatFillsItsSlotTakesTheRoomInsideTheFrame() {
+        assertEquals(22, SpellIcons.size(true, 24 - 2), "the spell bar's and the tree's slots of 24");
+        assertEquals(16, SpellIcons.size(true, 18 - 2), "the spell list's and a tooltip's slots of 18");
+        assertEquals(16, SpellIcons.size(false, 24 - 2), "a sprite of 16 keeps its size");
+    }
 }

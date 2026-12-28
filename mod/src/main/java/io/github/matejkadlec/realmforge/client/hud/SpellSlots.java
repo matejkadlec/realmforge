@@ -13,9 +13,9 @@ import net.minecraft.util.ARGB;
 
 /**
  * Draws a spell bar slot (C3b, RLM-25), on the HUD ({@link SpellBarHud}) and in the spellbook: a dark square framed in
- * the spell's school colour (a spell of no school: black, filled dark grey), the spell's icon in its middle
- * ({@link SpellIcons}; A1, RLM-642: the frame and the key stay, the initials go, Matěj 2026-10-21) or, for a spell
- * without an icon, its initials; a passive spell's slot has its corners cut, a medallion instead of a square, which
+ * the spell's school colour (a spell of no school: black, filled dark grey), the spell's icon, which
+ * fills it or, an older one, stands in its middle ({@link SpellIcons}; A1, RLM-642, RLM-701: the frame and the key
+ * stay, the initials go, Matěj 2026-10-21) or, for a spell without an icon, its initials; a passive spell's slot has its corners cut, a medallion instead of a square, which
  * sets it apart from the spells a player casts (RLM-588, RLM-591); a blue tint while the player lacks its resource,
  * the cooldown sweep ({@link CooldownSweep}) with the seconds left of a long cooldown, a gold frame while it is being
  * cast, and the slot's key in the corner. A spell usable only in its window (RLM-540: Overpower, Victory Rush) is greyed out while the
@@ -48,6 +48,8 @@ public final class SpellSlots {
     private static final int COOLDOWN_TEXT = 0xFFFFE08A;
     /** A cooldown with at least this much left shows its seconds over the sweep. */
     private static final int SECONDS_FROM_TICKS = 40;
+    /** Round every label on a slot: nearly black, like the outlines of the icons. */
+    private static final int LABEL_OUTLINE = 0xFF100C0C;
     private static final float KEY_SCALE = 2 / 3F;
     /** The key label's distance from the slot's top left corner, and the least from its right edge. */
     private static final int KEY_INSET = 2;
@@ -83,8 +85,7 @@ public final class SpellSlots {
             area(graphics, x, y, size, 1, cut, ARGB.color(alpha, spell.get().color()));
             Optional<Identifier> icon = SpellIcons.sprite(slot.key());
             if (icon.isPresent()) {
-                int inset = (size - SpellIcons.SIZE) / 2;
-                SpellIcons.draw(graphics, icon.get(), x + inset, y + inset, 255);
+                icon(graphics, icon.get(), x, y, size, SpellIcons.size(slot.key().get(), size - 2), cut);
             } else {
                 graphics.centeredText(font, initials(Language.getInstance().getOrDefault(spell.get().name())),
                         x + size / 2 + 1 + initialsX, textY + initialsY, TEXT);
@@ -100,7 +101,8 @@ public final class SpellSlots {
             }
             if (slot.cooldownTicks() >= SECONDS_FROM_TICKS) {
                 String seconds = Integer.toString((slot.cooldownTicks() + 19) / 20);
-                graphics.centeredText(font, seconds, x + size / 2 + 1, textY, COOLDOWN_TEXT);
+                label(graphics, font, Component.literal(seconds), x + size / 2 + 1 - font.width(seconds) / 2, textY, 1,
+                        COOLDOWN_TEXT);
             }
         }
         frame(graphics, x, y, size, cut, slot.casting() ? CASTING_FRAME : frame);
@@ -114,19 +116,35 @@ public final class SpellSlots {
             // A target health condition (Execute) glows while the target meets it: no seconds to count down.
             if (spell.flatMap(value -> value.conditions().window()).isPresent()) {
                 String seconds = Integer.toString((slot.windowTicks() + 19) / 20);
-                graphics.text(font, seconds, x + size - 2 - font.width(seconds), y + size - 2 - font.lineHeight + 1,
-                        WINDOW_TEXT);
+                label(graphics, font, Component.literal(seconds), x + size - 2 - font.width(seconds),
+                        y + size - 2 - font.lineHeight + 1, 1, WINDOW_TEXT);
             }
         }
         key.ifPresent(label -> {
             // Two thirds of the font, so the key sits in the corner; smaller still if it would leave the slot.
             float scale = Math.min(KEY_SCALE, (size - 2 * KEY_INSET) / (float) Math.max(1, font.width(label)));
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(x + KEY_INSET, y + KEY_INSET);
-            graphics.pose().scale(scale, scale);
-            graphics.text(font, label, 0, 0, KEY_TEXT);
-            graphics.pose().popMatrix();
+            label(graphics, font, label, x + KEY_INSET, y + KEY_INSET, scale, KEY_TEXT);
         });
+    }
+
+    /**
+     * Draws {@code text} at {@code scale} with its top left corner at x, y and a dark outline all round it, so it reads
+     * on whatever part of an icon lies under it: a picture that fills its slot is bright in places (RLM-701).
+     */
+    public static void label(GuiGraphicsExtractor graphics, Font font, Component text, float x, float y, float scale,
+            int color) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx != 0 || dy != 0) {
+                    graphics.text(font, text, dx, dy, LABEL_OUTLINE, false);
+                }
+            }
+        }
+        graphics.text(font, text, 0, 0, color, false);
+        graphics.pose().popMatrix();
     }
 
     /**
@@ -168,6 +186,23 @@ public final class SpellSlots {
             int indent = Math.max(inset, indent(row, size, cut));
             graphics.fill(x + indent, y + row, x + size - indent, y + row + 1, color);
         }
+    }
+
+    /**
+     * Draws the icon {@code sprite}, {@code iconSize} pixels square, in the middle of the slot. With a {@code cut} the
+     * rows that reach into the slot's corners are drawn shorter, so a picture that fills the slot keeps its shape.
+     */
+    private static void icon(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int size, int iconSize,
+            int cut) {
+        int inset = (size - iconSize) / 2;
+        int corner = Math.max(0, cut - 2 * inset);
+        for (int row = 0; row < corner; row++) {
+            int lost = indent(row + inset, size, cut) - inset;
+            SpellIcons.drawRows(graphics, sprite, x + inset, y + inset, iconSize, row, row + 1, lost);
+            SpellIcons.drawRows(graphics, sprite, x + inset, y + inset, iconSize, iconSize - 1 - row, iconSize - row,
+                    lost);
+        }
+        SpellIcons.drawRows(graphics, sprite, x + inset, y + inset, iconSize, corner, iconSize - corner, 0);
     }
 
     /** The slot's frame, one pixel wide: a square's outline, or with a {@code cut} the outline round the corners. */

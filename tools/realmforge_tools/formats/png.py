@@ -1,6 +1,6 @@
-"""Minimal deterministic PNG encoder (8-bit RGBA, no filtering) and a decoder for the PNGs generators return.
+"""Minimal deterministic PNG encoder (8-bit RGBA, no filtering) and a decoder for the PNGs of ``art/``.
 
-The decoder reads what texture generators and image editors write: 8-bit grayscale, RGB, palette and RGBA images
+The decoder reads what drawing scripts and image editors write: 8-bit grayscale, RGB, palette and RGBA images
 (palette and grayscale also at 1, 2 and 4 bits), with or without ``tRNS`` transparency. 16-bit and interlaced
 images are refused with a ``PngError``; re-export them as 8-bit, non-interlaced PNGs. So is image data that
 inflates to more or less than the header promises, and it is never inflated past that size.

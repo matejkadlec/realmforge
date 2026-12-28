@@ -411,7 +411,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | item YAML of a melee weapon (`gear.weapon_type`; exists, RLM-617) | `data/realmforge/weapon_attributes/<item>.json` (Better Combat format: its preset as `parent`) | read by Better Combat |
 | mob YAML | Xaero's Minimap icon files (*verify* format) | read by Xaero's Minimap |
 | `texts/` (exists) | lang keys `<group>.realmforge.<name>`, `GeneratedTexts` constants | translations |
-| `art/textures/<kind>/<id>.png` (not content: the approved art, the cleaned texture of the candidate picked in the gallery; A1, RLM-642, [ADR 0007](decisions/0007-asset-pipeline.md), [art/README.md](../art/README.md)) | in place of the generated placeholder: an item's texture (`item`; or, named in `art/textures/variants.yaml`, another item's texture recoloured ramp by ramp, ADR 0007's variants scripted from one base, `art/variants.py`, RLM-505: three of the four caster sets' icons), a status effect's icon (`effect`, a 16 x 16 one centred on vanilla's 18 x 18), a spell's icon as the GUI sprite `textures/gui/sprites/spell/<id>.png` with `GeneratedSpellIcons`, the list of the spells that have one (`spell`), the tiles a generator composes a GUI texture of (`gui`: the spellbook's book, `generate/spellbook.py`), the cloth and trim tiles of an armor look (`armor`, `armor_trim`), from which `generate/worn_armor.py` composes the look's two worn textures on vanilla's 64 x 32 humanoid armor layout (RLM-505: a cap, robes, pants and sandals, shaded down the palette's ramps), and a block's tile (`block`, RLM-301: a `simple` block's texture, and for the Gatewright Bricks the one tile every look of the realm portal's frame is made from, `art/frame_looks.py`, `generate/portal_frame.py`); re-encoded by our own encoder, so the bytes are the same on every machine (`art/approved.py`). Validation refuses a file that names no content or that `rf art clean` did not write (its size, half-transparent pixels, colours outside the palette) | assets |
+| `art/textures/<kind>/<id>.png` (not content: the approved art, drawn by a script of `art/draw/` (`rf art draw`, RLM-701) or, older, the cleaned texture of a picked candidate; A1, RLM-642, [ADR 0007](decisions/0007-asset-pipeline.md), [ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), [art/README.md](../art/README.md)) | in place of the generated placeholder: an item's texture (`item`; or, named in `art/textures/variants.yaml`, another item's texture recoloured ramp by ramp, ADR 0007's variants scripted from one base, `art/variants.py`, RLM-505: three of the four caster sets' icons), a status effect's icon (`effect`, a 16 x 16 one centred on vanilla's 18 x 18), a spell's icon as the GUI sprite `textures/gui/sprites/spell/<id>.png` with `GeneratedSpellIcons`, the list of the spells that have one and of those whose icon fills its slot, 22 x 22 (`spell`), the tiles a generator composes a GUI texture of (`gui`: the spellbook's book, `generate/spellbook.py`), the cloth and trim tiles of an armor look (`armor`, `armor_trim`), from which `generate/worn_armor.py` composes the look's two worn textures on vanilla's 64 x 32 humanoid armor layout (RLM-505: a cap, robes, pants and sandals, shaded down the palette's ramps), and a block's tile (`block`, RLM-301: a `simple` block's texture, and for the Gatewright Bricks the one tile every look of the realm portal's frame is made from, `art/frame_looks.py`, `generate/portal_frame.py`); re-encoded by our own encoder, so the bytes are the same on every machine (`art/approved.py`). Validation refuses a file that names no content or that is not what the game can take (its size, half-transparent pixels, colours outside the palette) | assets |
 | `art/sounds/<subject>/<name>.ogg` (not content: our sound files, each a pick from the sound store converted to mono OGG Vorbis by `rf sound pick`, with its source in `art/sounds/sources.yaml`; RLM-126, [ADR 0079](decisions/0079-our-sounds-come-from-elevenlabs-through-its-api-and-ship-as-committed-mono-ogg.md), [art/README.md](../art/README.md#sound-pipeline)) | copied byte for byte to `assets/realmforge/sounds/<subject>/<name>.ogg`, never encoded by `rf gen`; a sound event of `content/sounds/` plays it with `file: <subject>/<name>`. Validation refuses a file that is not mono Vorbis, has no source or that no event plays, and an event that names a missing file (`sound/art.py`) | assets |
 | `apotheosis_new_affixes/` (exists, RLM-557) | an affix of our own at `data/realmforge/apotheosis/affixes/<id>.json`, its name and suffix in lang (`affix.realmforge:<id>`, `.suffix`) ([19.4](#194-optional-integrations)) | Apotheosis's affix registry, which reads every namespace |
 | `apotheosis_gem_bonuses/` (exists, RLM-547) | a gem's extra bonuses at `data/realmforge/apotheosis/extra_gem_bonuses/<id>.json`, their gem classes' names in lang (`gem_class.<path>` from the loot category's plural in `texts/loot_category.yaml` for one category of ours, `gem_class.realmforge.<key>` from `texts/gem_class.yaml` for several) ([19.4](#194-optional-integrations)) | Apotheosis's extra gem bonus registry, which reads every namespace and adds each to its gem as the gems load |
@@ -1952,8 +1952,8 @@ the `release` and `channel` animations (RLM-641, [11.2](#112-casting-server-auth
     (`SpellLook#material`), that every model of the look is drawn with, as a block's faces take a block texture: its
     art from `art/textures/material/<look>.png` (`art/approved.py`, [art/README.md](../art/README.md)), or a
     placeholder that `rf gen` writes until it has one, soft patches in the look's colours on a lattice that wraps
-    round the tile (`generate/textures.py`). No look has art yet: the three materials wait for the texture
-    generator (RLM-679).
+    round the tile (`generate/textures.py`). No look has art yet: the three materials are still
+    to be drawn (RLM-679).
 - **A model** (`realmforge:spell_model`, `spell/SpellModel`, `content/spell_models/`) is a projectile's shape: its
   `shape`, its `scale` (its width as a share of the hitbox) and how it turns in flight (`tumble`, or `forward` along
   the flight with a spin). Its shape is the `orb`, three crossed slabs (`client/render/SpellOrbs`, a model layer of
@@ -2263,8 +2263,7 @@ show each of the four on a real cast.
   one there, or empties one, through `SetSpellBarSlotPayload` and `Spells#placeOnBar`, which refuses another slot or an
   unknown spell. **The window is a book** (RLM-609; Matěj, 2026-10-21: "a real spellbook, a background texture of a
   book with a single page open"): behind both tabs lies the nine-slice GUI sprite `realmforge:spellbook/book`
-  (`client/screen/SpellbookPage`), which `generate/spellbook.py` composes of two approved tiles from the texture
-  generator, a 64 px tile of paper and a 16 px tile of leather, with the cover's outline, the spine on the left and the
+  (`client/screen/SpellbookPage`), which `generate/spellbook.py` composes of two approved tiles, a 64 px tile of paper and a 16 px tile of leather, with the cover's outline, the spine on the left and the
   edges of the pages drawn in palette colours. The game repeats the page and the cover's edges and stretches nothing,
   so the texture fits any window size; the content lies on the page, and the cover reaches out round it. The page is
   light, so the window's texts are in dark inks without a shadow (names in brown, headings in a rubric's red), and
@@ -2323,9 +2322,13 @@ pressed while the stance waits for the server's answer drops the stance. `client
   `Gui#rightHeight` above itself, unless the stack already reaches higher, so the message stays above it
   (`SpellBarLayout`); extra heart rows lift only the XP bar and the item name toward the group. It shows even when
   empty (research SP-1). A slot (`client/hud/SpellSlots`) is a dark square framed in its spell's school colour, with
-  the spell's icon in its middle (A1, RLM-642; Matěj, 2026-10-21: the frame and the key stay, the initials go): the GUI
-  sprite `realmforge:spell/<path>`, 16 px, a texture's pixel for a pixel of the GUI, which `generate/spells.py` writes
-  from the spell's approved art in `art/textures/spell/` ([6.2](#62-what-each-content-type-becomes)).
+  the spell's icon (A1, RLM-642; Matěj, 2026-10-21: the frame and the key stay, the initials go): the GUI sprite
+  `realmforge:spell/<path>`, which `generate/spells.py` writes from the spell's approved art in `art/textures/spell/`
+  ([6.2](#62-what-each-content-type-becomes)). A drawn icon is 22 px and fills the 24 px slot up to its frame, a
+  texture's pixel for a pixel of the GUI (`GeneratedSpellIcons.FULL_SLOT`, RLM-701); an older one is a sprite of 16 px
+  in the slot's middle. Where only 16 px are free (the spell list, a tooltip, the cast bar) a drawn icon is scaled down.
+  Every label on a slot (its key, its rank in the tree, seconds) has a dark outline (`SpellSlots#label`), so it reads on
+  a bright part of a picture.
   `GeneratedSpellIcons` lists the spells that have one, and `client/hud/SpellIcons` asks it: a spell without art (a
   test spell, a mob's, another data pack's) shows its initials, as every slot did before. A passive spell's slot loses
   a sixth of its width at each corner, a medallion instead of a square, which sets it apart from the spells a player
@@ -2384,7 +2387,7 @@ pressed while the stance waits for the server's answer drops the stance. `client
   sure each has the effect it reads. A damage number shows its school
   instead of naming it (Matěj's playtest of 2026-10-21): `SpellText#fill` puts the school's icon before it (an inline
   GUI sprite, `combat/SpellSchools#icon`: `Component.object` with an `AtlasSprite` of the `gui` atlas,
-  `textures/gui/sprites/school/<id>.png`: 8 px, too small for the texture generator, so drawn as pixel rows in
+  `textures/gui/sprites/school/<id>.png`: 8 px, drawn as pixel rows in
   `generate/school_icons.py`, a flame, a snowflake, an arcane rune and a burst, with the last column and row empty as
   the gap before the number, RLM-642; a placeholder diamond for a school without one) and draws the number in the
   school's colour, the spell's school for `{damage}` and the effect's for its damage over time; descriptions read

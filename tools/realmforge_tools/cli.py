@@ -6,8 +6,9 @@ uv run rf gen --check       exit 1 if any generated file is out of date (writes 
 uv run rf ids vanilla       re-extract the vanilla ID universe from the official server jar (needs Java 25)
 uv run rf pack-boot         boot the whole pack plus our mod jars on a server and a client (needs Java 25)
 uv run rf gametest-log      exit 1 if the last GameTest run logged a data loading error (after runGameTestServer)
-uv run rf art clean SRC DST snap a generated texture to the 16x16 grid and the project palette
-uv run rf art gallery DIR   build the review gallery for the candidate textures in DIR
+uv run rf art draw NAME     draw the pictures of the script art/draw/NAME.py into art/textures/ (--check: writes nothing)
+uv run rf art gallery NAME  that script's pictures beside today's; or the review gallery of a directory of candidates
+uv run rf art clean SRC DST snap a texture to the 16x16 grid and the project palette
 uv run rf rooms build [ROOM]           build the hand-designed rooms of art/rooms/ from their scripts
 uv run rf rooms import SRC --to DIR    import .nbt, .schem and .litematic rooms into DIR with draft sidecars
 uv run rf rooms gallery [DIR]          render the rooms in DIR (default content/rooms) for review (needs Vulkan)
@@ -35,15 +36,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from realmforge_tools import apotheosis, gamelog, packboot, vanilla
-from realmforge_tools.art import gallery
-from realmforge_tools.art.palette import DEFAULT_PALETTE, PaletteError, load_gpl, only
+from realmforge_tools.art import approved, draw, gallery
+from realmforge_tools.art.palette import DEFAULT_PALETTE, PaletteError, Rgb, load_gpl, only
 from realmforge_tools.art.texture import DEFAULT_SIZE, Image, TextureError, clean
 from realmforge_tools.content import load_content
 from realmforge_tools.formats.png import PngError, decode_rgba
 from realmforge_tools.generate import dungeons, generate_all, sync
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.problems import Problem, ValidationFailed
-from realmforge_tools.project import MINECRAFT_VERSION, RepoPaths
+from realmforge_tools.project import MINECRAFT_VERSION, MOD_ID, RepoPaths
 from realmforge_tools.rooms import candidates as room_candidates
 from realmforge_tools.rooms import gallery as room_gallery
 from realmforge_tools.rooms import importer
@@ -108,8 +109,17 @@ def main(argv: list[str] | None = None) -> int:
         default="both",
         help="boot with the optional mods, without them, or both (default)",
     )
-    art = commands.add_parser("art", help="texture pipeline: palette cleanup and the review gallery")
+    art = commands.add_parser("art", help="our pictures: draw them, compare them, clean them")
     art_commands = art.add_subparsers(dest="art_command", required=True)
+    art_draw = art_commands.add_parser(
+        "draw", help="run a script of art/draw/ and write its pictures to art/textures/"
+    )
+    art_draw.add_argument("script", metavar="NAME", help="the script's name, e.g. arms_icons")
+    art_draw.add_argument(
+        "--check",
+        action="store_true",
+        help="write nothing; exit 1 if a picture's file is not what the script draws",
+    )
     art_clean = art_commands.add_parser(
         "clean", help="snap a generated PNG to the texture grid and the project palette"
     )
@@ -123,13 +133,22 @@ def main(argv: list[str] | None = None) -> int:
         help="snap to this ramp of the palette alone, e.g. rime for the frost material (may be given more than once)",
     )
     art_gallery = art_commands.add_parser(
-        "gallery", help="build an HTML review gallery from <dir>/<subject>/<candidate>.png"
+        "gallery",
+        help="build an HTML gallery: a drawing script's pictures beside today's, or candidates to pick from",
     )
     art_gallery.add_argument(
-        "directory", type=Path, help="directory of candidates, e.g. art/spike5/candidates"
+        "source",
+        metavar="NAME|DIR",
+        help="a script of art/draw/, or a directory of candidates, <dir>/<subject>/<candidate>.png",
     )
     art_gallery.add_argument(
-        "--out", type=Path, help="HTML file to write (default: .cache/art/<directory name>-gallery.html)"
+        "--against",
+        default="origin/master",
+        metavar="REF",
+        help="a script's gallery: the git revision whose pictures are today's (default: %(default)s)",
+    )
+    art_gallery.add_argument(
+        "--out", type=Path, help="HTML file to write (default: .cache/art/<name>-gallery.html)"
     )
     for sub in (art_clean, art_gallery):
         sub.add_argument("--palette", type=Path, help=f"GIMP palette (default: {DEFAULT_PALETTE.as_posix()})")
@@ -985,8 +1004,48 @@ def _sound(args: argparse.Namespace, paths: RepoPaths) -> int:
         return 1
 
 
+def _art_draw(args: argparse.Namespace, paths: RepoPaths) -> int:
+    pictures = draw.run(paths, draw.find(paths, args.script))
+    where = approved.APPROVED_DIR.as_posix()
+    if args.check:
+        old = draw.outdated(paths, pictures)
+        for target in old:
+            print(f"{where}/{target}.png is not what art/draw/{args.script}.py draws", file=sys.stderr)
+        print(f"{len(pictures) - len(old)} of {len(pictures)} picture(s) up to date")
+        return 1 if old else 0
+    changed = draw.write(paths, pictures)
+    for target in changed:
+        print(f"Wrote {where}/{target}.png ({pictures[target].width}x{pictures[target].height})")
+    print(f"Drew {len(pictures)} picture(s), {len(changed)} changed; `uv run rf gen` puts them into the game")
+    return 0
+
+
+def _drawn_gallery(args: argparse.Namespace, paths: RepoPaths) -> int:
+    pictures = draw.run(paths, draw.find(paths, args.source))
+    today = draw.published(paths, pictures, args.against)
+    content = load_content(paths)
+    # A spell of no school has a black frame (client/hud/SpellSlots).
+    colors = {f"{MOD_ID}:{entry.model.id}": entry.model.color for entry in content.spell_schools}
+    frames: dict[str, Rgb] = {}
+    for entry in content.spells:
+        red, green, blue = bytes.fromhex(colors.get(entry.model.school or "", "#000000")[1:])
+        frames[f"{approved.SPELL}/{entry.model.id}"] = (red, green, blue)
+    shown = tuple(
+        gallery.Drawn(target, new, today[target], frames.get(target)) for target, new in pictures.items()
+    )
+    out = args.out or paths.cache / "art" / f"{args.source}-gallery.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(gallery.comparison(f"art/draw/{args.source}.py", shown), encoding="utf-8")
+    print(f"Wrote {paths.rel(out)} ({len(shown)} picture(s) beside those of {args.against})")
+    return 0
+
+
 def _art(args: argparse.Namespace, paths: RepoPaths) -> int:
     try:
+        if args.art_command == "draw":
+            return _art_draw(args, paths)
+        if args.art_command == "gallery" and args.source in draw.scripts(paths):
+            return _drawn_gallery(args, paths)
         palette = load_gpl(args.palette or paths.root / DEFAULT_PALETTE)
         if args.art_command == "clean":
             width, height, pixels = decode_rgba(args.source.read_bytes())
@@ -1000,19 +1059,25 @@ def _art(args: argparse.Namespace, paths: RepoPaths) -> int:
                 f"{report.colors_before} -> {report.colors_after} colors, {report.changed_pixels} pixels recolored)"
             )
             return 0
-        info, subjects = gallery.collect(args.directory, palette, args.size)
-        if not subjects:
+        directory = Path(args.source)
+        if not directory.is_dir():
+            known = ", ".join(draw.scripts(paths)) or "none"
             print(
-                f"No candidates found: expected {args.directory}/<subject>/<candidate>.png", file=sys.stderr
+                f"rf art gallery: no directory {directory} and no such script (there are: {known})",
+                file=sys.stderr,
             )
             return 1
-        out = args.out or paths.cache / "art" / f"{args.directory.name}-gallery.html"
+        info, subjects = gallery.collect(directory, palette, args.size)
+        if not subjects:
+            print(f"No candidates found: expected {directory}/<subject>/<candidate>.png", file=sys.stderr)
+            return 1
+        out = args.out or paths.cache / "art" / f"{directory.name}-gallery.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(gallery.render(info, subjects, palette), encoding="utf-8")
         count = sum(len(s.candidates) for s in subjects)
         print(f"Wrote {paths.rel(out)} ({len(subjects)} subject(s), {count} candidate(s))")
         return 0
-    except (OSError, PaletteError, PngError, TextureError, gallery.GalleryError) as e:
+    except (OSError, PaletteError, PngError, TextureError, draw.DrawError, gallery.GalleryError) as e:
         print(f"rf art {args.art_command}: {e}", file=sys.stderr)
         return 1
 

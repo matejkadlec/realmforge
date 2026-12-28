@@ -3,10 +3,9 @@
 A piece of armor is drawn on the wearer with vanilla's humanoid armor model, which reads two textures of vanilla's
 classic 64 x 32 layout (``HumanoidModel#createMesh``): ``humanoid`` for the helmet (head and hat), the chestplate
 (body and arms) and the boots (legs), and ``humanoid_leggings`` for the leggings (body and legs, a little slimmer).
-A texture generator cannot paint that layout, so the pipeline composes it, as ADR 0023 keeps it for entity textures
-(the model first, a texture per face): each face is filled from the look's **cloth** tile, and the bands that make it
+The pipeline composes that layout, the model first and a texture per face: each face is filled from the look's **cloth** tile, and the bands that make it
 clothing come from its **trim** tile. Both are approved art (``art/approved.py``, kinds ``armor`` and ``armor_trim``):
-16 x 16 tileable textures from the texture generator, cleaned to the project palette.
+16 x 16 tileable textures in the project palette's colours.
 
 Our armor is the caster's (architecture 13), so the layout is a robe's:
 

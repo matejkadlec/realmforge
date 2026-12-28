@@ -2,7 +2,7 @@
 
 A sprite there is ``realmforge:icon/<name>`` to the game's GUI sprite atlas (``GuiGraphicsExtractor#blitSprite``,
 ``SpriteIconButton``). Small icons in the vanilla GUI style are drawn here by hand, like the font's symbols
-(``fonts.py``), in colours of ``art/palette/realmforge.gpl``, instead of going through the texture generator. The
+(``fonts.py``), in colours of ``art/palette/realmforge.gpl``. The
 game reads them from ``client/screen/SpellbookScreen`` (the gear).
 """
 

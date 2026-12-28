@@ -1,23 +1,24 @@
 # art/
 
-Sources for assets: the project palette, generator output, prompts, Blockbench projects (`.bbmodel`) and raw
+Sources for assets: the project palette, the scripts that draw our pictures, older generator output with its prompts, Blockbench projects (`.bbmodel`) and raw
 images before they are processed into game textures. Nothing here is loaded by the game directly; the pipeline in
 `tools/` turns approved sources into files under `mod/src/generated/`.
 
 | Path | What |
 | --- | --- |
 | `branding/` | the logos and the icon at full size, not game textures: no palette, no grid ([Branding](#branding), below) |
+| `draw/` | **the scripts that draw our pictures** with draw-with-python, one per picture or family (`arms_icons.py`: seven of the Arms Warrior's spell icons, RLM-701). `uv run rf art draw <script>` writes their PNGs into `textures/` (Texture pipeline, below) |
 | `models/entity/` | the custom mobs' own models and textures (`content/mobs/` with `model.art`): `<id>.geo.json` and `<id>.png`, or `<id>_<variant>.png` for each variant (mob models, below) |
 | `models/spell/` | the spell models of shape `cubes` (`content/spell_models/`): `<id>.geo.json`, Bedrock geometry from Blockbench or a script, which `rf gen` turns into the game's GeckoLib model (spell models, below) |
-| `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture is snapped to it, except the mobs' (`models/entity/`) |
+| `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture stays in its colours (Texture pipeline, step 2), except the mobs' (`models/entity/`) |
 | `realm-portal/` | the realm portal's batch (RLM-300, RLM-301): the candidates of the Gatewright Bricks' tile, with their prompts and the pick in `candidates/gallery.yaml`. Every look of the frame is made from that one tile (below); the portal's animated textures and the sealstone's socket are drawn by the pipeline |
 | `robes/` | the caster robes' batch (RLM-505): the candidates of the four sets' item icons and of each set's cloth and trim tile, with their prompts and picks in `candidates/gallery.yaml`. Only the Arcane Silk icons are picks: the other three sets' icons are scripted from them (`textures/variants.yaml`), and their own candidates are kept as the alternative |
 | `rooms/` | the rooms we design as code, a script with its template and cameras each ([tools/README](../tools/README.md#the-room-kit)), and the import rules of the third-party dungeon rooms in `content/rooms/third_party/`, one folder per source, and where each source comes from ([README](rooms/README.md)) |
 | `sounds/` | **our sound files:** each pick converted to mono OGG Vorbis, `<subject>/<name>.ogg`, which `rf gen` copies into the jar and a sound event of `content/sounds/` plays (`file: <subject>/<name>`), and `sources.yaml`, where every file comes from: the candidate and its prompt, or a third-party sound's author, URL and licence (our credits). The candidates themselves are in the sound store, outside the repository (Sound pipeline, below) |
-| `spell-icons/` | A1's first batch (RLM-588, RLM-591, RLM-609, RLM-642): the candidates of every M1 player spell's icon, the Frozen and Bleeding effect icons (Bleeding's retired with RLM-601: Rend's and Deep Wounds' effects show their spells' icons) and the spellbook's two tiles, with their prompts and picks in `candidates/gallery.yaml` |
+| `spell-icons/` | A1's first batch (RLM-588, RLM-591, RLM-609, RLM-642): the candidates of the M1 player spells' icons that are not drawn yet, the Frozen and Bleeding effect icons (Bleeding's retired with RLM-601: Rend's and Deep Wounds' effects show their spells' icons) and the spellbook's two tiles, with their prompts and picks in `candidates/gallery.yaml`. A subject goes when its picture is drawn anew (RLM-702) |
 | `spike5/` | spike 5: the same 10 textures from Retro Diffusion and PixelLab, and their review gallery ([README](spike5/README.md)) |
 | `spike-guide-ui/` | guide UI spike: window frames (two RD Fast rounds and an RD Pro version) and category icons from Retro Diffusion, nine-slice previews ([README](spike-guide-ui/README.md)) |
-| `textures/` | **approved art:** the cleaned texture of each picked candidate, `<kind>/<id>.png`, which `rf gen` writes in place of the generated placeholder, and `variants.yaml`, the item textures scripted from another one (step 4 below) |
+| `textures/` | **approved art:** the drawn picture, or the cleaned texture of an older pick, `<kind>/<id>.png`, which `rf gen` writes in place of the generated placeholder, and `variants.yaml`, the item textures scripted from another one (step 5 below) |
 
 ## Branding
 
@@ -45,25 +46,29 @@ the icon are RGBA PNGs with a transparent background.
 How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeline.md),
 [ADR 0081](../docs/decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)):
 
-1. Draw the candidates in Python code with our library
-   [draw-with-python](https://github.com/matejkadlec/draw-with-python) (rule 14 of [AGENTS.md](../AGENTS.md#rules)) and
-   save them as `<batch>/<subject>/<candidate>.png`, with labels in `<batch>/gallery.yaml`. Batches made before
-   2026-12-28 come from Retro Diffusion and keep their prompts there.
-2. `uv run rf art gallery <batch>` builds the review gallery (`.cache/art/`): every candidate before and after
-   cleanup, tiled when it is opaque. Matěj picks. A subject's `pick` in `gallery.yaml` names the candidate that is
-   in the game, which the gallery marks; its `size` is its texture's width when that is not the gallery's 16.
-3. `uv run rf art clean <candidate>.png <texture>.png` produces the texture: reduced to the 16x16 grid, alpha
-   hardened, colors snapped to the palette. `--ramp <name>` (once or more) snaps it to those ramps of the palette
-   alone, for a texture that must stay inside a range: the frost material in `rime`, Matěj's frost range (RLM-440).
-   A gallery subject's `ramps` in `gallery.yaml` cleans its candidates the same way, so the gallery shows what will
-   be installed.
-4. **Install it:** clean the pick straight into `art/textures/<kind>/<id>.png` and run `uv run rf gen`, which from
-   then on writes it instead of the placeholder (RLM-642, `tools/realmforge_tools/art/approved.py`):
+1. **Write a script** `art/draw/<name>.py` with our library
+   [draw-with-python](https://github.com/matejkadlec/draw-with-python) (rule 14 of [AGENTS.md](../AGENTS.md#rules)):
+   one per picture, or per family that shares its materials. Its function `draw()` returns the pictures by their place
+   in `art/textures/`: `{"spell/slam": picture}`. The script is committed next to the pictures it draws. General drawing
+   tools (reliefs, grounds, curves) come from the library, never from a copy here.
+2. **Take the colours from the project palette:** `ramp("icon steel")` (`realmforge_tools.art.draw`) is one of its ramps
+   from dark to light. When a picture needs a material the palette does not have, add a ramp to
+   `palette/realmforge.gpl`, named `<material> <n>`. So there is one list of our colours, and validation needs no
+   exception for a picture with a ramp of its own (RLM-701). The drawn icons' materials are the `icon ...` ramps, their
+   painted grounds the `ground ...` ramps. A new colour changes no picture that is already in the game.
+3. **Draw and look:** `uv run rf art draw <name>` writes the PNGs that changed (`--check` writes nothing and says which
+   are out of date; a test runs the same check). It refuses a picture the game could not take. `uv run rf art gallery
+   <name>` builds a page (`.cache/art/<name>-gallery.html`) with every picture beside today's, the one on `origin/master`
+   (`--against` for another revision): large, and at the game's size, an icon in its slot. Look at both sizes yourself
+   before you show it. Matěj takes today's picture or the new one there and copies his picks into the session.
+4. **`uv run rf gen`** puts the pictures into the game in place of the generated placeholders. It reads only the PNGs,
+   so neither the build nor a player needs the drawing library.
+5. **What `art/textures/` holds** (RLM-642, `tools/realmforge_tools/art/approved.py`):
 
    | Kind | File | Becomes |
    | --- | --- | --- |
    | `item` | `art/textures/item/<item id>.png`, 16 x 16 | the item's texture |
-   | `spell` | `art/textures/spell/<spell id>.png`, 16 x 16 | the spell's icon in the spell bar, the spellbook, its tooltip and the cast bar (the GUI sprite `realmforge:spell/<id>`); a spell without one shows its initials |
+   | `spell` | `art/textures/spell/<spell id>.png`, 22 x 22, a picture that fills its slot; or 16 x 16, a sprite on the slot's ground, until it is drawn anew | the spell's icon in the spell bar, the spellbook, its tooltip and the cast bar (the GUI sprite `realmforge:spell/<id>`); a spell without one shows its initials |
    | `effect` | `art/textures/effect/<effect id>.png`, 18 x 18, or 16 x 16 centred on it | the status effect's icon |
    | `gui` | `art/textures/gui/<part>.png` | a tile of a GUI texture a generator composes: `spellbook_page` (64 x 64) and `spellbook_cover` (16 x 16) for the spellbook's book (`generate/spellbook.py`) |
    | `armor` | `art/textures/armor/<look>.png`, 16 x 16, tileable | the cloth of an armor look (an item's `gear.look`): the pipeline composes the look's two worn textures from it (`generate/worn_armor.py`, below); a look without one keeps its woven placeholder |
@@ -71,12 +76,22 @@ How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeli
    | `block` | `art/textures/block/<block id>.png`, 16 x 16, tileable | the tile of a block whose kind takes one: a `simple` block's texture on every side, and for the Gatewright Bricks the tile every look of the realm portal's frame is made from (below); a block without one keeps its speckled placeholder |
    | `material` | `art/textures/material/<look id>.png`, 16 x 16, tileable | a spell look's material (`content/spell_looks/`): the one tile every model of the look is drawn with, each face a patch of it (RLM-440, ADR 0073); a look without one keeps its placeholder, soft patches in the look's colours. None has art yet (RLM-679) |
 
-   `uv run rf validate` refuses a file there that names no content, has another size, or that the cleanup step did
-   not write (half-transparent pixels, colours outside the palette). A texture touched up by hand must still be in
-   palette colours. To change a pick, clean another candidate over the file, update `pick`, and run `rf gen`.
+   `uv run rf validate` refuses a file there that names no content, has another size, half-transparent pixels or
+   colours outside the palette.
+
+   **A spell icon of 22 x 22** is drawn pixel for pixel in the 24 x 24 slots of the spell bar and the spell tree, up to
+   the school's frame, and cut at a passive's corners. The spell list, a tooltip and the cast bar have 16 pixels for an
+   icon and scale it down. The slot's key lies on its top left corner and the rank in the tree on the bottom right, so
+   keep what matters out of both.
+
+   **Candidates made before 2026-12-28** came from an image generator (`<batch>/<subject>/<candidate>.png`, prompts and
+   picks in `<batch>/gallery.yaml`). They stay until their picture is replaced, then the subject and its candidates go.
+   `uv run rf art gallery <batch>` still shows them before and after cleanup, and `uv run rf art clean <candidate>.png
+   <texture>.png` snaps one to the 16 x 16 grid and the palette (`--ramp <name>`, or a subject's `ramps`: to those ramps
+   alone, as the frost material in `rime`, Matěj's frost range, RLM-440).
 
    **Variants are scripted from one base** ([ADR 0007](../docs/decisions/0007-asset-pipeline.md): rarities, gem
-   colours, armor tiers), not generated one by one: `art/textures/variants.yaml` names an item whose texture is
+   colours, armor tiers), not drawn one by one: `art/textures/variants.yaml` names an item whose texture is
    another item's, recoloured (RLM-505, `tools/realmforge_tools/art/variants.py`). Each `recolor` group takes the
    base's pixels in its `from` ramps of the palette (a role of the picture: its cloth, its trim, its gem) and gives
    them its `to` colours, a ramp's name or palette colour names from dark to light, by lightness. Nothing is stored:
@@ -94,14 +109,13 @@ How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeli
    entry there and a name in `FRAME_LOOKS` (`schema/realm.py`), with its block state value in the mod. To check the
    looks, light a frame: `REALMFORGE_QA_PORTAL_SHOTS` ([dev setup](../docs/dev-setup.md#33-in-wsl-quick-checks)).
 
-   **The realm portal's animations are drawn, not generated** (RLM-300): a portal block's texture is a strip of
+   **The realm portal's animations are computed in the pipeline** (RLM-300): a portal block's texture is a strip of
    frames that has to join its neighbours on every side and loop in time, and the client tints it with the realm's
    colour, so `generate/portal_textures.py` computes the frames in the palette's light greys, see-through: the shared
    `swirl` and Undervault's `stream`. They have no file here.
 
    **Worn armor is composed, not painted** (RLM-505): vanilla's armor model reads two 64 x 32 textures in its own
-   layout (`humanoid` for the helmet, the chestplate and the boots, `humanoid_leggings` for the leggings), which no
-   generator paints. `generate/worn_armor.py` fills each face of the model from the look's cloth tile and draws the
+   layout (`humanoid` for the helmet, the chestplate and the boots, `humanoid_leggings` for the leggings). `generate/worn_armor.py` fills each face of the model from the look's cloth tile and draws the
    bands from its trim tile, as a robe: a cap with a band and a brim, robes with a collar, a belt, a seam and cuffs,
    pants with a hem, sandals with a strap and a sole. Its shadows are the cloth's own colour one or two steps down
    its palette ramp (the colours named `<ramp> <n>` in the palette), so the result stays in palette colours. To
@@ -109,8 +123,8 @@ How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeli
    saves every look from the front and the back.
 
 **A batch whose review Matěj deferred** ([ADR 0074](../docs/decisions/0074-an-agent-picks-the-art-of-a-batch-whose-review-matej-deferred.md):
-the marathon runs of 2026-11-10, and a later batch only when he defers it himself): an agent makes the picks in step
-2 and installs them. They are provisional: `gallery.yaml`'s intro says so and names the batch's "Playtest
+the marathon runs of 2026-11-10, and a later batch only when he defers it himself): an agent makes the picks
+itself. They are provisional: the pull request, or an older batch's `gallery.yaml`, says so and names the batch's "Playtest
 (deferred)" ticket, which asks him to review the gallery. "Approved art" names the folder `art/textures/`, not his
 review. The spell icon batch's ticket is RLM-648, the robes batch's RLM-652.
 
@@ -159,19 +173,18 @@ Chanter and Astone.
 - `uv run rf validate` refuses a missing or wrong file, and one that no mob names. Look at a mob in the game with
   `REALMFORGE_QA_MOB_SHOTS` ([dev setup](../docs/dev-setup.md#33-in-wsl-quick-checks)).
 
-Our font's symbols (the mob level's skull, RLM-340) are not generator output: they are pixel rows in
+Our font's symbols (the mob level's skull, RLM-340) are pixel rows in
 `tools/realmforge_tools/generate/fonts.py`, on the default Minecraft font's 8x8 grid in palette colours, and `rf gen`
 writes the font and its texture. A few status effect icons are drawn the same way (Battle Shout's shouting head and Ice
 Barrier's ice shield, Matěj, 2026-10-30): 18x18 pixel rows in `tools/realmforge_tools/generate/effect_icons.py`,
 which `rf gen` writes instead of the effect's placeholder. Small GUI icons in the vanilla GUI style (the spellbook's
 gear, RLM-497) are pixel rows too, in `tools/realmforge_tools/generate/gui_icons.py`, which `rf gen` writes as sprites
 under `textures/gui/sprites/icon/`. So are the four spell school icons (`generate/school_icons.py`, RLM-642): they
-stand before a number in a tooltip as a glyph 8 pixels tall, with the last column and row empty, too small for the
-generator.
+stand before a number in a tooltip as a glyph 8 pixels tall, with the last column and row empty.
 
 Until a piece of content has approved art, its texture is a generated placeholder
-(`tools/realmforge_tools/generate/textures.py`). Never use vanilla textures or recolors of them, not even as AI
-input.
+(`tools/realmforge_tools/generate/textures.py`). Never use vanilla textures or recolors of them, not even as
+something to trace.
 
 ## Sound pipeline
 

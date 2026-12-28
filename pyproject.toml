@@ -21,6 +21,7 @@ rf = "realmforge_tools.cli:main"
 
 [dependency-groups]
 dev = [
+    "draw-with-python[fast]==0.2.0",
     "pytest>=8.4",
     "pytest-xdist>=3.8.0",
     "ruff>=0.14",

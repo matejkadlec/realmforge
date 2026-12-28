@@ -1,7 +1,7 @@
 """Drawn spell school icons: 8x8 pixel rows, as the font's symbols are (``fonts.py``), in the palette's colours.
 
 A school's icon goes inline before its numbers in spell tooltips, as a glyph the font's height
-(``combat/SpellSchools#icon``), so it has to read at 8 px: too small for the texture generator, which is why these are
+(``combat/SpellSchools#icon``), so it has to read at 8 px, which is why these are
 drawn by hand (``art/README.md``). The last column and the last row stay empty, the gap before the number (Matěj's
 C3b playtest, 2026-10-21, RLM-46). ``spell_schools.py`` writes a school's drawn icon to
 ``textures/gui/sprites/school/<id>.png`` instead of its placeholder diamond. His picks: Fire a flame, Frost a

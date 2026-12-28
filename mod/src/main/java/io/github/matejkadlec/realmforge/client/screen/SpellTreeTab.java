@@ -168,13 +168,10 @@ final class SpellTreeTab {
 
     /** The rank in the cell's bottom right corner, over its shade: gold at the highest rank, white otherwise. */
     private void drawRank(GuiGraphicsExtractor graphics, Cell cell, int x, int y) {
-        String rank = cell.rank() + "/" + cell.spell().value().maxLevel();
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x + CELL - 1 - font.width(rank) * RANK_SCALE,
-                y + CELL - 1 - RANK_GLYPH_HEIGHT * RANK_SCALE);
-        graphics.pose().scale(RANK_SCALE, RANK_SCALE);
-        graphics.text(font, rank, 0, 0, cell.state() == State.MAX_RANK ? RANK_MAX : TEXT);
-        graphics.pose().popMatrix();
+        Component rank = Component.literal(cell.rank() + "/" + cell.spell().value().maxLevel());
+        SpellSlots.label(graphics, font, rank, x + CELL - 1 - font.width(rank) * RANK_SCALE,
+                y + CELL - 1 - RANK_GLYPH_HEIGHT * RANK_SCALE, RANK_SCALE,
+                cell.state() == State.MAX_RANK ? RANK_MAX : TEXT);
     }
 
     /**
