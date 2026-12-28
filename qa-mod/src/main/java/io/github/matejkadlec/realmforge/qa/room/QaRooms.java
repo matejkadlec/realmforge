@@ -1,0 +1,227 @@
+package io.github.matejkadlec.realmforge.qa.room;
+
+import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
+import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
+import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Shows the hand-designed rooms of {@code art/rooms/} in the game and saves one that was changed there (RLM-781). A
+ * room stands in the instance dimension, in the void as a dungeon's rooms do, far outside the grid of the plots
+ * ({@link PlotGrid}), one at a time: showing a room takes the last one away.
+ *
+ * <p>The cells a dungeon fills later hold a stand-in, so the room looks as it will be played: a chest for the
+ * {@code chest} and {@code reward} markers, a lodestone for the {@code altar}, the Dungeon Exit for the {@code exit},
+ * and nothing for the others. Saving puts the markers and the doorway's jigsaw back first.
+ */
+public final class QaRooms {
+    /** Where a shown room's lowest corner lies. */
+    public static final BlockPos ORIGIN = new BlockPos(-4096, PlotGrid.BASE_Y, -4096);
+    /** The largest room, a structure block's box; what a room leaves behind is cleared this wide. */
+    private static final int MAX_SIZE = 48;
+    /** Chunks from the one in the largest room's middle to its edges, with the layer round it that is cleared too. */
+    private static final int ROOM_CHUNKS = 2;
+    /** Places blocks as they are: no neighbour updates, no drops, nothing spilled from a container taken away. */
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS
+            | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final Map<String, Identifier> STAND_INS = Map.of(
+            "chest", Identifier.withDefaultNamespace("chest"),
+            "reward", Identifier.withDefaultNamespace("chest"),
+            "altar", Identifier.withDefaultNamespace("lodestone"),
+            "exit", Identifier.fromNamespaceAndPath("realmforge", "dungeon_exit"));
+
+    /** How a room is shown. */
+    public enum Mode {
+        /** As it will be played: a stand-in for every marker. */
+        PLAYED,
+        /** As its template is: structure blocks and the jigsaw, to move a marker. */
+        MARKERS,
+        /** As played, without its ceiling, for the view from above. */
+        OPEN
+    }
+
+    /** The room a server shows, and how. */
+    public record Shown(QaRoom room, Mode mode) {
+    }
+
+    /** Where a player was before they looked at rooms. */
+    private record Before(ServerLevel level, Vec3 pos, float yaw, float pitch, GameType gameMode) {
+    }
+
+    private static final Map<ServerPlayer, Before> BEFORE = new WeakHashMap<>();
+
+    private QaRooms() {
+    }
+
+    /** The room that stands where rooms are shown, also since before the last restart. */
+    public static Optional<Shown> shown(ServerLevel level) {
+        return Optional.ofNullable(level.getDataStorage().get(ShownRoom.TYPE)).flatMap(ShownRoom::shown);
+    }
+
+    /** Places a room anew where rooms are shown, in place of the last one and of whatever was changed in it. */
+    public static void show(ServerLevel level, QaRoom room, Mode mode) {
+        clear(level, ORIGIN);
+        place(level, room, ORIGIN);
+        if (mode != Mode.MARKERS) {
+            putStandIns(level, room);
+        }
+        if (mode == Mode.OPEN) {
+            for (BlockPos pos : BlockPos.betweenClosed(ORIGIN.above(room.openFrom()),
+                    ORIGIN.offset(room.size()).offset(-1, -1, -1))) {
+                level.setBlock(pos, AIR, QUIET);
+            }
+        }
+        // Nobody steps out of the doorway into the void.
+        room.door().ifPresent(door -> doorway(door).forEach(pos ->
+                level.setBlock(ORIGIN.offset(pos).relative(door.side()), Blocks.BARRIER.defaultBlockState(), QUIET)));
+        level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode)));
+    }
+
+    /** Places a room's template as it is, its markers and jigsaws included. */
+    public static void place(ServerLevel level, QaRoom room, BlockPos origin) {
+        // The states are placed as the kit wrote them: GameTests hold them to what the game itself would join.
+        room.template().placeInWorld(level, origin, origin, new StructurePlaceSettings().setKnownShape(true),
+                level.getRandom(), QUIET);
+    }
+
+    /**
+     * Loads the chunks of a room at {@code origin} with their entities. Asking for a block loads its chunk at once, but
+     * its entities join the level later, so a room nobody stands in would be saved or cleared without them.
+     */
+    private static void load(ServerLevel level, BlockPos origin) {
+        ChunkPos middle = ChunkPos.containing(origin.offset(MAX_SIZE / 2, 0, MAX_SIZE / 2));
+        ChunkPos.rangeClosed(middle, ROOM_CHUNKS).forEach(chunk -> level.getChunk(chunk.x(), chunk.z()));
+        level.waitForEntities(middle, ROOM_CHUNKS);
+    }
+
+    /** Takes away whatever a room left at {@code origin}. */
+    public static void clear(ServerLevel level, BlockPos origin) {
+        load(level, origin);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, -1),
+                origin.offset(MAX_SIZE, MAX_SIZE, MAX_SIZE))) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, AIR, QUIET);
+            }
+        }
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, AABB.encapsulatingFullBlocks(origin,
+                origin.offset(MAX_SIZE, MAX_SIZE, MAX_SIZE)), entity -> !(entity instanceof Player))) {
+            entity.discard();
+        }
+    }
+
+    /** The nine cells of a doorway, from its jigsaw's. */
+    private static List<BlockPos> doorway(QaRoom.Door door) {
+        Direction across = door.side().getClockWise();
+        List<BlockPos> cells = new ArrayList<>();
+        for (int side = -1; side <= 1; side++) {
+            for (int up = 0; up < 3; up++) {
+                cells.add(door.pos().relative(across, side).above(up));
+            }
+        }
+        return cells;
+    }
+
+    private static List<StructureTemplate.StructureBlockInfo> placeholders(QaRoom room) {
+        List<StructureTemplate.StructureBlockInfo> found = new ArrayList<>();
+        for (Block block : List.of(Blocks.STRUCTURE_BLOCK, Blocks.JIGSAW)) {
+            found.addAll(room.template().filterBlocks(ORIGIN, new StructurePlaceSettings(), block));
+        }
+        return found;
+    }
+
+    private static void putStandIns(ServerLevel level, QaRoom room) {
+        for (StructureTemplate.StructureBlockInfo info : placeholders(room)) {
+            String marker = info.nbt() == null ? "" : info.nbt().getStringOr("metadata", "");
+            Identifier block = STAND_INS.get(marker);
+            level.setBlock(info.pos(), block == null ? AIR : BuiltInRegistries.BLOCK.getValue(block)
+                    .defaultBlockState(), QUIET);
+        }
+    }
+
+    /**
+     * Saves the shown room as it stands to {@code <world>/generated/realmforge_qa/structure/room/<name>.nbt}, where
+     * {@code rf rooms adopt} takes it from. A room shown with stand-ins gets its markers and its jigsaw back for the
+     * save, each in the cell the script gave it.
+     */
+    public static boolean save(ServerLevel level, Shown shown) {
+        QaRoom room = shown.room();
+        load(level, ORIGIN);
+        if (shown.mode() == Mode.PLAYED) {
+            List<BlockPos> cells = placeholders(room).stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
+            StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true);
+            for (BlockPos cell : cells) {
+                room.template().placeInWorld(level, ORIGIN, ORIGIN, settings.copy()
+                        .setBoundingBox(new BoundingBox(cell)),
+                        level.getRandom(), QUIET);
+            }
+        }
+        Identifier id = Identifier.fromNamespaceAndPath(RealmforgeQa.MOD_ID, "room/" + room.name());
+        var manager = level.getServer().getStructureManager();
+        StructureTemplate template = manager.getOrCreate(id);
+        template.fillFromWorld(level, ORIGIN, room.size(), true, List.of());
+        boolean saved = manager.save(id);
+        if (shown.mode() == Mode.PLAYED) {
+            putStandIns(level, room);
+        }
+        return saved;
+    }
+
+    /** Puts a player into the doorway of the shown room in creative mode, looking in. */
+    public static void enter(ServerPlayer player, ServerLevel level, QaRoom room) {
+        if (player.level() != level) {
+            BEFORE.put(player, new Before(player.level(), player.position(), player.getYRot(), player.getXRot(),
+                    player.gameMode()));
+        }
+        Vec3 feet = room.door().map(door -> Vec3.atBottomCenterOf(ORIGIN.offset(door.pos()))).orElseGet(
+                () -> Vec3.atBottomCenterOf(ORIGIN.offset(room.size().getX() / 2, 1, room.size().getZ() / 2)));
+        float yaw = room.door().map(door -> door.side().getOpposite().toYRot()).orElse(180f);
+        player.setGameMode(GameType.CREATIVE);
+        player.teleportTo(level, feet.x, feet.y, feet.z, Set.of(), yaw, 0, true);
+    }
+
+    /** Sends a player back to where they were before they looked at rooms, or to the world's spawn. */
+    public static void leave(ServerPlayer player) {
+        Before before = BEFORE.remove(player);
+        if (before == null) {
+            ServerLevel overworld = player.level().getServer().overworld();
+            Vec3 spawn = Vec3.atBottomCenterOf(overworld.getRespawnData().pos());
+            player.teleportTo(overworld, spawn.x, spawn.y, spawn.z, Set.of(), 0, 0, true);
+            return;
+        }
+        player.teleportTo(before.level(), before.pos().x, before.pos().y, before.pos().z, Set.of(), before.yaw(),
+                before.pitch(), true);
+        player.setGameMode(before.gameMode());
+    }
+
+    /** The level rooms are shown in. */
+    public static Optional<ServerLevel> level(Level any) {
+        MinecraftServer server = any.getServer();
+        return server == null ? Optional.empty() : Optional.ofNullable(InstanceDimension.level(server));
+    }
+}

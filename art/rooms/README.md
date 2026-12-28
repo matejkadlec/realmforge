@@ -1,5 +1,28 @@
 # art/rooms/
 
+Two things live here: the rooms we design, and the import rules of the third-party ones.
+
+## Designed rooms
+
+`<realm>/<room>.py` builds a room of one of our own dungeons with the room kit, and `uv run rf rooms build` writes
+`<room>.nbt` (the template) and `<room>.json` (its cameras) beside it: never edit those two by hand
+([tools/README](../../tools/README.md#the-room-kit),
+[ADR 0082](../../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md)). A script marked `RETIRED` no
+longer builds its room: Matěj changed it in the game, and the `.nbt` counts. The rooms are not in the game yet; a dungeon's
+task takes them into `content/rooms/`.
+
+| Room | What |
+| --- | --- |
+| `samples/kit_sample` | a small hall that uses most of the kit; no dungeon has it |
+| `undervault/boss_seal_chamber` | the catacombs' seal chamber, where Astone is called (RLM-750) |
+| `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
+
+`pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads
+them, and a room built again does not renew them (`REALMFORGE_QA_ROOM_SHOTS`,
+[dev setup 3.3](../../docs/dev-setup.md#33-in-wsl-quick-checks)).
+
+## Import rules
+
 The import rules of the third-party dungeon rooms in `content/rooms/third_party/<source>/`
 ([ADR 0028](../../docs/decisions/0028-dungeon-rooms-generated-or-imported.md), A4c, RLM-120): one folder per source,
 each with the `rules.yaml` that `rf rooms import` reads ([tools/README](../../tools/README.md#rooms)). The rules
@@ -9,7 +32,7 @@ Each source's `LICENSE` and `NOTICE` (and `COPYING` for LGPL-3.0) sit next to it
 Loading and Mo' Structures carry none, and `rf validate` refuses license files in their folders
 ([ADR 0067](../../docs/decisions/0067-the-mod-is-all-rights-reserved-imported-rooms-included.md)).
 
-## Sources
+### Sources
 
 Every jar comes from Modrinth; the version id and the start of the file's sha512 identify it.
 

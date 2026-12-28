@@ -1,0 +1,88 @@
+"""The room kit (RLM-781, ADR 0082): dungeon rooms designed and built in code.
+
+A room is a script ``art/rooms/<realm>/<room>.py`` with a function ``build() -> Room``; ``rf rooms build`` runs it,
+checks the result (``checks.py``) and writes ``<room>.nbt`` beside it, the same bytes on every run. tools/README.md
+("The room kit") explains how to work with it.
+"""
+
+from realmforge_tools.rooms.kit.materials import (
+    BRICK,
+    COBBLED,
+    POLISHED,
+    TILE,
+    Family,
+    Field,
+    Mix,
+    always,
+    checker,
+    high,
+    low,
+    near,
+    noise,
+    path,
+    rings,
+    shaped,
+    speck,
+    tiles,
+)
+from realmforge_tools.rooms.kit.parts import archway, column, niche, skirt, stairway
+from realmforge_tools.rooms.kit.pictures import Ink, Picture
+from realmforge_tools.rooms.kit.room import Camera, Room
+from realmforge_tools.rooms.kit.shapes import (
+    arch,
+    barrel_vault,
+    box,
+    crack,
+    disc,
+    dome,
+    groin_vault,
+    line,
+    polygon,
+    ribs,
+    ring,
+    union,
+    walls,
+)
+
+__all__ = [
+    "BRICK",
+    "COBBLED",
+    "POLISHED",
+    "TILE",
+    "Camera",
+    "Family",
+    "Field",
+    "Ink",
+    "Mix",
+    "Picture",
+    "Room",
+    "always",
+    "arch",
+    "archway",
+    "barrel_vault",
+    "box",
+    "checker",
+    "column",
+    "crack",
+    "disc",
+    "dome",
+    "groin_vault",
+    "high",
+    "line",
+    "low",
+    "near",
+    "niche",
+    "noise",
+    "path",
+    "polygon",
+    "ribs",
+    "ring",
+    "rings",
+    "shaped",
+    "skirt",
+    "speck",
+    "stairway",
+    "tiles",
+    "union",
+    "walls",
+]

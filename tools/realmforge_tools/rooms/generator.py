@@ -48,6 +48,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from realmforge_tools.project import DATA_VERSION
+from realmforge_tools.rooms.block_states import stair_shape, with_properties
 from realmforge_tools.rooms.check import STRUCTURE_BLOCK
 from realmforge_tools.rooms.containers import candidates as container_candidates
 from realmforge_tools.rooms.lights import NoLightPattern, plan_lights
@@ -85,7 +86,6 @@ _FLOOR_ROLES = ("floor", "floor_variant", "floor_border")
 _DIRECTIONS = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
 _FACING_OF = {vector: side for side, vector in _DIRECTIONS.items()}
 _CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
-_COUNTER_CLOCKWISE = {value: key for key, value in _CLOCKWISE.items()}
 
 
 class RoomGeneratorError(ValueError):
@@ -687,45 +687,15 @@ class _Builder:
             raise RoomGeneratorError(str(e)) from e
 
     def _shape_stairs(self) -> None:
-        """Each stair's shape from its neighbours, as ``StairBlock#getStairsShape`` works it out."""
+        """Each stair's shape from its neighbours, as the game works it out (``rooms/block_states.py``)."""
         stairs_block = self.theme.block("stairs")
-        shapes = {}
-        for pos, state in self.blocks.items():
-            if state.name == stairs_block:
-                shapes[pos] = self._stair_shape(pos, state)
+        shapes = {
+            pos: stair_shape(pos, state, self.blocks.get)
+            for pos, state in self.blocks.items()
+            if state.name == stairs_block
+        }
         for pos, shape in shapes.items():
-            props = dict(self.blocks[pos].properties)
-            props["shape"] = shape
-            self.blocks[pos] = BlockState(self.blocks[pos].name, tuple(sorted(props.items())))
-
-    def _stair_shape(self, pos: Pos, state: BlockState) -> str:
-        facing, half = state.get("facing"), state.get("half")
-        assert facing is not None and half is not None
-
-        def stair_at(direction: str) -> BlockState | None:
-            dx, dz = _DIRECTIONS[direction]
-            other = self.blocks.get((pos[0] + dx, pos[1], pos[2] + dz))
-            if other is not None and other.name.endswith("_stairs") and other.get("half") == half:
-                return other
-            return None
-
-        def can_take(direction: str) -> bool:
-            other = stair_at(direction)
-            return other is None or other.get("facing") != facing
-
-        behind = stair_at(facing)
-        if behind is not None:
-            behind_facing = behind.get("facing")
-            assert behind_facing is not None
-            if _axis(behind_facing) != _axis(facing) and can_take(_opposite(behind_facing)):
-                return "outer_left" if behind_facing == _COUNTER_CLOCKWISE[facing] else "outer_right"
-        front = stair_at(_opposite(facing))
-        if front is not None:
-            front_facing = front.get("facing")
-            assert front_facing is not None
-            if _axis(front_facing) != _axis(facing) and can_take(front_facing):
-                return "inner_left" if front_facing == _COUNTER_CLOCKWISE[facing] else "inner_right"
-        return "straight"
+            self.blocks[pos] = with_properties(self.blocks[pos], shape=shape)
 
     # --- a hallway's dressing (RLM-410) -----------------------------------------------------------------------
 
@@ -921,10 +891,6 @@ def _flat_distance(a: Pos, b: Pos) -> int:
 
 def _opposite(side: str) -> str:
     return _CLOCKWISE[_CLOCKWISE[side]]
-
-
-def _axis(side: str) -> str:
-    return "x" if side in ("east", "west") else "z"
 
 
 def candidate_seeds(spec: RoomSpecDef, count: int) -> list[int]:

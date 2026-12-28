@@ -3849,8 +3849,9 @@ resumes after a restart places what it had drawn.
 
 ### 15.4 Rooms
 
-Rooms are generated or imported; nobody has to build one by hand
-([ADR 0028](decisions/0028-dungeon-rooms-generated-or-imported.md)).
+Rooms are generated or imported ([ADR 0028](decisions/0028-dungeon-rooms-generated-or-imported.md)), and the rooms that
+tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md),
+"Designed rooms" below). Nobody has to build one by hand.
 
 - **Format:** structure NBT in `content/rooms/` with a small YAML sidecar (tags, pools, weight, the room's rules for
   dungeons, `max_per_layout`, `near_start`, `explosion_breaks`, `entry`, `containers` and `openings`
@@ -4082,6 +4083,18 @@ Rooms are generated or imported; nobody has to build one by hand
   the structure manager, which upgrades an imported room from its data version, and compares its size, jigsaws and
   air blocks with `GeneratedRoomExpectations`, and checks that every structure block in it is a data marker the
   builder knows.
+- **Designed rooms** (RLM-781): `art/rooms/<realm>/<room>.py` builds a room with the room kit
+  (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and its cameras beside it
+  ([tools/README](../tools/README.md#the-room-kit)). They stay in `art/rooms/` until a task takes them into
+  `content/rooms/` with a sidecar. The kit checks them more strictly than the rooms above: at most 48 blocks per axis, a
+  closed shell but for the doorway, only vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and
+  every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. It
+  also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
+  mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves
+  it from there. A template is placed without block updates, so the kit works out the states of stairs, walls, fences and
+  panes itself (`rooms/block_states.py`); `RoomKitGameTests` compares them with the game's own for every room.
+  **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`
+  takes it in: its file counts from then on, and the script is marked `RETIRED`.
 
 ### 15.5 Instances
 
@@ -5241,6 +5254,9 @@ that agents can read. So far:
   and a legend in the server log, build it into a plot for a fly-through, or build it and move in at its entrance
   without a portal or a timer; without a seed a random one is drawn and named
   ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances));
+- `/qa room show <name> [markers|open]`, `next`, `list`, `enter`, `save` and `leave` (RLM-781): walk through a
+  designed room in creative, go on to the next one, come back to it as it was left, or save it with its changes
+  ([15.4](#154-rooms));
 - `/qa stats set <stat> <value> [<players>]`, `/qa stats reset|show` (F4b: points for a primary stat, percent for a
   share; `reset` puts the base value of every one of our stats, `GeneratedStats.ALL` with the primaries, back to its
   default and recomputes the stat rules, and leaves the gear and its modifiers, the race and class bonuses, vanilla's

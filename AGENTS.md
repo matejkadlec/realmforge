@@ -222,6 +222,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   icon in the spell bar, the spellbook, its tooltip and the cast bar, a passive's in a medallion with cut corners, the
   four school icons are drawn, and the spellbook's window is a book with one page open (RLM-609); the other item and
   gear icons are A1's second part (RLM-643).
+  The rooms that tell a dungeon's story are designed by agents as scripts with the room kit (RLM-781, ADR 0082;
+  [tools/README](tools/README.md#the-room-kit)): `REALMFORGE_QA_ROOM_SHOTS` takes screenshots of them from inside, and
+  `/qa room show <name>` puts Matěj into one. The first two, Undervault's seal chamber and treasury (RLM-750), wait in
+  `art/rooms/undervault/` for RLM-751 to take them into the game.
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (no quests yet), with
   stable ids, tasks of our own (a level, a dungeon, a spell) through our criteria triggers, every quest's where and
   with what from data, a quest's character XP computed from its level and type and paid through
@@ -278,6 +282,8 @@ uv run rf rooms import SRC --to DIR       # .nbt/.schem/.litematic -> rooms with
 uv run rf rooms gallery [DIR]             # render rooms (default content/rooms) -> .cache/rooms/gallery/ (Vulkan)
 uv run rf rooms review DIR                # merge decisions copied from the gallery into DIR/review.yaml
 uv run rf rooms candidates [SPEC...]      # seed candidates of content/room_specs/ -> .cache/rooms/candidates/
+uv run rf rooms build [ROOM...] [--check]  # art/rooms/<realm>/<room>.py -> its .nbt, checked (the room kit, ADR 0082)
+uv run rf rooms adopt ROOM --from-world W # a room Matěj changed in the game replaces what its script builds
 uv run rf set-pieces report [MASK...] [--game]  # spots of the workshop jig's masks in every room (mask report)
 uv run rf set-pieces import FILE --id ID  # a jig save -> content/set_pieces/ID; --from-world WORLD: every new save
 uv run rf sound credits                   # ElevenLabs credits left, the reset date (ELEVENLABS_API_KEY, dev setup)
@@ -324,7 +330,7 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 | `dev/` | dev client defaults: `options.txt`, seeded into `run/client` by `seedDevOptions` | yes |
 | `pack/` | packwiz metadata and config overrides (`config/`), no jars | metadata via `packwiz` commands; `config/` by hand ([procedure](pack/README.md#configuration)), except the quest book (next row), then `packwiz refresh` |
 | `pack/config/ftbquests/quests/` | FTB Quests' quest book from `rf gen` (`content/quests/`, `content/chapters/`); `rf gen` deletes what it did not write | **no** |
-| `art/` | asset sources: the project palette, generator candidates, prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), Blockbench files, room import rules | yes |
+| `art/` | asset sources: the project palette, generator candidates, prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<realm>/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`) | yes |
 | `docs/` | vision, architecture, roadmap, design documents, lore, research, research notes, ADRs, dev setup | yes |
 | `.github/workflows/ci.yml` | CI | yes |
 | `git_clean_worktrees.sh` | Matěj's cleanup of merged branches, their worktrees and worktree residue ([README](README.md#git-worktree-cleanup)) | yes |
