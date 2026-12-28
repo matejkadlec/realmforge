@@ -382,7 +382,8 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 3. **Semantic rules:** the ADR 0005 rules (every item obtainable, rewards usable and repairable in their chapter,
    quest texts match the data, no orphaned lang keys or textures), structural rules per type (spell trees have
    no cycles and no unreachable spells, boss phase thresholds decrease, dungeon rules are satisfiable) and the
-   vision guardrails (principle 10).
+   vision guardrails (principle 10). A rule that is only a rough guide is a warning (`Problem.warning`, RLM-627):
+   `rf validate` and `rf gen` print it, and it never fails them.
 4. **Generators** write every derived file; CI fails when `rf gen` changes anything.
 5. **Runtime:** when a world loads, a decoding error in one of our datapack registries stops the GameTest server
    and fails CI. Vanilla data (loot tables, recipes, advancements, tags) is different: a broken file is logged
@@ -1264,7 +1265,8 @@ the playtest covers it.
   - **Points:** exactly 1 per level from level 2 on, so 17 at level 18 (Matěj, 2026-11-03 and 2026-11-04). **A pick
     gives the tree's first spell free at rank 1** (decision D4: every class starts with one spell), and every other rank
     costs a point, rank 1 included (Matěj, 2026-11-04). So a level 18 character has 18 ranks of the tree's 32 or 34,
-    and class spells no longer come by level. Decision D4's 4 × N active spells by the end of chapter N counts the rows
+    and class spells no longer come by level. Decision D4's 4 × N active spells by the end of chapter N, a rough guide
+    whose excess validation only warns about (Matěj, 2026-11-04, RLM-627), counts the rows
     its cap's points open: chapter 1's 9 points open rows 1 and 2, with 4 actives in each M1 tree, chapter 2's 17 all
     four. Astone was tuned with builds of 26 and 27 ranks but no Apotheosis affixes, gems or
     curios, and Matěj expects those to match the missing ranks (2026-11-04, RLM-503).
@@ -1310,9 +1312,9 @@ the playtest covers it.
   singleplayer like a menu (the server still handles payloads while paused). Its view model is
   `CharacterCreationView`. M1 has one race, Human, and decision D1's classes, Warrior (rage) and Mage (mana)
   ([content/README](../content/README.md)).
-- **In code (C4, RLM-27): the kits.** The pipeline allows a tree 4 × N active spells by the end of chapter N's level
-  cap (passive spells are never on the bar, so they do not count: Matěj, 2026-10-30, RLM-333). A race names its racial
-  spell (`racial_spell`), which `character/RacialSpells` teaches at creation and catches up on at login, into the racial
+- **In code (C4, RLM-27): the kits.** The pipeline warns about a tree with more than 4 × N active spells by the end of
+  chapter N's level cap (decision D4, a rough guide, so never an error, RLM-627; passive spells are never on the bar,
+  so they do not count: Matěj, 2026-10-30, RLM-333). A race names its racial spell (`racial_spell`), which `character/RacialSpells` teaches at creation and catches up on at login, into the racial
   slot (X, `Spells#learnRacial`), and its racial passive (`racial_passive`, `character/RacialPassive`): a name, a
   description for the sheet, an optional shorter line for the weapon's tooltip (`tooltip_description`, RLM-563; the
   description when unset), an item tag the main hand's item must be in, and modifiers that `CharacterBonuses` adds

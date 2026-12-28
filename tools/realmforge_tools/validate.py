@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import difflib
 import json
 import math
@@ -247,7 +248,8 @@ RESERVED_TEXT_GROUPS: dict[str, str] = {
 def load_and_validate(
     paths: RepoPaths, *, broken_kept_seeds: dict[tuple[str, int], list[str]] | None = None
 ) -> tuple[Content, IdUniverse]:
-    """Load content and run every validation step. Raises ValidationFailed with all problems found.
+    """Load content and run every validation step. Raises ValidationFailed with all problems found, unless they are
+    all warnings: those fail nothing, and the content returned carries them (``Content.warnings``, RLM-627).
 
     Given ``broken_kept_seeds``, a kept seed of a room spec that the generator cannot build, or whose room fails
     validation, is no problem: its problems go there instead, under (spec id, seed), and ``rf rooms candidates
@@ -278,9 +280,9 @@ def load_and_validate(
             reason = f"{where}: {problem.message}" if where else problem.message
             broken_kept_seeds.setdefault((specs[problem.file], int(seed[1])), []).append(reason)
         problems = kept
-    if problems:
+    if any(not problem.warning for problem in problems):
         raise ValidationFailed(problems)
-    return content, universe
+    return dataclasses.replace(content, warnings=tuple(sorted(problems))), universe
 
 
 def universe_with_content(vanilla: IdUniverse, content: Content) -> IdUniverse:
@@ -2161,8 +2163,8 @@ def _check_characters(content: Content, universe: IdUniverse) -> list[Problem]:
     name attributes that exist, in their unit as for stat rules (architecture 8.3), and add their percents to the
     base (architecture 8.2); kit items exist, and every kit holds the starting bread. A race's racial spell and a
     specialization's spells are players' spells; a racial spell is free, as a race spans classes of different resources,
-    and a tree's spells cost the class's own resource, at most 4 x N of them by the end of chapter N (decision D4). A
-    racial passive names an item tag that exists, and its modifiers add their percents to the base too."""
+    and a tree's spells cost the class's own resource; more than 4 x N active ones by the end of chapter N (decision D4)
+    only warn. A racial passive names an item tag that exists, and its modifiers add their percents to the base too."""
     problems: list[Problem] = []
     stats = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.stats}
     spells = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
@@ -2291,10 +2293,11 @@ def _check_racials(
 def _check_class_spells(entry: Entry, spells: dict[str, SpellDef], content: Content) -> list[Problem]:
     """A specialization's tree holds our player spells that cost the class's resource (or nothing), its free first
     spell is an active one, and every row can open: the rows above it hold at least the points it needs, less the free
-    first rank (Matěj, 2026-11-04, RLM-631). The points of the last level of chapter N open at most 4 x N active spells
-    (decision D4: chapter 1's 9 points open rows 1 and 2, which allow 4 spells, chapter 2's 17 open rows 1 to 4, which
-    allow eight; passive spells are never on the bar, so they do not count: Matěj, 2026-10-30, RLM-333, "rows 1-2 hold
-    4 actives, within D4's 4 x N spells for chapter 1")."""
+    first rank (Matěj, 2026-11-04, RLM-631). A warning, never an error, says when the points of the last level of
+    chapter N open more than 4 x N active spells: decision D4 is only a rough guide, and the tree's shape is the real one
+    (Matěj, 2026-11-04, RLM-627; chapter 1's 9 points open rows 1 and 2, whose guide is 4 spells, chapter 2's 17 open
+    rows 1 to 4, whose guide is eight; passive spells are never on the bar, so they do not count: Matěj, 2026-10-30,
+    RLM-333, "rows 1-2 hold 4 actives, within D4's 4 x N spells for chapter 1")."""
     problems: list[Problem] = []
     player_class = entry.model
     for s, specialization in enumerate(player_class.specializations):
@@ -2348,14 +2351,16 @@ def _check_class_spells(entry: Entry, spells: dict[str, SpellDef], content: Cont
                 for taught in specialization.spells
                 if taught.row <= rows and not (taught.spell in spells and spells[taught.spell].is_passive)
             )
-            allowed = 4 * chapter.order
-            if known > allowed:
+            guide = 4 * chapter.order
+            if known > guide:
                 problems.append(
                     Problem(
                         entry.source,
                         f"{where}.spells",
                         f"{known} active spells by level {chapter.level_cap}, the end of chapter {chapter.order}, "
-                        f"whose {points} points open rows 1 to {rows}; it allows {allowed} (decision D4: 4 x N)",
+                        f"whose {points} points open rows 1 to {rows}; the rough guide is {guide} (decision D4: "
+                        "4 x N, a guide and no limit, Matěj, 2026-11-04)",
+                        warning=True,
                     )
                 )
     return problems

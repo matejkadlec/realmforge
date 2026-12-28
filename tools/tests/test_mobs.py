@@ -113,6 +113,14 @@ def test_repository_mobs_are_the_hewn() -> None:
             },
             "melee is only for archetypes melee and boss, not caster",
         ),
+        (
+            {
+                "archetype": "caster",
+                "caster": {"spells": ["realmforge:stoneform"]},
+                "sounds": {"attack": "realmforge:entity.hewn_sentinel.attack"},
+            },
+            "sounds.attack is only for archetypes melee and boss: a caster never swings",
+        ),
         ({"archetype": "summoner"}, "Input should be 'melee', 'caster' or 'boss'"),
         ({"size": {"width": 0.1, "height": 2}}, "Input should be greater than or equal to 0.3"),
         ({"attributes": {"max_health": 0, "attack_damage": 1, "movement_speed": 0.2}}, "greater than 0"),

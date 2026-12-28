@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 from realmforge_tools import apotheosis, gamelog, packboot, vanilla
@@ -40,7 +41,7 @@ from realmforge_tools.content import load_content
 from realmforge_tools.formats.png import PngError, decode_rgba
 from realmforge_tools.generate import dungeons, generate_all, sync
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
-from realmforge_tools.problems import ValidationFailed
+from realmforge_tools.problems import Problem, ValidationFailed
 from realmforge_tools.project import MINECRAFT_VERSION, RepoPaths
 from realmforge_tools.rooms import candidates as room_candidates
 from realmforge_tools.rooms import gallery as room_gallery
@@ -351,7 +352,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Content validation failed ({len(e.problems)} problem(s)):", file=sys.stderr)
         for problem in e.problems:
             print(f"  {problem}", file=sys.stderr)
+        _print_warnings(e.warnings)
         return 1
+    _print_warnings(content.warnings)
 
     if args.command == "validate":
         print(
@@ -386,6 +389,15 @@ def main(argv: list[str] | None = None) -> int:
     if any(path.startswith("pack/") for path in result.added + result.changed + result.removed):
         return _refresh_pack(paths)
     return 0
+
+
+def _print_warnings(warnings: Sequence[Problem]) -> None:
+    """Validation's warnings, which never change the exit code (RLM-627). The Claude Code hook
+    (``.claude/hooks/validate-content.sh``) looks for the heading's first words."""
+    if warnings:
+        print(f"Content warnings ({len(warnings)}, none fails the validation):", file=sys.stderr)
+        for warning in warnings:
+            print(f"  {warning}", file=sys.stderr)
 
 
 def _refresh_pack(paths: RepoPaths) -> int:

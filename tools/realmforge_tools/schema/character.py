@@ -335,8 +335,8 @@ class ClassDef(StrictModel):
     )
     specializations: list[SpecializationDef] = Field(
         default_factory=list,
-        description="Its specializations with their spell trees (C5). A tree holds at most 4 active spells per chapter "
-        "(decision D4: chapter N allows 4 x N spells).",
+        description="Its specializations with their spell trees (C5). About 4 active spells per chapter is a "
+        "tree's rough guide (decision D4: 4 x N by the end of chapter N); more only warns (RLM-627).",
     )
 
     @model_validator(mode="after")

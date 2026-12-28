@@ -343,6 +343,8 @@ class MobDef(StrictModel):
             raise ValueError(f"caster is only for archetype caster, not {self.archetype}")
         if self.archetype == "caster" and self.melee is not None:
             raise ValueError("melee is only for archetypes melee and boss, not caster")
+        if self.archetype == "caster" and self.sounds.attack is not None:
+            raise ValueError("sounds.attack is only for archetypes melee and boss: a caster never swings")
         if self.archetype == BOSS and "idle" in self.model_fields_set:
             raise ValueError("a boss guards its arena: leave idle out")
         ids = [variant.id for variant in self.variants]

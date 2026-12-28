@@ -246,6 +246,8 @@ class Content:
     room_reviews: tuple[RoomReview, ...] = ()
     room_notices: tuple[RoomNotice, ...] = ()
     set_pieces: tuple[SetPieceEntry, ...] = ()
+    # What validation warns about without failing (``validate.load_and_validate``, RLM-627), sorted.
+    warnings: tuple[Problem, ...] = ()
 
     def book_quests(self) -> list[QuestDef]:
         """The quests as the quest book holds them (``schema.quest.book_quests``): a buy quest as one quest per

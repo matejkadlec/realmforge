@@ -297,8 +297,9 @@ def test_passive_spells_do_not_count_against_d4(repo: RepoPaths) -> None:
         ),
         encoding="utf-8",
     )
-    load_and_validate(repo)
-    # An active spell in that place makes 5.
+    content, _ = load_and_validate(repo)
+    assert content.warnings == ()
+    # An active spell in that place makes 5, which only warns (RLM-627).
     mage.write_text(
         text.replace(shatter, "{spell: realmforge:ice_lance, row: 2, column: 1}").replace(
             "{spell: realmforge:ice_lance, row: 3, column: 2}",
@@ -306,9 +307,11 @@ def test_passive_spells_do_not_count_against_d4(repo: RepoPaths) -> None:
         ),
         encoding="utf-8",
     )
-    assert_problem(
-        repo,
-        "5 active spells by level 10, the end of chapter 1, whose 9 points open rows 1 to 2; it allows 4",
+    content, _ = load_and_validate(repo)
+    (warning,) = content.warnings
+    assert (
+        "5 active spells by level 10, the end of chapter 1, whose 9 points open rows 1 to 2; the rough guide is 4"
+        in str(warning)
     )
 
 

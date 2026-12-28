@@ -19,7 +19,6 @@ from realmforge_tools.schema.effect import EffectDef
 from realmforge_tools.schema.item import (
     FIXED_ITEM_TAGS,
     MELEE_WEAPONS_TAG,
-    NETHERITE_UPGRADABLE_CASTER_TAG,
     SWORD_LIKE_TAG,
 )
 from realmforge_tools.schema.spell import SpellDef
@@ -50,6 +49,11 @@ def problems_for(repo: RepoPaths) -> list[str]:
 def assert_problem(repo: RepoPaths, expected: str) -> None:
     problems = problems_for(repo)
     assert any(expected in p for p in problems), problems
+
+
+def warnings_for(repo: RepoPaths) -> list[str]:
+    content, _ = load_and_validate(repo)
+    return [str(warning) for warning in content.warnings]
 
 
 def generate(repo: RepoPaths) -> dict[str, bytes]:
@@ -439,7 +443,8 @@ def test_class_spells_are_players_spells_that_exist(repo: RepoPaths) -> None:
     assert_problem(repo, "realmforge:whirlwind is not a spell of content/spells/")
 
 
-def test_a_chapter_allows_four_spells_a_chapter(repo: RepoPaths) -> None:
+def test_more_than_four_active_spells_a_chapter_only_warns(repo: RepoPaths) -> None:
+    # Decision D4 is a rough guide (Matěj, 2026-11-04, RLM-627): the content stays valid.
     # Chapter 1's cap, level 10, is 9 points: rows 1 and 2 open (RLM-631), which hold 4 actives and Deep Wounds.
     warrior = repo.content / "classes" / "warrior.yaml"
     text = warrior.read_text()
@@ -448,10 +453,13 @@ def test_a_chapter_allows_four_spells_a_chapter(repo: RepoPaths) -> None:
             "realmforge:deep_wounds, row: 2, column: 3", "realmforge:will_to_survive, row: 2, column: 3"
         )
     )
-    assert_problem(
-        repo,
-        "5 active spells by level 10, the end of chapter 1, whose 9 points open rows 1 to 2; it allows 4",
+    first, second = warnings_for(repo)  # the same spell also makes nine by the end of chapter 2
+    assert first == (
+        "content/classes/warrior.yaml: specializations.0.spells: 5 active spells by level 10, the end of chapter 1, "
+        "whose 9 points open rows 1 to 2; the rough guide is 4 (decision D4: 4 x N, a guide and no limit, Matěj, "
+        "2026-11-04)"
     )
+    assert "9 active spells by level 18, the end of chapter 2" in second
     # Row 3 opens only after 10 points, so an active spell there counts for chapter 2.
     warrior.write_text(
         text.replace(
@@ -459,10 +467,27 @@ def test_a_chapter_allows_four_spells_a_chapter(repo: RepoPaths) -> None:
             "realmforge:will_to_survive, row: 3, column: 3",
         )
     )
-    assert_problem(
-        repo,
-        "9 active spells by level 18, the end of chapter 2, whose 17 points open rows 1 to 4; it allows 8",
+    (warning,) = warnings_for(repo)
+    assert "9 active spells by level 18, the end of chapter 2, whose 17 points open rows 1 to 4" in warning
+    assert "the rough guide is 8" in warning
+
+
+def test_a_tree_within_the_guide_warns_about_nothing() -> None:
+    assert warnings_for(RepoPaths()) == []
+
+
+def test_the_other_tree_checks_stay_errors_beside_a_warning(repo: RepoPaths) -> None:
+    warrior = repo.content / "classes" / "warrior.yaml"
+    warrior.write_text(
+        warrior.read_text()
+        .replace("realmforge:deep_wounds, row: 2, column: 3", "realmforge:will_to_survive, row: 2, column: 3")
+        .replace("realmforge:battle_shout", "realmforge:test_npc_bolt")
     )
+    with pytest.raises(ValidationFailed) as excinfo:
+        load_and_validate(repo)
+    assert any("is a mob's spell (npc_only)" in str(p) for p in excinfo.value.problems)
+    assert not any("rough guide" in str(p) for p in excinfo.value.problems)
+    assert any("rough guide is 4" in str(p) for p in excinfo.value.warnings)
 
 
 @pytest.mark.parametrize(
@@ -732,7 +757,7 @@ def test_the_fixed_tags_name_vanilla_ids_that_exist() -> None:
         for member in members:
             if member.startswith(f"#{MOD_ID}:"):
                 # One of our own tags (the netherite pieces, RLM-566): generate/items.py writes it.
-                assert member[1:] in FIXED_ITEM_TAGS or member[1:] == NETHERITE_UPGRADABLE_CASTER_TAG, member
+                assert member[1:] in FIXED_ITEM_TAGS, member
             elif member.startswith("#"):
                 assert vanilla.contains_tag("minecraft:item", member[1:]), member
             else:
