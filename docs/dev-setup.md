@@ -379,7 +379,7 @@ every launch, so the instance always matches the repository.
 
 `.claude/settings.json` (committed) registers a hook that validates content after every edit in `content/` or
 `tools/`, and enables the MCP servers from `.mcp.json`. Personal settings go into `.claude/settings.local.json`
-(gitignored). `CLAUDE.md` is the entry point for every agent session.
+(gitignored). `AGENTS.md` (`CLAUDE.md` is a symlink to it) is the entry point for every agent session.
 
 **Jira (Atlassian MCP).** The flow skills (`flow1`, `flow2`) and `finalize-pr` reach Jira (space Realmforge, key
 `RLM`) through the `atlassian` server in `.mcp.json`, which runs the `mcp-remote` proxy. Install it once (needs

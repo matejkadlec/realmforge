@@ -388,7 +388,7 @@ the merge come after he passes it with `qa1`. Its branch is on `origin` from the
 3. On each ticket, record the `🎮 Playtest handoff`: the branch and its head, [What to test](#what-to-test), the
    [launch commands](#launch-commands) and the checks that passed. Then move the tickets to Pending User QA.
 4. Keep the branch and the worktree for the answer.
-5. Give Matěj the handoff as the [status overview](../CLAUDE.md#status-overview) in its manual-test shape: What to
+5. Give Matěj the handoff as the [status overview](../AGENTS.md#status-overview) in its manual-test shape: What to
    test, the launch commands, how he answers (`qa1` when the playtest passes, `qa2` with what is wrong), and
    Verification with its `Tickets:` line.
 6. Stop: the handoff ends the run ([Concurrency and run boundaries](#concurrency-and-run-boundaries)). His answer
@@ -470,7 +470,7 @@ by rebasing, so the played head stays in its history.
 ### Launch commands
 
 Every manual-test handoff gives complete commands Matěj can paste, under "Launch commands" in the
-[status overview](../CLAUDE.md#status-overview): PowerShell for his Windows clone, his WSL terminal otherwise.
+[status overview](../AGENTS.md#status-overview): PowerShell for his Windows clone, his WSL terminal otherwise.
 
 - **The dev client on Windows**, the default for a playtest (core mod and QA mod, QA commands available, logged in
   with his own account through DevLogin, working mouse look; [dev setup](dev-setup.md#32-on-windows-playtests)).
@@ -614,7 +614,7 @@ the QA mod's `/qa` commands in the dev client (Matěj, 2026-10-29, RLM-508).
 
 Every handoff that returns work to Matěj for a manual test (a playtest handoff, a `qa2` revision, a
 reconfirmation) leads with "What to test", the first part of the
-[status overview](../CLAUDE.md#status-overview). He reads it instead of the tickets: one sentence on where to
+[status overview](../AGENTS.md#status-overview). He reads it instead of the tickets: one sentence on where to
 start, then a numbered list. Each item opens with a bold name for the check and pairs
 what changed with how to see it, with the steps as sub-bullets: "**Frostbolt's slow**, on the training dummy:
 cast Frostbolt; the dummy walks at half speed for 4 s", or "**Mobs scale with distance:** `/tp @s 1000 ~ 0`; the
@@ -742,7 +742,7 @@ roadmap change) is a tooling batch. Adding a row to the ADR index is a line-loca
 overlap; an ADR number does: take the next number that no `master` file, open pull request or in-flight branch
 uses.
 
-**Shared-root files** belong to every domain at once: `CLAUDE.md`, `README.md`, `.gitignore`, `.gitattributes`,
+**Shared-root files** belong to every domain at once: `AGENTS.md`, `README.md`, `.gitignore`, `.gitattributes`,
 `.mcp.json` and `.claude/settings.json`. A batch that changes one occupies a slot in every domain.
 
 **Gate-critical** batches change the files that define the gate every other branch must pass:
@@ -932,7 +932,7 @@ cross-cutting or engine-level work (the damage pipeline, networking, worldgen).
   (cd pack && packwiz refresh) && git diff --exit-code pack/   # only when pack/ changed
   ```
 
-- Keep `CLAUDE.md`, [architecture.md](architecture.md), the READMEs and the ADRs current in the same batch. The
+- Keep `AGENTS.md`, [architecture.md](architecture.md), the READMEs and the ADRs current in the same batch. The
   roadmap holds no status: a finished task changes only its ticket, never [roadmap.md](roadmap.md).
 - Scale extra rigor to the risk: a docs-only batch needs the gate, not new tests; the damage pipeline, saved data,
   networking and anything that could corrupt a world need tests for the edge cases, and a dedicated server boot
@@ -1030,7 +1030,7 @@ monitored merge. An AI-only batch is published as soon as its gate passes. A pla
    after `qa1`, next to its `🎮 Playtest passed`).
 7. Move the tickets to Pending CR: an AI-only batch from In Progress, a batch published by `qa1` from Pending User
    QA.
-8. Hand off to Matěj with the [status overview](../CLAUDE.md#status-overview): the pull request number and URL,
+8. Hand off to Matěj with the [status overview](../AGENTS.md#status-overview): the pull request number and URL,
    the head, and the checks under Verification. Ask him something only when the run needs his answer.
 9. In the same run, run `/finalize-pr <n>` on the pull request, every time. The handoff is a progress report, not
    the end of the run: a published pull request left unreviewed or unmerged is unfinished work.
@@ -1092,7 +1092,7 @@ the open pull request whose head is that branch as one batch.
 - Never use concurrency to justify overlapping branches, stale bases, changing another session's published
   branch, or watching a pull request outside a monitored merge.
 
-A run delivers one batch. It ends, with the [status overview](../CLAUDE.md#status-overview), when:
+A run delivers one batch. It ends, with the [status overview](../AGENTS.md#status-overview), when:
 
 - an AI-only batch: its pull request was published and its monitored merge has merged it or stopped, never at
   the publication itself;
@@ -1112,7 +1112,7 @@ playtest limit still leaves a startable AI-only batch.
 Stop for Matěj when continuing needs a new or changed product or architecture decision, a secret or account, a
 changed destructive scope, uncertain state, weakened security or substantial unrelated scope.
 
-Every response, and every stop, ends with the [status overview](../CLAUDE.md#status-overview): What to test, the
+Every response, and every stop, ends with the [status overview](../AGENTS.md#status-overview): What to test, the
 launch commands and how he answers when a manual test waits for him, and Verification, whose last line names the
 tickets the run claimed or worked on, with a few words when they differ from the keys Matěj typed. It has no batch
 ledger ([ADR 0059](decisions/0059-the-status-overview-ends-with-verification-and-the-claimed-tickets.md)):
@@ -1155,7 +1155,7 @@ A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) runs the same flow; only
   warm-up (`.claude/hooks/cloud-warmup.sh`) still runs Gradle in the clone, because a second Gradle run in the same
   project can fail with "Timeout waiting to lock"; a failed or interrupted warm-up lets it go ahead (Gradle then
   downloads what it needs on demand). A Gradle command run outside the queue needs
-  `.claude/hooks/cloud-warmup.sh --wait` first ([CLAUDE.md](../CLAUDE.md#commands)).
+  `.claude/hooks/cloud-warmup.sh --wait` first ([AGENTS.md](../AGENTS.md#commands)).
 - **Playtests** are handed off with the [launch commands](#launch-commands) for a branch on `origin`; `qa1` and
   `qa2` may run in the same cloud session or any later local or cloud one, except a step a local-only batch needs
   locally ([Run location](#run-location)).
