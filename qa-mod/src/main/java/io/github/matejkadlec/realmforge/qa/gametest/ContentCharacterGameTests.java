@@ -104,13 +104,13 @@ public final class ContentCharacterGameTests {
                             .toList(), expected.id() + " bonuses");
             helper.assertValueEqual(playerClass.specializations().stream().map(specialization -> specialization.id()
                     + " " + specialization.name() + " " + specialization.description() + " "
-                    + specialization.firstSpell().map(Holder::getRegisteredName) + " "
+                    + specialization.icon().getRegisteredName() + " " + specialization.firstSpell().map(Holder::getRegisteredName) + " "
                     + specialization.spells().stream().map(taught -> taught.spell().getRegisteredName() + " at "
                     + taught.row() + " in " + taught.column() + " after "
                     + taught.requires().stream().map(Holder::getRegisteredName).toList()).toList()).toList(),
                     expected.specializations().stream().map(specialization -> specialization.id() + " "
                     + specialization.nameKey() + " " + specialization.descriptionKey() + " "
-                    + specialization.firstSpell() + " " + specialization.spells().stream().map(taught -> taught.spell()
+                    + specialization.icon() + " " + specialization.firstSpell() + " " + specialization.spells().stream().map(taught -> taught.spell()
                     + " at " + taught.row() + " in " + taught.column() + " after " + taught.requires()).toList())
                     .toList(), expected.id() + " specializations");
         }

@@ -275,8 +275,17 @@ public final class GeneratedTexts {
     /** {@code gui.realmforge.spell_options} from {@code content/texts/gui.yaml}: "Options" */
     public static final String GUI_SPELL_OPTIONS = "gui.realmforge.spell_options";
 
-    /** {@code gui.realmforge.spell_points} from {@code content/texts/gui.yaml}: "Unspent: %1$s" */
+    /** {@code gui.realmforge.spell_points} from {@code content/texts/gui.yaml}: "Unspent points: %1$s" */
     public static final String GUI_SPELL_POINTS = "gui.realmforge.spell_points";
+
+    /** {@code gui.realmforge.spell_racial} from {@code content/texts/gui.yaml}: "Racial" */
+    public static final String GUI_SPELL_RACIAL = "gui.realmforge.spell_racial";
+
+    /** {@code gui.realmforge.spell_rank} from {@code content/texts/gui.yaml}: "Rank %1$s" */
+    public static final String GUI_SPELL_RANK = "gui.realmforge.spell_rank";
+
+    /** {@code gui.realmforge.spell_rank_and_kind} from {@code content/texts/gui.yaml}: "%1$s, %2$s" */
+    public static final String GUI_SPELL_RANK_AND_KIND = "gui.realmforge.spell_rank_and_kind";
 
     /** {@code gui.realmforge.spell_tree} from {@code content/texts/gui.yaml}: "Spell Tree" */
     public static final String GUI_SPELL_TREE = "gui.realmforge.spell_tree";
@@ -287,8 +296,14 @@ public final class GeneratedTexts {
     /** {@code gui.realmforge.spell_tree_choose} from {@code content/texts/gui.yaml}: "Choose" */
     public static final String GUI_SPELL_TREE_CHOOSE = "gui.realmforge.spell_tree_choose";
 
+    /** {@code gui.realmforge.spell_tree_confirm} from {@code content/texts/gui.yaml}: "Confirm" */
+    public static final String GUI_SPELL_TREE_CONFIRM = "gui.realmforge.spell_tree_confirm";
+
     /** {@code gui.realmforge.spell_tree_first_free} from {@code content/texts/gui.yaml}: "Free when you choose this specialization." */
     public static final String GUI_SPELL_TREE_FIRST_FREE = "gui.realmforge.spell_tree_first_free";
+
+    /** {@code gui.realmforge.spell_tree_hint} from {@code content/texts/gui.yaml}: "Click a spell to plan a point, right-click it to take one back. Confirm spends them all." */
+    public static final String GUI_SPELL_TREE_HINT = "gui.realmforge.spell_tree_hint";
 
     /** {@code gui.realmforge.spell_tree_later} from {@code content/texts/gui.yaml}: "Coming later" */
     public static final String GUI_SPELL_TREE_LATER = "gui.realmforge.spell_tree_later";
@@ -314,16 +329,16 @@ public final class GeneratedTexts {
     /** {@code gui.realmforge.spell_tree_pick} from {@code content/texts/gui.yaml}: "Choose your specialization." */
     public static final String GUI_SPELL_TREE_PICK = "gui.realmforge.spell_tree_pick";
 
-    /** {@code gui.realmforge.spell_tree_spend} from {@code content/texts/gui.yaml}: "Click to spend a point." */
-    public static final String GUI_SPELL_TREE_SPEND = "gui.realmforge.spell_tree_spend";
+    /** {@code gui.realmforge.spell_tree_plan} from {@code content/texts/gui.yaml}: "Click to plan a point." */
+    public static final String GUI_SPELL_TREE_PLAN = "gui.realmforge.spell_tree_plan";
 
-    /** {@code gui.realmforge.spell_with_rank} from {@code content/texts/gui.yaml}: "%1$s (Rank %2$s)" */
-    public static final String GUI_SPELL_WITH_RANK = "gui.realmforge.spell_with_rank";
+    /** {@code gui.realmforge.spell_tree_take_back} from {@code content/texts/gui.yaml}: "Right-click to take a planned point back." */
+    public static final String GUI_SPELL_TREE_TAKE_BACK = "gui.realmforge.spell_tree_take_back";
 
     /** {@code gui.realmforge.spellbook} from {@code content/texts/gui.yaml}: "Spellbook" */
     public static final String GUI_SPELLBOOK = "gui.realmforge.spellbook";
 
-    /** {@code gui.realmforge.spellbook_hint} from {@code content/texts/gui.yaml}: "Click a spell, then a slot. Right-click a slot to empty it." */
+    /** {@code gui.realmforge.spellbook_hint} from {@code content/texts/gui.yaml}: "Click a spell, then a slot.\nRight-click a slot to empty it." */
     public static final String GUI_SPELLBOOK_HINT = "gui.realmforge.spellbook_hint";
 
     /** {@code gui.realmforge.spells_queue_size} from {@code content/texts/gui.yaml}: "Spells Queue Size" */
@@ -352,6 +367,18 @@ public final class GeneratedTexts {
 
     /** {@code gui.realmforge.tab_defense} from {@code content/texts/gui.yaml}: "Defense" */
     public static final String GUI_TAB_DEFENSE = "gui.realmforge.tab_defense";
+
+    /** {@code gui.realmforge.tab_display_names} from {@code content/texts/gui.yaml}: "Tab Display Names" */
+    public static final String GUI_TAB_DISPLAY_NAMES = "gui.realmforge.tab_display_names";
+
+    /** {@code gui.realmforge.tab_display_names_icon} from {@code content/texts/gui.yaml}: "Icon" */
+    public static final String GUI_TAB_DISPLAY_NAMES_ICON = "gui.realmforge.tab_display_names_icon";
+
+    /** {@code gui.realmforge.tab_display_names_text} from {@code content/texts/gui.yaml}: "Text" */
+    public static final String GUI_TAB_DISPLAY_NAMES_TEXT = "gui.realmforge.tab_display_names_text";
+
+    /** {@code gui.realmforge.tab_display_names_tooltip} from {@code content/texts/gui.yaml}: "Icon: the tabs under a window show icons, and each name appears when you point at its tab.\nText: the tabs show their names." */
+    public static final String GUI_TAB_DISPLAY_NAMES_TOOLTIP = "gui.realmforge.tab_display_names_tooltip";
 
     /** {@code gui.realmforge.tab_offense} from {@code content/texts/gui.yaml}: "Offense" */
     public static final String GUI_TAB_OFFENSE = "gui.realmforge.tab_offense";

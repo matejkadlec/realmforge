@@ -39,6 +39,8 @@ specializations:
   - id: arms
     name: {en_us: Arms}
     description: {en_us: "Cut deep, let the wounds bleed, and finish what you start."}
+    summary: {en_us: Heavy blows and bleeding wounds}
+    icon: realmforge:slam
     first_spell: realmforge:slam
     spells:
       - {spell: realmforge:slam, row: 1, column: 2}
@@ -56,6 +58,8 @@ specializations:
   - id: fury
     name: {en_us: Fury}
     description: {en_us: "Swing fast and hard, and let your rage carry you."}
+    icon: realmforge:reckless_strike
   - id: protection
     name: {en_us: Protection}
     description: {en_us: "Raise your shield and stand where others fall."}
+    icon: realmforge:shield_bash

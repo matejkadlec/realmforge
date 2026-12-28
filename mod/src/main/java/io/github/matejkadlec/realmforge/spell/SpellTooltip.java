@@ -88,6 +88,43 @@ public final class SpellTooltip {
     }
 
     /**
+     * A spell in brief, for the spellbook's page (RLM-700), where the tooltip's colours have no place.
+     *
+     * @param description its description at the rank, its numbers filled in plain, without their school's icon and colour
+     * @param facts       its cost and its cooldown, what it has of them; "Passive" and "Aura" stand in the cost's place
+     */
+    public record Brief(Component description, List<Component> facts) {
+    }
+
+    /** {@code spell} in brief, with the numbers its tooltip has ({@link #lines}). */
+    public static Brief brief(Spell spell, int level, ToDoubleFunction<Holder<Attribute>> stats,
+            Function<ResourceKey<SpellSchool>, Optional<SpellSchool>> schools, double passiveDamage) {
+        String description = Language.getInstance().getOrDefault(spell.description());
+        if (spell.passive().isPresent()) {
+            return new Brief(plain(description, SpellText.passiveValues(spell.passive().get(), level)),
+                    List.of(Component.translatable(GeneratedTexts.SPELL_TOOLTIP_PASSIVE)));
+        }
+        if (spell.aura().isPresent()) {
+            return new Brief(plain(description, SpellText.passiveValues(spell.aura().get().bonus(), level)),
+                    List.of(Component.translatable(GeneratedTexts.SPELL_TOOLTIP_AURA)));
+        }
+        List<Component> facts = new ArrayList<>();
+        spell.cost().ifPresent(cost -> cost.resource().unwrapKey().ifPresent(type -> facts.add(
+                costLine(spell, cost, level, CastTexts.resourceName(type)))));
+        int cooldown = SpellScaling.cooldownTicks(spell.cooldownTicksAt(level),
+                stats.applyAsDouble(GeneratedStats.COOLDOWN_REDUCTION));
+        if (cooldown > 0) {
+            facts.add(Component.translatable(GeneratedTexts.SPELL_TOOLTIP_COOLDOWN, seconds(cooldown)));
+        }
+        return new Brief(plain(description, SpellText.values(spell, level, stats, schools, passiveDamage)),
+                List.copyOf(facts));
+    }
+
+    private static Component plain(String description, Map<String, String> values) {
+        return SpellText.fill(description, values, Map.of(), school -> Optional.empty());
+    }
+
+    /**
      * A passive spell's lines below its rank (RLM-541): "Passive", its description at {@code level} and, below its
      * highest rank, "Next rank:" with the description at the next one.
      */

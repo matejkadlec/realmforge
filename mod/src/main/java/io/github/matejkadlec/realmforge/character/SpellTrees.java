@@ -18,9 +18,9 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Specializations and their spell trees (C5, RLM-333, architecture 10.1). A new character knows only their race's
  * spell. They pick a specialization in the spellbook's Spell Tree tab, which teaches the tree's first spell free at
- * rank 1, and then spend a point per rank ({@link SpellPoints}); every request comes through a payload and is checked
- * here. A row opens by the points spent in the tree (RLM-631). The reads use synced data, so the client's window shows
- * the same.
+ * rank 1, and then spend a point per rank ({@link SpellPoints}), planned in the window and confirmed at once ({@link
+ * SpellPlan}, RLM-699); every request comes through a payload and is checked here. A row opens by the points spent in
+ * the tree (RLM-631). The reads use synced data, so the client's window shows the same.
  */
 public final class SpellTrees {
     /** What a request to pick a specialization led to. Only {@link #PICKED} changes anything. */
@@ -108,16 +108,23 @@ public final class SpellTrees {
         return result;
     }
 
-    /**
-     * Spends a point on the next rank of {@code spell} if the rules allow it, with a line when that point opens a new
-     * row; returns what happened.
-     */
+    /** Spends a point on the next rank of {@code spell} if the rules allow it; returns what happened. */
     public static SpellPoints.Result spend(ServerPlayer player, ResourceKey<Spell> spell) {
-        SpellPoints.Result result = check(player, spell);
+        return spend(player, SpellPlan.of(spell));
+    }
+
+    /**
+     * Spends every point of {@code plan} (RLM-699), with a line when they open a new row, or none of them when the rules
+     * refuse one ({@link SpellPlan#check(SpellPlan.Tree)}); returns what happened.
+     */
+    public static SpellPoints.Result spend(ServerPlayer player, SpellPlan plan) {
+        Optional<SpellPlan.Tree> rules = rules(player);
+        SpellPoints.Result result = rules.map(plan::check).orElse(SpellPoints.Result.NO_SPECIALIZATION);
         if (result == SpellPoints.Result.SPENT) {
             int before = spent(player);
-            Spells.get(player.registryAccess(), spell).ifPresent(reference -> Spells.learn(player, reference,
-                    Spells.knownLevel(player, spell).orElse(0) + 1));
+            plan.fitting(rules.orElseThrow()).ranks().forEach((spell, planned) -> Spells.get(player.registryAccess(),
+                    spell).ifPresent(reference -> Spells.learn(player, reference,
+                    Spells.knownLevel(player, spell).orElse(0) + planned)));
             int after = spent(player);
             boolean opened = chosen(player).filter(tree -> tree.spells().stream().anyMatch(taught -> {
                 int needed = SpellPoints.rowPoints(taught.row());
@@ -128,26 +135,16 @@ public final class SpellTrees {
                         .withStyle(ChatFormatting.YELLOW));
             }
         } else {
-            Realmforge.LOGGER.debug("Refused {}'s spell point for {}: {}", player.getPlainTextName(),
-                    spell.identifier(), result);
+            Realmforge.LOGGER.debug("Refused {}'s spell points for {}: {}", player.getPlainTextName(),
+                    plan.ranks().keySet().stream().map(ResourceKey::identifier).toList(), result);
         }
         return result;
     }
 
-    /** What {@link #spend} would do for {@code spell}, without changing anything; the window asks this too. */
-    public static SpellPoints.Result check(Player player, ResourceKey<Spell> spell) {
-        Optional<Specialization> tree = chosen(player);
-        if (tree.isEmpty()) {
-            return SpellPoints.Result.NO_SPECIALIZATION;
-        }
-        Optional<TreeSpell> taught = tree.get().spell(spell);
-        if (taught.isEmpty()) {
-            return SpellPoints.Result.NOT_IN_TREE;
-        }
-        Map<ResourceKey<Spell>, Integer> known = player.getData(SpellAttachments.SPELLBOOK).spells();
-        return SpellPoints.check(spent(tree.get(), known), unspent(player), known.getOrDefault(spell, 0),
-                taught.get().spell().value().maxLevel(), taught.get().row(),
-                SpellPoints.requirementsMet(known, taught.get().place()));
+    /** What the point rules read of the player's tree, for a {@link SpellPlan}: empty before they pick. */
+    public static Optional<SpellPlan.Tree> rules(Player player) {
+        return chosen(player).map(tree -> new SpellPlan.Tree(player.getData(SpellAttachments.SPELLBOOK).spells(),
+                places(tree), tree.firstSpellKey(), unspent(player)));
     }
 
     /**

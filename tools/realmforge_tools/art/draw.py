@@ -89,7 +89,7 @@ def _image(script: Path, target: str, picture: Any) -> Image:
     kind, _, art_id = target.partition("/")
     if kind not in approved.KINDS or not art_id or "/" in art_id:
         raise DrawError(f"{script.name}: {target!r} is not <{'|'.join(approved.KINDS)}>/<id>")
-    if kind == approved.GUI and art_id not in approved.GUI_PARTS:
+    if kind == approved.GUI and art_id not in approved.GUI_SPRITES:
         raise DrawError(f"{script.name}: {target}: no GUI part has the id {art_id!r}")
     shape = getattr(picture, "shape", None)
     if shape is None or len(shape) != 3 or shape[2] != 4 or str(picture.dtype) != "uint8":

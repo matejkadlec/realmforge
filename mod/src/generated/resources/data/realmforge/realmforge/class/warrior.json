@@ -60,6 +60,8 @@
       "id": "arms",
       "name": "class.realmforge.warrior.specializations.0.name",
       "description": "class.realmforge.warrior.specializations.0.description",
+      "summary": "class.realmforge.warrior.specializations.0.summary",
+      "icon": "realmforge:slam",
       "first_spell": "realmforge:slam",
       "spells": [
         {
@@ -137,12 +139,14 @@
       "id": "fury",
       "name": "class.realmforge.warrior.specializations.1.name",
       "description": "class.realmforge.warrior.specializations.1.description",
+      "icon": "realmforge:reckless_strike",
       "spells": []
     },
     {
       "id": "protection",
       "name": "class.realmforge.warrior.specializations.2.name",
       "description": "class.realmforge.warrior.specializations.2.description",
+      "icon": "realmforge:shield_bash",
       "spells": []
     }
   ]

@@ -417,6 +417,8 @@ TREE = """specializations:
   - id: test_tree
     name: {en_us: Test Tree}
     description: {en_us: Only for this test.}
+    summary: {en_us: For this test}
+    icon: realmforge:slam
     first_spell: realmforge:slam
     spells:
 """
@@ -624,8 +626,27 @@ def test_a_first_spell_is_one_to_cast(repo: RepoPaths) -> None:
 def test_a_specialization_without_spells_comes_later(repo: RepoPaths) -> None:
     _swap_tree(repo, "", TREE.replace("    spells:\n", ""))
     assert_problem(repo, "a specialization without spells has no first_spell")
-    _swap_tree(repo, "", TREE.replace("    first_spell: realmforge:slam\n    spells:\n", ""))
+    later = TREE.replace("    first_spell: realmforge:slam\n    spells:\n", "")
+    _swap_tree(repo, "", later)
+    assert_problem(repo, "a specialization without spells has no summary: it reads Coming later")
+    _swap_tree(repo, "", later.replace("    summary: {en_us: For this test}\n", ""))
     assert_problem(repo, "every class starts with one spell (decision D4): give a specialization spells")
+
+
+@pytest.mark.parametrize(
+    "summary", ["", "    summary: {en_us: A summary that is far too long for one line}\n"]
+)
+def test_a_tree_needs_a_summary_that_fits_its_line(repo: RepoPaths, summary: str) -> None:
+    tree = TREE.replace("    summary: {en_us: For this test}\n", summary)
+    _swap_tree(repo, "      - {spell: realmforge:slam, row: 1, column: 1}\n", tree)
+    assert_problem(repo, "a specialization with spells needs a summary of at most 34 characters")
+
+
+def test_a_specializations_icon_is_a_spells(repo: RepoPaths) -> None:
+    warrior = repo.content / "classes" / "warrior.yaml"
+    text = warrior.read_text()
+    warrior.write_text(text.replace("icon: realmforge:reckless_strike", "icon: realmforge:no_such_spell"))
+    assert_problem(repo, "specializations.1.icon: realmforge:no_such_spell is not a spell of content/spells/")
 
 
 def test_a_class_names_each_specialization_once(repo: RepoPaths) -> None:
@@ -679,7 +700,8 @@ def test_class_spells_and_racials_reach_the_data_and_expectations() -> None:
     arms = warrior["specializations"][0]
     assert arms["id"] == "arms"
     assert arms["name"] == "class.realmforge.warrior.specializations.0.name"
-    assert arms["first_spell"] == "realmforge:slam"
+    assert arms["summary"] == "class.realmforge.warrior.specializations.0.summary"
+    assert arms["icon"] == arms["first_spell"] == "realmforge:slam"
     assert arms["spells"][0] == {"spell": "realmforge:slam", "row": 1, "column": 2, "requires": []}
     assert arms["spells"][7] == {
         "spell": "realmforge:bloodthirst",
@@ -691,6 +713,7 @@ def test_class_spells_and_racials_reach_the_data_and_expectations() -> None:
         "id": "fury",
         "name": "class.realmforge.warrior.specializations.1.name",
         "description": "class.realmforge.warrior.specializations.1.description",
+        "icon": "realmforge:reckless_strike",
         "spells": [],
     }
     human = json.loads(files[f"{DATA}/realmforge/race/human.json"])

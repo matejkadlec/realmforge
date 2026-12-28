@@ -13,7 +13,7 @@ Kind        File                                 Becomes
 ``spell``   ``art/textures/spell/<spell>.png``   the spell's icon, the GUI sprite ``spell/<id>``: 22 x 22, which
                                                  fills its slot, or 16 x 16 on the slot's ground (RLM-701)
 ``effect``  ``art/textures/effect/<effect>.png`` the status effect's icon: 18 x 18, or 16 x 16 centred on it
-``gui``     ``art/textures/gui/<name>.png``      a part of a GUI texture a generator composes (``GUI_PARTS``)
+``gui``     ``art/textures/gui/<name>.png``      a whole picture of a window, as it is (``GUI_SPRITES``)
 ==========  ===================================  =====================================================
 
 Two more kinds are the tiles of an armor look's worn textures, which ``generate/worn_armor.py`` composes (RLM-505):
@@ -33,12 +33,14 @@ its placeholder, noise in the look's colours.
 base's file.
 
 Every file must be what both commands write: the kind's size, pixels fully opaque or fully transparent, and only
-colours of the project palette. ``problems`` reports what is not, and a texture that names no content. The game never
+colours of the project palette. A window's picture (``gui``) keeps the colours Matěj approved it in, whatever the palette
+holds (ADR 0084). ``problems`` reports what is not, and a texture that names no content. The game never
 reads these files: generators re-encode them (``texture``), so the output is byte-identical on every machine.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -66,9 +68,25 @@ ICON_SIZE = 16
 # as every spell icon was before; it works until its picture is drawn anew (RLM-702).
 SPELL_ICON_SIZE = 22
 EFFECT_ICON_SIZE = 18
-# The parts of GUI textures that generators compose, and their sizes: the spellbook's page and cover tiles (RLM-609).
-GUI_PARTS: dict[str, tuple[int, int]] = {"spellbook_page": (64, 64), "spellbook_cover": (16, 16)}
-# The sizes a kind's texture may have; a GUI part's come from GUI_PARTS.
+
+
+@dataclass(frozen=True)
+class GuiSprite:
+    """A window's picture: its size in GUI pixels, and the GUI sprite it becomes, ``realmforge:<sprite>``."""
+
+    width: int
+    height: int
+    sprite: str
+
+
+# The pictures of our windows by their file's name: the open book with its ribbon (RLM-700) and the icons on the
+# spellbook's tabs (RLM-694).
+GUI_SPRITES: dict[str, GuiSprite] = {
+    "spellbook_book": GuiSprite(452, 262, "spellbook/book"),
+    "tab_spell_tree": GuiSprite(22, 16, "tab/spell_tree"),
+    "tab_spell_bar": GuiSprite(22, 16, "tab/spell_bar"),
+}
+# The sizes a kind's texture may have; a GUI picture's come from GUI_SPRITES.
 _SIZES: dict[str, tuple[tuple[int, int], ...]] = {
     ITEM: ((ICON_SIZE, ICON_SIZE),),
     SPELL: ((SPELL_ICON_SIZE, SPELL_ICON_SIZE), (ICON_SIZE, ICON_SIZE)),
@@ -80,7 +98,9 @@ _SIZES: dict[str, tuple[tuple[int, int], ...]] = {
 }
 KINDS = (ITEM, SPELL, EFFECT, GUI, ARMOR, ARMOR_TRIM, BLOCK, MATERIAL)
 # The kinds whose textures are tiles: every pixel opaque.
-TILE_KINDS = (GUI, ARMOR, ARMOR_TRIM, BLOCK, MATERIAL)
+TILE_KINDS = (ARMOR, ARMOR_TRIM, BLOCK, MATERIAL)
+# The kinds whose textures keep their own colours, outside the project palette (ADR 0084).
+OWN_COLOUR_KINDS = (GUI,)
 TRANSPARENT: Rgba = (0, 0, 0, 0)
 
 
@@ -189,7 +209,7 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
         ITEM: {entry.model.id for entry in content.items},
         SPELL: {entry.model.id for entry in content.spells},
         EFFECT: {entry.model.id for entry in content.effects},
-        GUI: set(GUI_PARTS),
+        GUI: set(GUI_SPRITES),
         ARMOR: looks,
         ARMOR_TRIM: looks,
         BLOCK: {entry.model.id for entry in content.blocks if entry.model.kind in BLOCK_TILE_KINDS},
@@ -211,7 +231,7 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
         kind, art_id = parts[0], file.stem
         if art_id not in known[kind]:
             what = {
-                GUI: "GUI part",
+                GUI: "GUI picture",
                 ARMOR: "armor look",
                 ARMOR_TRIM: "armor look",
                 MATERIAL: "spell look",
@@ -250,21 +270,31 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
 
 def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb]) -> str | None:
     """Why ``art`` cannot be the texture ``<kind>/<art_id>``, or None when it can: its size, half-transparent pixels,
-    colours outside ``colours`` (the project palette's), a tile with a transparent pixel."""
-    sizes = (GUI_PARTS[art_id],) if kind == GUI else _SIZES[kind]
+    colours outside ``colours`` (the project palette's; a window's picture keeps its own), a tile with a transparent
+    pixel."""
+    sizes = _sizes(kind, art_id)
     if (art.width, art.height) not in sizes:
         wanted = " or ".join(f"{width} x {height}" for width, height in sizes)
         return f"is {art.width} x {art.height}; this texture is {wanted}"
     if any(pixel[3] not in (0, 255) for pixel in art.pixels):
         return _unclean("it has half-transparent pixels")
-    if any(pixel[3] == 255 and pixel[:3] not in colours for pixel in art.pixels):
+    if kind not in OWN_COLOUR_KINDS and any(
+        pixel[3] == 255 and pixel[:3] not in colours for pixel in art.pixels
+    ):
         return _unclean("it has colours outside the project palette")
     if kind in TILE_KINDS and not art.is_opaque():
-        what = {GUI: "a GUI part", BLOCK: "a block's tile", MATERIAL: "a spell look's material"}.get(
+        what = {BLOCK: "a block's tile", MATERIAL: "a spell look's material"}.get(
             kind, "an armor look's cloth or trim"
         )
         return f"{what} is a tile without transparent pixels"
     return None
+
+
+def _sizes(kind: str, art_id: str) -> tuple[tuple[int, int], ...]:
+    """The sizes the texture of ``art_id`` may have."""
+    if kind == GUI:
+        return ((GUI_SPRITES[art_id].width, GUI_SPRITES[art_id].height),)
+    return _SIZES[kind]
 
 
 def _variant_problems(paths: RepoPaths, items: set[str]) -> list[Problem]:
@@ -321,5 +351,5 @@ def placeholder_or_approved(paths: RepoPaths, kind: str, art_id: str, placeholde
 
 
 def solid(width: int, height: int, color: Rgba) -> bytes:
-    """A flat tile, for a generator's stand-in where a GUI part has no art yet."""
+    """A flat picture, for a generator's stand-in where a GUI picture has no art yet."""
     return encode_rgba(width, height, [color] * (width * height))

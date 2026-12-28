@@ -117,7 +117,8 @@ texts:
   # 2026-10-30).
   racial_ability:
     en_us: Racial Ability
-  # The spellbook (C3b, RLM-25, client/screen/SpellbookScreen): the player's known spells and the spell bar's layout.
+  # The spellbook (C3b, RLM-25, RLM-700, client/screen/SpellbookScreen): the player's known spells on the left page, the
+  # spell bar's layout on the right one, and the hint under it, one sentence on each line.
   spellbook:
     en_us: Spellbook
   known_spells:
@@ -127,27 +128,41 @@ texts:
   no_known_spells:
     en_us: You know no spells yet.
   spellbook_hint:
-    en_us: Click a spell, then a slot. Right-click a slot to empty it.
-  # A known spell in the list: "Test Bolt (Rank 2)" (%1$s the name, %2$s the rank).
-  spell_with_rank:
-    en_us: "%1$s (Rank %2$s)"
+    en_us: "Click a spell, then a slot.\nRight-click a slot to empty it."
+  # The line under a known spell's name in the list (RLM-700): "Rank 2" (%1$s the rank), "Racial" for the race's spell,
+  # and "Rank 2, Passive" (%1$s the rank's line, %2$s Passive or Aura).
+  spell_rank:
+    en_us: Rank %1$s
+  spell_racial:
+    en_us: Racial
+  spell_rank_and_kind:
+    en_us: "%1$s, %2$s"
   # The spellbook's Spell Tree tab (C5, RLM-333; client/screen/SpellTreeTab). The Spell Bar tab's name is spell_bar.
   spell_tree:
     en_us: Spell Tree
-  # At the end of the spellbook's top line, on both tabs (%1$s the unspent points, gold while there are any).
+  # Under the tree (%1$s the unspent points, less the planned ones, red while there are any).
   spell_points:
-    en_us: "Unspent: %1$s"
+    en_us: "Unspent points: %1$s"
   spell_tree_pick:
     en_us: Choose your specialization.
   # The button under a specialization's tree, before the player has picked one.
   spell_tree_choose:
     en_us: Choose
+  # The button in the same place that spends the planned points (RLM-699), there only while something is planned.
+  spell_tree_confirm:
+    en_us: Confirm
+  # On the left page while no spell is under the mouse, below how the specialization plays (RLM-699).
+  spell_tree_hint:
+    en_us: Click a spell to plan a point, right-click it to take one back. Confirm spends them all.
   # A specialization whose tree does not exist yet (M3).
   spell_tree_later:
     en_us: Coming later
   # The last line of a tree spell's tooltip, saying what a click does or why it does nothing.
-  spell_tree_spend:
-    en_us: Click to spend a point.
+  spell_tree_plan:
+    en_us: Click to plan a point.
+  # The line below it for a spell with a planned rank (RLM-699).
+  spell_tree_take_back:
+    en_us: Right-click to take a planned point back.
   spell_tree_no_points:
     en_us: You have no spell points left.
   spell_tree_max_rank:
@@ -168,7 +183,8 @@ texts:
     en_us: Belongs to another specialization.
   spell_tree_first_free:
     en_us: Free when you choose this specialization.
-  # The tooltip of the spellbook's gear button (RLM-497), which opens the Realmforge config screen.
+  # The tooltip of the gear in its own bar under the spellbook (RLM-497, RLM-694), which opens the Realmforge config
+  # screen.
   spell_options:
     en_us: Options
   # The Realmforge config screen (RLM-495; client/screen/RealmforgeConfigScreen), in Better Combat's style: the
@@ -226,6 +242,15 @@ texts:
     en_us: Hold
   highlight_spell_target_tooltip:
     en_us: "Toggle: a press of the key bind shows the highlight under the target mob. Press again to hide it.\nHold: shows the highlight under the target mob only while the key bind is held."
+  # What the tabs that hang under our windows show (RLM-694; Matěj, 2026-12-27): "Tab Display Names: Icon" by default.
+  tab_display_names:
+    en_us: Tab Display Names
+  tab_display_names_icon:
+    en_us: Icon
+  tab_display_names_text:
+    en_us: Text
+  tab_display_names_tooltip:
+    en_us: "Icon: the tabs under a window show icons, and each name appears when you point at its tab.\nText: the tabs show their names."
   reset_position:
     en_us: Reset Position
   save:

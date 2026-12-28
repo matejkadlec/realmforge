@@ -49,8 +49,9 @@ public final class SpellPoints {
      * @param spell    the spell
      * @param row      its row, from 1
      * @param requires the spells its arrows need
+     * @param maxRank  its highest rank
      */
-    public record Place(ResourceKey<Spell> spell, int row, List<ResourceKey<Spell>> requires) {
+    public record Place(ResourceKey<Spell> spell, int row, List<ResourceKey<Spell>> requires, int maxRank) {
         public Place {
             requires = List.copyOf(requires);
         }

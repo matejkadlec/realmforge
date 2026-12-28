@@ -6,6 +6,14 @@ row below it), so it sits beside letters at their height and pixel size. A bitma
 tint: its white pixels take the colour of the text that draws it, its black pixels stay black. Spaces of our own,
 narrow or negative, move the next glyph (a ``space`` provider in the same font). The game reads the font and the code
 points from ``client/compat/MobLevelLabel`` (``SYMBOLS``, ``STEP_BACK``, ``SKULL``).
+
+The typeface of our windows (RLM-694; Matěj, 2026-12-27, ADR 0084) is Philosopher Bold, ``font/philosopher.ttf`` in the
+mod's own resources, with its licence beside it. The game rasterises a TrueType font once per font definition, for a
+fixed number of texture pixels per GUI pixel (``oversample``), and draws those pixels without smoothing, so text is
+only sharp where that number is the screen's. ``FACES`` are the text sizes a window uses, and each is written once per
+number of screen pixels a GUI pixel may cover (``STEPS``): ``realmforge:text/2`` is the running text at GUI scale 2.
+``GeneratedTypeface`` hands the steps to the client (``client/screen/Lettering``), which picks the font. Every one falls
+back to the default Minecraft font for the characters Philosopher lacks (arrows, a skull, some Czech capitals).
 """
 
 from __future__ import annotations
@@ -15,8 +23,10 @@ from pathlib import Path
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.formats.png import Rgba, encode_rgba
-from realmforge_tools.project import MOD_ID, RepoPaths
+from realmforge_tools.generate.javagen import header, java_file_path, string_literal
+from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, RepoPaths
 
+GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 FONT = "symbols"
 CELL = 8
 ASCENT = 7
@@ -46,9 +56,31 @@ SYMBOLS: tuple[tuple[str, tuple[str, ...]], ...] = (("\ue000", SKULL_ROWS),)
 SPACES: tuple[tuple[str, int], ...] = (("\ue001", -3),)
 
 
+# The typeface: the file under assets/realmforge/font/, its sizes in GUI pixels by name, and the screen pixels per GUI
+# pixel it is written for. A window that a small screen shrinks shrinks to one of these steps.
+TYPEFACE = f"{MOD_ID}:philosopher.ttf"
+FACES: dict[str, int] = {"title": 14, "heading": 11, "text": 9, "small": 8}
+STEPS: tuple[float, ...] = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8)
+
+
 def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     assets = paths.mod_generated / "resources" / "assets" / MOD_ID
+    typeface = {
+        assets / "font" / face / f"{step:g}.json": dump_json(
+            {
+                "providers": [
+                    {"type": "ttf", "file": TYPEFACE, "size": size, "oversample": step},
+                    {"type": "reference", "id": "minecraft:default"},
+                ]
+            }
+        )
+        for face, size in FACES.items()
+        for step in STEPS
+    }
+    java = java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedTypeface")
     return {
+        **typeface,
+        java: _steps(),
         assets / "font" / f"{FONT}.json": dump_json(
             {
                 "providers": [
@@ -64,6 +96,27 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         ),
         assets / "textures" / "font" / f"{FONT}.png": texture(),
     }
+
+
+def _steps() -> bytes:
+    steps = ", ".join(string_literal(f"{step:g}") for step in STEPS)
+    return (
+        header(Path(__file__), "its own tables") + f"package {GENERATED_PACKAGE};\n"
+        "\n"
+        "import java.util.List;\n"
+        "\n"
+        "/** What the fonts of our windows' typeface were written for (RLM-694, {@code client/screen/Lettering}). */\n"
+        "public final class GeneratedTypeface {\n"
+        "    /**\n"
+        "     * The screen pixels a GUI pixel may cover, ascending; the font {@code realmforge:<face>/<step>} is sharp\n"
+        "     * there.\n"
+        "     */\n"
+        f"    public static final List<String> STEPS = List.of({steps});\n"
+        "\n"
+        "    private GeneratedTypeface() {\n"
+        "    }\n"
+        "}\n"
+    ).encode("utf-8")
 
 
 def texture() -> bytes:

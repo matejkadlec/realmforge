@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 
 import io.github.matejkadlec.realmforge.character.CharacterSheetView;
 import io.github.matejkadlec.realmforge.character.Characters;
+import io.github.matejkadlec.realmforge.character.SpellPlan;
 import io.github.matejkadlec.realmforge.character.SpellPoints;
 import io.github.matejkadlec.realmforge.character.SpellTreeView;
 import io.github.matejkadlec.realmforge.character.SpellTreeView.Cell;
@@ -25,6 +26,7 @@ import io.github.matejkadlec.realmforge.spell.Spells;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
@@ -47,7 +49,8 @@ import net.minecraft.world.phys.Vec3;
  * The specialization spell trees (C5, RLM-333, RLM-631): picking a specialization gives its first spell free, every
  * other rank costs a point, a row opens by the points spent in the tree, a spell's arrows each need their spell, a spent
  * point changes the spell's cast, the rules refuse what they should through the same calls the window's payloads make,
- * the points come back when the level falls or the tree no longer allows them, and the window's view shows each state.
+ * the points come back when the level falls or the tree no longer allows them, a plan is spent whole or not at all
+ * (RLM-699), and the window's view shows each state.
  * The point rules themselves are in {@code SpellPointsTest}.
  */
 public final class SpellTreeGameTests {
@@ -378,6 +381,88 @@ public final class SpellTreeGameTests {
                 State.NO_POINTS, "all six points spent");
         logout(player);
         helper.succeed();
+    }
+
+    /**
+     * RLM-699: a plan changes what the window shows and nothing else, until its points are spent at once. Its ranks count
+     * into the shown rank, the points left and the open rows; the known ranks and the points stay as they are.
+     */
+    @QaGameTest
+    public static void aPlanShowsAtOnceAndSpendsNothing(GameTestHelper helper) {
+        ServerPlayer player = ClassKitGameTests.unspecialized(helper, "qa-tree-plan", "warrior");
+        reachLevel(helper, player, 8);
+        SpellTrees.pick(player, "arms");
+        SpellPlan plan = plan(helper, player, SpellPlan.EMPTY, GeneratedSpells.SLAM, 4);
+        plan = plan(helper, player, plan, GeneratedSpells.VICTORY_RUSH, 1);
+        plan = plan(helper, player, plan, GeneratedSpells.REND, 1);
+
+        SpellTreeView shown = SpellTreeView.of(player, plan);
+        Cell slam = cell(helper, shown, GeneratedSpells.SLAM);
+        helper.assertValueEqual(List.of(slam.rank(), slam.planned(), slam.known()), List.of(5, 4, 1),
+                "Slam: rank 5, 4 of it planned on the known 1");
+        helper.assertValueEqual(slam.state(), State.MAX_RANK, "and no more");
+        helper.assertValueEqual(shown.unspent(), 1, "6 of level 8's 7 points planned");
+        helper.assertValueEqual(shown.trees().getFirst().spent(), 6, "which count as spent in Arms");
+        helper.assertValueEqual(cell(helper, shown, GeneratedSpells.CHARGE).state(), State.LEARNABLE,
+                "the plan opened row 2");
+        helper.assertValueEqual(cell(helper, shown, GeneratedSpells.OVERPOWER).state(), State.ROW_CLOSED, "not row 3");
+
+        SpellTreeView real = SpellTreeView.of(player);
+        helper.assertValueEqual(real.unspent(), 7, "no point is spent");
+        helper.assertValueEqual(cell(helper, real, GeneratedSpells.REND).state(), State.ROW_CLOSED, "row 2 is closed");
+        helper.assertValueEqual(Spells.knownLevel(player, GeneratedSpells.SLAM), Optional.of(1), "Slam at rank 1");
+
+        SpellPlan fewer = plan.takeBack(SpellTrees.rules(player).orElseThrow(), GeneratedSpells.VICTORY_RUSH);
+        helper.assertValueEqual(fewer.ranks(GeneratedSpells.REND), 0, "Rend goes with the point that opened its row");
+        helper.assertValueEqual(SpellTreeView.of(player, fewer).unspent(), 3, "Slam's 4 points are left in the plan");
+
+        helper.assertValueEqual(SpellTrees.spend(player, plan), SpellPoints.Result.SPENT, "Confirm");
+        helper.assertValueEqual(List.of(Spells.knownLevel(player, GeneratedSpells.SLAM),
+                Spells.knownLevel(player, GeneratedSpells.VICTORY_RUSH), Spells.knownLevel(player, GeneratedSpells.REND)),
+                List.of(Optional.of(5), Optional.of(1), Optional.of(1)), "every planned rank is known");
+        helper.assertValueEqual(SpellTrees.unspent(player), 1, "and paid");
+        logout(player);
+        helper.succeed();
+    }
+
+    /** RLM-699: a plan with one point the rules refuse teaches nothing and spends nothing. */
+    @QaGameTest
+    public static void aRefusedPlanSpendsNothing(GameTestHelper helper) {
+        ServerPlayer player = ClassKitGameTests.unspecialized(helper, "qa-tree-plan-refused", "mage");
+        reachLevel(helper, player, 7);
+        helper.assertValueEqual(SpellTrees.spend(player, SpellPlan.of(GeneratedSpells.FROSTBOLT)),
+                SpellPoints.Result.NO_SPECIALIZATION, "before the pick");
+        SpellTrees.pick(player, "frost");
+        Map<SpellPlan, SpellPoints.Result> refused = Map.of(
+                new SpellPlan(Map.of(GeneratedSpells.FROSTBOLT, 4, GeneratedSpells.FROST_NOVA, 1)),
+                SpellPoints.Result.ROW_CLOSED,
+                new SpellPlan(Map.of(GeneratedSpells.FROSTBOLT, 4, GeneratedSpells.CONE_OF_COLD, 1,
+                        GeneratedSpells.SHATTER, 1)), SpellPoints.Result.NEEDS_SPELL,
+                new SpellPlan(Map.of(GeneratedSpells.FROSTBOLT, 4, GeneratedSpells.CONE_OF_COLD, 3)),
+                SpellPoints.Result.NO_POINTS,
+                new SpellPlan(Map.of(GeneratedSpells.FROSTBOLT, 1, GeneratedSpells.SLAM, 1)),
+                SpellPoints.Result.NOT_IN_TREE);
+        refused.forEach((plan, reason) -> {
+            helper.assertValueEqual(SpellTrees.spend(player, plan), reason, "refused: " + plan);
+            helper.assertValueEqual(player.getData(SpellAttachments.SPELLBOOK).level(GeneratedSpells.FROSTBOLT),
+                    Optional.of(1), "Frostbolt keeps its rank after " + plan);
+            helper.assertValueEqual(SpellTrees.unspent(player), 6, "and every point is left after " + plan);
+        });
+        logout(player);
+        helper.succeed();
+    }
+
+    /** The plan with {@code times} more ranks of {@code spell}, each of which the rules must allow. */
+    private static SpellPlan plan(GameTestHelper helper, ServerPlayer player, SpellPlan plan, ResourceKey<Spell> spell,
+            int times) {
+        SpellPlan.Tree rules = SpellTrees.rules(player).orElseThrow();
+        SpellPlan planned = plan;
+        for (int n = 0; n < times; n++) {
+            helper.assertValueEqual(planned.check(rules, spell), SpellPoints.Result.SPENT,
+                    spell.identifier() + "'s planned point " + (n + 1) + " of " + times);
+            planned = planned.add(rules, spell);
+        }
+        return planned;
     }
 
     /**

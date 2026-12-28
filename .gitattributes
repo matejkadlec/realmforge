@@ -12,6 +12,7 @@
 *.ogg binary
 *.nbt binary
 *.jar binary
+*.ttf binary
 *.zip binary
 
 # Generated files: collapsed in GitHub diffs, never edited by hand

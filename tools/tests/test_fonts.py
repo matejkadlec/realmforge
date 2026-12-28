@@ -51,6 +51,30 @@ def test_a_symbol_must_fill_its_cell(monkeypatch: pytest.MonkeyPatch) -> None:
         fonts.texture()
 
 
+def test_the_typeface_is_written_for_every_size_and_step(repo: RepoPaths) -> None:
+    """RLM-694: a font per text size and per number of screen pixels a GUI pixel covers, each with vanilla's behind it."""
+    files = generated(repo)
+    for face, size in fonts.FACES.items():
+        for step in fonts.STEPS:
+            assert json.loads(files[f"{ASSETS}/font/{face}/{step:g}.json"]) == {
+                "providers": [
+                    {"type": "ttf", "file": "realmforge:philosopher.ttf", "size": size, "oversample": step},
+                    {"type": "reference", "id": "minecraft:default"},
+                ]
+            }
+    assert list(fonts.STEPS) == sorted(fonts.STEPS)
+    java = files["mod/src/generated/java/io/github/matejkadlec/realmforge/generated/GeneratedTypeface.java"]
+    assert 'STEPS = List.of("1", "1.5", "2", "2.5", "3", "4", "5", "6", "7", "8");' in java.decode()
+
+
+def test_the_typeface_ships_with_its_licence() -> None:
+    fonts_dir = RepoPaths().mod_resources / "assets" / "realmforge" / "font"
+    assert (fonts_dir / fonts.TYPEFACE.removeprefix("realmforge:")).read_bytes()[:4] == b"\x00\x01\x00\x00"
+    licence = (fonts_dir / "philosopher_ofl.txt").read_text("utf-8")
+    assert "The Philosopher Project Authors" in licence
+    assert "SIL OPEN FONT LICENSE Version 1.1" in licence
+
+
 def _letter(rgba: tuple[int, int, int, int]) -> str:
     return next(
         letter for letter, colour in fonts.PIXELS.items() if colour == rgba or (rgba[3] == 0 == colour[3])
