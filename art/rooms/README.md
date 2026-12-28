@@ -17,6 +17,10 @@ task takes them into `content/rooms/`.
 | `undervault/boss_seal_chamber` | the catacombs' seal chamber, where Astone is called (RLM-750) |
 | `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
 
+`pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads
+them, and a room built again does not renew them (`REALMFORGE_QA_ROOM_SHOTS`,
+[dev setup 3.3](../../docs/dev-setup.md#33-in-wsl-quick-checks)).
+
 ## Import rules
 
 The import rules of the third-party dungeon rooms in `content/rooms/third_party/<source>/`

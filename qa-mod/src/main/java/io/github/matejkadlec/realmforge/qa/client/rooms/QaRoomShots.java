@@ -59,6 +59,12 @@ public final class QaRoomShots {
     /** The same for the first view of a room, whose chunks the renderer has not seen yet. */
     private static final int FIRST_VIEW_TICKS = 40;
     private static final int FIRST_VIEW_FRAMES = 25;
+    /**
+     * Ticks in a row the renderer has nothing to do and draws the same number of chunk sections: its queue is also
+     * empty for a moment before it finds out about a section it has not built, which leaves a hole in the picture.
+     */
+    private static final int IDLE_TICKS = 4;
+    private static final int FIRST_IDLE_TICKS = 20;
     /** Ticks after which a view is shot even if the renderer still reports work. */
     private static final int VIEW_LIMIT = 200;
     /** Ticks for the last screenshot to reach the disk before the client quits. */
@@ -86,6 +92,8 @@ public final class QaRoomShots {
     private boolean firstView;
     private int ticks;
     private int frames;
+    private int idle;
+    private int sections;
     private float yaw;
     private float pitch;
 
@@ -204,9 +212,12 @@ public final class QaRoomShots {
             case VIEW -> {
                 keepStill(minecraft, minecraft.player);
                 minecraft.gui.getChat().clearMessages(false);
+                int drawnSections = minecraft.levelRenderer.countRenderedSections();
+                idle = minecraft.levelRenderer.hasRenderedAllSections() && drawnSections == sections ? idle + 1 : 0;
+                sections = drawnSections;
                 boolean drawn = ticks >= (firstView ? FIRST_VIEW_TICKS : VIEW_TICKS)
                         && frames >= (firstView ? FIRST_VIEW_FRAMES : VIEW_FRAMES)
-                        && minecraft.levelRenderer.hasRenderedAllSections();
+                        && idle >= (firstView ? FIRST_IDLE_TICKS : IDLE_TICKS);
                 if (drawn || ticks >= VIEW_LIMIT) {
                     grab(minecraft);
                     firstView = false;
@@ -248,6 +259,7 @@ public final class QaRoomShots {
         stage = next;
         ticks = 0;
         frames = 0;
+        idle = 0;
     }
 
     /** Goes on to the next view: at once in the same room, after showing it for a new one or without its ceiling. */
