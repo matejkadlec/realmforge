@@ -3,8 +3,9 @@
 This file is the entry point for every session. Sessions start without memory: anything the next session needs
 must be written into the repo (this file, `docs/`, git history).
 
-`AGENTS.md` is the file; `CLAUDE.md` is a symlink to it, so Claude Code and other agents read the same guide. Edit
-`AGENTS.md`. Text that says `CLAUDE.md` means this guide.
+`AGENTS.md` is the guide, for every agent. `CLAUDE.md` holds one line that imports it for Claude Code; it is no symlink,
+because Git for Windows would check that out as a plain text file. Edit `AGENTS.md`. Text that says `CLAUDE.md` means
+this guide.
 
 ## Project
 
