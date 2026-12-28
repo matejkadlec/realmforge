@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -43,6 +44,8 @@ public final class QaRooms {
     public static final BlockPos ORIGIN = new BlockPos(-4096, PlotGrid.BASE_Y, -4096);
     /** The largest room, a structure block's box; what a room leaves behind is cleared this wide. */
     private static final int MAX_SIZE = 48;
+    /** Chunks from the one in the largest room's middle to its edges, with the layer round it that is cleared too. */
+    private static final int ROOM_CHUNKS = 2;
     /** Places blocks as they are: no neighbour updates, no drops, nothing spilled from a container taken away. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS
             | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
@@ -107,8 +110,19 @@ public final class QaRooms {
                 level.getRandom(), QUIET);
     }
 
+    /**
+     * Loads the chunks of a room at {@code origin} with their entities. Asking for a block loads its chunk at once, but
+     * its entities join the level later, so a room nobody stands in would be saved or cleared without them.
+     */
+    private static void load(ServerLevel level, BlockPos origin) {
+        ChunkPos middle = ChunkPos.containing(origin.offset(MAX_SIZE / 2, 0, MAX_SIZE / 2));
+        ChunkPos.rangeClosed(middle, ROOM_CHUNKS).forEach(chunk -> level.getChunk(chunk.x(), chunk.z()));
+        level.waitForEntities(middle, ROOM_CHUNKS);
+    }
+
     /** Takes away whatever a room left at {@code origin}. */
     public static void clear(ServerLevel level, BlockPos origin) {
+        load(level, origin);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, -1),
                 origin.offset(MAX_SIZE, MAX_SIZE, MAX_SIZE))) {
             if (!level.getBlockState(pos).isAir()) {
@@ -157,6 +171,7 @@ public final class QaRooms {
      */
     public static boolean save(ServerLevel level, Shown shown) {
         QaRoom room = shown.room();
+        load(level, ORIGIN);
         if (shown.mode() == Mode.PLAYED) {
             List<BlockPos> cells = placeholders(room).stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
             StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true);
