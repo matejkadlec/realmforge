@@ -8,14 +8,26 @@ import static io.github.matejkadlec.realmforge.qa.gametest.SwingAndSplashGameTes
 import static io.github.matejkadlec.realmforge.qa.gametest.SwingAndSplashGameTests.mage;
 import static io.github.matejkadlec.realmforge.qa.gametest.SwingAndSplashGameTests.warrior;
 
+import io.github.matejkadlec.realmforge.combat.CombatConfig;
 import io.github.matejkadlec.realmforge.generated.GeneratedEffects;
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
+import io.github.matejkadlec.realmforge.qa.combat.CastLog;
 import io.github.matejkadlec.realmforge.qa.combat.SoundLog;
+import io.github.matejkadlec.realmforge.spell.CastEnd;
+import io.github.matejkadlec.realmforge.spell.CastResult;
+import io.github.matejkadlec.realmforge.spell.Casting;
+import io.github.matejkadlec.realmforge.spell.CombatState;
+import io.github.matejkadlec.realmforge.spell.Spell;
+import io.github.matejkadlec.realmforge.spell.SpellAim;
+import io.github.matejkadlec.realmforge.spell.SpellAttachments;
+import io.github.matejkadlec.realmforge.spell.SpellCaster;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -26,8 +38,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * RLM-445 and RLM-621: our spells and mobs make their sounds at the moments their visuals and moves happen, as the
  * server plays them ({@link SoundLog}): a cast's sound as it begins, a channel's at each tick, an instant spell's push,
- * a swing's whoosh and its hit's sound only when it strikes, a projectile's impact, the interrupt when a stun cuts a
- * cast, and a melee mob's attack sound as it swings. The content's own spells and mobs are cast and spawned, so these
+ * a swing's whoosh and its hit's sound only when it strikes, a projectile's impact, the interrupt when a stun or another
+ * cast cuts a cast, and a melee mob's attack sound as it swings. The content's own spells and mobs are cast and spawned, so these
  * also check the wiring of {@code content/spells/}, {@code content/mobs/} and {@code content/sounds/}.
  */
 public final class SpellSoundGameTests {
@@ -96,6 +108,54 @@ public final class SpellSoundGameTests {
         });
     }
 
+    /** Another cast cuts Frostbolt with more than a quarter of a second left: the interrupt sound plays once (RLM-670). */
+    @QaGameTest(template = QaGameTests.PLATFORM_9X9, timeoutTicks = 100)
+    public static void aCastCutByAnotherCastFizzlesWithTheInterruptSound(GameTestHelper helper) {
+        ServerPlayer player = mage(helper, "qa-sound-cut-cast");
+        Husk target = husk(helper, new Vec3(4.5, 1, 5.5));
+        learn(helper, player, GeneratedSpells.FROSTBOLT);
+        learn(helper, player, GeneratedSpells.ICE_BARRIER);
+        long since = helper.getLevel().getGameTime();
+        assertCast(helper, player, GeneratedSpells.FROSTBOLT, target);
+        CombatState.Cast frostbolt = Casting.current(player).orElseThrow();
+        helper.runAfterDelay(Spell.DEFAULT_GLOBAL_COOLDOWN_TICKS + 1, () -> {
+            long left = frostbolt.endGameTime() - helper.getLevel().getGameTime();
+            helper.assertTrue(left > CombatConfig.finishCastTicks(), "Frostbolt would finish first: " + left + " ticks");
+            cutWith(helper, player, GeneratedSpells.ICE_BARRIER);
+            assertCut(helper, player, GeneratedSpells.FROSTBOLT);
+        });
+        helper.runAfterDelay(Spell.DEFAULT_GLOBAL_COOLDOWN_TICKS + 5, () -> {
+            helper.assertValueEqual(count(near(helper, player, since), INTERRUPT), 1L, "interrupt sounds");
+            logout(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A second swing cuts Slam's: nothing had gathered, so no interrupt sound plays (RLM-670). The global cooldown lasts
+     * as long as Slam's swing, so the test clears it to cut the swing in its middle.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_9X9, timeoutTicks = 100)
+    public static void aSwingCutByAnotherSwingMakesNoInterruptSound(GameTestHelper helper) {
+        ServerPlayer player = warrior(helper, "qa-sound-cut-swing", CENTRE);
+        learn(helper, player, GeneratedSpells.SLAM);
+        learn(helper, player, GeneratedSpells.RECKLESS_STRIKE);
+        long since = helper.getLevel().getGameTime();
+        assertCast(helper, player, GeneratedSpells.SLAM, null);
+        helper.runAfterDelay(3, () -> {
+            player.getData(SpellAttachments.COMBAT).clearCooldowns();
+            cutWith(helper, player, GeneratedSpells.RECKLESS_STRIKE);
+            assertCut(helper, player, GeneratedSpells.SLAM);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(near(helper, player, since).contains(SLAM_SWING), "Slam never swung: "
+                    + near(helper, player, since));
+            helper.assertValueEqual(count(near(helper, player, since), INTERRUPT), 0L, "interrupt sounds");
+            logout(player);
+            helper.succeed();
+        });
+    }
+
     /** An instant spell's push of the hands (Ice Barrier) makes the short cast sound at once. */
     @QaGameTest(template = QaGameTests.PLATFORM_9X9)
     public static void anInstantSpellsPushMakesItsSound(GameTestHelper helper) {
@@ -143,6 +203,18 @@ public final class SpellSoundGameTests {
         sentinel.swing(InteractionHand.MAIN_HAND);
         helper.assertValueEqual(count(near(helper, sentinel, since), SENTINEL_ATTACK), 1L, "attack sounds");
         helper.succeed();
+    }
+
+    /** {@code player} casts {@code spell} at once, over the cast in progress, as from the spell bar. */
+    private static void cutWith(GameTestHelper helper, ServerPlayer player, ResourceKey<Spell> spell) {
+        CastResult result = SpellCaster.cast(player, spell, SpellAim.NONE, true);
+        helper.assertTrue(result.success() && !result.queued(), spell.identifier() + " did not cut the cast: " + result);
+    }
+
+    /** Asserts that {@code player}'s last cast to end was {@code spell}'s, cancelled by another. */
+    private static void assertCut(GameTestHelper helper, ServerPlayer player, ResourceKey<Spell> spell) {
+        helper.assertValueEqual(CastLog.last(player), Optional.of(new CastLog.Ended(spell, CastEnd.CANCELLED)),
+                "the cast that ended");
     }
 
     private static Identifier sound(String path) {
