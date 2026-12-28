@@ -12,7 +12,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.effect import EffectDef, modifier_id
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_class_kits, write
+from tests.conftest import drop_class_kits, drop_unused_mob_art, write
 
 LANG = "mod/src/generated/resources/assets/realmforge/lang/en_us.json"
 ICONS = "mod/src/generated/resources/assets/realmforge/textures/mob_effect"
@@ -284,6 +284,7 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
     drop_class_kits(repo.content)
     for folder in ("bosses", "mobs", "kill_xp_multipliers"):
         (repo.content / folder / "astone.yaml").unlink()
+    drop_unused_mob_art(repo)
     files = generate(repo)
     assert "ALL = List.of();" in files[REGISTRATIONS].decode()
     assert "EFFECTS = List.of();" in files[EXPECTATIONS].decode()

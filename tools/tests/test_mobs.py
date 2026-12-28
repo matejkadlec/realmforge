@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import shutil
 import struct
 
 import pytest
@@ -26,7 +25,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.mob import TRASH_LOOT, MobDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import write
+from tests.conftest import drop_unused_mob_art, write
 
 LANG = "mod/src/generated/resources/assets/realmforge/lang/en_us.json"
 ASSETS = "mod/src/generated/resources/assets/realmforge"
@@ -571,7 +570,7 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     # A boss runs on a mob, so the bosses go too.
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
-    shutil.rmtree(repo.root / "art" / "models" / "entity")
+    drop_unused_mob_art(repo)
     # Stoneform and Astone's boulder spare the Hewn's tag, which no mob would fill; Astone's kill XP rank names her.
     for name in ("stoneform", "astone_boulder"):
         (repo.content / "spells" / f"{name}.yaml").unlink()

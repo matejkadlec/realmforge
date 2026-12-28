@@ -49,3 +49,12 @@ def drop_class_kits(content: Path) -> None:
         file.write_text(
             re.sub(r"^racial_spell: .*\n", "", file.read_text(encoding="utf-8"), flags=re.M), "utf-8"
         )
+
+
+def drop_unused_mob_art(repo: RepoPaths) -> None:
+    """Deletes the own models and textures (art/models/entity/) of the mobs a test took out of ``content/mobs/``."""
+    for model in (repo.root / "art/models/entity").glob("*.geo.json"):
+        mob = model.name.removesuffix(".geo.json")
+        if not (repo.content / "mobs" / f"{mob}.yaml").exists():
+            for file in [model, *model.parent.glob(f"{mob}*.png")]:
+                file.unlink()
