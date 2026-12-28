@@ -4091,7 +4091,9 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. It
   also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
   mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves
-  it from there. A template is placed without block updates, so the kit works out the states of stairs, walls, fences and
+  it from there. A stand-in chest faces the middle of its room, by the rule a run's chests at markers will take too
+  (`dungeon/instance/ChestFacing`, RLM-789, RLM-736): the open side that leads most towards the middle, with its back to
+  the wall behind it. A template is placed without block updates, so the kit works out the states of stairs, walls, fences and
   panes itself (`rooms/block_states.py`); `RoomKitGameTests` compares them with the game's own for every room.
   **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`
   takes it in: its file counts from then on, and the script is marked `RETIRED`.
@@ -4207,7 +4209,7 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   refuses a type whose rooms or pieces hold a container without a table, so none of a run stands empty.
   `DungeonLootContainerGameTests` builds an imported room and opens its chest and its barrel as two players, and
   checks that no container of a whole built layout stays vanilla's or names another table than its room's. W6's
-  chest markers place their chests the same way.
+  chest markers place their chests the same way, turned towards the middle of the room (`ChestFacing`).
   **A room's openings** (RLM-412, [design](design/instance-block-rules.md#7-hidden-spawners))
   are drawn the same way from their own salt: `DungeonPlan#wayIn` names the connector each room is entered through
   (the one it hangs off the room before it by, the first link that reaches it from an earlier room), and
