@@ -8,9 +8,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +28,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
@@ -106,6 +109,46 @@ public final class RoomKitGameTests {
     public static void roomsAreShownOutsideThePlots(GameTestHelper helper) {
         helper.assertValueEqual(PlotGrid.plotAt(QaRooms.ORIGIN.getX(), QaRooms.ORIGIN.getZ()), -1, "the plot there");
         helper.assertValueEqual(PlotGrid.plotAt(ORIGIN.getX(), ORIGIN.getZ()), -1, "the plot of the test's rooms");
+        helper.succeed();
+    }
+
+    /**
+     * The chests of a shown room face its middle, from a side a player can open them from, and none the wall behind it
+     * (RLM-789). The treasury's are named: the niches of both aisles look across the room, though its middle lies
+     * further along the wall for some, and the three before the founder look down the path.
+     */
+    @QaGameTest(timeoutTicks = 1200)
+    public static void chestsFaceTheMiddleOfTheirRoom(GameTestHelper helper) {
+        ServerLevel level = QaRooms.level(helper.getLevel()).orElseThrow();
+        Map<BlockPos, Direction> treasury = new HashMap<>();
+        QaRoom.files().forEach((name, file) -> {
+            QaRoom room = QaRoom.read(file);
+            QaRooms.place(level, room, ORIGIN);
+            QaRooms.putStandIns(level, room, ORIGIN);
+            room.blocks().forEach((pos, state) -> {
+                BlockPos at = ORIGIN.offset(pos);
+                BlockState chest = level.getBlockState(at);
+                if (!state.is(Blocks.STRUCTURE_BLOCK) || !chest.is(Blocks.CHEST)) {
+                    return;
+                }
+                Direction facing = chest.getValue(ChestBlock.FACING);
+                BlockPos front = at.relative(facing);
+                String where = name + "'s chest at " + pos.toShortString() + ", facing " + facing;
+                helper.assertTrue(level.getBlockState(front).getCollisionShape(level, front).isEmpty(),
+                        where + ", looks at " + level.getBlockState(front));
+                helper.assertTrue(facing.getStepX() * (room.size().getX() - 1 - 2 * pos.getX())
+                        + facing.getStepZ() * (room.size().getZ() - 1 - 2 * pos.getZ()) > 0,
+                        where + ", looks away from the middle");
+                if (name.equals("treasure_treasury")) {
+                    treasury.put(pos, facing);
+                }
+            });
+            QaRooms.clear(level, ORIGIN);
+        });
+        helper.assertValueEqual(treasury.size(), 7, "chests in the treasury");
+        treasury.forEach((pos, facing) -> helper.assertValueEqual(facing,
+                pos.getX() == 1 ? Direction.EAST : pos.getX() == 23 ? Direction.WEST : Direction.SOUTH,
+                "the side of the treasury's chest at " + pos.toShortString()));
         helper.succeed();
     }
 

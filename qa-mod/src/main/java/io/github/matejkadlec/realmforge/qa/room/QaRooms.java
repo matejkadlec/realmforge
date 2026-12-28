@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.qa.room;
 
+import io.github.matejkadlec.realmforge.dungeon.instance.ChestFacing;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -36,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  * ({@link PlotGrid}), one at a time: showing a room takes the last one away.
  *
  * <p>The cells a dungeon fills later hold a stand-in, so the room looks as it will be played: a chest for the
- * {@code chest} and {@code reward} markers, a lodestone for the {@code altar}, the Dungeon Exit for the {@code exit},
+ * {@code chest} and {@code reward} markers, turned as in a run ({@link ChestFacing}), a lodestone for the {@code altar}, the Dungeon Exit for the {@code exit},
  * and nothing for the others. Saving puts the markers and the doorway's jigsaw back first.
  */
 public final class QaRooms {
@@ -89,7 +91,7 @@ public final class QaRooms {
         clear(level, ORIGIN);
         place(level, room, ORIGIN);
         if (mode != Mode.MARKERS) {
-            putStandIns(level, room);
+            putStandIns(level, room, ORIGIN);
         }
         if (mode == Mode.OPEN) {
             for (BlockPos pos : BlockPos.betweenClosed(ORIGIN.above(room.openFrom()),
@@ -147,20 +149,31 @@ public final class QaRooms {
         return cells;
     }
 
-    private static List<StructureTemplate.StructureBlockInfo> placeholders(QaRoom room) {
+    private static List<StructureTemplate.StructureBlockInfo> placeholders(QaRoom room, BlockPos origin) {
         List<StructureTemplate.StructureBlockInfo> found = new ArrayList<>();
         for (Block block : List.of(Blocks.STRUCTURE_BLOCK, Blocks.JIGSAW)) {
-            found.addAll(room.template().filterBlocks(ORIGIN, new StructurePlaceSettings(), block));
+            found.addAll(room.template().filterBlocks(origin, new StructurePlaceSettings(), block));
         }
         return found;
     }
 
-    private static void putStandIns(ServerLevel level, QaRoom room) {
-        for (StructureTemplate.StructureBlockInfo info : placeholders(room)) {
+    /** Puts a stand-in into every marker's cell of a room placed at {@code origin}, and air into its jigsaws'. */
+    public static void putStandIns(ServerLevel level, QaRoom room, BlockPos origin) {
+        BoundingBox box = BoundingBox.fromCorners(origin, origin.offset(room.size()).offset(-1, -1, -1));
+        List<BlockPos> chests = new ArrayList<>();
+        for (StructureTemplate.StructureBlockInfo info : placeholders(room, origin)) {
             String marker = info.nbt() == null ? "" : info.nbt().getStringOr("metadata", "");
             Identifier block = STAND_INS.get(marker);
-            level.setBlock(info.pos(), block == null ? AIR : BuiltInRegistries.BLOCK.getValue(block)
-                    .defaultBlockState(), QUIET);
+            BlockState state = block == null ? AIR : BuiltInRegistries.BLOCK.getValue(block).defaultBlockState();
+            level.setBlock(info.pos(), state, QUIET);
+            if (state.is(Blocks.CHEST)) {
+                chests.add(info.pos());
+            }
+        }
+        // Once every stand-in is in place: a marker still standing beside a chest would look like a wall to it.
+        for (BlockPos pos : chests) {
+            level.setBlock(pos, level.getBlockState(pos).setValue(ChestBlock.FACING,
+                    ChestFacing.towardsMiddle(level, pos, box)), QUIET);
         }
     }
 
@@ -173,7 +186,7 @@ public final class QaRooms {
         QaRoom room = shown.room();
         load(level, ORIGIN);
         if (shown.mode() == Mode.PLAYED) {
-            List<BlockPos> cells = placeholders(room).stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
+            List<BlockPos> cells = placeholders(room, ORIGIN).stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
             StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true);
             for (BlockPos cell : cells) {
                 room.template().placeInWorld(level, ORIGIN, ORIGIN, settings.copy()
@@ -187,7 +200,7 @@ public final class QaRooms {
         template.fillFromWorld(level, ORIGIN, room.size(), true, List.of());
         boolean saved = manager.save(id);
         if (shown.mode() == Mode.PLAYED) {
-            putStandIns(level, room);
+            putStandIns(level, room, ORIGIN);
         }
         return saved;
     }
