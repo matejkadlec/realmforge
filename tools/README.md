@@ -4,7 +4,7 @@ Python content pipeline (`realmforge_tools`, CLI `rf`). Requires Python 3.12+ an
 the project itself is defined in the root `pyproject.toml`.
 
 ```bash
-uv run rf validate        # validate content/ (schema, ids, references)
+uv run rf validate        # validate content/ (schema, ids, references); a warning is printed and fails nothing
 uv run rf gen             # validate, then regenerate every generated file
 uv run rf gen --check     # exit 1 if any generated file is out of date
 uv run rf ids vanilla     # re-extract the vanilla ID universe (downloads the server jar, needs Java 25)

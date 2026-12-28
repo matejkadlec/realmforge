@@ -266,8 +266,8 @@ Rules:
   Zombified Piglin's speed, so its `movement_speed` is how fast it fights) or `guard` (stands at the spot where it first
   stood and walks back to it); `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
-  (RLM-621); `death_particles` names the block it breaks apart into when it
-  dies (its body gone at once); `tags` puts it in our entity type tags (`realmforge:stone_creatures`, which a projectile
+  (RLM-621), and a caster, which never swings, may not name one; `death_particles` names the block it breaks
+  apart into when it dies (its body gone at once); `tags` puts it in our entity type tags (`realmforge:stone_creatures`, which a projectile
   may spare). Each entry of `loot` drops on its own: an `item`, its `count` (`min` to `max`, 1 by default; a `min` of 0
   sometimes gives none, as vanilla's witch drops 0 to 2 glowstone dust), its `chance_percent` (100 by default), and what
   each level of Looting adds: `looting_count` more at most (0 to that many) and `looting_chance_percent` to the chance.
@@ -484,10 +484,10 @@ Rules:
   `column` 1 to 3 with no place taken twice, and `requires` a list of arrows, spells of the tree in an earlier row or
   beside it in the same one, each needed at any rank (none an arrow to itself or in a circle). Every row must be able to
   open: the rows above it hold at least the points it needs by their spells' highest ranks, less the free one. The
-  class's resource must pay for them, and the rows chapter N's last level opens (its cap's points) hold at most 4 × N
-  active spells: passive spells never go on the bar, so they do not count, Matěj, 2026-10-30. A modifier is the stat
-  rules' shape (`attribute`,
-  `operation`, `amount` or `amount_percent`, in the same units) and gives the same at every level: levels give stat
+  class's resource must pay for them. Validation warns, without failing, when the rows chapter N's last level opens (its
+  cap's points) hold more than 4 × N active spells: decision D4 is only a rough guide, and the tree's shape is the real
+  one (Matěj, 2026-11-04, RLM-627); passive spells never go on the bar, so they do not count (Matěj, 2026-10-30). A
+  modifier is the stat rules' shape (`attribute`, `operation`, `amount` or `amount_percent`, in the same units) and gives the same at every level: levels give stat
   points to spend instead (Matěj, 2026-10-15, RLM-196), so `per_level` is refused. A race's or class's `name` is a
   label (Title Case); its `description` is one or two sentences in the lore style guide's voice, which never assume
   the player's race or class.
