@@ -63,6 +63,13 @@ LIGHT_SOURCES = {
     "minecraft:sea_lantern": 15,
     "minecraft:shroomlight": 15,
     "minecraft:jack_o_lantern": 15,
+    "minecraft:ochre_froglight": 15,
+    "minecraft:verdant_froglight": 15,
+    "minecraft:pearlescent_froglight": 15,
+    "minecraft:end_rod": 14,
+    "minecraft:crying_obsidian": 10,
+    "minecraft:soul_fire": 10,
+    "minecraft:amethyst_cluster": 5,
 }
 # Blocks light passes through besides the passable ones.
 _CLEAR = frozenset({"minecraft:lantern", "minecraft:soul_lantern", "minecraft:copper_lantern"})
@@ -104,6 +111,10 @@ class Cells:
     def spawnable(self, pos: Pos) -> bool:
         x, y, z = pos
         return self.holds((x, y - 1, z)) and self.passable(pos) and self.passable((x, y + 1, z))
+
+    def lets_light(self, pos: Pos) -> bool:
+        """Whether light passes the block at ``pos``."""
+        return self.name(pos) in PASSABLE or self.name(pos) in _CLEAR
 
     def positions(self) -> Iterable[Pos]:
         sx, sy, sz = self.size
@@ -162,8 +173,7 @@ def _spread(cells: Cells, start: Pos, level: int, levels: dict[Pos, int]) -> Non
         ):
             if not cells.inside(step) or levels.get(step, 0) >= next_level:
                 continue
-            name = cells.name(step)
-            if name not in PASSABLE and name not in _CLEAR:
+            if not cells.lets_light(step):
                 continue
             levels[step] = next_level
             todo.append(step)

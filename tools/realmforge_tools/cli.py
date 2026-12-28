@@ -8,6 +8,7 @@ uv run rf pack-boot         boot the whole pack plus our mod jars on a server an
 uv run rf gametest-log      exit 1 if the last GameTest run logged a data loading error (after runGameTestServer)
 uv run rf art clean SRC DST snap a generated texture to the 16x16 grid and the project palette
 uv run rf art gallery DIR   build the review gallery for the candidate textures in DIR
+uv run rf rooms build [ROOM]           build the hand-designed rooms of art/rooms/ from their scripts
 uv run rf rooms import SRC --to DIR    import .nbt, .schem and .litematic rooms into DIR with draft sidecars
 uv run rf rooms gallery [DIR]          render the rooms in DIR (default content/rooms) for review (needs Vulkan)
 uv run rf rooms review DIR             merge decisions copied from the gallery into DIR/review.yaml
@@ -48,6 +49,7 @@ from realmforge_tools.rooms import gallery as room_gallery
 from realmforge_tools.rooms import importer
 from realmforge_tools.rooms import set_piece_import as piece_import
 from realmforge_tools.rooms.generator import paths as room_paths
+from realmforge_tools.rooms.kit import scripts as room_scripts
 from realmforge_tools.rooms.render import CUT_HEIGHT, RenderError, RoomRenderer
 from realmforge_tools.rooms.set_pieces import (
     NAMED_MASKS,
@@ -189,6 +191,21 @@ def main(argv: list[str] | None = None) -> int:
     rooms_review.add_argument("directory", type=Path, help="the folder the gallery showed")
     rooms_review.add_argument(
         "--from", dest="source", type=Path, help="file holding the copied decisions (default: standard input)"
+    )
+
+    rooms_build = rooms_commands.add_parser(
+        "build", help="run the room scripts of art/rooms/, check their rooms and write each one's .nbt"
+    )
+    rooms_build.add_argument("rooms", nargs="*", help="rooms by name or script path (default: every script)")
+    rooms_build.add_argument(
+        "--check", action="store_true", help="write nothing; exit 1 when a room's files are out of date"
+    )
+    rooms_adopt = rooms_commands.add_parser(
+        "adopt", help="take a room changed in the game (/qa room save) in place of what its script builds"
+    )
+    rooms_adopt.add_argument("room", help="the room's name")
+    rooms_adopt.add_argument(
+        "--from-world", type=Path, required=True, dest="world", help="the world's folder, below saves/"
     )
 
     rooms_candidates = rooms_commands.add_parser(
@@ -442,16 +459,62 @@ def _rooms(args: argparse.Namespace, paths: RepoPaths) -> int:
             return 0
         if args.rooms_command == "candidates":
             return _rooms_candidates(args, paths)
+        if args.rooms_command == "build":
+            return _rooms_build(args, paths)
+        if args.rooms_command == "adopt":
+            return _rooms_adopt(args, paths)
         return _rooms_gallery(args, paths)
     except (
         OSError,
         importer.RoomImportError,
         room_gallery.GalleryError,
         room_candidates.CandidatesError,
+        room_scripts.RoomScriptError,
         RenderError,
     ) as e:
         print(f"rf rooms {args.rooms_command}: {e}", file=sys.stderr)
         return 1
+
+
+def _rooms_build(args: argparse.Namespace, paths: RepoPaths) -> int:
+    universe = _room_universe(paths)
+    chosen = [room_scripts.find(paths.root, name) for name in args.rooms] or room_scripts.scripts(paths.root)
+    failed = False
+    for script in chosen:
+        if room_scripts.retired(script):
+            print(f"{script.stem}: retired, its .nbt was changed in the game and counts")
+            continue
+        built = room_scripts.build(script, universe)
+        for where, what in built.problems:
+            print(f"{script.stem}: {where}: {what}", file=sys.stderr)
+        failed |= bool(built.problems)
+        for path, data in built.files.items():
+            stale = not path.is_file() or path.read_bytes() != data
+            if args.check and stale:
+                print(f"{paths.rel(path)} is out of date: run uv run rf rooms build", file=sys.stderr)
+                failed = True
+            elif stale:
+                path.write_bytes(data)
+        size = " x ".join(str(axis) for axis in built.room.size)
+        markers = ", ".join(sorted(name for name, _ in built.room.markers)) or "none"
+        state = "has problems" if built.problems else "passes the checks"
+        print(f"{script.stem}: {size}, markers: {markers}; {state}")
+    return 1 if failed else 0
+
+
+def _rooms_adopt(args: argparse.Namespace, paths: RepoPaths) -> int:
+    script = room_scripts.find(paths.root, args.room)
+    saved = args.world / room_scripts.WORLD_ROOMS / f"{script.stem}.nbt"
+    if not saved.is_file():
+        raise room_scripts.RoomScriptError(
+            f"no {saved}: save the room with /qa room save {script.stem} first"
+        )
+    note = f"{time.strftime('%Y-%m-%d')}: changed by hand in the game; the .nbt counts, this script is its history"
+    problems = room_scripts.adopt(script, saved, _room_universe(paths), note)
+    for where, what in problems:
+        print(f"{script.stem}: {where}: {what}", file=sys.stderr)
+    print(f"Took {saved.name} in and marked {paths.rel(script)} as retired; {len(problems)} problem(s).")
+    return 1 if problems else 0
 
 
 def _rooms_candidates(args: argparse.Namespace, paths: RepoPaths) -> int:

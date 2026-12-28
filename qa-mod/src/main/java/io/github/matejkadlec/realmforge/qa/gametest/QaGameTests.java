@@ -121,6 +121,7 @@ public final class QaGameTests {
             RageGameTests.class,
             RealmGameTests.class,
             RealmPortalGameTests.class,
+            RoomKitGameTests.class,
             SetPieceJigGameTests.class,
             SpellAimingGameTests.class,
             SpellBarGameTests.class,

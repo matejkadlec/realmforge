@@ -1,0 +1,362 @@
+"""The room kit (RLM-781): block states, shapes, pictures, the checks, and the scripts of art/rooms/."""
+
+from __future__ import annotations
+
+import itertools
+from pathlib import Path
+
+import pytest
+
+from realmforge_tools.content import load_content
+from realmforge_tools.formats.png import encode_rgba
+from realmforge_tools.id_universe import IdUniverse, load_vanilla
+from realmforge_tools.project import REPO_ROOT, RepoPaths
+from realmforge_tools.rooms.block_states import connect
+from realmforge_tools.rooms.kit import (
+    BRICK,
+    Ink,
+    Mix,
+    Picture,
+    Room,
+    arch,
+    barrel_vault,
+    box,
+    column,
+    crack,
+    low,
+    scripts,
+    stairway,
+)
+from realmforge_tools.rooms.kit.checks import check_built, check_room, light_level
+from realmforge_tools.rooms.kit.materials import block
+from realmforge_tools.rooms.kit.room import opposite
+from realmforge_tools.rooms.set_pieces import transform_state
+from realmforge_tools.rooms.structure import (
+    AIR,
+    BlockState,
+    Pos,
+    read_structure,
+    write_structure,
+)
+from realmforge_tools.validate import universe_with_content
+
+STONE = "minecraft:stone"
+STAIRS = "minecraft:stone_brick_stairs"
+WALL = "minecraft:stone_brick_wall"
+
+
+def state(text: str) -> BlockState:
+    return block(text, (0, 0, 0))
+
+
+@pytest.fixture(scope="module")
+def universe() -> IdUniverse:
+    paths = RepoPaths()
+    return universe_with_content(load_vanilla(paths), load_content(paths, read_templates=False))
+
+
+def joined(blocks: dict[Pos, str]) -> dict[Pos, BlockState]:
+    return connect({pos: state(text) for pos, text in blocks.items()})
+
+
+# --- block states ---------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("neighbour", "shape"),
+    [
+        # A stair facing north; what stands behind it (north) or in front of it (south) bends it.
+        ({(0, 0, -1): f"{STAIRS}[facing=east]"}, "outer_right"),
+        ({(0, 0, -1): f"{STAIRS}[facing=west]"}, "outer_left"),
+        ({(0, 0, 1): f"{STAIRS}[facing=east]"}, "inner_right"),
+        ({(0, 0, 1): f"{STAIRS}[facing=west]"}, "inner_left"),
+        ({(0, 0, -1): f"{STAIRS}[facing=north]"}, "straight"),
+        ({(0, 0, -1): f"{STAIRS}[facing=east,half=top]"}, "straight"),
+        ({(0, 0, -1): STONE}, "straight"),
+    ],
+)
+def test_stairs_bend_at_corners(neighbour: dict[Pos, str], shape: str) -> None:
+    result = joined({(0, 0, 0): f"{STAIRS}[facing=north,half=bottom]", **neighbour})
+    assert result[0, 0, 0].get("shape") == shape
+
+
+def test_a_stair_beside_its_like_stays_straight() -> None:
+    # The neighbour on the side the corner would turn to continues the same flight.
+    result = joined(
+        {
+            (0, 0, 0): f"{STAIRS}[facing=north,half=bottom]",
+            (0, 0, -1): f"{STAIRS}[facing=east,half=bottom]",
+            (1, 0, 0): f"{STAIRS}[facing=north,half=bottom]",
+        }
+    )
+    assert result[0, 0, 0].get("shape") in ("straight", "outer_right")
+    turned = {pos: transform_state(block, 1, False) for pos, block in result.items()}
+    assert turned[0, 0, 0].get("facing") == "east"
+
+
+def test_walls_join_and_keep_a_post_only_where_needed() -> None:
+    row = joined({(x, 0, 0): WALL for x in range(3)})
+    assert row[1, 0, 0].get("east") == "low" and row[1, 0, 0].get("west") == "low"
+    assert row[1, 0, 0].get("up") == "false", "a wall between two others has no post"
+    assert row[0, 0, 0].get("up") == "true", "the end of a row has one"
+    corner = joined({(0, 0, 0): WALL, (1, 0, 0): WALL, (0, 0, 1): WALL})
+    assert corner[0, 0, 0].get("up") == "true"
+
+
+def test_a_wall_under_a_full_block_is_tall() -> None:
+    result = joined({**{(x, 0, 0): WALL for x in range(3)}, (1, 1, 0): STONE})
+    assert result[1, 0, 0].get("east") == "tall" and result[1, 0, 0].get("west") == "tall"
+    lit = joined({**{(x, 0, 0): WALL for x in range(3)}, (1, 1, 0): "minecraft:lantern"})
+    assert lit[1, 0, 0].get("up") == "true", "a lantern stands on a post"
+
+
+def test_fences_and_panes_join_solid_blocks() -> None:
+    result = joined(
+        {
+            (0, 0, 0): "minecraft:oak_fence",
+            (1, 0, 0): STONE,
+            (0, 0, 1): "minecraft:iron_bars",
+            (0, 0, 2): STONE,
+        }
+    )
+    assert result[0, 0, 0].get("east") == "true" and result[0, 0, 0].get("south") == "false"
+    assert result[0, 0, 1].get("south") == "true" and result[0, 0, 1].get("north") == "false"
+
+
+# --- shapes, mixes and pictures -------------------------------------------------------------------------------------
+
+
+def test_a_vault_is_smooth_and_the_same_on_both_sides() -> None:
+    room = Room("vault", (17, 12, 7))
+    room.carve(box((1, 1, 1), (15, 10, 5)))
+    room.sculpt(box((1, 4, 1), (15, 10, 5)), barrel_vault(8.5, 4, arch(7.5, 5, "pointed")), BRICK)
+    built = {placed.pos: placed.state for placed in room.structure().blocks}
+    for y in range(4, 11):
+        for x in range(1, 16):
+            here, there = built[x, y, 3], built[16 - x, y, 3]
+            assert here.name == there.name
+            if here.get("facing"):
+                assert here.get("facing") == opposite(there.get("facing") or "")
+    kinds = {placed.name.rpartition("_")[2] for placed in built.values()}
+    assert {"stairs", "slab"} <= kinds, "the curve is made of half blocks too"
+    assert built[8, 7, 3].name == AIR and built[1, 9, 3].name == "minecraft:deepslate_bricks"
+
+
+def test_a_crack_is_one_line() -> None:
+    cells = crack([(2, 2), (20, 15)], seed=4)
+    assert cells[0] == (2, 2) and cells[-1] == (20, 15)
+    for a, b in itertools.pairwise(cells):
+        assert abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1, "every block of a crack touches the next one"
+    assert cells == crack([(2, 2), (20, 15)], seed=4)
+
+
+def test_a_mix_follows_its_field() -> None:
+    mossy = Mix(STONE, ("minecraft:mossy_cobblestone", low(1, 4)), seed=3)
+    room = Room("mix", (24, 12, 24), mossy)
+    share = {
+        y: sum(room[x, y, z].name == "minecraft:mossy_cobblestone" for x in range(24) for z in range(24))
+        for y in (1, 3, 9)
+    }
+    assert share[1] > share[3] > share[9] == 0
+
+
+ROWS = ["ab ", "abb"]
+INKS = {"a": "minecraft:red_terracotta", "b": Ink("minecraft:white_terracotta", 1)}
+
+
+@pytest.mark.parametrize(
+    ("wall", "at", "right", "into"),
+    [
+        ("north", (1, 4, 1), (1, 0, 0), (0, 0, -1)),
+        ("east", (7, 4, 1), (0, 0, 1), (1, 0, 0)),
+        ("south", (7, 4, 7), (-1, 0, 0), (0, 0, 1)),
+        ("west", (1, 4, 7), (0, 0, -1), (-1, 0, 0)),
+    ],
+)
+def test_a_picture_reads_from_left_to_right_on_every_wall(wall: str, at: Pos, right: Pos, into: Pos) -> None:
+    room = Room("picture", (9, 7, 9))
+    room.carve(box((2, 1, 2), (6, 5, 6)))
+    room.hang(Picture.drawn(ROWS, INKS), wall, at)
+
+    def cell(column: int, row: int, depth: int = 0) -> str:
+        return room[
+            tuple(at[i] + right[i] * column + into[i] * depth - (row if i == 1 else 0) for i in range(3))
+        ].name
+
+    assert cell(0, 0) == "minecraft:red_terracotta"
+    assert cell(1, 0) == AIR and cell(1, 0, 1) == "minecraft:white_terracotta", "cut one block into the wall"
+    assert cell(2, 0) == "realmforge:vaultstone", "an empty pixel leaves the wall"
+    assert cell(2, 1, 1) == "minecraft:white_terracotta"
+
+
+def test_a_picture_from_a_png(tmp_path: Path) -> None:
+    red, clear = (200, 0, 0, 255), (0, 0, 0, 0)
+    file = tmp_path / "small.png"
+    file.write_bytes(encode_rgba(2, 1, [red, clear]))
+    room = Room("png", (5, 5, 5))
+    room.hang(Picture.from_png(file, {"#C80000": STONE}), "north", (1, 3, 1))
+    assert room[1, 3, 1].name == STONE and room[2, 3, 1].name == "realmforge:vaultstone"
+    with pytest.raises(ValueError, match="which the palette lacks"):
+        Picture.from_png(file, {"#ffffff": STONE})
+
+
+def test_a_picture_names_what_is_wrong() -> None:
+    with pytest.raises(ValueError, match="equally long"):
+        Picture.drawn(["ab", "a"], INKS)
+    with pytest.raises(ValueError, match="no ink"):
+        Picture.drawn(["ax"], INKS)
+
+
+# --- the checks -----------------------------------------------------------------------------------------------------
+
+
+def hall() -> Room:
+    """A plain lit hall that passes every check."""
+    room = Room("hall", (13, 8, 13))
+    room.carve(box((2, 1, 2), (10, 5, 10)))
+    room.carve(box((5, 1, 11), (7, 3, 11)))
+    room.doorway("south", 1)
+    room.put((6, 5, 6), "minecraft:lantern[hanging=true]")
+    return room
+
+
+def problems(room: Room, universe: IdUniverse) -> str:
+    return "\n".join(f"{where}: {what}" for where, what in check_room(room, universe))
+
+
+def test_a_plain_hall_passes(universe: IdUniverse) -> None:
+    assert problems(hall(), universe) == ""
+
+
+def test_a_hole_in_the_shell_is_found(universe: IdUniverse) -> None:
+    room = hall()
+    room.put((6, 6, 6), AIR)
+    assert problems(room, universe) == "", "one block of rock is still left"
+    room.put((6, 7, 6), AIR)
+    assert "1 hole(s) to the void outside: 6 7 6" in problems(room, universe)
+    room.put((6, 7, 6), "minecraft:tinted_glass")
+    assert "hole" in problems(room, universe), "glass shows the void"
+
+
+def test_dark_corners_are_found(universe: IdUniverse) -> None:
+    room = hall()
+    room.put((6, 5, 6), AIR)
+    assert "spawn in the dark" in problems(room, universe)
+    assert light_level(state("minecraft:candle[candles=3,lit=true]")) == 9
+    assert light_level(state("minecraft:candle[candles=3,lit=false]")) == 0
+
+
+def test_a_floor_nobody_reaches_is_found(universe: IdUniverse) -> None:
+    room = hall()
+    room.fill(box((2, 1, 2), (10, 2, 4)), STONE)
+    room.put((2, 3, 2), "minecraft:lantern[hanging=false]")
+    assert "cannot be walked to" in problems(room, universe)
+    room.out_of_reach(box((2, 3, 2), (10, 3, 4)), "a gallery")
+    assert problems(room, universe) == ""
+    stairs = hall()
+    stairs.fill(box((2, 1, 2), (10, 2, 4)), STONE)
+    stairs.put((2, 3, 2), "minecraft:lantern[hanging=false]")
+    stairway(stairs, (6, 1, 6), "north", 2, 3)
+    stairs.put((6, 5, 7), "minecraft:lantern[hanging=true]")
+    assert problems(stairs, universe) == "", "a flight of stairs leads up"
+
+
+def test_the_marker_stands_where_players_get(universe: IdUniverse) -> None:
+    room = hall()
+    room.marker("boss", (6, 1, 6))
+    room.marker("reward", (4, 1, 4))
+    assert problems(room, universe) == ""
+    room.marker("altar", (4, 3, 4))
+    assert "marker altar at 4 3 4: stands on nothing" in problems(room, universe)
+    room.marker("throne", (3, 1, 3))
+    assert "'throne', which is no marker" in problems(room, universe)
+
+
+@pytest.mark.parametrize(
+    "name", ["minecraft:tnt", "minecraft:lava", "minecraft:dispenser", "minecraft:spawner"]
+)
+def test_no_hazard(name: str, universe: IdUniverse) -> None:
+    room = hall()
+    room.put((3, 0, 3), name)
+    assert f"{name}: a room holds none" in problems(room, universe)
+
+
+def test_only_decorations_among_the_entities(universe: IdUniverse) -> None:
+    room = hall()
+    room.entity("minecraft:armor_stand", (3.5, 1, 3.5))
+    assert problems(room, universe) == ""
+    room.entity("minecraft:zombie", (3.5, 1, 3.5))
+    assert "minecraft:zombie: a room holds only decorations" in problems(room, universe)
+
+
+def test_a_room_that_is_too_large(universe: IdUniverse) -> None:
+    room = Room("large", (49, 6, 13))
+    assert "48" in problems(room, universe)
+
+
+# --- copies ---------------------------------------------------------------------------------------------------------
+
+
+def test_a_mirrored_half_follows_with_its_stairs() -> None:
+    room = Room("mirror", (11, 6, 11))
+    room.carve(box((1, 1, 1), (9, 4, 9)))
+    column(room, (2, 2, 2, 2), 1, 4, STONE)
+    room.mirrored(box((1, 1, 1), (4, 4, 4)))
+    built = {placed.pos: placed.state for placed in room.structure().blocks}
+    assert built[8, 2, 2].name == STONE
+    assert built[1, 1, 2].get("facing") == "east" and built[9, 1, 2].get("facing") == "west"
+    assert built[1, 1, 1].get("shape") != "straight" and built[9, 1, 1].get("shape") != "straight"
+
+
+# --- the scripts ----------------------------------------------------------------------------------------------------
+
+SCRIPTS = scripts.scripts(REPO_ROOT)
+
+
+@pytest.mark.parametrize("script", SCRIPTS, ids=[script.stem for script in SCRIPTS])
+def test_every_room_passes_and_its_files_are_current(script: Path, universe: IdUniverse) -> None:
+    if scripts.retired(script):
+        saved = read_structure(script.with_suffix(".nbt").read_bytes())
+        assert check_built(saved, universe) == []
+        return
+    first, second = scripts.build(script, universe), scripts.build(script, universe)
+    assert first.problems == []
+    assert first.files == second.files, "a second run writes other bytes"
+    for path, data in first.files.items():
+        assert path.read_bytes() == data, f"{path.name} is out of date: run uv run rf rooms build"
+
+
+SCRIPT = '''"""A test room."""
+
+from realmforge_tools.rooms.kit import Room, box
+
+
+def build() -> Room:
+    room = Room("tiny", (13, 8, 13))
+    room.carve(box((2, 1, 2), (10, 5, 10)))
+    room.carve(box((5, 1, 11), (7, 3, 11)))
+    room.doorway("south", 1)
+    room.put((6, 5, 6), "minecraft:lantern[hanging=true]")
+    return room
+'''
+
+
+def test_a_room_changed_in_the_game_retires_its_script(tmp_path: Path, universe: IdUniverse) -> None:
+    script = tmp_path / "art" / "rooms" / "samples" / "tiny.py"
+    script.parent.mkdir(parents=True)
+    script.write_text(SCRIPT, encoding="utf-8")
+    assert scripts.find(tmp_path, "tiny") == script and not scripts.retired(script)
+    built = scripts.build(script, universe)
+    assert built.problems == []
+
+    room = built.room
+    room.put((3, 1, 3), "minecraft:gold_block")
+    saved = tmp_path / "saved.nbt"
+    saved.write_bytes(write_structure(room.structure()))
+    assert scripts.adopt(script, saved, universe, 'he put "gold" there') == []
+    assert scripts.retired(script)
+    text = script.read_text(encoding="utf-8")
+    assert 'RETIRED = "he put \\"gold\\" there"' in text and text.index("import") < text.index("RETIRED")
+    kept = read_structure(script.with_suffix(".nbt").read_bytes())
+    assert any(placed.state.name == "minecraft:gold_block" for placed in kept.blocks)
+    compile(text, str(script), "exec")

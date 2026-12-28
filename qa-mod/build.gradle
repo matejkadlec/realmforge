@@ -286,6 +286,8 @@ neoForge {
             // A dev run (never a player's game) warns on a loading screen about every mod that still uses @OnlyIn,
             // such as Jade Addons, and waits for a click. The log keeps the warning (OnlyInWarningsHandler).
             systemProperty 'neoforge.warnings.onlyin.hide', 'true'
+            // The hand-designed rooms of the room kit, which /qa room shows from the repository (RLM-781).
+            systemProperty 'realmforge_qa.rooms', rootProject.file('art/rooms').absolutePath
         }
 
         client {

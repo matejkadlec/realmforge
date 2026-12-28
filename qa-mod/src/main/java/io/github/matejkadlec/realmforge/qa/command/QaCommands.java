@@ -10,7 +10,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * race and class, {@code /qa dummy} for the training dummy, {@code /qa spell} for spells, {@code /qa resource} for
  * keeping a resource full, {@code /qa inventory} for clearing the inventory, {@code /qa loot} for a container with
  * a container loot table, {@code /qa realm} for
- * realms, {@code /qa setpiece} for the set-piece workshop jig, {@code /qa puppet} for a fake player to watch,
+ * realms, {@code /qa room} for the hand-designed rooms, {@code /qa setpiece} for the set-piece workshop jig, {@code /qa puppet} for a fake player to watch,
  * {@code /qa run} for several commands in one line.
  * Brigadier merges every registration of the {@code /qa} literal, so other QA tools register their own subtree under
  * it (for example {@code /qa cast}).
@@ -37,6 +37,7 @@ public final class QaCommands {
                 .then(InventoryCommands.build())
                 .then(LootCommands.build())
                 .then(RealmCommands.build())
+                .then(RoomCommands.build())
                 .then(SetPieceCommands.build())
                 .then(PuppetCommands.build())
                 .then(RunCommands.build()));

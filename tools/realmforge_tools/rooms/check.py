@@ -9,6 +9,7 @@ Generated rooms (A4d) also get the walk and light checks of ``rooms/walk.py`` an
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 from realmforge_tools.id_universe import IdUniverse
@@ -181,6 +182,20 @@ SOLID_BLOCKS = frozenset(
         "minecraft:infested_chiseled_stone_bricks",
         "minecraft:infested_deepslate",
         "minecraft:barrier",
+        "minecraft:ochre_froglight",
+        "minecraft:verdant_froglight",
+        "minecraft:pearlescent_froglight",
+        "minecraft:reinforced_deepslate",
+        "minecraft:sculk",
+        "minecraft:shroomlight",
+        "minecraft:chiseled_quartz_block",
+        "minecraft:cut_copper",
+        "minecraft:oxidized_copper",
+        "minecraft:weathered_copper",
+        "minecraft:exposed_copper",
+        "minecraft:oxidized_cut_copper",
+        "minecraft:weathered_cut_copper",
+        "minecraft:exposed_cut_copper",
     }
 )
 _SOLID_SUFFIXES = (
@@ -222,8 +237,11 @@ _JIGSAW_FACES = {
 }
 
 
-def check_structure(structure: Structure, universe: IdUniverse) -> list[tuple[str, str]]:
-    """Problems as (location, message) pairs; an empty list means the room is valid."""
+def check_structure(
+    structure: Structure, universe: IdUniverse, markers_known: Sequence[str] = MARKERS
+) -> list[tuple[str, str]]:
+    """Problems as (location, message) pairs; an empty list means the room is valid. ``markers_known`` are the data
+    markers it may hold: the room kit also takes the ones the game learns later (``rooms/kit/checks.py``)."""
     problems: list[tuple[str, str]] = []
     size = structure.size
     if any(not 1 <= axis <= MAX_SIZE for axis in size):
@@ -266,7 +284,7 @@ def check_structure(structure: Structure, universe: IdUniverse) -> list[tuple[st
         if isinstance(loot_table, str) and not universe.contains(LOOT_TABLE_REGISTRY, loot_table):
             unknown_loot.setdefault(loot_table, []).append(block.pos)
         if block.state.name == STRUCTURE_BLOCK:
-            problems += _check_marker(block.pos, block.nbt)
+            problems += _check_marker(block.pos, block.nbt, markers_known)
         if block.state.name == JIGSAW:
             problems += _check_jigsaw(block.pos, block.state.get("orientation"), size)
             pool = (block.nbt or {}).get("pool")
@@ -443,8 +461,8 @@ def connector_face(pos: Pos, orientation: str | None, size: Pos) -> str | None:
     return front if pos[axis] == edge else None
 
 
-def _check_marker(pos: Pos, data: dict[str, Any] | None) -> list[tuple[str, str]]:
-    """A structure block in a room is a data marker: data mode, and metadata naming one of ``MARKERS``."""
+def _check_marker(pos: Pos, data: dict[str, Any] | None, known: Sequence[str]) -> list[tuple[str, str]]:
+    """A structure block in a room is a data marker: data mode, and metadata naming one of ``known``."""
     data = data or {}
     mode = data.get("mode")
     if mode != DATA_MODE:
@@ -452,12 +470,12 @@ def _check_marker(pos: Pos, data: dict[str, Any] | None) -> list[tuple[str, str]
             (
                 f"structure block {_fmt(pos)}",
                 f"is in {mode or 'no'} mode; a room holds structure blocks only as data markers (mode {DATA_MODE}) "
-                f"naming {', '.join(MARKERS)}",
+                f"naming {', '.join(known)}",
             )
         ]
     name = data.get("metadata")
-    if name not in MARKERS:
-        return [(f"data marker {_fmt(pos)}", f"names {name!r}, which is no marker: {', '.join(MARKERS)}")]
+    if name not in known:
+        return [(f"data marker {_fmt(pos)}", f"names {name!r}, which is no marker: {', '.join(known)}")]
     return []
 
 

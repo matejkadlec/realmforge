@@ -1,0 +1,125 @@
+"""The room scripts of ``art/rooms/`` and the files they write (RLM-781).
+
+``art/rooms/<realm>/<room>.py`` has a function ``build() -> Room``. Building it writes two files beside it: ``<room>.nbt``,
+the template, and ``<room>.json``, its cameras for the screenshots. Both are the script's output and are committed, so
+the game and the reviewer read them without Python; ``rf rooms build --check`` (and pytest) holds them to the script.
+
+When Matěj changes a room in the game, the file he saved counts from then on: ``rf rooms adopt`` takes it in and marks
+the script as retired (``RETIRED = "..."``), and nothing builds over it any more.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from realmforge_tools.formats.jsonfmt import dump_json
+from realmforge_tools.id_universe import IdUniverse
+from realmforge_tools.rooms.kit.checks import check_built, check_room
+from realmforge_tools.rooms.kit.room import Room
+from realmforge_tools.rooms.structure import StructureError, read_structure, write_structure
+
+# Below the repository: the room scripts, one folder a realm.
+ROOM_SCRIPTS = "art/rooms"
+# Where /qa room save writes, below a world's folder (qa-mod, RoomCommands).
+WORLD_ROOMS = Path("generated") / "realmforge_qa" / "structure" / "room"
+_RETIRED = re.compile(r"^RETIRED\s*=", re.MULTILINE)
+
+
+class RoomScriptError(ValueError):
+    """A room script that cannot be built, or a saved room that cannot be taken in."""
+
+
+@dataclass(frozen=True)
+class BuiltRoom:
+    script: Path
+    room: Room
+    files: dict[Path, bytes]
+    problems: list[tuple[str, str]]
+
+
+def scripts(root: Path) -> list[Path]:
+    """Every room script, by path."""
+    return sorted((root / ROOM_SCRIPTS).glob("*/*.py"))
+
+
+def find(root: Path, name: str) -> Path:
+    """The script a name or a path on the command line means."""
+    path = Path(name)
+    if path.suffix == ".py" and path.is_file():
+        return path.resolve()
+    found = [script for script in scripts(root) if script.stem == path.stem]
+    if len(found) != 1:
+        known = ", ".join(script.stem for script in scripts(root))
+        raise RoomScriptError(
+            f"{'no' if not found else 'more than one'} room script {name}; there are: {known}"
+        )
+    return found[0]
+
+
+def retired(script: Path) -> bool:
+    """Whether the room was changed in the game, so its .nbt counts and the script no longer builds it."""
+    return _RETIRED.search(script.read_text(encoding="utf-8")) is not None
+
+
+def run(script: Path) -> Room:
+    """The room a script builds. Each run loads the script anew."""
+    spec = importlib.util.spec_from_file_location(f"realmforge_room_{script.stem}", script)
+    if spec is None or spec.loader is None:
+        raise RoomScriptError(f"{script}: not a Python file")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    build = getattr(module, "build", None)
+    if build is None:
+        raise RoomScriptError(f"{script.name}: has no function build()")
+    room = build()
+    if not isinstance(room, Room):
+        raise RoomScriptError(f"{script.name}: build() must return a Room")
+    if room.name != script.stem:
+        raise RoomScriptError(f"{script.name}: builds a room named {room.name}; name both alike")
+    return room
+
+
+def build(script: Path, universe: IdUniverse) -> BuiltRoom:
+    """Runs a script and checks its room; writes nothing."""
+    room = run(script)
+    files = {
+        script.with_suffix(".nbt"): write_structure(room.structure()),
+        script.with_suffix(".json"): dump_json(_views(room)),
+    }
+    return BuiltRoom(script, room, files, check_room(room, universe))
+
+
+def _views(room: Room) -> dict[str, object]:
+    """What the screenshot run and ``/qa room show`` read beside the template."""
+    views: dict[str, object] = {
+        "cameras": [
+            {"name": c.name, "eye": list(c.eye), "at": list(c.at), "fov": c.fov} for c in room.cameras
+        ]
+    }
+    if room.cut is not None:
+        views["cut"] = room.cut
+    return views
+
+
+def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tuple[str, str]]:
+    """Takes a room that was changed in the game in place of its script's: writes it normalized as the script's .nbt
+    and marks the script as retired. Returns what the kit's checks say about it; the file is taken in anyway, since
+    it is Matěj's, and the caller reports them."""
+    try:
+        structure = read_structure(saved.read_bytes())
+    except StructureError as e:
+        raise RoomScriptError(f"{saved}: {e}") from e
+    script.with_suffix(".nbt").write_bytes(write_structure(structure))
+    if not retired(script):
+        text = script.read_text(encoding="utf-8")
+        # Before the first definition, so the imports stay on top.
+        first = re.search(r"^(?:def|class|@|[A-Z_]+\s*[:=])", text, re.MULTILINE)
+        at = first.start() if first else len(text)
+        gap = "\n\n" if first and first.group().startswith(("def", "class", "@")) else ""
+        line = f"RETIRED = {json.dumps(note, ensure_ascii=False)}\n"
+        script.write_text(text[:at] + line + gap + text[at:], encoding="utf-8", newline="\n")
+    return check_built(structure, universe)
