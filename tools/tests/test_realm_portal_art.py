@@ -263,7 +263,7 @@ def test_a_simple_blocks_tile_takes_its_placeholders_place(art_repo: RepoPaths) 
 
 def test_the_repositorys_bricks_tile_is_its_gallerys_pick() -> None:
     """The pick names a candidate of the batch, and the tile it installed is there, clean (validation's check). Its
-    pixels are not compared with the pick cleaned again: the palette is a living file (ADR 0023)."""
+    pixels are not compared with the pick cleaned again: the palette is a living file."""
     batch = REPO_ROOT / "art" / "realm-portal" / "candidates"
     info, _ = gallery.collect(batch, load_gpl(REPO_ROOT / DEFAULT_PALETTE), SIZE)
     subject = info.subjects["gatewright_bricks"]

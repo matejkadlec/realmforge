@@ -3,6 +3,9 @@
 Input is a directory of candidates, ``<dir>/<subject>/<candidate>.png`` (``candidates/sword/rd-fast.png``), plus
 an optional ``<dir>/gallery.yaml`` with a title, labels for the candidates and a prompt per subject. Output is
 one self-contained HTML page: the images are embedded, so it opens offline and can be shared as is.
+
+A drawing script's gallery (``comparison``, RLM-701) shows each of its pictures next to the one in the game today,
+large and at the game's size.
 """
 
 from __future__ import annotations
@@ -15,9 +18,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from realmforge_tools.art.palette import Palette, PaletteError, only
+from realmforge_tools.art.palette import Palette, PaletteError, Rgb, only
 from realmforge_tools.art.texture import CleanReport, Image, TextureError, clean
-from realmforge_tools.formats.png import PngError, decode_rgba
+from realmforge_tools.formats.png import PngError, Rgba, decode_rgba
 from realmforge_tools.yamlio import YamlLoadError, load_yaml
 
 GALLERY_FILE = "gallery.yaml"
@@ -32,7 +35,7 @@ class _Strict(BaseModel):
 
 
 class CandidateInfo(_Strict):
-    label: str = Field(description="Shown instead of the file name, e.g. 'Retro Diffusion Fast'.")
+    label: str = Field(description="Shown instead of the file name, e.g. 'Second try'.")
     note: str = Field(default="", description="Model, settings and cost.")
 
 
@@ -134,16 +137,7 @@ def _load_info(path: Path) -> GalleryInfo:
 def render(info: GalleryInfo, subjects: tuple[Subject, ...], palette: Palette) -> str:
     """The gallery page. Deterministic: the same inputs give the same text."""
     esc = html.escape
-    out: list[str] = [
-        f"<title>{esc(info.title)}</title>",
-        '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
-        PAGE_FONTS,
-        f"<style>{PAGE_CSS}</style>",
-        f'<main class="page" data-batch="{batch_id(subjects)}">',
-        "<header>",
-        f"<h1>{esc(info.title)}</h1>",
-    ]
+    out = _head(info.title, batch_id(subjects))
     if info.intro:
         out.append(f'<p class="intro">{esc(info.intro)}</p>')
     out.append('<div class="legend">')
@@ -176,13 +170,93 @@ def render(info: GalleryInfo, subjects: tuple[Subject, ...], palette: Palette) -
             )
         out.append("</div></section>")
 
-    out.append('<section class="picks"><h2>Your picks</h2>')
-    out.append('<p class="muted">Pick a favorite per texture above, then copy the list into the session.</p>')
-    out.append('<pre id="picks-text">No picks yet.</pre>')
-    out.append('<button type="button" id="copy-picks">Copy picks</button> <span id="copy-status"></span>')
-    out.append("</section></main>")
-    out.append(f"<script>{_JS}</script>")
+    out += _picks("Pick a favorite per texture above, then copy the list into the session.")
     return "\n".join(out) + "\n"
+
+
+def _head(title: str, batch: str) -> list[str]:
+    """The page up to its first heading; the caller closes the ``<header>``."""
+    return [
+        f"<title>{html.escape(title)}</title>",
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+        PAGE_FONTS,
+        f"<style>{PAGE_CSS}</style>",
+        f'<main class="page" data-batch="{batch}">',
+        "<header>",
+        f"<h1>{html.escape(title)}</h1>",
+    ]
+
+
+def _picks(how: str) -> list[str]:
+    """The page's end: the picks made above, to copy into the session."""
+    return [
+        '<section class="picks"><h2>Your picks</h2>',
+        f'<p class="muted">{html.escape(how)}</p>',
+        '<pre id="picks-text">No picks yet.</pre>',
+        '<button type="button" id="copy-picks">Copy picks</button> <span id="copy-status"></span>',
+        "</section></main>",
+        f"<script>{_JS}</script>",
+    ]
+
+
+@dataclass(frozen=True)
+class Drawn:
+    """A drawn picture beside the one it replaces. ``frame`` is the colour of the slot it is shown in, for an icon the
+    game draws in one."""
+
+    name: str
+    new: Image
+    today: Image | None
+    frame: Rgb | None = None
+
+
+def comparison(title: str, pictures: tuple[Drawn, ...]) -> str:
+    """The gallery of a drawing script. Deterministic: the same pictures give the same text."""
+    digest = hashlib.sha256()
+    for picture in pictures:
+        digest.update(picture.name.encode() + b"\0" + picture.new.png())
+        digest.update(picture.today.png() if picture.today is not None else b"none")
+    out = _head(title, digest.hexdigest()[:16])
+    out.append('<p class="intro">Every picture large, then as the game shows it at GUI scale 1, 2 and 3.</p>')
+    out.append("</header>")
+    for picture in pictures:
+        name = html.escape(picture.name)
+        out.append(f'<section id="{name}"><h2><code>{name}</code></h2><div class="cards">')
+        for pick, label, image in (("today", "Today", picture.today), ("new", "New", picture.new)):
+            if image is None:
+                out.append(
+                    f'<article class="card"><h3>{label}</h3><p class="muted">No picture yet</p></article>'
+                )
+                continue
+            shown = image if picture.frame is None else in_slot(image, picture.frame)
+            out.append(
+                f'<article class="card"><h3>{label}</h3><div class="views">'
+                + _figure(f"{image.width} x {image.height}", image)
+                + "".join(_figure(f"{scale}x", shown, width=shown.width * scale) for scale in (1, 2, 3))
+                + f'</div><label class="pick"><input type="radio" name="pick-{name}" id="pick-{name}-{pick}" '
+                f'value="{pick}"> Take</label></article>'
+            )
+        out.append("</div></section>")
+    out += _picks("Take today's picture or the new one, then copy the list into the session.")
+    return "\n".join(out) + "\n"
+
+
+def in_slot(icon: Image, frame: Rgb, size: int = 24) -> Image:
+    """A spell's icon in the middle of its slot, as ``client/hud/SpellSlots`` draws it: the frame in the school's
+    colour round a dark ground tinted with it."""
+    ground = tuple(round(16 + (channel - 16) * 70 / 255) for channel in frame)
+    left, top = (size - icon.width) // 2, (size - icon.height) // 2
+    pixels: list[Rgba] = []
+    for y in range(size):
+        for x in range(size):
+            if x in (0, size - 1) or y in (0, size - 1):
+                pixels.append((*frame, 255))
+                continue
+            inside = 0 <= x - left < icon.width and 0 <= y - top < icon.height
+            pixel = icon.pixels[(y - top) * icon.width + x - left] if inside else (0, 0, 0, 0)
+            pixels.append(pixel if pixel[3] else (ground[0], ground[1], ground[2], 255))
+    return Image(size, size, tuple(pixels))
 
 
 def batch_id(subjects: tuple[Subject, ...]) -> str:
@@ -228,11 +302,13 @@ def _card(subject: str, candidate: Candidate, info: GalleryInfo, *, picked: bool
     return "".join(parts)
 
 
-def _figure(caption: str, image: Image, tiled: bool = False) -> str:
+def _figure(caption: str, image: Image, tiled: bool = False, width: int | None = None) -> str:
+    """``image`` as the page's styles size it, or exactly ``width`` CSS pixels wide."""
     data = base64.b64encode(image.png()).decode("ascii")
     cls = "px tiled" if tiled else "px"
+    style = f' style="width: {width}px"' if width is not None else ""
     return (
-        f'<figure><img class="{cls}" src="data:image/png;base64,{data}" '
+        f'<figure><img class="{cls}"{style} src="data:image/png;base64,{data}" '
         f'width="{image.width}" height="{image.height}" alt="{html.escape(caption)}">'
         f"<figcaption>{html.escape(caption)}</figcaption></figure>"
     )

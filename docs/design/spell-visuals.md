@@ -35,7 +35,8 @@ Matěj, 2026-10-25 (RLM-434):
   particles are needed there"; on 2026-10-29 Matěj gave them a swing trail: light grey streaks behind the blade.
 - **School colours** (RLM-29, 2026-10-21): fire orange and black, frost whitish and light blue, arcane purple and
   dark purple, physical `#B2560D`.
-- **Assets:** textures from Retro Diffusion Fast, as for blocks and mobs; sounds from ElevenLabs (RLM-126).
+- **Assets:** textures drawn in code with draw-with-python, as for blocks and mobs
+  ([ADR 0081](../decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)); sounds from ElevenLabs (RLM-126).
 
 Rules this design keeps from elsewhere:
 
@@ -83,7 +84,7 @@ Lance is a frost look on a lance; Fire Storm is Blizzard's area style with the f
 | --- | --- | --- | --- |
 | Look | an element: a material texture, a palette of particle colours, which particles it uses for trails, swirls, bursts and auras, and its sounds | `content/spell_looks/<id>.yaml` | a synced datapack registry |
 | Model | a projectile or forming model: its Blockbench source, size, which way it points, spin, its locators (`tail`, `core`) | `content/spell_models/<id>.yaml`, source `art/models/spell/<id>.bbmodel` | GeckoLib model asset |
-| Material | a look's texture: one tileable 16 x 16 tile that every model is mapped onto, as a block's texture is | `art/` source, `textures/spell/material/<look>.png` | texture, from Retro Diffusion Fast |
+| Material | a look's texture: one tileable 16 x 16 tile that every model is mapped onto, as a block's texture is | `art/` source, `textures/spell/material/<look>.png` | texture, drawn with draw-with-python |
 | Particle | a particle shape: a few greyscale 8 x 8 frames, tinted per spawn from the look's palette, with its motion (gravity, drag, spin), lifetime and whether it is lit by the world | `content/particles/<id>.yaml` | a generated `ParticleType` registration |
 | Trajectory | how a projectile flies: a kind (`straight` now; a curve or an angle may come later) with its numbers | `content/spell_trajectories/<id>.yaml` | a synced datapack registry; kinds in Java |
 | Forming style | how a projectile appears during the cast: `grow`, `storm` or `hands` ([below](#forming-during-a-cast)) | a field of the spell's visuals | Java, client only |
@@ -141,10 +142,9 @@ are an agent's until Matěj has played them,
   smoke would hang in front of the caster's own eyes.
 - **A trail stays behind the model:** its particles appear along the step before the newest one, since the model is
   drawn between its last two positions.
-- **Materials:** a look's material is its art in `art/textures/material/<look>.png`, cleaned like every texture;
-  until it has one, the placeholder is soft patches in the look's colours. The frost material is cleaned into the
-  palette's `rime` ramp alone (`rf art clean --ramp rime`), the look's twelve colours inside Matěj's range. No
-  material has art yet: the batch ran in a session without the Retro Diffusion server, so the three materials are a
+- **Materials:** a look's material is its art in `art/textures/material/<look>.png`, drawn like every texture;
+  until it has one, the placeholder is soft patches in the look's colours. The frost material is drawn in the
+  palette's `rime` ramp alone, the look's twelve colours inside Matěj's range. No material has art yet: the three are a
   ticket of their own (RLM-679).
 - **Not built here:** the auras of Slowness and Burning on a target (the engine draws no aura yet: RLM-676) and a model's
   `tail` and `core` locators (no model needed one). Fire's light on the blocks round it still waits for dynamic
@@ -189,10 +189,9 @@ smoke on its target, Frostbolt's Slowness drifting snowflakes, instead of vanill
   it). A model's cubes take their faces from one tileable 16 x 16 material, as blocks do. So Frostbolt's ice chunk and
   Ice Lance's lance literally share the frost texture, Fireball's ball takes the fire material, and a new model needs
   no new texture. This fits the texture pipeline with one addition:
-  Retro Diffusion Fast already makes tileable 16 x 16 block textures, and `rf art clean` snaps them to the grid and
-  the palette. Matěj's frost range was not in the palette (its `frost` ramp has one colour inside it), so the palette
-  got the `rime` ramp, the look's twelve colours, and the frost material is cleaned into that ramp alone
-  (`rf art clean --ramp rime`, RLM-440). A unique spell may still name a texture painted for its model.
+  draw-with-python draws tileable 16 x 16 textures in the palette's ramps. Matěj's frost range was not in the palette (its `frost` ramp has one colour inside it), so the palette
+  got the `rime` ramp, the look's twelve colours, and the frost material is drawn in that ramp alone
+  (RLM-440). A unique spell may still name a texture painted for its model.
 - **Shape from many small cubes:** Matěj wants "dozens of rectangles". A model has 12 to 64 cubes, rotated freely, so
   the ice chunk reads as a jagged piece of ice and not as a box. The cap keeps rendering cheap.
 - **Points forward, spins if it says so:** a model is drawn along its flight (the ice chunk's point first, as in
@@ -228,7 +227,7 @@ The first models:
 - **Our own types, ours only.** `ParticleType` is a static registry, so the YAML in `content/particles/` generates
   the registrations, as `content/effects/` does for status effects. Their sprites are pixel rows in the pipeline, as
   our font's symbols are (`generate/fonts.py`), which keeps them small, on the palette and buildable in a cloud
-  session; a sprite that needs more can come from Retro Diffusion later.
+  session; a sprite that needs more can be drawn with draw-with-python later.
 - **Emitters** say how a part spawns them: which particle, how many, from what shape (a point, a sphere, a ring,
   two jagged lines), how fast, for how long. Matěj's drawing of Frostbolt's trail, two broken lines of particles
   behind the ice, is an emitter of two lines with random jitter. The idea of particle batches as data comes from
@@ -505,13 +504,14 @@ Fireball's data is the same with `look: realmforge:fire` and `model: realmforge:
 | Asset | Made with | Source in the repository | Where |
 | --- | --- | --- | --- |
 | Models | Blockbench, GeckoLib's model format; an agent may also write a model's cubes from a script (a teardrop of jagged cubes is geometry, not painting) | `art/models/spell/<id>.geo.json` (a Blockbench export, or a script's output); `rf gen` checks it and maps its faces onto the material | local (Blockbench) or cloud (scripted) |
-| Materials | Retro Diffusion Fast, tileable 16 x 16, then `rf art gallery` and `rf art clean` ([art pipeline](../../art/README.md)) | candidates in `art/spell-materials/`, the pick in `art/textures/material/<look>.png` | local only (Retro Diffusion's MCP server) |
+| Materials | draw-with-python, tileable 16 x 16, through `rf art draw` ([art pipeline](../../art/README.md#texture-pipeline)) | the script in `art/draw/`, the picture in `art/textures/material/<look>.png` | cloud or local |
 | Particle sprites | pixel rows in the pipeline, greyscale | `tools/realmforge_tools/generate/` | cloud or local |
 | Player animations | Emotecraft keyframes (Blockbench's Emotecraft plugin, or written by hand), checked with the cast screenshots (`REALMFORGE_QA_CAST_SHOTS`) | `mod/src/main/resources/assets/realmforge/player_animations/` | written anywhere; the screenshots need a rendered client, local |
 | Sounds | ElevenLabs through `rf sound gen` (RLM-126), mono OGG | `art/sounds/`, wired in `content/sounds/` | local only (the API key) |
 
 The engine (RLM-439) needs none of these: it runs on placeholders and is cloud-capable. The per-spell tickets are
-local-only where they make textures or sounds, as their descriptions already say.
+local-only where they make sounds; a texture alone no longer makes one local-only (ADR 0081), whatever its description
+says.
 
 ## ADR draft
 

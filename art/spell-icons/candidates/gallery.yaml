@@ -2,9 +2,11 @@
 # RLM-642). Generated on 2026-11-10 through the Retro Diffusion MCP server: rd_fast__mc_item at 16x16 for the icons,
 # rd_fast__mc_texture with tiling on for the spellbook's two tiles, four candidates a request, seeds 4601 to 4633
 # in the order of the subjects below. `pick` names the candidate that art/textures/ holds, cleaned.
+# The generator is out (ADR 0081): the drawn icons of art/draw/ take these pictures' place, and a subject goes with its
+# candidates when its picture is replaced. The first seven went with RLM-701; the rest follow (RLM-702).
 title: Spell icons, effect icons and the spellbook's tiles
 intro: >-
-  Every M1 player spell's icon, the Frozen and Bleeding effect icons and the two tiles the spellbook's book texture is
+  The M1 player spells' icons that are not drawn yet, the Frozen and Bleeding effect icons and the two tiles the spellbook's book texture is
   composed of. Each candidate is shown as Retro Diffusion returned it and after rf art clean snapped it to the project
   palette. The picks were made by Claude while the playtest was deferred (Matěj, 2026-11-10, ADR 0074) and are
   provisional until Matěj has reviewed this gallery, which RLM-648 owes: to change one, name the subject and the
@@ -62,22 +64,13 @@ subjects:
     title: Blizzard
     prompt: a dark blue storm cloud with large white snowflakes and sharp blue ice shards falling down from it
     pick: rd-fast-1
-  slam:
-    title: Slam
-    prompt: a big two-handed steel sword swinging downward with a bright orange curved motion arc behind the blade
-    pick: rd-fast-1
-  charge:
-    title: Charge
-    prompt: >-
-      the head of a charging dark brown bull seen from the front, lowered sharp white horns, angry glowing red eyes,
-      steam from its nostrils (candidates 5 to 8; 1 to 4: a steel armored boot running forward with orange speed lines)
-    pick: rd-fast-6
   deep_wounds:
     title: Deep Wounds (passive)
     prompt: three deep parallel claw slash wounds in dark red, bright red blood dripping down from the gashes
     pick: rd-fast-1
+  # The Rend effect's icon alone: the spell's is drawn (RLM-701).
   rend:
-    title: Rend
+    title: Effect icon, Rend
     prompt: a jagged serrated steel dagger blade with bright red blood drops flying off its edge
     pick: rd-fast-3
   battle_shout:
@@ -92,18 +85,6 @@ subjects:
     title: Bloodthirst (passive)
     prompt: a steel battle axe blade dripping with bright red blood, a red glow around it
     pick: rd-fast-1
-  overpower:
-    title: Overpower
-    prompt: a clenched steel gauntlet fist punching upward, surrounded by a bright orange impact burst
-    pick: rd-fast-1
-  victory_rush:
-    title: Victory Rush
-    prompt: a red war banner flag flying on a wooden pole with a golden laurel wreath emblem on it
-    pick: rd-fast-4
-  execute:
-    title: Execute
-    prompt: a large executioner's axe with a wide curved dark steel blade and a blood red edge, blade down, wooden handle up
-    pick: rd-fast-4
   arcane_missiles:
     title: Arcane Missiles
     prompt: three small glowing purple magic missiles streaking to the upper right one after another, violet sparkle trails behind them
@@ -119,10 +100,6 @@ subjects:
   shield_bash:
     title: Shield Bash
     prompt: a round wooden shield with a steel rim and a steel boss in the middle, yellow impact stars bursting from its front
-    pick: rd-fast-2
-  battle_stance:
-    title: Battle Stance
-    prompt: a warrior's steel helmet with two horns seen from the front, a dark eye slit glowing red
     pick: rd-fast-2
   will_to_survive:
     title: Will To Survive (the Human's racial spell)

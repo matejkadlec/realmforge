@@ -6,8 +6,7 @@ page in the middle and the cover along the edges (``GuiSpriteScaling.NineSlice``
 nothing is stretched.
 
 The sprite ``realmforge:spellbook/book`` is composed here from two approved tiles (``art/approved.py``, kind
-``gui``): ``spellbook_page``, a 64 x 64 tile of paper, and ``spellbook_cover``, a 16 x 16 tile of leather, both from
-the texture generator. The rest is drawn in palette colours: the cover's outline and inner shadow, the spine on the
+``gui``): ``spellbook_page``, a 64 x 64 tile of paper, and ``spellbook_cover``, a 16 x 16 tile of leather. The rest is drawn in palette colours: the cover's outline and inner shadow, the spine on the
 left with its ribs, and the edges of the pages under the open one. Until the tiles exist, flat palette colours stand
 in for them.
 """

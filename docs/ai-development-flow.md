@@ -699,7 +699,8 @@ either:
   why.
 
 A `Location: local-only` comment is its ticket's classification from then on, so no later `cloud` run selects
-that ticket.
+that ticket. One exception: a comment whose only reason was that textures come from an image generator no longer
+counts, since pictures are drawn in code ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)).
 
 ## Intake and conflict control
 

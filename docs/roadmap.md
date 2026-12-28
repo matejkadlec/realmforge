@@ -155,7 +155,9 @@ plus an ADR when it decides something. Prototype code stays only if it fits the 
   texture) through their MCP servers, then palette cleanup (Pillow `quantize` or unfake) and a review gallery
   ([ADR 0007](decisions/0007-asset-pipeline.md)). *Needs from Matěj:* accounts and credits, approval to install
   the MCP servers, the final pick. *Done when:* Matěj has picked; ADR 0007 is confirmed or superseded; the project
-  palette and the first texture pipeline step exist. Blocks final art (A1, A2); placeholders until then.
+  palette and the first texture pipeline step exist. Blocks final art (A1, A2); placeholders until then. *Since
+  2026-12-28* no generator is used: pictures are drawn in code with draw-with-python
+  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), RLM-701).
 
 #### Phase 1: foundations
 

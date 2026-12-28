@@ -96,8 +96,8 @@ name finds the entries that list it ("where does this drop?").
   Matěj on 2026-10-13: 384x272, horizontal, a 3 px gold border and a near-black navy panel. Its known flaws are filled
   brown corner wedges instead of the mockup's filigree and a light-blue line along the top edge.
 - **Tab icons:** round 1's RD Fast icons (`art/spike-guide-ui/candidates/icon_<tab>/rd-fast.png`: realms, dungeons,
-  bosses, basics and the locked chapter), accepted on 2026-10-12. The Character tab still needs one, made with the
-  guide's art (Retro Diffusion, so in a local session).
+  bosses, basics and the locked chapter), accepted on 2026-10-12. The Character tab still needs one, drawn with
+  the guide's art ([draw-with-python](../../art/README.md#texture-pipeline)).
 - **Font:** a custom heading font needs only ASCII, with the vanilla font as its fallback provider.
 
 ## Loot and ores

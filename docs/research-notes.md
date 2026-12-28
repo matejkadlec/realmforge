@@ -238,9 +238,11 @@ Recommendation (accepted, [ADR 0005](decisions/0005-content-pipeline-yaml-single
 
 ## 5. Assets
 
-Recommendation (accepted, [ADR 0007](decisions/0007-asset-pipeline.md); the generator choice refined by [ADR 0023](decisions/0023-texture-generator.md): Retro Diffusion Fast only): Retro Diffusion as the texture generator, models via Blockbench MCP and GeckoLib, sounds from vanilla plus ElevenLabs. ADR 0007 also named PixelLab as a cheap fallback; spike 5 dropped it (ADR 0023). Retro Diffusion has an MCP server for Claude Code, so the agent calls it directly ([setup](dev-setup.md#5-claude-code)). Budget (2026-10-11): roughly 40-140 USD per month while producing assets, 0-18 USD per month otherwise (excluding VAT).
+**Pictures are drawn in code since 2026-12-28** ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), [how](../art/README.md#texture-pipeline)): no image generator is used any more. What this section says about generators is the research of October 2026, kept as history.
 
-### Image generators
+Recommendation of October 2026 (accepted then, [ADR 0007](decisions/0007-asset-pipeline.md); the generator choice refined by [ADR 0023](decisions/0023-texture-generator.md): Retro Diffusion Fast only): Retro Diffusion as the texture generator, models via Blockbench MCP and GeckoLib, sounds from vanilla plus ElevenLabs. ADR 0007 also named PixelLab as a cheap fallback; spike 5 dropped it (ADR 0023). Retro Diffusion has an MCP server for Claude Code, so the agent called it directly. Budget (2026-10-11): roughly 40-140 USD per month while producing assets, 0-18 USD per month otherwise (excluding VAT).
+
+### Image generators (history)
 
 | Tool | Native MC pixel art | Claude integration | Price | Output rights |
 | --- | --- | --- | --- | --- |
@@ -250,19 +252,19 @@ Recommendation (accepted, [ADR 0007](decisions/0007-asset-pipeline.md); the gene
 | OpenAI GPT Image, Gemini (Nano Banana) | no, needs downscaling | no official MCP | 0.005-0.2 USD per image | you own outputs |
 | FLUX via fal.ai | no, LoRA + downscale | official MCP | about 0.02-0.04 USD per megapixel | commercial use OK |
 
-- Retro Diffusion wins: the only one with Minecraft-specific styles. It can also lock a palette, do seamless tiling (works for `rd_fast__mc_texture`, spike 5) and make cuboid 3D models exported to `.bbmodel` as a Blockbench draft.
+- Retro Diffusion won: the only one with Minecraft-specific styles. It can also lock a palette, do seamless tiling (works for `rd_fast__mc_texture`, spike 5) and make cuboid 3D models exported to `.bbmodel` as a Blockbench draft.
 - Spike 5 (2026-10-12) compared both on the same 10 textures. Matěj picked Retro Diffusion Fast for all 10, cleaned
   to the project palette; PixelLab looked like a generic pixel-art game rather than Minecraft and is dropped
   ([ADR 0023](decisions/0023-texture-generator.md), [results](../art/spike5/README.md)).
-- Big general models (GPT Image, Gemini) are only for concept art, e.g. three views of a mob.
+- Big general models (GPT Image, Gemini) were only for concept art, e.g. three views of a mob.
 
 ### Texture pipeline
 
 1. A fixed project palette, close to vanilla: `art/palette/realmforge.gpl`.
-2. A batch of candidates from Retro Diffusion Fast via MCP ([ADR 0023](decisions/0023-texture-generator.md)).
-3. Grid and palette cleanup: [unfake](https://pypi.org/project/unfake/) (MIT) or Pillow `quantize`. Built in
+2. A script in `art/draw/` that draws the picture with draw-with-python (`uv run rf art draw`, ADR 0081); until 2026-12-28 a batch of candidates from an image generator.
+3. For the older candidates, grid and palette cleanup: [unfake](https://pypi.org/project/unfake/) (MIT) or Pillow `quantize`. Built in
    spike 5 without either, as `uv run rf art clean` (standard library only).
-4. Review gallery: accept, reject, regenerate (`uv run rf art gallery`).
+4. Review gallery: today's picture beside the new one (`uv run rf art gallery`).
 5. Manual touch-ups only where needed (LibreSprite free, Aseprite paid).
 6. Variants scripted from one base: rarities, gem colours, armor tiers. Saves money and keeps the style consistent.
 

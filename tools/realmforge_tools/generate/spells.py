@@ -8,6 +8,7 @@ those and their initials for the rest (test spells, mobs' spells)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -33,7 +34,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     }
     icons = spell_icons(content, paths)
     files[java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedSpellIcons")] = (
-        _icon_list(icons)
+        _icon_list(icons, full_slot_icons(icons, paths))
     )
     sprites = paths.mod_generated / "resources" / "assets" / MOD_ID / "textures" / "gui" / "sprites" / "spell"
     for spell_id, icon in icons.items():
@@ -51,8 +52,19 @@ def spell_icons(content: Content, paths: RepoPaths) -> dict[str, bytes]:
     return icons
 
 
-def _icon_list(icons: dict[str, bytes]) -> bytes:
+def full_slot_icons(icons: Iterable[str], paths: RepoPaths) -> list[str]:
+    """The spells of ``icons`` whose picture fills its slot (22 x 22, RLM-701), sorted. The others' are 16 x 16."""
+    full: list[str] = []
+    for spell_id in sorted(icons):
+        art = approved.image(paths, approved.SPELL, spell_id)
+        if art is not None and art.width == approved.SPELL_ICON_SIZE:
+            full.append(spell_id)
+    return full
+
+
+def _icon_list(icons: dict[str, bytes], full_slot: list[str]) -> bytes:
     ids = ", ".join(string_literal(spell_id) for spell_id in sorted(icons))
+    full_ids = ", ".join(string_literal(spell_id) for spell_id in full_slot)
     source = (
         header(Path(__file__), "art/textures/spell/") + f"package {GENERATED_PACKAGE};\n"
         "\n"
@@ -66,6 +78,8 @@ def _icon_list(icons: dict[str, bytes]) -> bytes:
         "public final class GeneratedSpellIcons {\n"
         "    /** The paths of the {@code realmforge} spells with an icon. */\n"
         f"    public static final Set<String> SPELLS = Set.of({ids});\n"
+        "    /** Those of them whose icon is 22 pixels square and fills its slot; the others' are 16 pixels square. */\n"
+        f"    public static final Set<String> FULL_SLOT = Set.of({full_ids});\n"
         "\n"
         "    private GeneratedSpellIcons() {\n"
         "    }\n"

@@ -1,15 +1,17 @@
 """Approved art (ADR 0007, RLM-642): the cleaned textures in ``art/textures/`` that take a generated placeholder's
 place.
 
-The last step of the texture pipeline (``art/README.md``): the candidate picked in the review gallery is cleaned with
-``uv run rf art clean <candidate>.png art/textures/<kind>/<id>.png``, and from then on ``rf gen`` writes that texture
-instead of the placeholder. A subject without a file there keeps its placeholder.
+The last step of the texture pipeline (``art/README.md``): ``uv run rf art draw <script>`` draws the pictures of a
+script in ``art/draw/`` into ``art/textures/<kind>/<id>.png`` (ADR 0081, ``art/draw.py``), and from then on ``rf gen``
+writes that texture instead of the placeholder. A subject without a file there keeps its placeholder. Older textures are
+candidates of an image generator, cleaned with ``uv run rf art clean <candidate>.png <file>``.
 
 ==========  ===================================  =====================================================
 Kind        File                                 Becomes
 ==========  ===================================  =====================================================
 ``item``    ``art/textures/item/<item>.png``     the item's texture, 16 x 16
-``spell``   ``art/textures/spell/<spell>.png``   the spell's icon, 16 x 16, the GUI sprite ``spell/<id>``
+``spell``   ``art/textures/spell/<spell>.png``   the spell's icon, the GUI sprite ``spell/<id>``: 22 x 22, which
+                                                 fills its slot, or 16 x 16 on the slot's ground (RLM-701)
 ``effect``  ``art/textures/effect/<effect>.png`` the status effect's icon: 18 x 18, or 16 x 16 centred on it
 ``gui``     ``art/textures/gui/<name>.png``      a part of a GUI texture a generator composes (``GUI_PARTS``)
 ==========  ===================================  =====================================================
@@ -30,7 +32,7 @@ its placeholder, noise in the look's colours.
 (``art/variants.py``, ADR 0007: an armor tier's icon recoloured from its base's): ``rf gen`` computes them from the
 base's file.
 
-Every file must be what the cleanup step writes: the kind's size, pixels fully opaque or fully transparent, and only
+Every file must be what both commands write: the kind's size, pixels fully opaque or fully transparent, and only
 colours of the project palette. ``problems`` reports what is not, and a texture that names no content. The game never
 reads these files: generators re-encode them (``texture``), so the output is byte-identical on every machine.
 """
@@ -43,7 +45,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from realmforge_tools.art import variants
-from realmforge_tools.art.palette import DEFAULT_PALETTE, Palette, PaletteError, load_gpl
+from realmforge_tools.art.palette import DEFAULT_PALETTE, Palette, PaletteError, Rgb, load_gpl
 from realmforge_tools.art.texture import Image
 from realmforge_tools.content import Content
 from realmforge_tools.formats.png import PngError, Rgba, decode_rgba, encode_rgba
@@ -60,13 +62,16 @@ MATERIAL = "material"
 # whose looks are made from it. The other kinds' textures are drawn or composed by their generators.
 BLOCK_TILE_KINDS = ("simple", "gatewright_bricks")
 ICON_SIZE = 16
+# A drawn spell icon fills its 24 x 24 slot inside the frame (RLM-701). One of ICON_SIZE is a sprite on the slot's ground,
+# as every spell icon was before; it works until its picture is drawn anew (RLM-702).
+SPELL_ICON_SIZE = 22
 EFFECT_ICON_SIZE = 18
 # The parts of GUI textures that generators compose, and their sizes: the spellbook's page and cover tiles (RLM-609).
 GUI_PARTS: dict[str, tuple[int, int]] = {"spellbook_page": (64, 64), "spellbook_cover": (16, 16)}
 # The sizes a kind's texture may have; a GUI part's come from GUI_PARTS.
 _SIZES: dict[str, tuple[tuple[int, int], ...]] = {
     ITEM: ((ICON_SIZE, ICON_SIZE),),
-    SPELL: ((ICON_SIZE, ICON_SIZE),),
+    SPELL: ((SPELL_ICON_SIZE, SPELL_ICON_SIZE), (ICON_SIZE, ICON_SIZE)),
     EFFECT: ((EFFECT_ICON_SIZE, EFFECT_ICON_SIZE), (ICON_SIZE, ICON_SIZE)),
     ARMOR: ((ICON_SIZE, ICON_SIZE),),
     ARMOR_TRIM: ((ICON_SIZE, ICON_SIZE),),
@@ -171,7 +176,7 @@ def _centred(art: Image, size: int) -> Image:
 
 def problems(paths: RepoPaths, content: Content) -> list[Problem]:
     """What is wrong in ``art/textures/``: a file that is no texture of a known kind, that names no content, or that
-    the cleanup step did not write (its size, half-transparent pixels, colours outside the palette)."""
+    cannot be in the game (``unfit``)."""
     root = approved_dir(paths)
     if not root.is_dir():
         return []
@@ -232,26 +237,34 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
             found.append(Problem(rel, "", f"not a PNG the pipeline reads: {e}"))
             continue
         assert art is not None
-        sizes = (GUI_PARTS[art_id],) if kind == GUI else _SIZES[kind]
-        if (art.width, art.height) not in sizes:
-            wanted = " or ".join(f"{width} x {height}" for width, height in sizes)
-            found.append(Problem(rel, "", f"is {art.width} x {art.height}; this texture is {wanted}"))
-            continue
         if colours is None:
             try:
                 colours = {color.rgb for color in load_gpl(paths.root / DEFAULT_PALETTE).colors}
             except (OSError, PaletteError) as e:
                 return [*found, Problem(paths.rel(paths.root / DEFAULT_PALETTE), "", f"cannot be read: {e}")]
-        if any(pixel[3] not in (0, 255) for pixel in art.pixels):
-            found.append(Problem(rel, "", _unclean("it has half-transparent pixels")))
-        elif any(pixel[3] == 255 and pixel[:3] not in colours for pixel in art.pixels):
-            found.append(Problem(rel, "", _unclean("it has colours outside the project palette")))
-        elif kind in TILE_KINDS and not art.is_opaque():
-            what = {GUI: "a GUI part", BLOCK: "a block's tile", MATERIAL: "a spell look's material"}.get(
-                kind, "an armor look's cloth or trim"
-            )
-            found.append(Problem(rel, "", f"{what} is a tile without transparent pixels"))
+        why = unfit(kind, art_id, art, colours)
+        if why is not None:
+            found.append(Problem(rel, "", why))
     return found
+
+
+def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb]) -> str | None:
+    """Why ``art`` cannot be the texture ``<kind>/<art_id>``, or None when it can: its size, half-transparent pixels,
+    colours outside ``colours`` (the project palette's), a tile with a transparent pixel."""
+    sizes = (GUI_PARTS[art_id],) if kind == GUI else _SIZES[kind]
+    if (art.width, art.height) not in sizes:
+        wanted = " or ".join(f"{width} x {height}" for width, height in sizes)
+        return f"is {art.width} x {art.height}; this texture is {wanted}"
+    if any(pixel[3] not in (0, 255) for pixel in art.pixels):
+        return _unclean("it has half-transparent pixels")
+    if any(pixel[3] == 255 and pixel[:3] not in colours for pixel in art.pixels):
+        return _unclean("it has colours outside the project palette")
+    if kind in TILE_KINDS and not art.is_opaque():
+        what = {GUI: "a GUI part", BLOCK: "a block's tile", MATERIAL: "a spell look's material"}.get(
+            kind, "an armor look's cloth or trim"
+        )
+        return f"{what} is a tile without transparent pixels"
+    return None
 
 
 def _variant_problems(paths: RepoPaths, items: set[str]) -> list[Problem]:
@@ -298,7 +311,7 @@ def _variant_problems(paths: RepoPaths, items: set[str]) -> list[Problem]:
 
 
 def _unclean(what: str) -> str:
-    return f"{what}: write it with `uv run rf art clean <candidate>.png <this file>`"
+    return f"{what}: draw it in the palette's ramps (art/draw/), or snap it with `uv run rf art clean`"
 
 
 def placeholder_or_approved(paths: RepoPaths, kind: str, art_id: str, placeholder: bytes) -> bytes:

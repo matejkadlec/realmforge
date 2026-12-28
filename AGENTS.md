@@ -222,7 +222,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   takes a generated placeholder's place in `rf gen` (items, spell and effect icons), every M1 player spell shows its
   icon in the spell bar, the spellbook, its tooltip and the cast bar, a passive's in a medallion with cut corners, the
   four school icons are drawn, and the spellbook's window is a book with one page open (RLM-609); the other item and
-  gear icons are A1's second part (RLM-643).
+  gear icons are A1's second part (RLM-643). Our pictures are drawn by scripts in `art/draw/` (RLM-701, rule 14): the
+  first are seven of the Arms Warrior's spell icons, 22 x 22, which fill their slots; the other icons follow (RLM-702).
   The rooms that tell a dungeon's story are designed by agents as scripts with the room kit (RLM-781, ADR 0082;
   [tools/README](tools/README.md#the-room-kit)): `REALMFORGE_QA_ROOM_SHOTS` takes screenshots of them from inside, and
   `/qa room show <name>` puts Matěj into one. The first two, Undervault's seal chamber and treasury (RLM-750), wait in
@@ -276,7 +277,9 @@ uv run ruff check && uv run ruff format   # lint + format Python
 uv run rf ids vanilla                     # re-extract the vanilla ID universe (only when the MC version changes)
 uv run rf ids apotheosis                  # re-snapshot Apotheosis's data (only when the pack updates Apotheosis)
 uv run rf pack-boot                       # boot the whole pack + our jars (build/libs) on a server and a client
-uv run rf art clean SRC DST               # snap a generated texture to the grid and art/palette/realmforge.gpl
+uv run rf art draw NAME                   # draw the pictures of art/draw/NAME.py into art/textures/ (--check)
+uv run rf art gallery NAME                # those pictures beside today's (origin/master) -> .cache/art/
+uv run rf art clean SRC DST               # snap a texture to the grid and art/palette/realmforge.gpl
                                           # (--ramp NAME: into that ramp alone, e.g. rime for the frost material)
 uv run rf art gallery DIR                 # review gallery for DIR/<subject>/<candidate>.png -> .cache/art/
 uv run rf rooms import SRC --to DIR       # .nbt/.schem/.litematic -> rooms with draft sidecars (tools/README.md)
@@ -331,7 +334,7 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 | `dev/` | dev client defaults: `options.txt`, seeded into `run/client` by `seedDevOptions` | yes |
 | `pack/` | packwiz metadata and config overrides (`config/`), no jars | metadata via `packwiz` commands; `config/` by hand ([procedure](pack/README.md#configuration)), except the quest book (next row), then `packwiz refresh` |
 | `pack/config/ftbquests/quests/` | FTB Quests' quest book from `rf gen` (`content/quests/`, `content/chapters/`); `rf gen` deletes what it did not write | **no** |
-| `art/` | asset sources: the project palette, generator candidates, prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), the mobs' own models and textures (`art/models/entity/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<realm>/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`) | yes |
+| `art/` | asset sources: the project palette, the scripts that draw our pictures (`art/draw/`), older candidates and their prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), the mobs' own models and textures (`art/models/entity/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<realm>/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`) | yes |
 | `docs/` | vision, architecture, roadmap, design documents, lore, research, research notes, ADRs, dev setup | yes |
 | `.github/workflows/ci.yml` | CI | yes |
 | `git_clean_worktrees.sh` | Matěj's cleanup of merged branches, their worktrees and worktree residue ([README](README.md#git-worktree-cleanup)) | yes |
@@ -415,9 +418,10 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 14. **Pictures are drawn in code with our own library,
     [draw-with-python](https://github.com/matejkadlec/draw-with-python)**, not with an image generator
     ([ADR 0081](docs/decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). This goes for textures, icons, GUI parts and everything else
-    players see. Until RLM-701 connects the library to `rf art`, run it without adding it to this project:
-    `uv run --no-project --with git+https://github.com/matejkadlec/draw-with-python python <script>`.
-    - **First read its guide:** `python -m dwp guide`, then the topic of the picture (`tiles`, `icons`, `gui`,
+    players see. The library is a development dependency, pinned to one version; a script in `art/draw/` draws a picture
+    or a family of them, and `uv run rf art draw <script>` writes them into `art/textures/`
+    ([art/README.md](art/README.md#texture-pipeline)).
+    - **First read its guide:** `uv run python -m dwp guide`, then the topic of the picture (`tiles`, `icons`, `gui`,
       `shapes`). Look at every picture yourself, large and at its size in the game, before you show it.
     - **You may change the library as part of your work here.** When a general drawing tool is missing or broken, fix it
       there instead of building a copy in `tools/`: a branch and a pull request in its repository, merged once an
