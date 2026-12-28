@@ -4,6 +4,7 @@ tags of the pieces that take one, and validation of the upgrade's item, template
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -123,6 +124,17 @@ def test_the_pieces_that_take_an_upgrade_are_tagged_by_archetype() -> None:
     assert every == {
         "values": ["#realmforge:netherite_upgradable/caster", "#realmforge:netherite_upgradable/melee"]
     }
+
+
+def test_the_caster_tag_is_written_without_a_caster_piece(repo: RepoPaths) -> None:
+    # RLM-635: the tag of them all names it, and vanilla drops a whole tag that names a missing one.
+    for path in (repo.content / "items").glob("*.yaml"):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(re.sub(r"^ *netherite_upgradable: true.*\n", "", text, flags=re.M), encoding="utf-8")
+    files = generate(repo)
+    assert json.loads(files[f"{DATA}/tags/item/netherite_upgradable/caster.json"]) == {"values": []}
+    upgradable = json.loads(files[f"{DATA}/tags/item/netherite_upgradable.json"])
+    assert "#realmforge:netherite_upgradable/caster" in upgradable["values"]
 
 
 def test_an_upgrade_names_one_of_our_items(repo: RepoPaths) -> None:

@@ -101,6 +101,9 @@ FIXED_ITEM_TAGS: dict[str, tuple[str, ...]] = {
         "minecraft:netherite_leggings",
         "minecraft:netherite_boots",
     ),
+    # Our gear with netherite_upgradable joins it. Always written, even empty: the tag below names it, and vanilla
+    # drops a whole tag that names a missing one, which would leave every upgrade recipe without a base (RLM-635).
+    NETHERITE_UPGRADABLE_CASTER_TAG: (),
     NETHERITE_UPGRADABLE_TAG: (f"#{NETHERITE_UPGRADABLE_MELEE_TAG}", f"#{NETHERITE_UPGRADABLE_CASTER_TAG}"),
 }
 # A player's attack damage and attack speed without a weapon (vanilla's base values): a weapon's tooltip numbers are
