@@ -123,6 +123,23 @@
       "title": "MeleeDef",
       "type": "object"
     },
+    "MobArtDef": {
+      "additionalProperties": false,
+      "description": "What the pipeline cannot read off a mob's own model (``art/models/entity/<id>.geo.json``).",
+      "properties": {
+        "hand_height": {
+          "description": "How high above its feet the middle of its hands is while its arms hang down, in model pixels (16 a block). A projectile that its spell forms grows there once the arms are raised.",
+          "exclusiveMinimum": 0,
+          "title": "Hand Height",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hand_height"
+      ],
+      "title": "MobArtDef",
+      "type": "object"
+    },
     "MobAttributesDef": {
       "additionalProperties": false,
       "description": "The mob's vanilla attributes at level 1; its level scales health, armor and damage (architecture 14.1).",
@@ -264,7 +281,7 @@
     },
     "MobModelDef": {
       "additionalProperties": false,
-      "description": "The placeholder model and texture, until A2 (RLM-48) brings the art: a build that fills the hitbox, a\nsurface, eyes and colours.",
+      "description": "The mob's look: its own model and textures (``art``), or a placeholder until it has them: a build that fills\nthe hitbox, a surface, eyes and colours.",
       "properties": {
         "arm_thickness": {
           "anyOf": [
@@ -281,9 +298,21 @@
           "description": "The arms' width and depth in texture pixels, 2 to 12 (a player's are 4); by default the build's: a golem's are 4, a slim mob's 2, a humanoid's grow with its width. Their length stays the build's.",
           "title": "Arm Thickness"
         },
+        "art": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MobArtDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its own model and textures, art/models/entity/<id>.geo.json and <id>.png (or <id>_<variant>.png for each variant), take the placeholder's place. Beside it only build stays."
+        },
         "build": {
           "default": "humanoid",
-          "description": "humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a tall head; golem: a broad body with shells on its front and back, long thick arms and a big head.",
+          "description": "humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a tall head; golem: a broad body with shells on its front and back, long thick arms and a big head. The arms of a golem, also of one with art, swing less as it walks.",
           "enum": [
             "humanoid",
             "slim",
@@ -293,10 +322,19 @@
           "type": "string"
         },
         "color": {
-          "description": "Main colour, \"#RRGGBB\".",
-          "pattern": "^#[0-9A-Fa-f]{6}$",
-          "title": "Color",
-          "type": "string"
+          "anyOf": [
+            {
+              "description": "An RGB colour, \"#RRGGBB\".",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The placeholder's main colour, \"#RRGGBB\"; it needs one.",
+          "title": "Color"
         },
         "eyes": {
           "default": "dot",
@@ -328,9 +366,6 @@
           "type": "string"
         }
       },
-      "required": [
-        "color"
-      ],
       "title": "MobModelDef",
       "type": "object"
     },
@@ -449,13 +484,22 @@
     },
     "MobVariantDef": {
       "additionalProperties": false,
-      "description": "One kind of the mob, rolled when it spawns and kept for its life: its own accent colour in its placeholder\ntexture (eyes, gems), and drops on top of the mob's own.",
+      "description": "One kind of the mob, rolled when it spawns and kept for its life: its own texture (``<id>_<variant>``, or its\naccent colour in the placeholder's), and drops on top of the mob's own.",
       "properties": {
         "accent": {
-          "description": "Its colour in the placeholder texture: pupils and gems, \"#RRGGBB\".",
-          "pattern": "^#[0-9A-Fa-f]{6}$",
-          "title": "Accent",
-          "type": "string"
+          "anyOf": [
+            {
+              "description": "An RGB colour, \"#RRGGBB\".",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its colour in the placeholder texture: pupils and gems, \"#RRGGBB\". Every variant of a placeholder has one, and none of a mob with model.art, whose variants have textures of their own.",
+          "title": "Accent"
         },
         "id": {
           "description": "The variant's id, e.g. sapphire.",
@@ -482,8 +526,7 @@
         }
       },
       "required": [
-        "id",
-        "accent"
+        "id"
       ],
       "title": "MobVariantDef",
       "type": "object"
@@ -572,7 +615,7 @@
     },
     "model": {
       "$ref": "#/$defs/MobModelDef",
-      "description": "Its placeholder model and texture."
+      "description": "Its model and texture: its own, or a placeholder."
     },
     "name": {
       "$ref": "#/$defs/LocalizedText",

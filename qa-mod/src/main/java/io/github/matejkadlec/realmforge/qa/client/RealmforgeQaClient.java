@@ -7,6 +7,7 @@ import io.github.matejkadlec.realmforge.qa.client.charge.QaChargeTrace;
 import io.github.matejkadlec.realmforge.qa.client.combat.TrainingDummyRenderer;
 import io.github.matejkadlec.realmforge.qa.client.gear.QaGearShots;
 import io.github.matejkadlec.realmforge.qa.client.keybinds.QaKeyBindShots;
+import io.github.matejkadlec.realmforge.qa.client.mobshots.QaMobShots;
 import io.github.matejkadlec.realmforge.qa.client.portal.QaPortalShots;
 import io.github.matejkadlec.realmforge.qa.client.rooms.QaRoomShots;
 import io.github.matejkadlec.realmforge.qa.client.spellshots.QaSpellShots;
@@ -29,6 +30,7 @@ public final class RealmforgeQaClient {
         QaSpellShots.registerIfRequested();
         QaGearShots.registerIfRequested();
         QaPortalShots.registerIfRequested();
+        QaMobShots.registerIfRequested();
         QaRoomShots.registerIfRequested();
         QaChargeTrace.registerIfRequested();
         FtbLibraryGreetingFilter.register();

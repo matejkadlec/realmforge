@@ -3122,7 +3122,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   `world/BlockKinds` does for block kinds ([4.4](#44-dependencies-between-features)). The rest is the mob's data: its
   name, hitbox, attributes at level 1 (health, attack damage, armor, speed, follow range, knockback resistance), how it
   idles and hits, its sounds, its death particles, its entity type tags, a caster's spells and kiting, its loot, its
-  variants and its placeholder model's look. A new archetype is Java; a new mob of an existing one is YAML.
+  variants and its look. A new archetype is Java; a new mob of an existing one is YAML.
 - **Generated** (`generate/mobs.py`): `GeneratedMobs`, which belongs to `mob`, registers each entity type with its
   `CustomMobSpec` (idle, sounds, death particles, melee, spells, kiting, variants) and gives it its attributes
   (`EntityAttributeCreationEvent`). Its loot table is vanilla's default, `realmforge:entities/<id>`, with one pool per
@@ -3131,9 +3131,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   `data/realmforge/tags/entity_type/<tag>.json`; its name is `entity.realmforge.<id>`; `GeneratedMobExpectations`
   holds what the GameTests compare.
 - **Variants:** a mob with `variants` rolls one by weight when it is created on the server, saves it
-  (`realmforge:variant`) and syncs it, so clients draw its texture (`textures/entity/<id>_<variant>.png`, the
-  variant's accent in its eyes and gems); it drops its variant's loot table, `realmforge:entities/<id>/<variant>`,
-  the mob's own drops and the variant's (a `DeathLootTable` a command set still wins).
+  (`realmforge:variant`) and syncs it, so clients draw its texture (`textures/entity/<id>_<variant>.png`); it drops
+  its variant's loot table, `realmforge:entities/<id>/<variant>`, the mob's own drops and the variant's (a `DeathLootTable` a command set still wins).
 - **Hostile:** every custom mob is a `Monster`, so it gets a level and its scaling like every hostile mob
   ([14.1](#141-mob-levels)), and a caster's spells grow with the level's damage multiple.
 - **AI** (research BM-6, BM-22): a custom mob targets a player that hurts it or that it sees. Without a target,
@@ -3191,17 +3190,22 @@ holds the same text. New feedback on a mob goes into both in the same run.
   GeckoLib's own attack controller stops with vanilla's 6-tick arm swing. While a custom mob (a caster, or a boss such
   as Astone with her boulder) casts a spell that forms its projectile, the projectile's model grows in its hands, drawn
   by the forming renderer of every caster (`client/render/SpellForming`, RLM-640), at the point its spec places at the
-  end of its arms in the cast pose (`CustomMobSpec.Hands`, from the model:
-  half an arm's thickness back from its end; Matěj's playtest of Astone, 2026-10-29) ([11.6](#116-client-side)). Until
-  A2 (RLM-48) brings the art, `rf gen` writes placeholders from the YAML's `model`: a build that fills the hitbox
+  end of its arms in the cast pose (`CustomMobSpec.Hands`; Matěj's playtest of Astone, 2026-10-29)
+  ([11.6](#116-client-side)). `rf gen` works that point out from the shoulder's pivot and from where the hands hang: the
+  YAML's `model.art.hand_height`, or half an arm's thickness back from the end of a placeholder's arm.
+- **A mob's look** is its own model and textures from `art/models/entity/` (`model.art`, `art/mob_models.py`,
+  [ADR 0083](decisions/0083-a-mobs-texture-keeps-its-own-colours.md), [art/README](../art/README.md)), which `rf gen`
+  writes as they are and checks for the six bones the animations turn. The animations are generated for every mob. The
+  Hewn Sentinel, the Hewn Chanter and Astone have theirs since RLM-743 (Matěj's picks of 2026-12-28): the Sentinel
+  mossy bricks in two halves that its gem holds together, with cut gems for eyes; the Chanter pale stones joined by
+  amethyst; Astone below. A mob without `art` has a placeholder from the YAML's `model`: a build that fills the hitbox
   (`humanoid`; `slim`, an enderman's long legs and arms and a tall head; `golem`, a broad body with shells on its front
   and back, long arms as thick as a player's and a big head, moss hanging off the shells), arms of the build's
-  thickness or the YAML's `arm_thickness` (Astone's 8 pixels, twice a golem's), a surface (`speckled`,
+  thickness or the YAML's `arm_thickness`, a surface (`speckled`,
   `smooth`, or `mossy_bricks`: vanilla's brick layout of 8 by 4 pixels with grey mortar, every brick its own shade and
   lit on its top and left edges, moss in clumps of at least 5 pixels, and on each shell's outer face a long crack after
   Matěj's drawing, a dark grey rim round the variant's gem) and eyes (`dot`, `tall`, or `gem`: each 2x3, a white column
-  outside and the variant's colour inside, two lighter pixels above a darker one). The Sentinel's texture from Retro
-  Diffusion is RLM-401, local-only.
+  outside and the variant's colour inside, two lighter pixels above a darker one).
 - **Neat's card** is filled only by `LivingEntityRenderer`'s extraction, which GeckoLib's renderer does not run, so
   `client/compat/neat/NeatCard` runs it for our mobs ([19.4](#194-optional-integrations)).
 - Minimap icons for Xaero's maps are generated files, no code ([ADR 0002](decisions/0002-hybrid-core-mod-and-modpack.md));
@@ -3345,15 +3349,16 @@ phases:
 
 W5b (RLM-491; [chapter 2, Part 10](lore/chapters/02-the-weight-of-stone.md), quest 14): Undervault's guardian, a
 colossus of living stone (she/her) that the Gatewrights set at the stone arena's altar to weigh whoever comes for the
-next signets; a trial, not a villain. Her body is `content/mobs/astone.yaml` (2 by 5 blocks, a golem placeholder with
-arms twice a golem's thickness until A2, in `#realmforge:stone_creatures`, breaking apart into Vaultstone), her fight
+next signets; a trial, not a villain. Her body is `content/mobs/astone.yaml` (2 by 5 blocks, in
+`#realmforge:stone_creatures`, breaking apart into Vaultstone), her look Matěj's pick of 2026-12-28 (RLM-743, a carved
+statue of a woman under a stone ring like a gate, her three drops set into her as an orange, a gold and a light blue
+stone), her fight
 `content/bosses/astone.yaml`, her sounds `content/sounds/astone*.yaml`, and her kill XP rank is a realm guardian's 20
 (RLM-192). Level 18, Undervault's highest, unless a run of the stone arena (W6, RLM-36) gives her its level; an arena
 of radius 20, a white bar, the default 3 s phase change. Matěj's playtest of 2026-10-29 shaped her look (thicker arms,
-the boulder formed in her hands, a Quake that slams, grey rings) and passed her with placeholders: her own art (her
-texture from Undervault's final stone, her particles and spell visuals, stones breaking off her in the fight) waits for
-RLM-502, and her balance against level-18 characters with the finished stats, spells and gear for RLM-503, so her
-numbers stay proposals. Until then she is buffed for the M1 class checks (RLM-580; Matěj, 2026-11-03, after both
+the boulder formed in her hands, a Quake that slams, grey rings) and passed her with placeholders: her own particles
+and spell visuals and the stones breaking off her in the fight wait for RLM-502, and her balance against level-18 characters
+with the finished stats, spells and gear for RLM-503, so her numbers stay proposals. Until then she is buffed for the M1 class checks (RLM-580; Matěj, 2026-11-03, after both
 level-18 classes found her far too weak): 1,500 health at level 18 (it was 800), three times her damage (attack damage
 21, her spells' amounts tripled), and her fists ignore 15 % of a player's armor and drain 15 % more of a magic shield
 (`armor_shred_percent` and `magic_shield_damage_percent` in her mob data), her spells 30 % (15 % of their own on

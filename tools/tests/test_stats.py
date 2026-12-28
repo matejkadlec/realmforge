@@ -12,7 +12,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.stat_rule import StatRuleDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import write
+from tests.conftest import drop_unused_mob_art, write
 
 GENERATED = "mod/src/generated/java/io/github/matejkadlec/realmforge/generated"
 STATS_JAVA = f"{GENERATED}/GeneratedStats.java"
@@ -827,6 +827,7 @@ def test_no_stats_or_rules_still_compile(repo: RepoPaths) -> None:
     # Astone's kill XP rank names her body, and Royalty's all-stats our caster stats (RLM-548).
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     (repo.content / "apotheosis_gems" / "royalty.yaml").unlink()
+    drop_unused_mob_art(repo)
     files = generate(repo)
     assert "ALL = List.of();" in files[STATS_JAVA].decode()
     expectations = files[EXPECTATIONS].decode()

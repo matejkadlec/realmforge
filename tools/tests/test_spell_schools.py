@@ -12,7 +12,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.spell_school import SpellSchoolDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_class_kits, write
+from tests.conftest import drop_class_kits, drop_unused_mob_art, write
 
 DATA = "mod/src/generated/resources/data"
 SCHOOL_DATA = f"{DATA}/realmforge/realmforge/spell_school"
@@ -300,6 +300,7 @@ def test_no_magic_school_writes_no_armor_tag(repo: RepoPaths) -> None:
     for name in ("battle_shout", "shield_bash", "charge"):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     drop_class_kits(repo.content)
+    drop_unused_mob_art(repo)
     files = generate(repo)
     assert f"{TAGS}/bypasses_cooldown.json" in files
     assert json.loads(files[f"{TAGS}/no_knockback.json"]) == {"values": ["realmforge:physical"]}
@@ -348,6 +349,7 @@ def test_no_schools_still_compile(repo: RepoPaths) -> None:
             file.unlink()
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     drop_class_kits(repo.content)
+    drop_unused_mob_art(repo)
     files = generate(repo)
     assert "ALL = List.of();" in files[KEYS_JAVA].decode()
     assert "SPELL_SCHOOLS = List.of();" in files[EXPECTATIONS].decode()

@@ -94,6 +94,7 @@ Background: [vision](../vision.md) (the owner's goals) and [research notes](../r
 | [0080](0080-a-looks-trail-burst-and-swirl-are-emitters-with-colours-of-their-own.md) | A look's trail, burst and swirl are each up to three emitters that share the particle budget and may name colours of their own (fire's smoke is black, its embers orange); a burst emitter's spread; a look's material is approved art in `art/textures/material/`, the frost one cleaned into the palette's `rime` ramp alone | Accepted (amends 0073) |
 | [0081](0081-pictures-are-drawn-in-code-with-draw-with-python.md) | Pictures are drawn in code with our own library, draw-with-python | Accepted (supersedes 0023, refines 0007) |
 | [0082](0082-agents-design-and-build-the-rooms-of-our-dungeons.md) | Agents design and build the rooms of our own dungeons as scripts with the room kit (`art/rooms/`), judged on screenshots from inside; Matěj walks through and approves, and a room he changes in the game replaces its script | Accepted (amends 0028) |
+| [0083](0083-a-mobs-texture-keeps-its-own-colours.md) | A custom mob's own model and textures (`art/models/entity/`) come into the game as they were drawn, in colours of their own, not the project palette's | Accepted (amends 0081, 0007) |
 
 ## Open questions (not decided)
 

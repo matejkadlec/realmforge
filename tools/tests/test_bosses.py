@@ -15,7 +15,7 @@ from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.boss import BossDef
 from realmforge_tools.schema.mob import MobDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import write
+from tests.conftest import drop_unused_mob_art, write
 
 BOSS_DATA = "mod/src/generated/resources/data/realmforge/realmforge/boss"
 BOSSES_TAG = "mod/src/generated/resources/data/c/tags/entity_type/bosses.json"
@@ -418,6 +418,7 @@ def test_no_bosses_still_compile(repo: RepoPaths) -> None:
         (repo.content / "mobs" / f"{name}.yaml").unlink()
     # Astone's kill XP rank names her body.
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
+    drop_unused_mob_art(repo)
     files = generate(repo)
     assert "BOSSES = List.of();" in files[BOSS_EXPECTATIONS].decode()
     assert not any(path.startswith(BOSS_DATA) for path in files)

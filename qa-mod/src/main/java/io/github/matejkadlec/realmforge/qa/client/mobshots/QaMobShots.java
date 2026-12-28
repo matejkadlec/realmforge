@@ -1,0 +1,319 @@
+package io.github.matejkadlec.realmforge.qa.client.mobshots;
+
+import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
+import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
+import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
+import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Screenshots of the custom mobs' models and textures for an agent (RLM-743): with the environment variable {@code
+ * REALMFORGE_QA_MOB_SHOTS} set, the dev client creates a fresh superflat creative world from the title screen and puts
+ * every custom mob in front of the player's eyes in turn, each of its variants, and saves it to {@code
+ * run/client/screenshots/<label>-mob-<mob>[-<variant>]-<view>.png}: standing from the front, from both sides, half
+ * turned and from the back, then (the first variant alone, as the others share its model) walking past, swinging its
+ * arms for a hit, and casting the spells of {@link #SPELLS} with what forms in its hands. Then it quits. The poses play
+ * at a quarter of the game's speed, so a slow headless client still draws them. {@code REALMFORGE_QA_MOB_SHOTS_MOBS}, a
+ * regular expression, takes only the mobs whose ids match. It needs no input ({@code docs/dev-setup.md}, 3.3).
+ */
+public final class QaMobShots {
+    static final String ENVIRONMENT_VARIABLE = "REALMFORGE_QA_MOB_SHOTS";
+    static final String MOBS_VARIABLE = "REALMFORGE_QA_MOB_SHOTS_MOBS";
+
+    /** Ticks in the new world before the first mob: chunks, the time of day and the weather settle. */
+    private static final int SETTLE_TICKS = 60;
+    /** Ticks a mob gets to arrive on the client, or to turn, before it is shot. */
+    private static final int TURN_TICKS = 12;
+    /** Ticks for the last screenshot to reach the disk before the client quits. */
+    private static final int WRITE_TICKS = 40;
+    private static final int FIELD_OF_VIEW = 70;
+    /** How the mob turns to the camera, which looks south: its yaw by the view's name. */
+    private static final List<Map.Entry<String, Float>> VIEWS = List.of(Map.entry("front", 180F),
+            Map.entry("half", 225F), Map.entry("left", 90F), Map.entry("right", 270F), Map.entry("back", 0F));
+    private static final float HALF = 225F;
+    /** The spells a mob is shot casting, by its id. */
+    private static final Map<String, List<String>> SPELLS = Map.of("hewn_chanter", List.of("stoneform"), "astone",
+            List.of("astone_boulder", "astone_quake"));
+    /** For the spells to aim at; it survives them all. */
+    private static final String TARGET = "summon minecraft:villager ~9 ~ ~-1 {NoAI:1b,Silent:1b,Health:1000.0f,"
+            + "attributes:[{id:\"minecraft:max_health\",base:1000.0}]}";
+    /** Where the target stands from the caster: the way the half-turned mob faces, within 8 blocks, out of the view. */
+    private static final String TARGET_SPOT = "~6 ~ ~-3";
+
+    /** One tick of the plan: what happens at it. */
+    private record Step(int tick, Runnable action) {
+    }
+
+    private enum Stage { TITLE, WORLD, SHOOTING, DONE }
+
+    private final String prefix;
+    private final String only;
+    private final List<Step> steps = new ArrayList<>();
+    private Stage stage = Stage.TITLE;
+    private boolean characterCreated;
+    private int ticks;
+    /** The server's mob that is being shot; only its thread touches it. */
+    private volatile @Nullable CustomMob shown;
+
+    private QaMobShots(String prefix, String only) {
+        this.prefix = prefix;
+        this.only = only;
+    }
+
+    /** Starts the run when the environment variable is set; a normal dev client is unaffected. */
+    public static void registerIfRequested() {
+        String prefix = System.getenv(ENVIRONMENT_VARIABLE);
+        if (prefix == null || prefix.isBlank()) {
+            return;
+        }
+        String only = System.getenv(MOBS_VARIABLE);
+        QaMobShots run = new QaMobShots(prefix.strip(), only == null || only.isBlank() ? ".*" : only.strip());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> run.tick(Minecraft.getInstance()));
+        RealmforgeQa.LOGGER.info("Mob screenshots requested ({}): the client will create a world and quit", prefix);
+    }
+
+    private void tick(Minecraft minecraft) {
+        LocalPlayer player = minecraft.player;
+        switch (stage) {
+            case TITLE -> {
+                if (minecraft.screen instanceof TitleScreen) {
+                    createWorld(minecraft);
+                    stage = Stage.WORLD;
+                }
+            }
+            case WORLD -> {
+                if (player == null || minecraft.level == null) {
+                    return;
+                }
+                if (!characterCreated) {
+                    // A new world opens character creation (C1), which closes once the player has a character.
+                    player.connection.sendCommand("qa character create realmforge:human realmforge:mage");
+                    player.connection.sendCommand("clear");
+                    characterCreated = true;
+                }
+                if (minecraft.screen != null) {
+                    return;
+                }
+                keepStill(minecraft, player);
+                ticks++;
+                if (ticks == 1) {
+                    for (String command : List.of("gamerule advance_time false", "gamerule advance_weather false",
+                            "gamerule spawn_mobs false", "time set noon", "weather clear", TARGET)) {
+                        player.connection.sendCommand(command);
+                    }
+                } else if (ticks == SETTLE_TICKS) {
+                    plan(minecraft);
+                    ticks = 0;
+                    stage = Stage.SHOOTING;
+                }
+            }
+            case SHOOTING -> {
+                if (player == null) {
+                    return;
+                }
+                keepStill(minecraft, player);
+                ticks++;
+                steps.stream().filter(step -> step.tick() == ticks).forEach(step -> step.action().run());
+                if (steps.isEmpty() || ticks == steps.getLast().tick() + WRITE_TICKS) {
+                    stage = Stage.DONE;
+                    minecraft.stop();
+                }
+            }
+            case DONE -> {
+            }
+        }
+    }
+
+    private void plan(Minecraft minecraft) {
+        minecraft.options.fov().set(FIELD_OF_VIEW);
+        minecraft.options.hideGui = true;
+        minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+        int tick = 1;
+        for (var holder : GeneratedMobs.ALL) {
+            EntityType<? extends CustomMob> type = holder.get();
+            String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+            if (!id.matches(only)) {
+                continue;
+            }
+            // Far enough for the whole mob: the view is 1.4 times as tall as the distance. The poses raise the arms.
+            double distance = type.getHeight() * 1.5;
+            List<String> variants = variants(minecraft, type);
+            for (String variant : variants) {
+                String name = variant.isEmpty() ? id : id + "-" + variant;
+                steps.add(new Step(tick, () -> show(minecraft, type, variant, 0, distance)));
+                for (Map.Entry<String, Float> view : VIEWS) {
+                    steps.add(new Step(tick + 1, () -> turnShown(minecraft, view.getValue())));
+                    tick += TURN_TICKS;
+                    steps.add(new Step(tick, () -> shoot(minecraft, name + "-" + view.getKey())));
+                }
+                tick += 2;
+            }
+            tick = poses(minecraft, type, id, variants.getFirst(), type.getHeight() * 2, tick);
+        }
+    }
+
+    /** The mob walking past, swinging and casting, from {@code tick} on; returns the first tick after it. */
+    private int poses(Minecraft minecraft, EntityType<? extends CustomMob> type, String id, String variant,
+            double distance, int tick) {
+        steps.add(new Step(tick, () -> {
+            minecraft.player.connection.sendCommand("tick rate 5");
+            show(minecraft, type, variant, -2, distance);
+            // It has to stand on the ground before it finds a way, and nothing of its own may turn it off that way.
+            server(minecraft, mob -> {
+                mob.setNoAi(false);
+                mob.goalSelector.removeAllGoals(goal -> true);
+            });
+        }));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> server(minecraft,
+                mob -> mob.getNavigation().moveTo(mob.getX() + 6, mob.getY(), mob.getZ(), 1.0))));
+        tick = frames(minecraft, id + "-walk", tick, 6, 24);
+        steps.add(new Step(tick, () -> show(minecraft, type, variant, 0, distance)));
+        steps.add(new Step(tick + 1, () -> turnShown(minecraft, HALF)));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> server(minecraft, mob -> mob.swing(InteractionHand.MAIN_HAND, true))));
+        tick = frames(minecraft, id + "-swing", tick, 3, 18);
+        for (String spell : SPELLS.getOrDefault(id, List.of())) {
+            String caster = "execute as @e[type=realmforge:" + id + ",limit=1,sort=nearest] at @s run ";
+            String target = " @e[type=minecraft:villager,limit=1,sort=nearest]";
+            steps.add(new Step(tick, () -> {
+                minecraft.player.connection.sendCommand(caster + "tp" + target + " " + TARGET_SPOT);
+                minecraft.player.connection.sendCommand(caster + "qa spell cast realmforge:" + spell + target);
+            }));
+            tick = frames(minecraft, id + "-" + spell, tick, 6, 48) + 20;
+        }
+        steps.add(new Step(tick, () -> minecraft.player.connection.sendCommand("tick rate 20")));
+        return tick + 1;
+    }
+
+    /** A frame every {@code every} ticks for {@code length} ticks after {@code tick}; returns the tick after them. */
+    private int frames(Minecraft minecraft, String name, int tick, int every, int length) {
+        for (int after = every; after <= length; after += every) {
+            String frame = String.format("%s-t%02d", name, after);
+            steps.add(new Step(tick + after, () -> shoot(minecraft, frame)));
+        }
+        return tick + length + 1;
+    }
+
+    /** The variants of {@code type}, or one empty id for a mob of one kind. */
+    private static List<String> variants(Minecraft minecraft, EntityType<? extends CustomMob> type) {
+        CustomMob mob = type.create(minecraft.level, EntitySpawnReason.COMMAND);
+        List<String> ids = mob.spec().variants().stream().map(CustomMobSpec.Variant::id).toList();
+        return ids.isEmpty() ? List.of("") : ids;
+    }
+
+    /** Puts a new mob {@code east} and {@code south} of the player in the place of the one before, standing still. */
+    private void show(Minecraft minecraft, EntityType<? extends CustomMob> type, String variant, double east,
+            double south) {
+        double x = minecraft.player.getX() + east;
+        double y = minecraft.player.getY();
+        double z = minecraft.player.getZ() + south;
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        server.execute(() -> {
+            if (shown != null) {
+                shown.discard();
+            }
+            ServerLevel level = server.overworld();
+            CustomMob mob = type.create(level, EntitySpawnReason.COMMAND);
+            if (!variant.isEmpty()) {
+                mob.setVariant(variant);
+            }
+            mob.setNoAi(true);
+            mob.setSilent(true);
+            mob.snapTo(x, y, z, 180F, 0F);
+            turn(mob, 180F);
+            level.addFreshEntity(mob);
+            shown = mob;
+        });
+    }
+
+    /** Turns the mob that is shown, on the client too: there a standing mob's body follows its head only slowly. */
+    private void turnShown(Minecraft minecraft, float yaw) {
+        server(minecraft, mob -> {
+            turn(mob, yaw);
+            int id = mob.getId();
+            minecraft.execute(() -> {
+                if (minecraft.level.getEntity(id) instanceof CustomMob seen) {
+                    turn(seen, yaw);
+                }
+            });
+        });
+    }
+
+    private static void turn(CustomMob mob, float yaw) {
+        mob.setYRot(yaw);
+        mob.setYBodyRot(yaw);
+        mob.setYHeadRot(yaw);
+    }
+
+    /** Runs {@code action} on the mob that is shown, on the server's thread. */
+    private void server(Minecraft minecraft, Consumer<CustomMob> action) {
+        minecraft.getSingleplayerServer().execute(() -> {
+            if (shown != null) {
+                action.accept(shown);
+            }
+        });
+    }
+
+    private void shoot(Minecraft minecraft, String name) {
+        Screenshot.grab(minecraft.gameDirectory, prefix + "-mob-" + name + ".png", minecraft.getMainRenderTarget(), 1,
+                message -> RealmforgeQa.LOGGER.info("Mob screenshot: {}", message.getString()));
+    }
+
+    private static void createWorld(Minecraft minecraft) {
+        String name = "qa-mob-shots-" + System.currentTimeMillis();
+        // Not peaceful: the custom mobs are monsters, which a peaceful world removes.
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE,
+                new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true,
+                WorldDataConfiguration.DEFAULT);
+        // createFreshLevel loads the world without the experimental-settings confirmation that the create-world
+        // screen shows for our data pack dimensions, so no click is needed.
+        minecraft.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(0L, false, false),
+                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET)
+                        .getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                minecraft.screen);
+    }
+
+    /**
+     * Holds the player looking level to the south with nothing in the way: no pause on lost focus and a released
+     * mouse, so WSLg's broken pointer lock cannot turn the camera.
+     */
+    private static void keepStill(Minecraft minecraft, LocalPlayer player) {
+        minecraft.options.pauseOnLostFocus = false;
+        if (minecraft.mouseHandler.isMouseGrabbed()) {
+            minecraft.mouseHandler.releaseMouse();
+        }
+        player.setYRot(0);
+        player.setXRot(0);
+        player.yRotO = 0;
+        player.xRotO = 0;
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        player.setYBodyRot(0);
+        player.yBodyRotO = 0;
+    }
+}

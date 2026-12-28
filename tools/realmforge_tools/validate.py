@@ -16,7 +16,7 @@ from typing import NamedTuple
 from pydantic import BaseModel
 
 from realmforge_tools.apotheosis import Snapshot, fit, load_snapshot
-from realmforge_tools.art import approved, frame_looks, spell_models
+from realmforge_tools.art import approved, frame_looks, mob_models, spell_models
 from realmforge_tools.content import Content, Entry, RoomEntry, SetPieceEntry, load_content
 from realmforge_tools.id_universe import NEOFORGE_ATTRIBUTES, IdUniverse, load_vanilla
 from realmforge_tools.problems import Problem, ValidationFailed
@@ -263,6 +263,7 @@ def load_and_validate(
         + approved.problems(paths, content)
         + sound_art.problems(paths, content)
         + spell_models.problems(paths, content)
+        + mob_models.problems(paths, content)
         + frame_looks.problems(paths)
         + _check_player_animations(content, paths)
         + _check_worldgen_clashes(content, paths)

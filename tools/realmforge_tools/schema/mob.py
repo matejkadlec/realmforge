@@ -5,9 +5,10 @@ class with its AI (``mob/custom/``): ``melee`` fights in melee, ``caster`` casts
 and steps between its casts, and ``boss`` is the body of a boss (``boss/BossMob``), which fights in melee and casts
 the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3). Everything else is the
 mob's data: its name, size, attributes, how it idles and hits, its sounds, how it breaks apart, its loot (a vanilla
-loot table, ``data/realmforge/loot_table/entities/<id>.json``, one per variant), its variants and its placeholder
-model's look. Its model and animations are placeholders until A2 (RLM-48) brings the art. A custom mob is hostile, so
-it gets a level and its scaling like every hostile mob (architecture 14.1).
+loot table, ``data/realmforge/loot_table/entities/<id>.json``, one per variant), its variants and its look: its own
+model and textures from ``art/models/entity/`` (``model.art``, RLM-743), or a placeholder's build, surface and colours
+until it has them. A custom mob is hostile, so it gets a level and its scaling like every hostile mob (architecture
+14.1).
 """
 
 from __future__ import annotations
@@ -253,25 +254,46 @@ class MobSoundsDef(StrictModel):
 
 
 class MobVariantDef(StrictModel):
-    """One kind of the mob, rolled when it spawns and kept for its life: its own accent colour in its placeholder
-    texture (eyes, gems), and drops on top of the mob's own."""
+    """One kind of the mob, rolled when it spawns and kept for its life: its own texture (``<id>_<variant>``, or its
+    accent colour in the placeholder's), and drops on top of the mob's own."""
 
     id: ContentId = Field(description="The variant's id, e.g. sapphire.")
     weight: int = Field(default=1, ge=1, le=1000, description="How likely it is against the other variants.")
-    accent: HexColor = Field(description='Its colour in the placeholder texture: pupils and gems, "#RRGGBB".')
+    accent: HexColor | None = Field(
+        default=None,
+        description='Its colour in the placeholder texture: pupils and gems, "#RRGGBB". Every variant of a '
+        "placeholder has one, and none of a mob with model.art, whose variants have textures of their own.",
+    )
     loot: list[MobDropDef] = Field(
         default_factory=list, description="What this variant drops besides the mob's own."
     )
 
 
-class MobModelDef(StrictModel):
-    """The placeholder model and texture, until A2 (RLM-48) brings the art: a build that fills the hitbox, a
-    surface, eyes and colours."""
+class MobArtDef(StrictModel):
+    """What the pipeline cannot read off a mob's own model (``art/models/entity/<id>.geo.json``)."""
 
+    hand_height: float = Field(
+        gt=0,
+        allow_inf_nan=False,
+        description="How high above its feet the middle of its hands is while its arms hang down, in model pixels "
+        "(16 a block). A projectile that its spell forms grows there once the arms are raised.",
+    )
+
+
+class MobModelDef(StrictModel):
+    """The mob's look: its own model and textures (``art``), or a placeholder until it has them: a build that fills
+    the hitbox, a surface, eyes and colours."""
+
+    art: MobArtDef | None = Field(
+        default=None,
+        description="Its own model and textures, art/models/entity/<id>.geo.json and <id>.png (or "
+        "<id>_<variant>.png for each variant), take the placeholder's place. Beside it only build stays.",
+    )
     build: Literal["humanoid", "slim", "golem"] = Field(
         default="humanoid",
         description="humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a tall head; "
-        "golem: a broad body with shells on its front and back, long thick arms and a big head.",
+        "golem: a broad body with shells on its front and back, long thick arms and a big head. The arms of a golem, "
+        "also of one with art, swing less as it walks.",
     )
     surface: Literal["speckled", "smooth", "mossy_bricks"] = Field(
         default="speckled",
@@ -283,7 +305,9 @@ class MobModelDef(StrictModel):
         description="dot: one bright pixel each; tall: two bright pixels each; gem: 2x3 white with a two-pixel pupil "
         "in the variant's accent.",
     )
-    color: HexColor = Field(description='Main colour, "#RRGGBB".')
+    color: HexColor | None = Field(
+        default=None, description='The placeholder\'s main colour, "#RRGGBB"; it needs one.'
+    )
     moss: HexColor = Field(default="#56702F", description='The moss of mossy_bricks, "#RRGGBB".')
     arm_thickness: int | None = Field(
         default=None,
@@ -292,6 +316,17 @@ class MobModelDef(StrictModel):
         description="The arms' width and depth in texture pixels, 2 to 12 (a player's are 4); by default the "
         "build's: a golem's are 4, a slim mob's 2, a humanoid's grow with its width. Their length stays the build's.",
     )
+
+    @model_validator(mode="after")
+    def _art_or_placeholder(self) -> MobModelDef:
+        if self.art is None:
+            if self.color is None:
+                raise ValueError("a placeholder needs its color; a mob with its own model has art")
+            return self
+        extra = sorted(self.model_fields_set - {"art", "build"})
+        if extra:
+            raise ValueError(f"only a placeholder has {', '.join(extra)}: a mob with art keeps only build")
+        return self
 
 
 class MobDef(StrictModel):
@@ -333,7 +368,7 @@ class MobDef(StrictModel):
     variants: list[MobVariantDef] = Field(
         default_factory=list, description="Its kinds, one rolled at spawn; none: a single kind."
     )
-    model: MobModelDef = Field(description="Its placeholder model and texture.")
+    model: MobModelDef = Field(description="Its model and texture: its own, or a placeholder.")
 
     @model_validator(mode="after")
     def _archetype_fields(self) -> MobDef:
@@ -355,6 +390,12 @@ class MobDef(StrictModel):
             raise ValueError("a mob of one kind needs no variants: name two or more, or none")
         if self.model.eyes == "gem" and not self.variants:
             raise ValueError("gem eyes take their pupils from the variants' accents: name the variants")
+        for variant in self.variants:
+            if (variant.accent is None) != (self.model.art is not None):
+                raise ValueError(
+                    f"variant {variant.id}: accent colours the placeholder's eyes and gems, so every variant has one "
+                    "without model.art, and none with it"
+                )
         for drops in [self.loot] + [self.loot + variant.loot for variant in self.variants]:
             items = [drop.item for drop in drops]
             repeated = sorted({item for item in items if items.count(item) > 1})
@@ -376,6 +417,16 @@ def tags_of(mob: MobDef) -> list[str]:
 def melee_of(mob: MobDef) -> MeleeDef:
     """How ``mob`` hits: its ``melee``, or vanilla's defaults."""
     return mob.melee if mob.melee is not None else MeleeDef()
+
+
+def mob_texture(mob: MobDef, variant: MobVariantDef | None) -> str:
+    """The texture's name under ``textures/entity/``: the mob's id, a variant's ``<id>_<variant>``."""
+    return mob.id if variant is None else f"{mob.id}_{variant.id}"
+
+
+def mob_textures(mob: MobDef) -> list[str]:
+    """The names of every texture of ``mob``: one, or one per variant."""
+    return [mob_texture(mob, variant) for variant in mob.variants or [None]]
 
 
 def mob_id(mob: str) -> str:

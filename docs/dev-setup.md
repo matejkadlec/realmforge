@@ -258,6 +258,13 @@ there while the game runs. The handoff gives the commands
   `run/client/screenshots/<label>-gear-<look>-<front|back>.png` with the HUD hidden, then open the survival inventory
   with every armor piece in it for the item icons (`<label>-gear-inventory.png`), and quit (RLM-505). Headless:
   `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variable set.
+- **Mob screenshots without input.** `REALMFORGE_QA_MOB_SHOTS=<label> ./gradlew runClient -PofflineClient
+  -PleanClient` makes the QA mod create a superflat world, put every custom mob in front of the player in turn, each of
+  its variants, and save it to `run/client/screenshots/<label>-mob-<mob>[-<variant>]-<view>.png` without the HUD
+  (`front`, `half` turned, `left`, `right`, `back`), then the first variant walking past, swinging for a hit and casting
+  (Stoneform, Hurled Boulder, Quake) at a quarter of the game's speed (`-walk-t<tick>`, `-swing-t<tick>`,
+  `-<spell>-t<tick>`), and quit (RLM-743). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
+  ids match. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set.
 - **Realm portal screenshots without input.** `REALMFORGE_QA_PORTAL_SHOTS=<label> ./gradlew runClient -PofflineClient
   -PleanClient` makes the QA mod create a superflat world and a level 1 Mage, build a frame of Gatewright Bricks round
   a Gatewright Sealstone in front of them and save to `run/client/screenshots/<label>-portal-<state>.png`: the frame
