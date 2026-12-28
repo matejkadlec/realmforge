@@ -4811,15 +4811,19 @@ still has the plain list; once a pinned build fixes it, the mixin can be removed
 fixed and level-free ([14.4](#144-merchants), RLM-285; `MerchantGameTests`): `VillagerSpecialPricesMixin` makes
 `Villager#updateSpecialPrices`, private and called by every `startTrading`, do nothing for a profession in
 `#realmforge:fixed_price` (Hero of the Village's discount is unconditional there), and `MerchantProgressBarMixin`
-makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has four, for dev
+makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has five, for dev
 runs only: `GameTestServerMixin` gives the
 GameTest world the data pack dimensions, which vanilla leaves out ([20](#20-tests-per-layer)), `ServerLevelMixin`
 makes `ServerLevel#areEntitiesLoaded` read false for a chunk a GameTest holds back (`HeldBackEntities`, with a
 deadline, RLM-651), as while its entities still load on the entity manager's IO thread, which a test cannot otherwise
 slow down, `ServerLevelAccessor` reads the level's private entity manager, so that the GameTest server can wait for
 the entities of the chunks plots load with a limit of its own and past that held-back answer
-([15.5](#155-instances), `GameTestChunkLoads`, RLM-677), and
-`MinecraftProfileLookupMixin`, a client mixin (the config's `client` list), retries the dev client's one profile
+([15.5](#155-instances), `GameTestChunkLoads`, RLM-677),
+`MouseHandlerAccessor`, a client accessor (the config's `client` list), sets `MouseHandler`'s `xpos` and `ypos`, so
+the QA mod's screenshot runs (`QaSpellTreeShots`, RLM-333) can put the cursor over a widget and a frame draws its
+tooltip, since moving the real cursor under Xvfb reaches no window callback; it names its target by string, as the
+package is outside `client/`, and
+`MinecraftProfileLookupMixin`, a client mixin like it, retries the dev client's one profile
 lookup at startup up to three times, 1 s and then 2 s apart (`ProfileLookupRetry`, RLM-570;
 `ProfileLookupRetryGameTests`). Mojang's session server sometimes times out there, and vanilla then plays the whole
 session with the account's default skin. It names `net.minecraft.client.Minecraft` by string and wraps an authlib
