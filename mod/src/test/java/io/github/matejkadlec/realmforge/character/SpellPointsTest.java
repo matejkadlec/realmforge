@@ -28,12 +28,12 @@ class SpellPointsTest {
     private static final ResourceKey<Spell> BOTH = spell("bloodthirst");
     /** A small tree: the free first spell and another in row 1, two in row 2 (one needing the other), two in row 3. */
     private static final List<SpellPoints.Place> PLACES = List.of(
-            new SpellPoints.Place(FIRST, 1, List.of()),
-            new SpellPoints.Place(OTHER, 1, List.of()),
-            new SpellPoints.Place(ROW_TWO, 2, List.of()),
-            new SpellPoints.Place(BESIDE, 2, List.of(ROW_TWO)),
-            new SpellPoints.Place(ROW_THREE, 3, List.of()),
-            new SpellPoints.Place(BOTH, 3, List.of(ROW_THREE, ROW_TWO)));
+            new SpellPoints.Place(FIRST, 1, List.of(), 5),
+            new SpellPoints.Place(OTHER, 1, List.of(), 3),
+            new SpellPoints.Place(ROW_TWO, 2, List.of(), 3),
+            new SpellPoints.Place(BESIDE, 2, List.of(ROW_TWO), 2),
+            new SpellPoints.Place(ROW_THREE, 3, List.of(), 5),
+            new SpellPoints.Place(BOTH, 3, List.of(ROW_THREE, ROW_TWO), 2));
 
     private static ResourceKey<Spell> spell(String path) {
         return ResourceKey.create(SpellRegistries.SPELL, Realmforge.id(path));

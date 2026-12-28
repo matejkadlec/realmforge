@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.client.screen;
 
 import io.github.matejkadlec.realmforge.client.hud.SpellIcons;
 import io.github.matejkadlec.realmforge.client.hud.SpellSlots;
+import io.github.matejkadlec.realmforge.client.screen.Lettering.Face;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellBarView;
 import java.util.ArrayList;
@@ -16,14 +17,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * A spell's tooltip in the spellbook (A1, RLM-642): the lines {@code SpellTooltip} writes, with the spell's icon in
- * its frame beside the name when it has one ({@link SpellIcons}). The icon is a tooltip component of our own, built
- * here and drawn with the screen's tooltip, so it needs no registered factory.
+ * A spell's tooltip in the spellbook (A1, RLM-642): the lines {@code SpellTooltip} writes, in the windows' typeface
+ * ({@link Lettering}, RLM-694), with the spell's icon in its frame beside the name when it has one ({@link SpellIcons}).
+ * The icon is a tooltip component of our own, built here and drawn with the screen's tooltip, so it needs no registered
+ * factory.
  */
 final class SpellTooltips {
     /** The width a tooltip's lines wrap at. */
     static final int WIDTH = 200;
-    /** The icon's slot in the tooltip, as small as a slot of the spell list. */
+    /** The icon's slot in the tooltip: the icon with its frame. */
     private static final int SLOT = 18;
     private static final int NAME_GAP = 5;
     private static final int NAME_COLOR = 0xFFFFFFFF;
@@ -35,25 +37,20 @@ final class SpellTooltips {
      * Shows {@code lines} as the tooltip of {@code spell} at the mouse, wrapped at {@link #WIDTH}; the first line is
      * the spell's name, which stands beside its icon.
      */
-    static void show(GuiGraphicsExtractor graphics, Font font, ResourceKey<Spell> key, Spell spell,
+    static void show(GuiGraphicsExtractor graphics, Lettering lettering, ResourceKey<Spell> key, Spell spell,
             List<Component> lines, int mouseX, int mouseY) {
         if (lines.isEmpty()) {
             return;
         }
         List<ClientTooltipComponent> components = new ArrayList<>();
-        int text = 0;
-        if (SpellIcons.sprite(key).isPresent()) {
-            components.add(new Header(key, spell, lines.getFirst().getVisualOrderText()));
-            text = 1;
-        }
-        for (Component line : lines.subList(text, lines.size())) {
-            for (FormattedCharSequence part : font.split(line, WIDTH)) {
-                components.add(ClientTooltipComponent.create(part));
-            }
-        }
+        FormattedCharSequence name = lettering.in(Face.HEADING, lines.getFirst()).getVisualOrderText();
+        components.add(SpellIcons.sprite(key).isPresent() ? new Header(key, spell, name)
+                : ClientTooltipComponent.create(name));
+        lines.stream().skip(1).flatMap(line -> lettering.lines(Face.TEXT, line, WIDTH).stream())
+                .map(ClientTooltipComponent::create).forEach(components::add);
         // As a screen's own tooltip is drawn: on a stratum above everything the screen has drawn so far.
         graphics.nextStratum();
-        graphics.tooltip(font, components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null);
+        graphics.tooltip(lettering.font(), components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null);
     }
 
     /** The tooltip's first row: the spell's icon in its slot, and its name beside it. */

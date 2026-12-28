@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.client.screen;
 import com.google.common.collect.ImmutableList;
 import io.github.matejkadlec.realmforge.client.ClientConfig;
 import io.github.matejkadlec.realmforge.client.ClientConfig.HighlightMode;
+import io.github.matejkadlec.realmforge.client.ClientConfig.TabNames;
 import io.github.matejkadlec.realmforge.client.hud.SpellBarLayout;
 import io.github.matejkadlec.realmforge.client.spell.CastQueue;
 import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
@@ -67,7 +68,9 @@ public final class RealmforgeConfigScreen extends Screen {
     private final OptionDraft<Double> barSize = OptionDraft.of(ClientConfig.SPELL_BAR_SIZE);
     private final OptionDraft<Boolean> mirror = OptionDraft.of(ClientConfig.MIRROR_HOTBAR_WIDTH);
     private final OptionDraft<HighlightMode> highlight = OptionDraft.of(ClientConfig.HIGHLIGHT_SPELL_TARGET);
-    private final List<OptionDraft<?>> drafts = List.of(autoShoot, queue, queueSize, place, barSize, mirror, highlight);
+    private final OptionDraft<TabNames> tabNames = OptionDraft.of(ClientConfig.TAB_DISPLAY_NAMES);
+    private final List<OptionDraft<?>> drafts = List.of(autoShoot, queue, queueSize, place, barSize, mirror, highlight,
+            tabNames);
     /** Kept across {@link #init}, which runs again when the drag mode returns or the window resizes. */
     private String query = "";
     @Nullable
@@ -162,7 +165,10 @@ public final class RealmforgeConfigScreen extends Screen {
                             mirror),
                     new Row(GeneratedTexts.GUI_HIGHLIGHT_SPELL_TARGET, GeneratedTexts.GUI_HIGHLIGHT_SPELL_TARGET_TOOLTIP,
                             highlight, cycle(highlight, HighlightMode.values(), mode -> Component.translatable(
-                                    mode.text())), () -> true));
+                                    mode.text())), () -> true),
+                    new Row(GeneratedTexts.GUI_TAB_DISPLAY_NAMES, GeneratedTexts.GUI_TAB_DISPLAY_NAMES_TOOLTIP,
+                            tabNames, cycle(tabNames, TabNames.values(), names -> Component.translatable(
+                                    names.text())), () -> true));
         }
 
         void filter() {

@@ -411,7 +411,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | item YAML of a melee weapon (`gear.weapon_type`; exists, RLM-617) | `data/realmforge/weapon_attributes/<item>.json` (Better Combat format: its preset as `parent`) | read by Better Combat |
 | mob YAML | Xaero's Minimap icon files (*verify* format) | read by Xaero's Minimap |
 | `texts/` (exists) | lang keys `<group>.realmforge.<name>`, `GeneratedTexts` constants | translations |
-| `art/textures/<kind>/<id>.png` (not content: the approved art, drawn by a script of `art/draw/` (`rf art draw`, RLM-701) or, older, the cleaned texture of a picked candidate; A1, RLM-642, [ADR 0007](decisions/0007-asset-pipeline.md), [ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), [art/README.md](../art/README.md)) | in place of the generated placeholder: an item's texture (`item`; or, named in `art/textures/variants.yaml`, another item's texture recoloured ramp by ramp, ADR 0007's variants scripted from one base, `art/variants.py`, RLM-505: three of the four caster sets' icons), a status effect's icon (`effect`, a 16 x 16 one centred on vanilla's 18 x 18), a spell's icon as the GUI sprite `textures/gui/sprites/spell/<id>.png` with `GeneratedSpellIcons`, the list of the spells that have one and of those whose icon fills its slot, 22 x 22 (`spell`), the tiles a generator composes a GUI texture of (`gui`: the spellbook's book, `generate/spellbook.py`), the cloth and trim tiles of an armor look (`armor`, `armor_trim`), from which `generate/worn_armor.py` composes the look's two worn textures on vanilla's 64 x 32 humanoid armor layout (RLM-505: a cap, robes, pants and sandals, shaded down the palette's ramps), and a block's tile (`block`, RLM-301: a `simple` block's texture, and for the Gatewright Bricks the one tile every look of the realm portal's frame is made from, `art/frame_looks.py`, `generate/portal_frame.py`); re-encoded by our own encoder, so the bytes are the same on every machine (`art/approved.py`). Validation refuses a file that names no content or that is not what the game can take (its size, half-transparent pixels, colours outside the palette) | assets |
+| `art/textures/<kind>/<id>.png` (not content: the approved art, drawn by a script of `art/draw/` (`rf art draw`, RLM-701) or, older, the cleaned texture of a picked candidate; A1, RLM-642, [ADR 0007](decisions/0007-asset-pipeline.md), [ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), [art/README.md](../art/README.md)) | in place of the generated placeholder: an item's texture (`item`; or, named in `art/textures/variants.yaml`, another item's texture recoloured ramp by ramp, ADR 0007's variants scripted from one base, `art/variants.py`, RLM-505: three of the four caster sets' icons), a status effect's icon (`effect`, a 16 x 16 one centred on vanilla's 18 x 18), a spell's icon as the GUI sprite `textures/gui/sprites/spell/<id>.png` with `GeneratedSpellIcons`, the list of the spells that have one and of those whose icon fills its slot, 22 x 22 (`spell`), a window's whole picture as the GUI sprite `approved.GUI_SPRITES` names, as it was drawn and in its own colours (`gui`: the spellbook's open book and the tabs' icons, `generate/gui_sprites.py`, [ADR 0084](decisions/0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md)), the cloth and trim tiles of an armor look (`armor`, `armor_trim`), from which `generate/worn_armor.py` composes the look's two worn textures on vanilla's 64 x 32 humanoid armor layout (RLM-505: a cap, robes, pants and sandals, shaded down the palette's ramps), and a block's tile (`block`, RLM-301: a `simple` block's texture, and for the Gatewright Bricks the one tile every look of the realm portal's frame is made from, `art/frame_looks.py`, `generate/portal_frame.py`); re-encoded by our own encoder, so the bytes are the same on every machine (`art/approved.py`). Validation refuses a file that names no content or that is not what the game can take (its size, half-transparent pixels, colours outside the palette, a `gui` picture's aside) | assets |
 | `art/sounds/<subject>/<name>.ogg` (not content: our sound files, each a pick from the sound store converted to mono OGG Vorbis by `rf sound pick`, with its source in `art/sounds/sources.yaml`; RLM-126, [ADR 0079](decisions/0079-our-sounds-come-from-elevenlabs-through-its-api-and-ship-as-committed-mono-ogg.md), [art/README.md](../art/README.md#sound-pipeline)) | copied byte for byte to `assets/realmforge/sounds/<subject>/<name>.ogg`, never encoded by `rf gen`; a sound event of `content/sounds/` plays it with `file: <subject>/<name>`. Validation refuses a file that is not mono Vorbis, has no source or that no event plays, and an event that names a missing file (`sound/art.py`) | assets |
 | `apotheosis_new_affixes/` (exists, RLM-557) | an affix of our own at `data/realmforge/apotheosis/affixes/<id>.json`, its name and suffix in lang (`affix.realmforge:<id>`, `.suffix`) ([19.4](#194-optional-integrations)) | Apotheosis's affix registry, which reads every namespace |
 | `apotheosis_gem_bonuses/` (exists, RLM-547) | a gem's extra bonuses at `data/realmforge/apotheosis/extra_gem_bonuses/<id>.json`, their gem classes' names in lang (`gem_class.<path>` from the loot category's plural in `texts/loot_category.yaml` for one category of ours, `gem_class.realmforge.<key>` from `texts/gem_class.yaml` for several) ([19.4](#194-optional-integrations)) | Apotheosis's extra gem bonus registry, which reads every namespace and adds each to its gem as the gems load |
@@ -1274,22 +1274,33 @@ the playtest covers it.
     specialization without spells comes later (M3): the window names it, and nobody can pick it.
     `character/SpellPoints` holds the pure rules. Nothing saves the points: the spellbook's ranks are their only record
     (spent: the tree's ranks less the free one), so they can never disagree. `character/SpellTrees` applies the rules:
-    `pick` and `spend`, each from a payload (`PickSpecializationPayload`, `SpendSpellPointPayload`) that it checks
+    `pick` and `spend`, each from a payload (`PickSpecializationPayload`, `SpendSpellPointsPayload`) that it checks
     again, `reset` (the Scroll of Respec's effect to come, RLM-226; `/qa spec reset` until then), and `fit`, which
     returns every point, as stat points do, when the level no longer pays for them ("Your level fell") or the known
     ranks no longer follow the tree's rules ("Your spell tree has changed": a spell in a row the points above it do not
     open, or without one of its arrows' spells), as a changed layout leaves them (RLM-631's own reorder does that once
     to every existing character). `spend` says when its point opens a new row. `SpellPoints.POINTS_PER_ROW` and the
     pipeline's `TREE_ROW_POINTS` are the same 5, which `ContentCharacterGameTests` compares.
-  - **The window** (Matěj's playtest of 2026-11-04): one size on both tabs, with the unspent points at the end of its
-    top line. A spell's square is as big as the bar's, holds its rank in its corner, and has one of three shades
-    (`client/screen/SpellShade`): full light once known, a little darker and pulsing, a second each way, while a click
-    would teach it, and very dark while it cannot be learned. The Spell Bar tab's spells fill one column, then the
-    other, then both in turn with a scrollbar (`client/screen/SpellColumns`). An arrow runs down from a row above, or
+  - **Planned points** (Matěj, 2026-12-27, RLM-699): a click in the tree spends nothing. A left click plans a rank, a
+    right click takes the last planned rank of a spell back, with every planned rank that rested on it, and Confirm
+    spends the whole plan. `character/SpellPlan` is the plan and its rules, pure and free of client code: each planned
+    point is `SpellPoints#check`ed on top of the ones before it, so it opens rows and arrows for the next, and a known
+    rank never comes back. The client holds the plan while the window is open, on either tab and through the options,
+    and closing the window drops it. `SpendSpellPointsPayload` carries it whole; `SpellTrees#spend` finds an order in
+    which every point passes the same check, and takes all of it or nothing.
+  - **The window** (Matěj's playtest of 2026-11-04 and his drawing of 2026-12-28, RLM-700; the book itself:
+    [11.6](#116-client-side)): on the left page the class, its three specializations with their icon, summary and points
+    (or "Coming later") and the spell under the mouse; on the right page the picked tree, the unspent points, and one
+    button: Choose before a pick, Confirm while something is planned. A specialization's `summary` and `icon` are data.
+    A spell's square is as big as the bar's, holds its rank in its corner (green while planned), and has one of three
+    shades (`client/screen/SpellShade`): full light once known or planned, a little darker and pulsing, a second each
+    way, while a click would plan it, and very dark while it cannot be learned. An arrow runs down from a row above, or
     straight across from the spell beside it; a closed row's tooltip says how many points open it and how many are
-    spent, and an arrow's names the spells still missing.
+    spent, and an arrow's names the spells still missing. A planned spell's tooltip shows the planned rank's numbers.
   - **Tested by:** `SpellPointsTest` (the rules and refusals: a row's threshold, the free rank, several arrows, a legal
-    history), `SpellTreeGameTests` (a row opening by points spent, Bloodthirst's and Shatter's arrows, a spent point
+    history), `SpellPlanTest` (several ranks in one spell, a plan that opens the next row, a rank taken back with what
+    rests on it, a plan the rules refuse), `SpellTreeGameTests` (a plan that shows at once and spends nothing, a refused
+    plan that spends nothing, a row opening by points spent, Bloodthirst's and Shatter's arrows, a spent point
     changing a cast, each refusal, a fallen level, a tree that no longer allows the ranks, the window's states and both
     layouts), `test_class_kits.py`, `test_arms_tree.py` and `test_frost_tree.py` (the format, the validation, D4). `/qa spec show|pick|spend|reset` reach any state.
 - **Changing race or class:** a QA command in M1, an in-game way later.
@@ -2258,18 +2269,31 @@ show each of the four on a real cast.
   as the player arranged it, so a spell taken off stays off (RLM-374). The spellbook (`client/screen/SpellbookScreen`,
   whose Spell Bar tab this is, beside the Spell Tree tab, `client/screen/SpellTreeTab`, drawn from
   `character/SpellTreeView`; C5, RLM-333;
-  a scrollbar beside its spells once they fill both columns, `client/screen/ScrollBar`, RLM-542; a name too long for
-  its row wraps onto a second line, Matěj's playtest of 2026-11-03) moves a known spell into a slot, swapping with the
+  a scrollbar beside its spells once they fill the page, `client/screen/ScrollBar`, RLM-542; a name too long for
+  its row is written in the text size) moves a known spell into a slot, swapping with the
   one there, or empties one, through `SetSpellBarSlotPayload` and `Spells#placeOnBar`, which refuses another slot or an
-  unknown spell. **The window is a book** (RLM-609; Matěj, 2026-10-21: "a real spellbook, a background texture of a
-  book with a single page open"): behind both tabs lies the nine-slice GUI sprite `realmforge:spellbook/book`
-  (`client/screen/SpellbookPage`), which `generate/spellbook.py` composes of two approved tiles, a 64 px tile of paper and a 16 px tile of leather, with the cover's outline, the spine on the left and the
-  edges of the pages drawn in palette colours. The game repeats the page and the cover's edges and stretches nothing,
-  so the texture fits any window size; the content lies on the page, and the cover reaches out round it. The page is
-  light, so the window's texts are in dark inks without a shadow (names in brown, headings in a rubric's red), and
-  only what stands on a slot or a button stays white. A spell's tooltip, on either tab, has the spell's icon in its
-  frame beside the name (`client/screen/SpellTooltips`, a tooltip component of our own drawn with the screen's
-  tooltip).
+  unknown spell. **The window is an open
+  book with two pages** (RLM-700, Matěj's approved drawing of 2026-12-28, after RLM-609's single page): the sprite
+  `realmforge:spellbook/book`, 452 × 262 GUI pixels, drawn whole and never stretched. The Spell Tree tab is
+  [10.1](#101-races-and-classes)'s; the Spell Bar tab has the known spells on the left page and, on the right, the eight
+  slots in two rows of four with their keys under them and the racial slot below. `client/screen/SpellbookLayout` holds
+  every position in the book's own pixels, so nothing lies in the fold, and `client/screen/WindowPlace` centres the book
+  with its tabs and draws both smaller where the screen has no room (GUI scale 3 on 1280 × 720), at a size the letters are sharp at.
+  `SpellbookScreen` holds the plan, the tabs and the mouse; `SpellTreeTab` and `SpellBarTab` draw their pages through
+  `SpellbookPage`.
+- **Our windows' lettering** ([ADR 0084](decisions/0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md),
+  RLM-694): `client/screen/Lettering` writes in Philosopher Bold in four faces (title 14, heading 11, text 9, small 8),
+  each a font per number of screen pixels a GUI pixel covers (`generate/fonts.py`), because the game draws a TrueType
+  font sharp at exactly one. Texts are placed by their baseline on whole screen pixels, without the game's shadow, which
+  smears letters this fine; light text on a button or a tab has a closer one, and a rank on a spell's icon a dark
+  outline (`Lettering#outlined`), like the slot's own labels. A window that moves to it takes a
+  `Lettering` of its scale. A spell's tooltip, on either tab, is written in it too and has the spell's icon in its frame
+  beside the name (`client/screen/SpellTooltips`, a tooltip component of our own drawn with the screen's tooltip). What
+  the spell bar draws inside a slot (a cooldown's seconds, initials) stays in Minecraft's font.
+- **Tabs** (RLM-694): `client/screen/TabBar` draws a dark bar that hangs from a window's bottom edge, a gold line
+  between the tabs, the open one lighter with a bright line. A tab shows its icon and its name as a tooltip, or, with the
+  client option **Tab Display Names** on Text, its name. The bar takes its tabs and their width (the spellbook's 42), so
+  the character sheet can use it (RLM-225). The gear is a bar of one icon at the right end.
 - **Casting** (Matěj, 2026-10-19): `client/spell/CastQueue` decides every client tick, from the presses and the held
   keys and the client options `Queue Spell Casts` (off) and `Spells Queue Size` (1 to 3; `client/ClientConfig`, edited
   in the Realmforge config screen, `client/screen/RealmforgeConfigScreen` ([18](#18-client-code-rendering-gui-input)),
@@ -2327,8 +2351,8 @@ pressed while the stance waits for the server's answer drops the stance. `client
   ([6.2](#62-what-each-content-type-becomes)). A drawn icon is 22 px and fills the 24 px slot up to its frame, a
   texture's pixel for a pixel of the GUI (`GeneratedSpellIcons.FULL_SLOT`, RLM-701); an older one is a sprite of 16 px
   in the slot's middle. Where only 16 px are free (the spell list, a tooltip, the cast bar) a drawn icon is scaled down.
-  Every label on a slot (its key, its rank in the tree, seconds) has a dark outline (`SpellSlots#label`), so it reads on
-  a bright part of a picture.
+  Every label on a slot (its key, seconds: `SpellSlots#label`; its rank in the tree: `Lettering#outlined`) has a dark
+  outline, so it reads on a bright part of a picture.
   `GeneratedSpellIcons` lists the spells that have one, and `client/hud/SpellIcons` asks it: a spell without art (a
   test spell, a mob's, another data pack's) shows its initials, as every slot did before. A passive spell's slot loses
   a sixth of its width at each corner, a medallion instead of a square, which sets it apart from the spells a player
@@ -4559,8 +4583,9 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   `client/screen/CharacterCreationScreen`), `SpendStatPoint` (exists: `character/net/SpendStatPointPayload`, sent by
   `client/screen/CharacterSheetScreen`), `CastSpell` (exists: `spell/net/CastSpellPayload`, sent by
   `client/spell/SpellBarInput`), `SetSpellBarSlot` (exists: `spell/net/SetSpellBarSlotPayload`, sent by
-  `client/screen/SpellbookScreen`), `PickSpecialization` and `SpendSpellPoint` (exist:
-  `character/net/PickSpecializationPayload` and `SpendSpellPointPayload`, sent by `client/screen/SpellTreeTab`),
+  `client/screen/SpellbookScreen`), `PickSpecialization` and `SpendSpellPoints` (exist:
+  `character/net/PickSpecializationPayload` and `SpendSpellPointsPayload`, a whole plan of points, sent by
+  `client/screen/SpellTreeTab`),
   `HighlightTarget` (exists: `spell/net/HighlightTargetPayload`, the Highlight Spell
   Target going on or off, sent by `client/spell/TargetCircle`), `CancelCast`, `ToggleNightVision` (exists:
   `world/net/ToggleNightVisionPayload`, sent by `client/input/NightVisionKey`).
@@ -4709,10 +4734,9 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
     starting kit. It opens by itself and gives way to the spellbook's Spell Tree tab ([10.1](#101-races-and-classes)).
   - The spell bar with the resource bar under it and the cast bar (`client/hud/SpellBarHud`, `ResourceBarHud`,
     `CastBarHud`) and the spellbook (`client/screen/SpellbookScreen`, P by default), C3b, with the spell bar's place
-    and size and its drag mode (`SpellBarPositionScreen`, RLM-404): [11.6](#116-client-side). The spellbook's gear
-    button, top right and level with its title (RLM-497; Matěj, 2026-10-29: an icon instead of the word "Options",
-    which a panel drawn over it had greyed out), opens the config screen; "Options" is its tooltip. The book texture
-    (RLM-609, [11.6](#116-client-side)) is the screen's background, under its widgets. The gear is our sprite `realmforge:icon/gear`, drawn as pixel rows in
+    and size and its drag mode (`SpellBarPositionScreen`, RLM-404): [11.6](#116-client-side). The spellbook's gear,
+    a bar of its own under the book's right end (RLM-694; an icon instead of the word "Options", RLM-497), opens the
+    config screen; "Options" is its tooltip. The gear is our sprite `realmforge:icon/gear`, drawn as pixel rows in
     palette colours by `tools/realmforge_tools/generate/gui_icons.py`, like the font's symbols.
   - The Realmforge config screen (`client/screen/RealmforgeConfigScreen`, RLM-495; Matěj, 2026-10-29), in the style of
     Better Combat's (Cloth Config's), behind the spellbook's gear button and the mod list's Config button
@@ -4724,7 +4748,8 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
     The rows edit drafts (`OptionDraft`): Save & Quit writes the changed ones into the client config and its file,
     Cancel drops them. The rows, in order: Auto Shoot (RLM-496, [9.5](#95-auto-shoot)), Queue Spell Casts, Spells
     Queue Size (greyed out while queueing is off), Spellbar Position (a button that opens the drag mode), Spellbar
-    Size (greyed out while Mirror Hotbar's Width is on), Mirror Hotbar's Width, Highlight Spell Target. A new client
+    Size (greyed out while Mirror Hotbar's Width is on), Mirror Hotbar's Width, Highlight Spell Target, Tab Display Names
+    (Icon or Text, RLM-694). A new client
     option is another row. It is built on vanilla widgets (`ContainerObjectSelectionList`, `EditBox`, buttons and
     sliders), not on Cloth Config, so the core mod keeps no dependency on it (the lean dev client and CI run without
     it), and it is one screen for both entry points.
@@ -4735,8 +4760,8 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   unavoidable, no shaders of our own (Iris and Complementary). Porting costs the most here
   ([ADR 0003](decisions/0003-platform-minecraft-1-21-1-neoforge.md)), so it stays small.
 - **Client config** (`ModConfigSpec`, client type) holds UI preferences only: `client/ClientConfig` (C3b), Auto Shoot
-  (RLM-496), the spell casting options, the spell bar's place and size (RLM-404) and how the Highlight Spell Target key
-  works (RLM-468).
+  (RLM-496), the spell casting options, the spell bar's place and size (RLM-404), how the Highlight Spell Target key
+  works (RLM-468) and whether tabs show icons or names (RLM-694).
 
 ## 19. Cross-cutting rules
 

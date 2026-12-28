@@ -136,7 +136,7 @@
       "properties": {
         "description": {
           "$ref": "#/$defs/LocalizedText",
-          "description": "One short sentence on how it plays, in its tooltip."
+          "description": "One short sentence on how it plays, on the spellbook's left page."
         },
         "first_spell": {
           "anyOf": [
@@ -152,6 +152,12 @@
           "default": null,
           "description": "The tree's first spell, in its first row: free at rank 1 when the player picks the specialization (decision D4: every class starts with one spell; Matěj, 2026-11-04). Set exactly when the tree has spells.",
           "title": "First Spell"
+        },
+        "icon": {
+          "description": "The spell whose icon stands for it in the spellbook (RLM-700), of its tree or one to come.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Icon",
+          "type": "string"
         },
         "id": {
           "description": "Lowercase snake_case id, unique in the class, e.g. frost. Characters save it.",
@@ -171,12 +177,25 @@
           },
           "title": "Spells",
           "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A few words under its name in the spellbook (RLM-700), at most 34 characters. Set exactly when the tree has spells: one without reads Coming later."
         }
       },
       "required": [
         "id",
         "name",
-        "description"
+        "description",
+        "icon"
       ],
       "title": "SpecializationDef",
       "type": "object"

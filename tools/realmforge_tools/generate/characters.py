@@ -160,7 +160,7 @@ def _specialization(class_id: str, n: int, specialization: SpecializationDef) ->
         f"new Specialization({string_literal(specialization.id)}, "
         f"{string_literal(translation_key('class', class_id, f'specializations.{n}.name'))}, "
         f"{string_literal(translation_key('class', class_id, f'specializations.{n}.description'))}, "
-        f"{_optional(specialization.first_spell)}, List.of({spells}))"
+        f"{string_literal(specialization.icon)}, {_optional(specialization.first_spell)}, List.of({spells}))"
     )
 
 
@@ -209,8 +209,8 @@ def _classes(content: Content) -> bytes:
         "    /** A tree's row opens after this many points per row above it are spent in the tree (RLM-631). */\n"
         f"    public static final int ROW_POINTS = {TREE_ROW_POINTS};\n"
         "\n"
-        "    /** A specialization: id, texts, free first spell and tree; no spells means it comes later. */\n"
-        "    public record Specialization(String id, String nameKey, String descriptionKey,\n"
+        "    /** A specialization: id, texts, icon, free first spell and tree; no spells means it comes later. */\n"
+        "    public record Specialization(String id, String nameKey, String descriptionKey, String icon,\n"
         "            Optional<String> firstSpell, List<TreeSpell> spells) {\n"
         "    }\n"
         "\n"

@@ -32,6 +32,8 @@ specializations:
   - id: frost
     name: {en_us: Frost}
     description: {en_us: "Slow your enemies, freeze them, then break them."}
+    summary: {en_us: Biting cold and shattering ice}
+    icon: realmforge:frostbolt
     first_spell: realmforge:frostbolt
     spells:
       - {spell: realmforge:frostbolt, row: 1, column: 2}
@@ -48,6 +50,8 @@ specializations:
   - id: fire
     name: {en_us: Fire}
     description: {en_us: "Set your enemies alight and let the flames do the work."}
+    icon: realmforge:fireball
   - id: arcane
     name: {en_us: Arcane}
     description: {en_us: "Spend your mana freely and strike hard with raw magic."}
+    icon: realmforge:arcane_missiles

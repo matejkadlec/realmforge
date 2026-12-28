@@ -1,0 +1,14 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "realmforge:philosopher.ttf",
+      "size": 9,
+      "oversample": 8
+    },
+    {
+      "type": "reference",
+      "id": "realmforge:fallback"
+    }
+  ]
+}

@@ -41,6 +41,6 @@ public record TreeSpell(Holder<Spell> spell, int row, int column, List<Holder<Sp
     /** Where it stands for the point rules, by keys alone. */
     public SpellPoints.Place place() {
         return new SpellPoints.Place(key(), row, requires.stream().map(required -> required.unwrapKey().orElseThrow())
-                .toList());
+                .toList(), spell.value().maxLevel());
     }
 }

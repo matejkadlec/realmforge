@@ -96,7 +96,7 @@ def test_drawing_writes_only_what_changed(art_repo: RepoPaths) -> None:
         ({"colour": "ramp('no such ramp')[0]"}, "has no ramp 'no such ramp'"),
         ({"target": "spells/slam"}, "'spells/slam' is not <"),
         ({"target": "spell/../slam"}, "is not <"),
-        ({"target": "gui/no_such_part"}, "no GUI part has the id 'no_such_part'"),
+        ({"target": "gui/no_such_part"}, "no GUI picture has the id 'no_such_part'"),
     ],
 )
 def test_a_picture_the_game_cannot_take_is_refused(

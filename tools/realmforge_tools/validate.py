@@ -2303,6 +2303,14 @@ def _check_class_spells(entry: Entry, spells: dict[str, SpellDef], content: Cont
     player_class = entry.model
     for s, specialization in enumerate(player_class.specializations):
         where = f"specializations.{s}"
+        if specialization.icon not in spells:
+            problems.append(
+                Problem(
+                    entry.source,
+                    f"{where}.icon",
+                    f"{specialization.icon} is not a spell of content/spells/",
+                )
+            )
         for n, taught in enumerate(specialization.spells):
             spell = spells.get(taught.spell)
             location = f"{where}.spells.{n}.spell"

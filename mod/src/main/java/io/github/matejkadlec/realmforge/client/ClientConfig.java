@@ -12,8 +12,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * The client options (architecture 19.2: UI preferences only), in {@code config/realmforge-client.toml}: Auto Shoot
  * for bows and crossbows (RLM-496), how the spell bar's presses wait (Matěj, 2026-10-19, RLM-25), where the spell bar
- * and resource bar group goes and how big it is (RLM-404), and how the Highlight Spell Target key works (RLM-468).
- * {@link RealmforgeConfigScreen} edits them, from the spellbook's gear button and from the mod list's Config button.
+ * and resource bar group goes and how big it is (RLM-404), how the Highlight Spell Target key works (RLM-468), and
+ * what the tabs under our windows show (RLM-694). {@link RealmforgeConfigScreen} edits them, from the spellbook's gear button and from the mod list's Config button.
  */
 public final class ClientConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
@@ -74,6 +74,13 @@ public final class ClientConfig {
             .translation(GeneratedTexts.GUI_HIGHLIGHT_SPELL_TARGET)
             .defineEnum("highlightSpellTarget", HighlightMode.TOGGLE);
 
+    /** What the tabs under our windows show: their icons (the default) or their names. */
+    public static final ModConfigSpec.EnumValue<TabNames> TAB_DISPLAY_NAMES = BUILDER
+            .comment("What the tabs under Realmforge's windows show: ICON, a picture, with the tab's name under the "
+                    + "mouse; TEXT, the tab's name.")
+            .translation(GeneratedTexts.GUI_TAB_DISPLAY_NAMES)
+            .defineEnum("tabDisplayNames", TabNames.ICON);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** How the Highlight Spell Target key works (RLM-468; Matěj's playtest of 2026-10-29). */
@@ -90,6 +97,25 @@ public final class ClientConfig {
         }
 
         /** The translation key of the option's value, "Toggle" or "Hold". */
+        public String text() {
+            return text;
+        }
+    }
+
+    /** What the tabs under our windows show (RLM-694; Matěj, 2026-12-27). */
+    public enum TabNames {
+        /** Each tab's icon; its name is the tooltip under the mouse. */
+        ICON(GeneratedTexts.GUI_TAB_DISPLAY_NAMES_ICON),
+        /** Each tab's name. */
+        TEXT(GeneratedTexts.GUI_TAB_DISPLAY_NAMES_TEXT);
+
+        private final String text;
+
+        TabNames(String text) {
+            this.text = text;
+        }
+
+        /** The translation key of the option's value, "Icon" or "Text". */
         public String text() {
             return text;
         }

@@ -2,7 +2,6 @@ package io.github.matejkadlec.realmforge.character;
 
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellAttachments;
-import io.github.matejkadlec.realmforge.spell.Spells;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,9 +13,10 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * What the spellbook's Spell Tree tab shows (C5, RLM-333, RLM-631, architecture 18), from synced data and free of
- * client code, so GameTests can read the same states the window draws.
+ * client code, so GameTests can read the same states the window draws. The points the player has planned there but not
+ * confirmed ({@link SpellPlan}, RLM-699) count as spent: they raise ranks, leave fewer points and open rows and arrows.
  *
- * @param unspent the player's points left
+ * @param unspent the player's points left, less the planned ones
  * @param picked  whether the player has picked a specialization
  * @param trees   the class's specializations in its order, with those that come later
  */
@@ -44,13 +44,18 @@ public record SpellTreeView(int unspent, boolean picked, List<Tree> trees) {
      * @param row       its row, from 0
      * @param column    its column, from 0
      * @param rowPoints the points that must be spent in the tree to open its row
-     * @param rank      the rank the player knows it at, 0 when they do not
+     * @param rank      the rank the window shows: the one the player knows it at, 0 when they do not, and the planned ones
+     * @param planned   how many of those ranks are only planned
      * @param state     what a click would do
      * @param requires  the spells its arrows need
-     * @param missing   those of them the player does not know yet
+     * @param missing   those of them the player neither knows nor plans yet
      */
-    public record Cell(Holder<Spell> spell, int row, int column, int rowPoints, int rank, State state,
+    public record Cell(Holder<Spell> spell, int row, int column, int rowPoints, int rank, int planned, State state,
             List<Holder<Spell>> requires, List<Holder<Spell>> missing) {
+        /** The rank the player knows it at, without the planned ones: 0 when they do not. */
+        public int known() {
+            return rank - planned;
+        }
     }
 
     /**
@@ -58,7 +63,7 @@ public record SpellTreeView(int unspent, boolean picked, List<Tree> trees) {
      *
      * @param specialization its data
      * @param chosen         whether the player picked it
-     * @param spent          the points spent in it, the first spell's free rank aside; 0 unless chosen
+     * @param spent          the points spent and planned in it, the first spell's free rank aside; 0 unless chosen
      * @param rowPoints      the points that open each row, top to bottom: 0, 5, 10, ...
      * @param cells          its spells
      */
@@ -66,12 +71,18 @@ public record SpellTreeView(int unspent, boolean picked, List<Tree> trees) {
             List<Cell> cells) {
     }
 
-    /** The view for {@code player}: no trees without a character. */
+    /** The view for {@code player} with nothing planned: no trees without a character. */
     public static SpellTreeView of(Player player) {
+        return of(player, SpellPlan.EMPTY);
+    }
+
+    /** The view for {@code player} with {@code plan} on top of what they know. */
+    public static SpellTreeView of(Player player, SpellPlan plan) {
         Optional<String> picked = Characters.data(player).specialization();
         List<Specialization> specializations = Characters.mainClass(player)
                 .map(playerClass -> playerClass.value().specializations()).orElse(List.of());
-        Map<ResourceKey<Spell>, Integer> known = player.getData(SpellAttachments.SPELLBOOK).spells();
+        Optional<SpellPlan.Tree> rules = SpellTrees.rules(player);
+        Map<ResourceKey<Spell>, Integer> known = plan.onto(player.getData(SpellAttachments.SPELLBOOK).spells());
         List<Tree> trees = new ArrayList<>();
         for (Specialization specialization : specializations) {
             boolean chosen = picked.filter(specialization.id()::equals).isPresent();
@@ -82,26 +93,28 @@ public record SpellTreeView(int unspent, boolean picked, List<Tree> trees) {
                 List<Holder<Spell>> missing = taught.requires().stream()
                         .filter(required -> !known.containsKey(required.unwrapKey().orElseThrow())).toList();
                 cells.add(new Cell(taught.spell(), taught.row() - 1, taught.column() - 1,
-                        SpellPoints.rowPoints(taught.row()), Spells.knownLevel(player, taught.key()).orElse(0),
-                        state(player, specialization, taught, picked.isPresent(), chosen), taught.requires(),
-                        missing));
+                        SpellPoints.rowPoints(taught.row()), known.getOrDefault(taught.key(), 0),
+                        plan.ranks(taught.key()), state(rules.filter(tree -> chosen), plan, picked.isPresent(),
+                        specialization, taught), taught.requires(), missing));
             }
             int spent = chosen ? SpellTrees.spent(specialization, known) : 0;
             trees.add(new Tree(specialization, chosen, spent, rowPoints, List.copyOf(cells)));
         }
-        return new SpellTreeView(SpellTrees.unspent(player), picked.isPresent(), List.copyOf(trees));
+        return new SpellTreeView(Math.max(0, SpellTrees.unspent(player) - plan.points()), picked.isPresent(),
+                List.copyOf(trees));
     }
 
-    private static State state(Player player, Specialization specialization, TreeSpell taught, boolean picked,
-            boolean chosen) {
+    /** A spell's state: {@code rules} are the picked tree's when this is that tree. */
+    private static State state(Optional<SpellPlan.Tree> rules, SpellPlan plan, boolean picked,
+            Specialization specialization, TreeSpell taught) {
         if (!picked) {
             return specialization.firstSpellKey().filter(taught.key()::equals).isPresent() ? State.FIRST_FREE
                     : State.NEEDS_PICK;
         }
-        if (!chosen) {
+        if (rules.isEmpty()) {
             return State.OTHER_TREE;
         }
-        return switch (SpellTrees.check(player, taught.key())) {
+        return switch (plan.check(rules.get(), taught.key())) {
             case SPENT -> State.LEARNABLE;
             case MAX_RANK -> State.MAX_RANK;
             case ROW_CLOSED -> State.ROW_CLOSED;

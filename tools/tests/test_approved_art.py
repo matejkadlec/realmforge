@@ -1,9 +1,8 @@
 """Approved art (A1, RLM-642): the cleaned textures in ``art/textures/`` take the generated placeholders' place, and
-what is built on it: spell icons, drawn school icons, the spellbook's book texture and the gallery's picks."""
+what is built on it: spell icons, drawn school icons, the windows' pictures and the gallery's picks."""
 
 from __future__ import annotations
 
-import json
 import shutil
 from pathlib import Path
 
@@ -12,7 +11,7 @@ import pytest
 from realmforge_tools.art import approved, gallery
 from realmforge_tools.art.palette import DEFAULT_PALETTE, load_gpl
 from realmforge_tools.formats.png import Rgba, decode_rgba, encode_rgba
-from realmforge_tools.generate import generate_all, school_icons, spellbook
+from realmforge_tools.generate import generate_all, gui_sprites, school_icons
 from realmforge_tools.generate.textures import placeholder_texture
 from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import REPO_ROOT, RepoPaths
@@ -189,11 +188,11 @@ def test_an_effect_icon_of_vanillas_size_is_taken_as_it_is(art_repo: RepoPaths) 
     [
         ("spell/frostbolt.png", _icon(32), 32, "is 32 x 32; this texture is 22 x 22 or 16 x 16"),
         ("effect/frozen.png", _icon(32), 32, "is 32 x 32; this texture is 18 x 18 or 16 x 16"),
-        ("gui/spellbook_page.png", [ICE] * 256, 16, "is 16 x 16; this texture is 64 x 64"),
-        ("gui/spellbook_cover.png", _icon(), 16, "a GUI part is a tile without transparent pixels"),
+        ("gui/tab_spell_tree.png", [ICE] * 256, 16, "is 16 x 16; this texture is 22 x 16"),
+        ("gui/tab_spell_bar.png", [(1, 2, 3, 128)] * 352, 22, "it has half-transparent pixels"),
         ("spell/no_such_spell.png", _icon(), 16, "no spell has the id 'no_such_spell'"),
         ("item/no_such_item.png", _icon(), 16, "no item has the id 'no_such_item'"),
-        ("gui/no_such_part.png", _icon(), 16, "no GUI part has the id 'no_such_part'"),
+        ("gui/no_such_part.png", _icon(), 16, "no GUI picture has the id 'no_such_part'"),
         ("spell/frostbolt.png", [(1, 2, 3, 255)] * 256, 16, "it has colours outside the project palette"),
         ("spell/frostbolt.png", [(140, 204, 244, 128)] * 256, 16, "it has half-transparent pixels"),
         (
@@ -289,54 +288,21 @@ def test_a_school_icon_must_keep_its_gap(monkeypatch: pytest.MonkeyPatch) -> Non
         school_icons.drawn_icon("fire")
 
 
-def test_the_spellbook_is_a_nine_slice_of_its_two_tiles(art_repo: RepoPaths) -> None:
-    page = [ICE if (x + y) % 2 else DARK for y in range(64) for x in range(64)]
-    cover = [(66, 47, 29, 255)] * 256  # wood 3
-    _art(art_repo, "gui/spellbook_page.png", page, width=64)
-    _art(art_repo, "gui/spellbook_cover.png", cover)
+def test_a_windows_picture_becomes_its_sprite_as_it_is(art_repo: RepoPaths) -> None:
+    """RLM-700, ADR 0084: Matěj approved the book as drawn, so its colours need not be the palette's."""
+    picture = [CLEAR if (x + y) % 5 == 0 else (x * 11, y * 13, 77, 255) for y in range(16) for x in range(22)]
+    _art(art_repo, "gui/tab_spell_tree.png", picture, width=22)
     files = _generated(art_repo)
-
+    assert decode_rgba(files[f"{ASSETS}/textures/gui/sprites/tab/spell_tree.png"]) == (22, 16, picture)
+    # One without its file is flat parchment of its size.
     width, height, pixels = decode_rgba(files[f"{ASSETS}/textures/gui/sprites/spellbook/book.png"])
-    assert (width, height) == (spellbook.WIDTH, spellbook.HEIGHT) == (88, 84)
-    # The page fills the middle slice, pixel for pixel, so the game can repeat it without a seam.
-    middle = [
-        pixels[(spellbook.EDGE + y) * width + spellbook.SPINE + x] for y in range(64) for x in range(64)
-    ]
-    assert middle == page
-    # The cover runs round it: an outline with cut corners, leather inside it, the spine wider than the edges.
-    assert pixels[0] == CLEAR and pixels[width - 1] == CLEAR and pixels[-1] == CLEAR
-    assert pixels[width // 2] == spellbook.OUTLINE
-    assert pixels[3 * width + width // 2] == cover[0]
-    assert pixels[(height // 2) * width + 6] == cover[0]
-    assert all(pixel[3] == 255 for pixel in pixels[width : 2 * width - 1][1:])
-
-    scaling = json.loads(files[f"{ASSETS}/textures/gui/sprites/spellbook/book.png.mcmeta"])["gui"]["scaling"]
-    assert scaling == {
-        "type": "nine_slice",
-        "width": 88,
-        "height": 84,
-        "border": {"left": 14, "top": 10, "right": 10, "bottom": 10},
-    }
-    # The edges repeat too: the top edge's rows are the same at both ends of the middle slice's width.
-    for y in range(spellbook.EDGE):
-        row = pixels[y * width + spellbook.SPINE : y * width + spellbook.SPINE + 64]
-        assert row[:16] == row[16:32] == row[48:64], (
-            f"row {y} of the top edge does not repeat every 16 pixels"
-        )
-
-
-def test_the_spellbook_stands_in_flat_colours_until_its_tiles_exist(repo: RepoPaths) -> None:
-    width, height, pixels = decode_rgba(_generated(repo)[f"{ASSETS}/textures/gui/sprites/spellbook/book.png"])
-    assert (width, height) == (88, 84)
-    assert pixels[(height // 2) * width + width // 2] == spellbook.FLAT_PAGE
-    assert pixels[3 * width + width // 2] == spellbook.FLAT_COVER
-
-
-def test_the_spellbooks_own_colours_are_palette_colours() -> None:
+    assert (width, height, set(pixels)) == (452, 262, {gui_sprites.FLAT})
     palette = {color.rgb for color in load_gpl(REPO_ROOT / DEFAULT_PALETTE).colors}
-    for name in ("OUTLINE", "COVER_SHADOW", "COVER_LIGHT", "RIB", "PAGES_DARK", "PAGES_MID", "PAGES_LIGHT"):
-        assert getattr(spellbook, name)[:3] in palette, name
-    assert spellbook.FLAT_PAGE[:3] in palette and spellbook.FLAT_COVER[:3] in palette
+    assert gui_sprites.FLAT[:3] in palette
+
+
+def test_every_picture_of_a_window_has_its_file() -> None:
+    assert approved.ids(RepoPaths(), approved.GUI) == tuple(sorted(approved.GUI_SPRITES))
 
 
 def test_the_gallery_marks_the_pick_and_cleans_a_subject_at_its_own_size(tmp_path: Path) -> None:
@@ -375,9 +341,9 @@ def test_the_repositorys_picks_have_their_textures() -> None:
     palette = load_gpl(REPO_ROOT / DEFAULT_PALETTE)
     info, _ = gallery.collect(batch, palette, 16)
     targets = {"effect_frozen": "effect/frozen", "rend": "effect/rend"}
-    targets |= {"book_page": "gui/spellbook_page", "book_cover": "gui/spellbook_cover"}
-    # Bleeding split into Rend and Deep Wounds, which show their spells' icons (RLM-601): its pick is no texture.
-    retired = {"effect_bleeding"}
+    # Bleeding split into Rend and Deep Wounds, which show their spells' icons (RLM-601), and the spellbook's two tiles
+    # gave way to a drawn book (RLM-700): their picks are no textures.
+    retired = {"effect_bleeding", "book_page", "book_cover"}
     assert all(subject.pick for subject in info.subjects.values())
     for name, subject in info.subjects.items():
         assert (batch / name / f"{subject.pick}.png").is_file(), name

@@ -201,6 +201,10 @@ class TreeSpellDef(StrictModel):
     )
 
 
+# What fits on one line under a specialization's name on the spellbook's page.
+SUMMARY_LENGTH = 34
+
+
 class SpecializationDef(StrictModel):
     """A specialization and its spell tree (C5, RLM-333; Matěj, 2026-10-15, RLM-218): the player picks one in the spell
     trees window and spends points there. One without spells comes later: the window names it, and nobody can pick it
@@ -212,7 +216,17 @@ class SpecializationDef(StrictModel):
         description="Lowercase snake_case id, unique in the class, e.g. frost. Characters save it.",
     )
     name: LocalizedText = Field(description="Its name above the tree (Title Case), e.g. Frost.")
-    description: LocalizedText = Field(description="One short sentence on how it plays, in its tooltip.")
+    description: LocalizedText = Field(
+        description="One short sentence on how it plays, on the spellbook's left page."
+    )
+    summary: LocalizedText | None = Field(
+        default=None,
+        description="A few words under its name in the spellbook (RLM-700), at most 34 characters. Set exactly when "
+        "the tree has spells: one without reads Coming later.",
+    )
+    icon: ResourceId = Field(
+        description="The spell whose icon stands for it in the spellbook (RLM-700), of its tree or one to come."
+    )
     first_spell: ResourceId | None = Field(
         default=None,
         description="The tree's first spell, in its first row: free at rank 1 when the player picks the "
@@ -234,9 +248,15 @@ class SpecializationDef(StrictModel):
         if not self.spells:
             if self.first_spell is not None:
                 raise ValueError("a specialization without spells has no first_spell")
+            if self.summary is not None:
+                raise ValueError("a specialization without spells has no summary: it reads Coming later")
             return self
         if self.first_spell is None:
             raise ValueError("every class starts with one spell (decision D4): set first_spell")
+        if self.summary is None or len(self.summary.en_us) > SUMMARY_LENGTH:
+            raise ValueError(
+                f"a specialization with spells needs a summary of at most {SUMMARY_LENGTH} characters"
+            )
         if rows.get(self.first_spell) != 1:
             raise ValueError(f"first_spell {self.first_spell} must be in the tree's first row")
         places = [(taught.row, taught.column) for taught in self.spells]

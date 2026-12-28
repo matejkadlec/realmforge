@@ -61,6 +61,8 @@
       "id": "frost",
       "name": "class.realmforge.mage.specializations.0.name",
       "description": "class.realmforge.mage.specializations.0.description",
+      "summary": "class.realmforge.mage.specializations.0.summary",
+      "icon": "realmforge:frostbolt",
       "first_spell": "realmforge:frostbolt",
       "spells": [
         {
@@ -131,12 +133,14 @@
       "id": "fire",
       "name": "class.realmforge.mage.specializations.1.name",
       "description": "class.realmforge.mage.specializations.1.description",
+      "icon": "realmforge:fireball",
       "spells": []
     },
     {
       "id": "arcane",
       "name": "class.realmforge.mage.specializations.2.name",
       "description": "class.realmforge.mage.specializations.2.description",
+      "icon": "realmforge:arcane_missiles",
       "spells": []
     }
   ]
