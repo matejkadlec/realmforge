@@ -2285,7 +2285,8 @@ show each of the four on a real cast.
   RLM-694): `client/screen/Lettering` writes in Philosopher Bold in four faces (title 14, heading 11, text 9, small 8),
   each a font per number of screen pixels a GUI pixel covers (`generate/fonts.py`), because the game draws a TrueType
   font sharp at exactly one. Texts are placed by their baseline on whole screen pixels, without the game's shadow, which
-  smears letters this fine; light text on a slot, a button or a tab has a closer one. A window that moves to it takes a
+  smears letters this fine; light text on a button or a tab has a closer one, and a rank on a spell's icon a dark
+  outline (`Lettering#outlined`), like the slot's own labels. A window that moves to it takes a
   `Lettering` of its scale. A spell's tooltip, on either tab, is written in it too and has the spell's icon in its frame
   beside the name (`client/screen/SpellTooltips`, a tooltip component of our own drawn with the screen's tooltip). What
   the spell bar draws inside a slot (a cooldown's seconds, initials) stays in Minecraft's font.
@@ -2350,8 +2351,8 @@ pressed while the stance waits for the server's answer drops the stance. `client
   ([6.2](#62-what-each-content-type-becomes)). A drawn icon is 22 px and fills the 24 px slot up to its frame, a
   texture's pixel for a pixel of the GUI (`GeneratedSpellIcons.FULL_SLOT`, RLM-701); an older one is a sprite of 16 px
   in the slot's middle. Where only 16 px are free (the spell list, a tooltip, the cast bar) a drawn icon is scaled down.
-  Every label on a slot (its key, its rank in the tree, seconds) has a dark outline (`SpellSlots#label`), so it reads on
-  a bright part of a picture.
+  Every label on a slot (its key, seconds: `SpellSlots#label`; its rank in the tree: `Lettering#outlined`) has a dark
+  outline, so it reads on a bright part of a picture.
   `GeneratedSpellIcons` lists the spells that have one, and `client/hud/SpellIcons` asks it: a spell without art (a
   test spell, a mob's, another data pack's) shows its initials, as every slot did before. A passive spell's slot loses
   a sixth of its width at each corner, a medallion instead of a square, which sets it apart from the spells a player

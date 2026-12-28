@@ -70,7 +70,7 @@ final class SpellTreeTab implements SpellbookTab {
     private static final int RANK = 0xFFFFFFFF;
     private static final int RANK_MAX = 0xFFFFC94A;
     private static final int RANK_PLANNED = 0xFF8CF06E;
-    private static final int RANK_SHADOW = 0xFF140A04;
+    private static final int RANK_OUTLINE = 0xFF100C0C;
     private static final int HOVER = 0x30FFFFFF;
     /** Over the icon of a specialization that comes later. */
     private static final int LATER = 0xB8000000;
@@ -299,9 +299,9 @@ final class SpellTreeTab implements SpellbookTab {
         }
         // The rank in the bottom right corner, over the shade.
         Component rank = Component.literal(cell.rank() + "/" + cell.spell().value().maxLevel());
-        lettering.shaded(graphics, Face.SMALL, rank, area.right() - 1.5 - lettering.width(Face.SMALL, rank),
+        lettering.outlined(graphics, Face.SMALL, rank, area.right() - 1.5 - lettering.width(Face.SMALL, rank),
                 area.bottom() - 2, cell.planned() > 0 ? RANK_PLANNED : cell.state() == State.MAX_RANK ? RANK_MAX : RANK,
-                RANK_SHADOW);
+                RANK_OUTLINE);
     }
 
     private static void drawSpell(GuiGraphicsExtractor graphics, Lettering lettering, Area square, Holder<Spell> spell,

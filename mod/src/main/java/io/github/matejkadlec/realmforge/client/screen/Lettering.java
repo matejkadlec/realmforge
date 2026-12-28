@@ -26,7 +26,7 @@ import net.minecraft.util.FormattedCharSequence;
  *
  * <p>Texts are placed by their baseline, as a drawing places them, and on whole screen pixels. They have no shadow of the
  * game's, which lies a whole GUI pixel away and smears letters as fine as these; a light text on something dark gets a
- * closer one ({@link #shaded}).
+ * closer one ({@link #shaded}), and one on a spell's icon an outline ({@link #outlined}).
  *
  * @param font   the game's font renderer
  * @param pixels the screen pixels a pixel of the window covers: the GUI scale, times the window's own scale
@@ -132,10 +132,30 @@ public record Lettering(Font font, double pixels) {
         left(graphics, face, text, right - width(face, text), baseline, color);
     }
 
+    /**
+     * Writes {@code text} from {@code x} on with {@code outline} half a GUI pixel all round it, so it reads on whatever
+     * part of a picture lies under it, as {@link io.github.matejkadlec.realmforge.client.hud.SpellSlots#label} does in
+     * the game's font: a spell's icon fills its slot and is bright in places (RLM-701).
+     */
+    public void outlined(GuiGraphicsExtractor graphics, Face face, Component text, double x, double baseline, int color,
+            int outline) {
+        double offset = closely();
+        double left = onPixel(x);
+        double line = onPixel(baseline - ASCENT) + ASCENT;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx != 0 || dy != 0) {
+                    left(graphics, face, text, left + dx * offset, line + dy * offset, outline);
+                }
+            }
+        }
+        left(graphics, face, text, left, line, color);
+    }
+
     /** Writes {@code text} from {@code x} on over its shadow, half a GUI pixel right and down. */
     public void shaded(GuiGraphicsExtractor graphics, Face face, Component text, double x, double baseline, int color,
             int shadow) {
-        double offset = Math.max(1, Math.round(pixels / 2)) / pixels;
+        double offset = closely();
         double left = onPixel(x);
         double line = onPixel(baseline - ASCENT) + ASCENT;
         left(graphics, face, text, left + offset, line + offset, shadow);
@@ -148,6 +168,11 @@ public record Lettering(Font font, double pixels) {
         graphics.pose().translate((float) onPixel(x), (float) onPixel(baseline - ASCENT));
         graphics.text(font, line, 0, 0, color, false);
         graphics.pose().popMatrix();
+    }
+
+    /** Half a GUI pixel, in whole screen pixels and at least one. */
+    private double closely() {
+        return Math.max(1, Math.round(pixels / 2)) / pixels;
     }
 
     /** {@code coordinate} moved to the nearest whole screen pixel. */
