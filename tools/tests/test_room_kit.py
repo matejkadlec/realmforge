@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from realmforge_tools.content import load_content
 from realmforge_tools.formats.png import encode_rgba
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.project import REPO_ROOT, RepoPaths
-from realmforge_tools.rooms.block_states import connect
+from realmforge_tools.rooms.block_states import connect, is_full
 from realmforge_tools.rooms.kit import (
     BRICK,
     Ink,
@@ -19,6 +20,7 @@ from realmforge_tools.rooms.kit import (
     Picture,
     Room,
     arch,
+    archway,
     barrel_vault,
     box,
     column,
@@ -140,6 +142,17 @@ def test_a_vault_is_smooth_and_the_same_on_both_sides() -> None:
     kinds = {placed.name.rpartition("_")[2] for placed in built.values()}
     assert {"stairs", "slab"} <= kinds, "the curve is made of half blocks too"
     assert built[8, 7, 3].name == AIR and built[1, 9, 3].name == "minecraft:deepslate_bricks"
+
+
+def test_an_arch_set_into_a_wall_leaves_no_slit_in_it() -> None:
+    room = Room("arch", (11, 10, 5))
+    room.carve(box((1, 1, 2), (9, 8, 3)))
+    room.carve(box((4, 1, 1), (6, 3, 1)))
+    before = {pos for pos in room.blocks if pos[2] == 1 and room.open(pos)}
+    archway(room, (5.5, 0), 1, "z", 1.5, 2.5, arch(1.5, 1.5), 1, (1, 1), BRICK)
+    for pos in room.blocks:
+        if pos[2] == 1 and pos not in before:
+            assert is_full(room[pos].name), f"the wall at {pos} became {room[pos].name}"
 
 
 def test_a_crack_is_one_line() -> None:
@@ -360,3 +373,49 @@ def test_a_room_changed_in_the_game_retires_its_script(tmp_path: Path, universe:
     kept = read_structure(script.with_suffix(".nbt").read_bytes())
     assert any(placed.state.name == "minecraft:gold_block" for placed in kept.blocks)
     compile(text, str(script), "exec")
+
+
+# --- the rooms' own promises ----------------------------------------------------------------------------------------
+
+
+def built(name: str) -> tuple[dict[Pos, BlockState], dict[str, list[Pos]]]:
+    """A committed room of Undervault: its blocks, and its markers by name."""
+    structure = read_structure((REPO_ROOT / "art" / "rooms" / "undervault" / f"{name}.nbt").read_bytes())
+    markers: dict[str, list[Pos]] = {}
+    for placed in structure.blocks:
+        name_ = (placed.nbt or {}).get("metadata")
+        if isinstance(name_, str):
+            markers.setdefault(name_, []).append(placed.pos)
+    return {placed.pos: placed.state for placed in structure.blocks}, markers
+
+
+def test_the_seal_chamber_leaves_astone_her_arena() -> None:
+    """RLM-750: 14 blocks free round the boss but for broken pillars lower than 5 blocks, none within 8, and 12 blocks
+    of air over the floor; the altar on the way in, at least 6 blocks from her."""
+    blocks, markers = built("boss_seal_chamber")
+    assert {name: len(at) for name, at in markers.items()} == {"boss": 1, "altar": 1, "exit": 1}
+    (x0, y0, z0), (ax, _, az) = markers["boss"][0], markers["altar"][0]
+    assert math.hypot(ax - x0, az - z0) >= 6 and az > z0, "the altar lies between the doorway and the arena"
+    for (x, y, z), placed in blocks.items():
+        distance = math.hypot(x - x0, z - z0)
+        if distance > 14 or not y0 <= y < y0 + 12 or placed.name in (AIR, "minecraft:structure_block"):
+            continue
+        assert distance > 8, f"{placed.name} stands {distance:.1f} blocks from the boss at {(x, y, z)}"
+        lantern = placed.name == "minecraft:soul_lantern"
+        assert "deepslate" in placed.name or lantern, f"{placed.name} at {(x, y, z)} is no broken pillar"
+        assert y - y0 < (5 if lantern else 4), f"the pillar at {(x, y, z)} is five blocks high or more"
+    ground = {(x, z) for x, y, z in blocks if y == y0 - 1 and math.hypot(x - x0, z - z0) <= 14}
+    assert all(blocks[x, y0 - 1, z].name != AIR for x, z in ground), "the arena's floor has no hole"
+
+
+def test_the_treasury_holds_its_chests() -> None:
+    blocks, markers = built("treasure_treasury")
+    assert len(markers["reward"]) == 1 and len(markers["exit"]) == 1 and 4 <= len(markers["chest"]) <= 8
+    x, y, z = markers["reward"][0]
+    door = next(pos for pos, placed in blocks.items() if placed.name == "minecraft:jigsaw")
+    between = [
+        (round(door[0] + (x - door[0]) * i / 60), round(door[1] + 1 + (y - door[1] - 1) * i / 60), at)
+        for i in range(1, 58)
+        for at in [round(door[2] + (z - door[2]) * i / 60)]
+    ]
+    assert all(blocks[pos].name == AIR for pos in between), "the reward is seen from the doorway"

@@ -169,7 +169,8 @@ class Room:
     ) -> None:
         """Shapes ``cells`` like ``solid``: each becomes the full block, slab or stair of ``family`` that fits the
         shape best at its eight corners, or air where little of it is stone. Without ``carve`` a cell the shape
-        leaves open stays as it was."""
+        leaves open stays as it was, and a full block it takes only a part of becomes a full one of ``family``: an
+        arch set into a wall opens no slits in it."""
         for x, y, z in sorted(cells):
             if only is not None and not self._is((x, y, z), only):
                 continue
@@ -179,6 +180,8 @@ class Room:
                 if solid(x + 0.25 + i / 2, y + 0.25 + j / 2, z + 0.25 + k / 2)
             )
             shape = _fit(filled)
+            if shape is not None and not carve and is_full(self.blocks[x, y, z].name):
+                shape = "full"
             if shape is None:
                 if carve:
                     self.put((x, y, z), _AIR)

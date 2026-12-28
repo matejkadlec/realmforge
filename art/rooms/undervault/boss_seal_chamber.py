@@ -5,7 +5,7 @@ What it tells, in the order a player meets it:
 - a low vestibule, then a balcony over a great vaulted hall: the Gatewrights' pride, and the altar in the way down;
 - straight ahead the shut seal gate with the signet's mark glowing at its heart, and grown out of the stone of its
   frame the Stonebound's face, eyes closed, tired and dignified;
-- on the side walls the First Forging in four pictures, clockwise from the doorway (``first_forging.py``);
+- on the side walls the First Forging in four pictures, clockwise from the doorway (``_first_forging.py``);
 - cracks that start at the face and run through the walls, the vault and the floor: his tiredness, made visible;
 - the arena itself, wide and clear, with broken pillars as the only cover.
 """
@@ -39,7 +39,7 @@ from realmforge_tools.rooms.kit import (
 )
 
 sys.path.insert(0, str(Path(__file__).parent))
-import first_forging
+import _first_forging
 
 VAULTSTONE = "realmforge:vaultstone"
 BRICKS = "realmforge:vaultstone_bricks"
@@ -156,8 +156,10 @@ def walls(room: Room) -> None:
         for z in (5, 17, 19, 31):
             room.put((x, ARENA, z), "minecraft:polished_deepslate")
             room.put((x, ARENA + 1, z), LANTERN)
-    first = [Picture.drawn(rows, PAINT, depth=1) for rows in (first_forging.RAISING, first_forging.SETTING)]
-    last = [Picture.drawn(rows, PAINT, depth=1) for rows in (first_forging.PRESSING, first_forging.CARRYING)]
+    first = [Picture.drawn(rows, PAINT, depth=1) for rows in (_first_forging.RAISING, _first_forging.SETTING)]
+    last = [
+        Picture.drawn(rows, PAINT, depth=1) for rows in (_first_forging.PRESSING, _first_forging.CARRYING)
+    ]
     room.hang(first[0], "west", (2, 13, 31))
     room.hang(first[1], "west", (2, 13, 17))
     room.hang(last[0], "east", (42, 13, 5))
@@ -180,19 +182,19 @@ def gate(room: Room) -> None:
 # block stands out of the wall, the letter what it is: skin, light skin, shadow, black, and the frame's own dark stone,
 # which is his hood and his beard.
 FACE = [
-    "1b 1b 1b 1b 1b 1b .. ..",
-    "2s 2s 2s 2s 2s 2b 1b ..",
-    "2s 2s 2s 2s 2s 3b 2b 1b",
-    "2s 3l 3l 2s 2s 3b 2b 1b",
-    "3s 1d 1d 3l 3l 3b 2b 1b",
-    "3s 1d 2l 2l 1d 3b 2b 1b",
-    "3s 2s 1k 1k 2s 3b 2b 1b",
-    "4s 2s 2l 2l 1k 3b 2b 1b",
+    "2b 2b 2b 2b 2b 2b .. ..",
+    "2s 2s 2s 2s 2s 2b 2b ..",
+    "2s 2s 2s 2s 2s 3b 2b 2b",
+    "2s 3l 3l 2s 2s 3b 2b 2b",
+    "3s 1d 1d 3l 3l 3b 2b 2b",
+    "3s 1d 2l 2l 1d 3b 2b 2b",
+    "3s 2s 1k 1k 2s 3b 2b 2b",
+    "4s 2s 2l 2l 1k 3b 2b 2b",
     "4l 3s 2s 2s 2s 3b 2b ..",
     "3p 4p 4p 3p 2b 3b 2b ..",
     "2k 2k 4p 4p 3p 3b 2b ..",
-    "4p 3b 4p 3b 4p 3b .. ..",
-    "4p 3b 3p .. .. .. .. ..",
+    "3p 3b 4p 3b 4p 3b .. ..",
+    "3p 3b 4p .. .. .. .. ..",
 ]
 SKIN = {
     "s": "minecraft:stone",
@@ -210,18 +212,19 @@ def face(room: Room) -> None:
             if cell == "..":
                 continue
             for x in {22 - column, 22 + column}:
-                for z in range(NORTH, NORTH + int(cell[0])):
-                    room.put((x, 22 - row, z), SKIN[cell[1]])
+                for z in range(1, NORTH + 2):
+                    room.put((x, 22 - row, z), SKIN[cell[1]] if z <= int(cell[0]) else "minecraft:air")
     # The crack across his forehead, where all the others start.
     for x, y in ((25, 22), (25, 21), (24, 21), (24, 20), (24, 19), (25, 19)):
-        room.put((x, y, max(z for z in range(NORTH, NORTH + 5) if not room.open((x, y, z)))), "minecraft:air")
+        room.put((x, y, max(z for z in range(NORTH + 2) if not room.open((x, y, z)))), "minecraft:air")
 
+    room.out_of_reach(box((14, 10, 1), (30, 23, 4)), "his brows, his beard and the frame of the gate")
     # Two lanterns before the hood, to see him by.
     for x in (17, 27):
         for y in range(20, 23):
-            if room.open((x, y, 6)):
-                room.put((x, y, 6), "minecraft:iron_chain[axis=y]")
-        room.put((x, 19, 6), "minecraft:soul_lantern[hanging=true]")
+            if room.open((x, y, 5)):
+                room.put((x, y, 5), "minecraft:iron_chain[axis=y]")
+        room.put((x, 19, 5), "minecraft:soul_lantern[hanging=true]")
 
 
 def ends(room: Room) -> None:
@@ -229,8 +232,8 @@ def ends(room: Room) -> None:
     arches in the wall the player comes from."""
     for x in (9, 35):
         room.carve(box((x - 2, ARENA, 2), (x + 2, 11, 2)))
-        archway(room, (x + 0.5, 0), ARENA, "z", 2.5, 8, arch(2.5, 3), 1, (3, 3), shaped(BRICKS, POLISHED))
-        archway(room, (x + 0.5, 0), ARENA, "z", 2.5, 8, arch(2.5, 3), 1, (2, 2), shaped(BRICKS, POLISHED))
+        archway(room, (x + 0.5, 0), ARENA, "z", 2.5, 8, arch(2.5, 3), 1, (3, 3), BRICK)
+        archway(room, (x + 0.5, 0), ARENA, "z", 2.5, 8, arch(2.5, 3), 1, (2, 2), BRICK)
         room.fill(
             {c for c in box((x - 2, ARENA, 1), (x + 2, 11, 1)) if room.open((c[0], c[1], 2))}, TILE.full
         )
@@ -285,6 +288,7 @@ def founder(room: Room, x: int) -> None:
     room.put((x, y + 6, 2), "minecraft:stone_brick_slab[type=bottom]")
     room.put((x + 1, y + 5, 3), "minecraft:stone_brick_wall")
     room.put((x + 1, y + 6, 3), GLOW)
+    room.put((x, y + 5, 4), "minecraft:stone_button[face=wall,facing=south,powered=false]")
 
 
 def balcony(room: Room) -> None:

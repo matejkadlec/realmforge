@@ -179,12 +179,20 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
         return Vec3.atBottomCenterOf(feet).add(0, EYES, 0);
     }
 
-    /** The lowest cell a player can stand in that lies nearest to a point of the room seen from above. */
+    /**
+     * The cell a player can stand in that lies nearest to a point of the room seen from above, of the floors that lie
+     * about as high as the doorway: a ledge far above them is no place to look from.
+     */
     private Optional<BlockPos> standNear(double x, double z) {
+        int floor = door().map(door -> door.pos().getY()).orElse(1);
         return blocks.keySet().stream().filter(this::stands).min(Comparator
-                .comparingDouble((BlockPos pos) -> Math.hypot(pos.getX() + 0.5 - x, pos.getZ() + 0.5 - z))
-                .thenComparingInt(BlockPos::getY));
+                .comparingDouble((BlockPos pos) -> Math.hypot(pos.getX() + 0.5 - x, pos.getZ() + 0.5 - z)
+                        + 2.0 * Math.max(0, Math.abs(pos.getY() - floor) - LEVELS))
+                .thenComparingInt(BlockPos::getY).thenComparing(Comparator.naturalOrder()));
     }
+
+    /** How far a room's floors may lie above or below its doorway before a view from them counts as one from a ledge. */
+    private static final int LEVELS = 4;
 
     private boolean stands(BlockPos pos) {
         return clear(pos) && clear(pos.above()) && blocks.containsKey(pos.below()) && !clear(pos.below());

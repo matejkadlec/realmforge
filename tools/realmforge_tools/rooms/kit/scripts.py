@@ -42,8 +42,8 @@ class BuiltRoom:
 
 
 def scripts(root: Path) -> list[Path]:
-    """Every room script, by path."""
-    return sorted((root / ROOM_SCRIPTS).glob("*/*.py"))
+    """Every room script, by path. A file whose name starts with ``_`` is a part that rooms import, no room."""
+    return sorted(path for path in (root / ROOM_SCRIPTS).glob("*/*.py") if not path.name.startswith("_"))
 
 
 def find(root: Path, name: str) -> Path:
