@@ -2,7 +2,9 @@
 
 Date: 2026-10-19
 
-Status: Accepted (amends [0013](0013-modpack-composition.md): JEI / REI Trades joins the pack)
+Status: Accepted (amends [0013](0013-modpack-composition.md): JEI / REI Trades joins the pack); decisions 1, 2 and 5
+amended by [0072](0072-a-fourth-coin-the-converter-by-use-and-coin-drops-by-level-and-rank.md) (platinum, the converter
+by using a coin, coin drops by mob level and rank), 2026-11-10
 
 ## Context
 
