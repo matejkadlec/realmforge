@@ -388,7 +388,7 @@ the merge come after he passes it with `qa1`. Its branch is on `origin` from the
 3. On each ticket, record the `🎮 Playtest handoff`: the branch and its head, [What to test](#what-to-test), the
    [launch commands](#launch-commands) and the checks that passed. Then move the tickets to Pending User QA.
 4. Keep the branch and the worktree for the answer.
-5. Give Matěj the handoff as the [status overview](../CLAUDE.md#status-overview) in its manual-test shape: What to
+5. Give Matěj the handoff as the [status overview](../AGENTS.md#status-overview) in its manual-test shape: What to
    test, the launch commands, how he answers (`qa1` when the playtest passes, `qa2` with what is wrong), and
    Verification with its `Tickets:` line.
 6. Stop: the handoff ends the run ([Concurrency and run boundaries](#concurrency-and-run-boundaries)). His answer
@@ -470,7 +470,7 @@ by rebasing, so the played head stays in its history.
 ### Launch commands
 
 Every manual-test handoff gives complete commands Matěj can paste, under "Launch commands" in the
-[status overview](../CLAUDE.md#status-overview): PowerShell for his Windows clone, his WSL terminal otherwise.
+[status overview](../AGENTS.md#status-overview): PowerShell for his Windows clone, his WSL terminal otherwise.
 
 - **The dev client on Windows**, the default for a playtest (core mod and QA mod, QA commands available, logged in
   with his own account through DevLogin, working mouse look; [dev setup](dev-setup.md#32-on-windows-playtests)).
@@ -614,7 +614,7 @@ the QA mod's `/qa` commands in the dev client (Matěj, 2026-10-29, RLM-508).
 
 Every handoff that returns work to Matěj for a manual test (a playtest handoff, a `qa2` revision, a
 reconfirmation) leads with "What to test", the first part of the
-[status overview](../CLAUDE.md#status-overview). He reads it instead of the tickets: one sentence on where to
+[status overview](../AGENTS.md#status-overview). He reads it instead of the tickets: one sentence on where to
 start, then a numbered list. Each item opens with a bold name for the check and pairs
 what changed with how to see it, with the steps as sub-bullets: "**Frostbolt's slow**, on the training dummy:
 cast Frostbolt; the dummy walks at half speed for 4 s", or "**Mobs scale with distance:** `/tp @s 1000 ~ 0`; the
@@ -634,8 +634,8 @@ Without one, the run is `cloud`. The argument decides which work the run selects
 Classify every candidate before selecting it, next to its [QA classification](#qa-classification):
 
 - **Local-only:** the ticket cannot be finished without something only Matěj's machine has:
-  - an MCP server or tool set up only there, such as Retro Diffusion for textures and icons
-    ([dev setup](dev-setup.md#5-claude-code));
+  - an MCP server or tool set up only there ([dev setup](dev-setup.md#5-claude-code)). Pictures need none: they are
+    drawn in code ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md));
   - a rendered game client: screenshots, a pose or effect the agent has to look at (an agent's screenshot run
     starts it offline with `-PofflineClient`, [dev setup](dev-setup.md#33-in-wsl-quick-checks)), or his Minecraft
     login (DevLogin);
@@ -649,7 +649,7 @@ Classify every candidate before selecting it, next to its [QA classification](#q
 
 The ticket's "Done when" decides: a ticket whose evidence needs one local-only step is local-only as a whole, and a
 batch is local-only when one of its tickets is. A ticket [waiting on Matěj](#tickets-waiting-on-matěj) stays
-waiting in either mode, whatever it needs afterwards (Retro Diffusion credit he has not topped up, a tool he has not
+waiting in either mode, whatever it needs afterwards (ElevenLabs credit he has not topped up, a tool he has not
 approved).
 
 The modes change only what is selected and, for a `cloud` run, what it promotes to keep Next filled; every other
@@ -659,8 +659,8 @@ rule of this document applies unchanged:
   never selected, and a candidate whose unmet dependency is local-only is deferred. When Next holds no startable
   cloud-capable ticket, the run promotes one from To Do (the exception in [Priority and the Next
   queue](#priority-and-the-next-queue)). Keeping Next filled (rules 2 and 3 and the replenishment before a handoff)
-  counts only cloud-capable tickets: a `cloud` run never promotes a local-only ticket for that, texture batches
-  included, because a `local` run promotes its own work from To Do. The local-only items Matěj asks `flow2` for
+  counts only cloud-capable tickets: a `cloud` run never promotes a local-only ticket for that, because a
+  `local` run promotes its own work from To Do. The local-only items Matěj asks `flow2` for
   still go to Next, unclaimed (below). When Next and To Do hold no startable cloud-capable ticket after the
   dependency, ownership and cap checks, the run claims nothing and ends ([Concurrency and run
   boundaries](#concurrency-and-run-boundaries)); its response names the local-only tickets left, each with what it
@@ -678,11 +678,11 @@ rule of this document applies unchanged:
 
 The claim comment records the batch's location (`Location:` in the [atomic intake claim](#atomic-intake-claim)).
 A `qa1` or `qa2` for a local-only batch runs in a local session when the step itself needs something local-only
-(new screenshots, regenerated textures); a cloud session that receives such an answer says so and stops.
+(new screenshots); a cloud session that receives such an answer says so and stops.
 
 **A local-only step found after a cloud claim.** The classification happens before the claim, so a `cloud` run can
 still meet a local-only step afterwards: a host the cloud proxy refuses, or a "Done when" that turns out to need a
-Retro Diffusion texture. It records what it found and why in a comment that states `Location: local-only` (like
+screenshot of the game. It records what it found and why in a comment that states `Location: local-only` (like
 the scope and QA-mode comments of [Conflict domains](#conflict-domains)), on the tickets the next step names, and
 either:
 
@@ -742,7 +742,7 @@ roadmap change) is a tooling batch. Adding a row to the ADR index is a line-loca
 overlap; an ADR number does: take the next number that no `master` file, open pull request or in-flight branch
 uses.
 
-**Shared-root files** belong to every domain at once: `CLAUDE.md`, `README.md`, `.gitignore`, `.gitattributes`,
+**Shared-root files** belong to every domain at once: `AGENTS.md`, `README.md`, `.gitignore`, `.gitattributes`,
 `.mcp.json` and `.claude/settings.json`. A batch that changes one occupies a slot in every domain.
 
 **Gate-critical** batches change the files that define the gate every other branch must pass:
@@ -896,10 +896,8 @@ generators or verification path (the same GameTests, the same pytest module). Ma
 without losing precision, reviewability, automated verification or conflict avoidance. Independent AI-only
 tickets from different areas fit one batch when they share no conflict-prone files and one gate covers them. A
 playtest batch also needs a free playtest slot; while every slot is taken, select an AI-only batch instead. A
-batch that generates textures (step 1 of the [art pipeline](../art/README.md), Retro Diffusion through its MCP
-server: A1 and later art tickets) is local-only, because cloud sessions lack that server: a `cloud` run never
-selects it, nor promotes it to keep Next filled ([Run location](#run-location)). The generated placeholder
-textures `uv run rf gen` writes need no server.
+batch that draws textures (step 1 of the [art pipeline](../art/README.md)) is not local-only for that reason: agents
+draw them in code, in cloud sessions too.
 
 Fill an AI-only batch toward the expected scale. Intake, the claim, the first build of a new worktree and the
 gate cost the same for one ticket as for ten, and every batch holds a slot until it merges, so small AI-only
@@ -932,7 +930,7 @@ cross-cutting or engine-level work (the damage pipeline, networking, worldgen).
   (cd pack && packwiz refresh) && git diff --exit-code pack/   # only when pack/ changed
   ```
 
-- Keep `CLAUDE.md`, [architecture.md](architecture.md), the READMEs and the ADRs current in the same batch. The
+- Keep `AGENTS.md`, [architecture.md](architecture.md), the READMEs and the ADRs current in the same batch. The
   roadmap holds no status: a finished task changes only its ticket, never [roadmap.md](roadmap.md).
 - Scale extra rigor to the risk: a docs-only batch needs the gate, not new tests; the damage pipeline, saved data,
   networking and anything that could corrupt a world need tests for the edge cases, and a dedicated server boot
@@ -1030,7 +1028,7 @@ monitored merge. An AI-only batch is published as soon as its gate passes. A pla
    after `qa1`, next to its `🎮 Playtest passed`).
 7. Move the tickets to Pending CR: an AI-only batch from In Progress, a batch published by `qa1` from Pending User
    QA.
-8. Hand off to Matěj with the [status overview](../CLAUDE.md#status-overview): the pull request number and URL,
+8. Hand off to Matěj with the [status overview](../AGENTS.md#status-overview): the pull request number and URL,
    the head, and the checks under Verification. Ask him something only when the run needs his answer.
 9. In the same run, run `/finalize-pr <n>` on the pull request, every time. The handoff is a progress report, not
    the end of the run: a published pull request left unreviewed or unmerged is unfinished work.
@@ -1092,7 +1090,7 @@ the open pull request whose head is that branch as one batch.
 - Never use concurrency to justify overlapping branches, stale bases, changing another session's published
   branch, or watching a pull request outside a monitored merge.
 
-A run delivers one batch. It ends, with the [status overview](../CLAUDE.md#status-overview), when:
+A run delivers one batch. It ends, with the [status overview](../AGENTS.md#status-overview), when:
 
 - an AI-only batch: its pull request was published and its monitored merge has merged it or stopped, never at
   the publication itself;
@@ -1104,15 +1102,15 @@ A run delivers one batch. It ends, with the [status overview](../CLAUDE.md#statu
 - no safe active-sprint ticket remains after the conflict, dependency and ownership checks;
 - a `cloud` run: no startable cloud-capable ticket remains in Next or To Do ([Run location](#run-location)).
 
-A candidate whose slots are unavailable is not safe remaining work in any domain, and neither is local-only work,
-a texture batch included, for a `cloud` run ([Run location](#run-location)). The run therefore ends once every
+A candidate whose slots are unavailable is not safe remaining work in any domain, and neither is local-only work
+for a `cloud` run ([Run location](#run-location)). The run therefore ends once every
 remaining candidate is blocked that way, and never while another domain still has a startable batch, or a full
 playtest limit still leaves a startable AI-only batch.
 
 Stop for Matěj when continuing needs a new or changed product or architecture decision, a secret or account, a
 changed destructive scope, uncertain state, weakened security or substantial unrelated scope.
 
-Every response, and every stop, ends with the [status overview](../CLAUDE.md#status-overview): What to test, the
+Every response, and every stop, ends with the [status overview](../AGENTS.md#status-overview): What to test, the
 launch commands and how he answers when a manual test waits for him, and Verification, whose last line names the
 tickets the run claimed or worked on, with a few words when they differ from the keys Matěj typed. It has no batch
 ledger ([ADR 0059](decisions/0059-the-status-overview-ends-with-verification-and-the-claimed-tickets.md)):
@@ -1155,13 +1153,11 @@ A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) runs the same flow; only
   warm-up (`.claude/hooks/cloud-warmup.sh`) still runs Gradle in the clone, because a second Gradle run in the same
   project can fail with "Timeout waiting to lock"; a failed or interrupted warm-up lets it go ahead (Gradle then
   downloads what it needs on demand). A Gradle command run outside the queue needs
-  `.claude/hooks/cloud-warmup.sh --wait` first ([CLAUDE.md](../CLAUDE.md#commands)).
+  `.claude/hooks/cloud-warmup.sh --wait` first ([AGENTS.md](../AGENTS.md#commands)).
 - **Playtests** are handed off with the [launch commands](#launch-commands) for a branch on `origin`; `qa1` and
   `qa2` may run in the same cloud session or any later local or cloud one, except a step a local-only batch needs
   locally ([Run location](#run-location)).
-- **No texture batches:** cloud sessions have no Retro Diffusion MCP server: it authenticates with Matěj's
-  personal API key and is set up per machine, outside the repository ([dev setup](dev-setup.md#5-claude-code)). A
-  batch that generates textures (A1 and later art tickets, [Batch selection](#batch-selection)) is therefore
-  local-only, and a cloud session never selects or claims it, nor promotes it to keep Next filled
-  ([Run location](#run-location)).
+- **Texture batches** work here as anywhere else: pictures are drawn in code with draw-with-python
+  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). Only a look at them in the rendered
+  game is local-only ([Run location](#run-location)).
 - **Cleanup:** branch deletion and worktree removal stay with local sessions.

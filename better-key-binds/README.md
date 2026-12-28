@@ -84,7 +84,7 @@ and look for `Better Key Binds:` warnings in the log.
 
 ## Building and testing
 
-From the repository root ([CLAUDE.md](../CLAUDE.md#commands) has the setup):
+From the repository root ([AGENTS.md](../AGENTS.md#commands) has the setup):
 
 ```bash
 ./gradlew :better-key-binds:build          # jar in better-key-binds/build/libs/, JUnit

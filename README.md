@@ -44,7 +44,7 @@ uv sync && uv run rf gen && uv run pytest   # validate content, regenerate, test
 ./gradlew runClient                         # dev client
 ```
 
-This project is developed mostly by AI agents; [CLAUDE.md](CLAUDE.md) is their guide and the best technical
+This project is developed mostly by AI agents; [AGENTS.md](AGENTS.md) is their guide and the best technical
 overview of the repository.
 
 ## Git worktree cleanup

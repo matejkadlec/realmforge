@@ -379,7 +379,7 @@ every launch, so the instance always matches the repository.
 
 `.claude/settings.json` (committed) registers a hook that validates content after every edit in `content/` or
 `tools/`, and enables the MCP servers from `.mcp.json`. Personal settings go into `.claude/settings.local.json`
-(gitignored). `CLAUDE.md` is the entry point for every agent session.
+(gitignored). `AGENTS.md` (`CLAUDE.md` imports it) is the entry point for every agent session.
 
 **Jira (Atlassian MCP).** The flow skills (`flow1`, `flow2`) and `finalize-pr` reach Jira (space Realmforge, key
 `RLM`) through the `atlassian` server in `.mcp.json`, which runs the `mcp-remote` proxy. Install it once (needs
@@ -394,21 +394,12 @@ in `~/.mcp-auth/`, so later sessions reuse it. `/mcp` in a Claude Code terminal 
 connected. `.claude/settings.json` allows the Atlassian tools without a prompt, because the flows move and
 comment on tickets on their own. Cloud sessions use the claude.ai Atlassian connector instead.
 
-**Retro Diffusion (MCP).** Textures come from Retro Diffusion Fast through its hosted MCP server
-([ADR 0023](decisions/0023-texture-generator.md), [art/README.md](../art/README.md)). It is not in `.mcp.json`,
-because it authenticates with a personal API key that never enters the repository. Add it once per machine at
-user scope, so it works in every worktree, with a key from Developer Tools on retrodiffusion.ai (keys start with
-`rdpk-`):
-
-```bash
-claude mcp add --scope user --transport http retro-diffusion https://mcp.retrodiffusion.ai/mcp \
-  --header "Authorization: Bearer rdpk-..."
-```
-
-Claude Code keeps the key in its user configuration (`~/.claude.json`), outside every checkout: never paste it
-into the repository, a ticket or a chat. `claude mcp list` (or `/mcp` in a session) shows `retro-diffusion` as
-connected. Generations spend prepaid credit, so agents ask Matěj before buying credit, and auto-refill stays off.
-Cloud sessions do not have this server, so texture batches run in a local session.
+**Pictures.** Agents draw them in Python code with our library
+[draw-with-python](https://github.com/matejkadlec/draw-with-python)
+([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md), rule 14 of
+[AGENTS.md](../AGENTS.md#rules)). It needs no account, key or MCP server, and works in local and cloud sessions alike.
+The Retro Diffusion server that some machines still have is no longer used: `claude mcp remove --scope user
+retro-diffusion` takes it out.
 
 **ElevenLabs (sounds).** `uv run rf sound gen` calls the ElevenLabs API directly, not through an MCP server
 ([ADR 0079](decisions/0079-our-sounds-come-from-elevenlabs-through-its-api-and-ship-as-committed-mono-ogg.md),

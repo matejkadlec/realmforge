@@ -2,7 +2,8 @@
 
 Date: 2026-10-12
 
-Status: Accepted (settles spike 5, RLM-16; refines [0007](0007-asset-pipeline.md))
+Status: Superseded by [0081](0081-pictures-are-drawn-in-code-with-draw-with-python.md) (pictures are drawn in code; the
+cleanup, the palette and the gallery stay). Was: Accepted (settles spike 5, RLM-16; refines [0007](0007-asset-pipeline.md))
 
 ## Context
 
