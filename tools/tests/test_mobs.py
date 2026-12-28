@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
 import struct
 
 import pytest
 
+from realmforge_tools.art.mob_models import BONES
 from realmforge_tools.formats.png import Rgba, decode_rgba
 from realmforge_tools.generate import generate_all
 from realmforge_tools.generate.mobs import (
-    BONES,
     MOSS_CLUMP,
     SLAM_SECONDS,
     TEXTURE_SIZES,
@@ -508,8 +509,17 @@ def test_the_attack_swing_lasts_half_the_attack_interval(melee: dict, seconds: f
 
 
 def sentinel_texture(variant: str) -> tuple[MobDef, PlaceholderModel, dict[tuple[int, int], Rgba]]:
-    content, _ = load_and_validate(RepoPaths())
-    sentinel = next(entry.model for entry in content.mobs if entry.model.id == "hewn_sentinel")
+    """The placeholder the Hewn Sentinel had until its own art (RLM-743), which any mob of mossy bricks still gets."""
+    sentinel = mob_model(
+        id="hewn_sentinel",
+        size={"width": 1.2, "height": 3},
+        model={"build": "golem", "surface": "mossy_bricks", "eyes": "gem", "color": "#8A8A84"},
+        variants=[
+            {"id": "sapphire", "accent": "#2F64D6"},
+            {"id": "ruby", "accent": "#C42638"},
+            {"id": "topaz", "accent": "#E3A92B"},
+        ],
+    )
     model = placeholder_model(sentinel)
     chosen = next(entry for entry in sentinel.variants if entry.id == variant)
     width, _, pixels = decode_rgba(placeholder_texture(sentinel, model, chosen))
@@ -561,6 +571,7 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     # A boss runs on a mob, so the bosses go too.
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
+    shutil.rmtree(repo.root / "art" / "models" / "entity")
     # Stoneform and Astone's boulder spare the Hewn's tag, which no mob would fill; Astone's kill XP rank names her.
     for name in ("stoneform", "astone_boulder"):
         (repo.content / "spells" / f"{name}.yaml").unlink()

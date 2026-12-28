@@ -70,7 +70,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   hostile mobs get levels near the nearest player's, floored per realm (W1, RLM-303), scaled by curves. The first
   custom mobs exist (W3): Undervault's Hewn, the Hewn Sentinel (melee, of one of three gems it may drop) and the
   Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, wandering as vanilla's mobs do, with
-  GeckoLib placeholder models until A2's art, and our own sound events from `content/sounds/`, which since RLM-621
+  their own GeckoLib models and textures (`art/models/entity/`, Matěj's picks of 2026-12-28, RLM-743, ADR 0083; Astone's
+  too), and our own sound events from `content/sounds/`, which since RLM-621
   play our own ElevenLabs sounds (`art/sounds/`, ADR 0079: ambient, hurt, death, step and a melee swing's attack
   sound; agents' provisional picks until Matěj listens, RLM-669); every custom mob follows Matěj's Realmforge Mobs Guideline (Jira copy: RLM-491 comment 23008,
   [architecture 14.2](docs/architecture.md#142-custom-mobs)). Bosses run on the boss framework (W5a, RLM-490): a
@@ -330,7 +331,7 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 | `dev/` | dev client defaults: `options.txt`, seeded into `run/client` by `seedDevOptions` | yes |
 | `pack/` | packwiz metadata and config overrides (`config/`), no jars | metadata via `packwiz` commands; `config/` by hand ([procedure](pack/README.md#configuration)), except the quest book (next row), then `packwiz refresh` |
 | `pack/config/ftbquests/quests/` | FTB Quests' quest book from `rf gen` (`content/quests/`, `content/chapters/`); `rf gen` deletes what it did not write | **no** |
-| `art/` | asset sources: the project palette, generator candidates, prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<realm>/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`) | yes |
+| `art/` | asset sources: the project palette, generator candidates, prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), the mobs' own models and textures (`art/models/entity/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<realm>/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`) | yes |
 | `docs/` | vision, architecture, roadmap, design documents, lore, research, research notes, ADRs, dev setup | yes |
 | `.github/workflows/ci.yml` | CI | yes |
 | `git_clean_worktrees.sh` | Matěj's cleanup of merged branches, their worktrees and worktree residue ([README](README.md#git-worktree-cleanup)) | yes |

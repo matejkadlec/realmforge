@@ -7,8 +7,9 @@ images before they are processed into game textures. Nothing here is loaded by t
 | Path | What |
 | --- | --- |
 | `branding/` | the logos and the icon at full size, not game textures: no palette, no grid ([Branding](#branding), below) |
+| `models/entity/` | the custom mobs' own models and textures (`content/mobs/` with `model.art`): `<id>.geo.json` and `<id>.png`, or `<id>_<variant>.png` for each variant (mob models, below) |
 | `models/spell/` | the spell models of shape `cubes` (`content/spell_models/`): `<id>.geo.json`, Bedrock geometry from Blockbench or a script, which `rf gen` turns into the game's GeckoLib model (spell models, below) |
-| `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture is snapped to it |
+| `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture is snapped to it, except the mobs' (`models/entity/`) |
 | `realm-portal/` | the realm portal's batch (RLM-300, RLM-301): the candidates of the Gatewright Bricks' tile, with their prompts and the pick in `candidates/gallery.yaml`. Every look of the frame is made from that one tile (below); the portal's animated textures and the sealstone's socket are drawn by the pipeline |
 | `robes/` | the caster robes' batch (RLM-505): the candidates of the four sets' item icons and of each set's cloth and trim tile, with their prompts and picks in `candidates/gallery.yaml`. Only the Arcane Silk icons are picks: the other three sets' icons are scripted from them (`textures/variants.yaml`), and their own candidates are kept as the alternative |
 | `rooms/` | the rooms we design as code, a script with its template and cameras each ([tools/README](../tools/README.md#the-room-kit)), and the import rules of the third-party dungeon rooms in `content/rooms/third_party/`, one folder per source, and where each source comes from ([README](rooms/README.md)) |
@@ -137,6 +138,26 @@ entry `content/spell_models/<id>.yaml` with `shape: cubes`.
 - `uv run rf gen` writes `assets/realmforge/geckolib/models/spell/<id>.geo.json`; `uv run rf validate` refuses a
   `cubes` model without its source and a source no `cubes` model names. Look at it with the spell screenshots
   ([dev setup](../docs/dev-setup.md), `REALMFORGE_QA_SPELL_SHOTS`).
+
+**Mob models** (RLM-743, [ADR 0083](../docs/decisions/0083-a-mobs-texture-keeps-its-own-colours.md),
+`tools/realmforge_tools/art/mob_models.py`): a custom mob's own look is `models/entity/<id>.geo.json` with its texture
+`<id>.png`, or `<id>_<variant>.png` for each variant, for the entry `content/mobs/<id>.yaml` with
+`model: {art: {hand_height: ...}}`. The first three are Matěj's picks of 2026-12-28: the Hewn Sentinel, the Hewn
+Chanter and Astone.
+
+- **As they are:** `rf gen` copies the geometry and the pixels. The textures keep their own colours, so never run
+  `rf art clean` on them.
+- **Six bones**, which the generated animations turn: `body`, and its children `head`, `left_arm`, `right_arm`,
+  `left_leg` and `right_leg`, each with the pivot it turns about. More bones are fine. Cubes may be rotated.
+- **Box UVs** inside the texture, whose size the geometry's `texture_width` and `texture_height` name. Every pixel is
+  opaque or clear. A variant's texture uses the same layout.
+- **`hand_height`** in the YAML is how high the middle of the hands is while the arms hang down, in model pixels above
+  the feet: a projectile that a spell forms grows there once the arms are raised. No cube of the model says which part
+  is the hand (the first of an arm is often its shoulder), so the YAML does.
+- The model stands on y = 0, faces -z (Blockbench's north) and is about as tall as the mob's `size.height`. The hitbox
+  does not come from it.
+- `uv run rf validate` refuses a missing or wrong file, and one that no mob names. Look at a mob in the game with
+  `REALMFORGE_QA_MOB_SHOTS` ([dev setup](../docs/dev-setup.md#33-in-wsl-quick-checks)).
 
 Our font's symbols (the mob level's skull, RLM-340) are not generator output: they are pixel rows in
 `tools/realmforge_tools/generate/fonts.py`, on the default Minecraft font's 8x8 grid in palette colours, and `rf gen`

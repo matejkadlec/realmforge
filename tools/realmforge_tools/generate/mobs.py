@@ -1,12 +1,13 @@
-"""Custom mobs: the entity type registrations, loot tables, entity type tags, placeholder models, animations and
-textures, and the QA mod's expectations (the names: the lang files, lang.py). Architecture 14.2.
+"""Custom mobs: the entity type registrations, loot tables, entity type tags, models, animations and textures, and the
+QA mod's expectations (the names: the lang files, lang.py). Architecture 14.2.
 
-The placeholder model fills the mob's hitbox in the build its YAML picks (``humanoid``, ``slim`` or ``golem``), with the
+A mob's model and textures are its own, from ``art/models/entity/`` (``model.art`` in its YAML, ``art/mob_models.py``,
+RLM-743), or placeholders until it has them. The placeholder model fills the mob's hitbox in the build its YAML picks (``humanoid``, ``slim`` or ``golem``), with the
 bones the archetypes animate (``head``, ``body``, ``left_arm``, ``right_arm``, ``left_leg``, ``right_leg``), in the
 Bedrock geometry format GeckoLib reads; its texture paints each box by the YAML's surface, eyes and colours, one
-texture per variant; its animations are the ones the archetypes play (``misc.idle``, ``move.walk``, ``attack.swing``,
-``attack.cast``, ``attack.slam``). Its spec says where its raised hands are while it casts, so a projectile that its spell
-forms grows there. A2 (RLM-48) replaces them with real art.
+texture per variant. The animations are generated for both: the ones the archetypes play (``misc.idle``, ``move.walk``,
+``attack.swing``, ``attack.cast``, ``attack.slam``). A mob's spec says where its raised hands are while it casts, so a
+projectile that its spell forms grows there.
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from realmforge_tools.art import mob_models
+from realmforge_tools.art.mob_models import BONES
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.formats.png import Rgba, encode_rgba
@@ -35,6 +38,8 @@ from realmforge_tools.schema.mob import (
     mob_description_id,
     mob_id,
     mob_loot_table,
+    mob_texture,
+    mob_textures,
     tags_of,
 )
 
@@ -61,33 +66,73 @@ SLAM_SECONDS = 0.75
 LOOTING = "minecraft:looting"
 
 
+@dataclass(frozen=True)
+class Look:
+    """A mob's model and textures as the game gets them, its own or a placeholder's, and where its raised hands are
+    (``raised_hands``)."""
+
+    geometry: dict[str, object]
+    textures: dict[str, bytes]
+    hands: tuple[float, float]
+
+
+def look(mob: MobDef, paths: RepoPaths) -> Look:
+    """The look of ``mob``: its own art (``art/models/entity/``) with ``model.art``, else its placeholder."""
+    if mob.model.art is not None:
+        art = mob_models.read(paths, mob)
+        return Look(
+            art.geometry,
+            {name: mob_models.texture(paths, name, art.texture_size) for name in mob_textures(mob)},
+            raised_hands(art.shoulder, mob.model.art.hand_height),
+        )
+    model = placeholder_model(mob)
+    return Look(
+        model.geometry(mob.id),
+        {
+            mob_texture(mob, variant): placeholder_texture(mob, model, variant)
+            for variant in mob.variants or [None]
+        },
+        model.hands(),
+    )
+
+
+def raised_hands(shoulder: float, hand_height: float) -> tuple[float, float]:
+    """Where the hands are while the mob casts with its arms raised (attack.cast at its start), in blocks in front of
+    its middle and above its feet: ``hand_height`` is where they hang, ``shoulder`` where the arms turn, both in model
+    pixels above the feet. A projectile its spell forms grows there, between the hands."""
+    reach = shoulder - hand_height
+    angle = math.radians(CAST_RAISE)
+    ahead = reach * math.sin(angle) / PIXELS_PER_BLOCK
+    up = (shoulder - reach * math.cos(angle)) / PIXELS_PER_BLOCK
+    return round(ahead, 4), round(up, 4)
+
+
 def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     assets = paths.mod_generated / "resources" / "assets" / MOD_ID
+    looks = {entry.model.id: look(entry.model, paths) for entry in content.mobs}
+    hands = {mob: looked.hands for mob, looked in looks.items()}
     files = {
         java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedMobs"): _registrations(
-            content
+            content, hands
         ),
         java_file_path(paths.qa_generated / "java", QA_GENERATED_PACKAGE, "GeneratedMobExpectations"): (
-            _expectations(content)
+            _expectations(content, hands)
         ),
     }
     loot_dir = data_dir(paths) / "loot_table" / "entities"
     for entry in content.mobs:
         mob = entry.model
-        model = placeholder_model(mob)
         files[loot_dir / f"{mob.id}.json"] = dump_json(loot_table(mob))
         for variant in mob.variants:
             files[loot_dir / mob.id / f"{variant.id}.json"] = dump_json(loot_table(mob, variant))
         files[assets / "geckolib" / "models" / "entity" / f"{mob.id}.geo.json"] = dump_json(
-            model.geometry(mob.id)
+            looks[mob.id].geometry
         )
         files[assets / "geckolib" / "animations" / "entity" / f"{mob.id}.animation.json"] = dump_json(
             animations(mob)
         )
-        for variant in mob.variants or [None]:
-            files[assets / "textures" / "entity" / f"{texture_name(mob, variant)}.png"] = placeholder_texture(
-                mob, model, variant
-            )
+        for name, texture in looks[mob.id].textures.items():
+            files[assets / "textures" / "entity" / f"{name}.png"] = texture
     tags: dict[str, list[str]] = {}
     for entry in content.mobs:
         for tag in tags_of(entry.model):
@@ -104,11 +149,6 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
 def translations(content: Content) -> dict[str, LocalizedText]:
     """Every mob's name, by its entity type's translation key ``entity.realmforge.<id>``."""
     return {mob_description_id(entry.model.id): entry.model.name for entry in content.mobs}
-
-
-def texture_name(mob: MobDef, variant: MobVariantDef | None) -> str:
-    """The texture's name under ``textures/entity/``: the mob's id, a variant's ``<id>_<variant>``."""
-    return mob.id if variant is None else f"{mob.id}_{variant.id}"
 
 
 def loot_table(mob: MobDef, variant: MobVariantDef | None = None) -> dict[str, object]:
@@ -205,16 +245,10 @@ class PlaceholderModel:
     texture_size: int
 
     def hands(self) -> tuple[float, float]:
-        """Where the hands are while the mob casts with its arms raised (attack.cast at its start), in blocks in front
-        of its middle and above its feet: the middle of each arm's last cube-width, half the arm's thickness back from
-        its end, where a projectile its spell forms grows between the hands."""
+        """Where the raised hands are (``raised_hands``): the middle of each arm's last cube-width, half the arm's
+        thickness back from its end."""
         arm = next(cube for cube in self.cubes if cube.bone == "left_arm")
-        pivot_y = self.pivots["left_arm"][1]
-        reach = pivot_y - arm.origin[1] - arm.size[0] / 2
-        angle = math.radians(CAST_RAISE)
-        ahead = reach * math.sin(angle) / PIXELS_PER_BLOCK
-        up = (pivot_y - reach * math.cos(angle)) / PIXELS_PER_BLOCK
-        return round(ahead, 4), round(up, 4)
+        return raised_hands(self.pivots["left_arm"][1], arm.origin[1] + arm.size[0] / 2)
 
     def geometry(self, mob: str) -> dict[str, object]:
         top = max(cube.origin[1] + cube.size[1] for cube in self.cubes) / PIXELS_PER_BLOCK
@@ -262,10 +296,6 @@ class PlaceholderModel:
     def eyes(self) -> set[tuple[int, int]]:
         """Every texture pixel of the eyes, for the dot eyes' size (1 x 1)."""
         return {corner for corner in self.eye_corners(1, 1)}
-
-
-# The bones of the placeholder model, the body first: every other bone is its child.
-BONES = ("body", "head", "left_arm", "right_arm", "left_leg", "right_leg")
 
 
 def placeholder_model(mob: MobDef) -> PlaceholderModel:
@@ -409,7 +439,9 @@ def _pack(cubes: list[Cube], size: int) -> list[Cube] | None:
     return packed
 
 
-def _rgb(color: str) -> tuple[int, int, int]:
+def _rgb(color: str | None) -> tuple[int, int, int]:
+    """The channels of "#RRGGBB". A placeholder's colours are optional in the schema, which makes sure it has them."""
+    assert color is not None
     value = int(color.removeprefix("#"), 16)
     return (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF
 
@@ -618,7 +650,7 @@ def _paint_eyes(
 
 
 def placeholder_texture(mob: MobDef, model: PlaceholderModel, variant: MobVariantDef | None) -> bytes:
-    """The texture of ``mob`` (of ``variant``), until real art exists: each box painted by its material, mossy bricks
+    """The texture of ``mob`` (of ``variant``), until it has art of its own: each box painted by its material, mossy bricks
     with their moss, then the gems in the shells' cracks and the eyes. Pixels no box uses stay clear."""
     accent = _rgb(variant.accent) if variant is not None else None
     pixels: dict[tuple[int, int], Rgba] = {}
@@ -689,7 +721,7 @@ def _swing_time(mob: MobDef) -> float:
 
 
 def animations(mob: MobDef) -> dict[str, object]:
-    """The placeholder animations, by the names the archetypes play (GeckoLib's DefaultAnimations): a slow sway while
+    """The animations, by the names the archetypes play (GeckoLib's DefaultAnimations): a slow sway while
     it stands, a stiff walk (the long arms of a golem swing less), both fists hammering down for a melee hit over half
     the time between two hits, both arms raised toward the forehead while it casts, and both fists slamming up and down
     while it casts a spell whose animation is slam."""
@@ -763,7 +795,7 @@ def _id(value: str | None) -> str:
     return "Optional.empty()" if value is None else f"CustomMobSpec.id({string_literal(value)})"
 
 
-def _spec(mob: MobDef) -> str:
+def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
     caster = mob.caster
     spells = (
         ", ".join(f"GeneratedSpells.{constant_name(spell.split(':', 1)[1])}" for spell in caster.spells)
@@ -783,7 +815,7 @@ def _spec(mob: MobDef) -> str:
         f"new CustomMobSpec.Variant({string_literal(variant.id)}, {variant.weight})"
         for variant in mob.variants
     )
-    ahead, up = placeholder_model(mob).hands()
+    ahead, up = hands
     return (
         f"new CustomMobSpec(CustomMobSpec.Idle.{_IDLE[idle_of(mob)]},\n"
         f"            new CustomMobSpec.Sounds({_id(sounds.ambient)},\n"
@@ -844,11 +876,12 @@ def _tracking_range(mob: MobDef) -> int:
     return BOSS_TRACKING_RANGE if mob.archetype == BOSS else CLIENT_TRACKING_RANGE
 
 
-def _registrations(content: Content) -> bytes:
+def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
     mobs = [entry.model for entry in content.mobs]
     fields = "".join(
         f"    /** {{@code {mob_id(entry.model.id)}}} from {{@code {entry.source}}}: {_comment(entry.model)}. */\n"
-        f"    private static final CustomMobSpec {constant_name(entry.model.id)}_SPEC = {_spec(entry.model)};\n"
+        f"    private static final CustomMobSpec {constant_name(entry.model.id)}_SPEC = "
+        f"{_spec(entry.model, hands[entry.model.id])};\n"
         "\n"
         f"    public static final DeferredHolder<EntityType<?>, EntityType<{_entity_class(entry.model)}>> "
         f"{constant_name(entry.model.id)} =\n"
@@ -929,7 +962,7 @@ def _string(value: str | None) -> str:
     return string_literal(value if value is not None else "")
 
 
-def _expectation(mob: MobDef) -> str:
+def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
     values = mob.attributes
     caster = mob.caster
     spells = ", ".join(string_literal(spell) for spell in (caster.spells if caster is not None else []))
@@ -943,7 +976,7 @@ def _expectation(mob: MobDef) -> str:
         for variant in mob.variants
     )
     tags = ", ".join(string_literal(tag) for tag in tags_of(mob))
-    ahead, up = placeholder_model(mob).hands()
+    ahead, up = hands
     return (
         "            new MobExpectation(\n"
         f"                    {string_literal(mob_id(mob.id))},\n"
@@ -970,8 +1003,8 @@ def _expectation(mob: MobDef) -> str:
     )
 
 
-def _expectations(content: Content) -> bytes:
-    rows = [_expectation(entry.model) for entry in content.mobs]
+def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
+    rows = [_expectation(entry.model, hands[entry.model.id]) for entry in content.mobs]
     mobs = "List.of(\n" + ",\n".join(rows) + ")" if rows else "List.of()"
     source = (
         header(Path(__file__), SOURCES) + f"package {QA_GENERATED_PACKAGE};\n"
