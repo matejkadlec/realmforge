@@ -6,7 +6,7 @@ images before they are processed into game textures. Nothing here is loaded by t
 
 | Path | What |
 | --- | --- |
-| `branding/` | the mods' logos at full size (1254 × 1254, transparent), not game textures: no palette, no grid. Each mod ships a 256 × 256 Lanczos copy at its resources' root, which `logoFile` names (RLM-414) |
+| `branding/` | the logos and the icon at full size, not game textures: no palette, no grid ([Branding](#branding), below) |
 | `models/spell/` | the spell models of shape `cubes` (`content/spell_models/`): `<id>.geo.json`, Bedrock geometry from Blockbench or a script, which `rf gen` turns into the game's GeckoLib model (spell models, below) |
 | `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture is snapped to it |
 | `realm-portal/` | the realm portal's batch (RLM-300, RLM-301): the candidates of the Gatewright Bricks' tile, with their prompts and the pick in `candidates/gallery.yaml`. Every look of the frame is made from that one tile (below); the portal's animated textures and the sealstone's socket are drawn by the pipeline |
@@ -18,7 +18,27 @@ images before they are processed into game textures. Nothing here is loaded by t
 | `spike-guide-ui/` | guide UI spike: window frames (two RD Fast rounds and an RD Pro version) and category icons from Retro Diffusion, nine-slice previews ([README](spike-guide-ui/README.md)) |
 | `textures/` | **approved art:** the cleaned texture of each picked candidate, `<kind>/<id>.png`, which `rf gen` writes in place of the generated placeholder, and `variants.yaml`, the item textures scripted from another one (step 4 below) |
 
-Texture pipeline ([ADR 0007](../docs/decisions/0007-asset-pipeline.md),
+## Branding
+
+Matěj's picks of 2026-12-28 (RLM-691), in place of the first logo (RLM-414). All files are RGBA PNGs with a transparent
+background.
+
+| File in `branding/` | What | Used by |
+| --- | --- | --- |
+| `realmforge-logo.png` | the square logo, 2048 x 2048: REALM over FORGE before a round stone gate with nine coloured stones, one per realm of v1, on an anvil | `mod/src/main/resources/realmforge-logo.png`, its 256 x 256 copy |
+| `realmforge-qa-logo.png` | the same with a white "QA" at the bottom right, so the two mods are easy to tell apart | `qa-mod/src/main/resources/realmforge-qa-logo.png`, its 256 x 256 copy |
+| `realmforge-icon-<size>.png` | the logo without its words, at 1024, 256, 128, 64, 48, 32 and 16 pixels | the game's window (RLM-693) |
+
+- **The copies in the jars** are scaled with Lanczos, with the colours weighted by their alpha; each mod's `logoFile`
+  names its copy, which both Mods screens draw. When a logo changes, scale its copy again.
+- **Never scale the icon to 48, 32 or 16 pixels:** those three are drawn pixel by pixel, so use the files as they are.
+- **Who made them, and under what terms:** Claude drew them in Python code for Matěj, who picked them. No image
+  generator, no vanilla textures and no other artist's work went into them. They are All Rights Reserved like the rest
+  of the mod ([ADR 0067](../docs/decisions/0067-the-mod-is-all-rights-reserved-imported-rooms-included.md)).
+
+## Texture pipeline
+
+How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeline.md),
 [ADR 0023](../docs/decisions/0023-texture-generator.md)):
 
 1. Generate candidates with Retro Diffusion Fast through its MCP server (set up once per machine:
