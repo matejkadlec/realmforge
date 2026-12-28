@@ -404,6 +404,20 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
     ships its jar next to the core mod's. It has its own version (`better-key-binds/gradle.properties`), MPL-2.0
     `LICENSE`, and release tags `better-key-binds-v<version>` (Realmforge's keep `v*`). The rules above apply to it,
     except those about Realmforge's content, lore and architecture.
+14. **Pictures are drawn in code with our own library,
+    [draw-with-python](https://github.com/matejkadlec/draw-with-python)**, not with an image generator (Matěj's
+    decision, RLM-701, which connects the library and writes the ADR that replaces
+    [ADR 0023](docs/decisions/0023-texture-generator.md)). This goes for textures, icons, GUI parts and everything else
+    players see. Until RLM-701 is done, run it without adding it to this project:
+    `uv run --no-project --with git+https://github.com/matejkadlec/draw-with-python python <script>`.
+    - **First read its guide:** `python -m dwp guide`, then the topic of the picture (`tiles`, `icons`, `gui`,
+      `shapes`). Look at every picture yourself, large and at its size in the game, before you show it.
+    - **You may change the library as part of your work here.** When a general drawing tool is missing or broken, fix it
+      there instead of building a copy in `tools/`: a branch and a pull request in its repository, merged once an
+      independent review agent that has not seen the work finds nothing serious and its checks are green. Its own
+      `AGENTS.md` holds the rules, and its follow-ups are GitHub issues there (rule 12 is for this repository).
+    - **Our art stays here.** The library is MIT, Realmforge's pictures and the scripts that draw them are All Rights
+      Reserved: none of them go into its repository, not as samples or test pictures either.
 
 ## Minecraft 26.1.2 / NeoForge 26.1.2 pitfalls
 
