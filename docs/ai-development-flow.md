@@ -634,8 +634,8 @@ Without one, the run is `cloud`. The argument decides which work the run selects
 Classify every candidate before selecting it, next to its [QA classification](#qa-classification):
 
 - **Local-only:** the ticket cannot be finished without something only Matěj's machine has:
-  - an MCP server or tool set up only there, such as Retro Diffusion for textures and icons
-    ([dev setup](dev-setup.md#5-claude-code));
+  - an MCP server or tool set up only there ([dev setup](dev-setup.md#5-claude-code)). Pictures need none: they are
+    drawn in code ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md));
   - a rendered game client: screenshots, a pose or effect the agent has to look at (an agent's screenshot run
     starts it offline with `-PofflineClient`, [dev setup](dev-setup.md#33-in-wsl-quick-checks)), or his Minecraft
     login (DevLogin);
@@ -649,7 +649,7 @@ Classify every candidate before selecting it, next to its [QA classification](#q
 
 The ticket's "Done when" decides: a ticket whose evidence needs one local-only step is local-only as a whole, and a
 batch is local-only when one of its tickets is. A ticket [waiting on Matěj](#tickets-waiting-on-matěj) stays
-waiting in either mode, whatever it needs afterwards (Retro Diffusion credit he has not topped up, a tool he has not
+waiting in either mode, whatever it needs afterwards (ElevenLabs credit he has not topped up, a tool he has not
 approved).
 
 The modes change only what is selected and, for a `cloud` run, what it promotes to keep Next filled; every other
@@ -659,8 +659,8 @@ rule of this document applies unchanged:
   never selected, and a candidate whose unmet dependency is local-only is deferred. When Next holds no startable
   cloud-capable ticket, the run promotes one from To Do (the exception in [Priority and the Next
   queue](#priority-and-the-next-queue)). Keeping Next filled (rules 2 and 3 and the replenishment before a handoff)
-  counts only cloud-capable tickets: a `cloud` run never promotes a local-only ticket for that, texture batches
-  included, because a `local` run promotes its own work from To Do. The local-only items Matěj asks `flow2` for
+  counts only cloud-capable tickets: a `cloud` run never promotes a local-only ticket for that, because a
+  `local` run promotes its own work from To Do. The local-only items Matěj asks `flow2` for
   still go to Next, unclaimed (below). When Next and To Do hold no startable cloud-capable ticket after the
   dependency, ownership and cap checks, the run claims nothing and ends ([Concurrency and run
   boundaries](#concurrency-and-run-boundaries)); its response names the local-only tickets left, each with what it
@@ -678,11 +678,11 @@ rule of this document applies unchanged:
 
 The claim comment records the batch's location (`Location:` in the [atomic intake claim](#atomic-intake-claim)).
 A `qa1` or `qa2` for a local-only batch runs in a local session when the step itself needs something local-only
-(new screenshots, regenerated textures); a cloud session that receives such an answer says so and stops.
+(new screenshots); a cloud session that receives such an answer says so and stops.
 
 **A local-only step found after a cloud claim.** The classification happens before the claim, so a `cloud` run can
 still meet a local-only step afterwards: a host the cloud proxy refuses, or a "Done when" that turns out to need a
-Retro Diffusion texture. It records what it found and why in a comment that states `Location: local-only` (like
+screenshot of the game. It records what it found and why in a comment that states `Location: local-only` (like
 the scope and QA-mode comments of [Conflict domains](#conflict-domains)), on the tickets the next step names, and
 either:
 
@@ -896,10 +896,8 @@ generators or verification path (the same GameTests, the same pytest module). Ma
 without losing precision, reviewability, automated verification or conflict avoidance. Independent AI-only
 tickets from different areas fit one batch when they share no conflict-prone files and one gate covers them. A
 playtest batch also needs a free playtest slot; while every slot is taken, select an AI-only batch instead. A
-batch that generates textures (step 1 of the [art pipeline](../art/README.md), Retro Diffusion through its MCP
-server: A1 and later art tickets) is local-only, because cloud sessions lack that server: a `cloud` run never
-selects it, nor promotes it to keep Next filled ([Run location](#run-location)). The generated placeholder
-textures `uv run rf gen` writes need no server.
+batch that draws textures (step 1 of the [art pipeline](../art/README.md)) is not local-only for that reason: agents
+draw them in code, in cloud sessions too.
 
 Fill an AI-only batch toward the expected scale. Intake, the claim, the first build of a new worktree and the
 gate cost the same for one ticket as for ten, and every batch holds a slot until it merges, so small AI-only
@@ -1104,8 +1102,8 @@ A run delivers one batch. It ends, with the [status overview](../AGENTS.md#statu
 - no safe active-sprint ticket remains after the conflict, dependency and ownership checks;
 - a `cloud` run: no startable cloud-capable ticket remains in Next or To Do ([Run location](#run-location)).
 
-A candidate whose slots are unavailable is not safe remaining work in any domain, and neither is local-only work,
-a texture batch included, for a `cloud` run ([Run location](#run-location)). The run therefore ends once every
+A candidate whose slots are unavailable is not safe remaining work in any domain, and neither is local-only work
+for a `cloud` run ([Run location](#run-location)). The run therefore ends once every
 remaining candidate is blocked that way, and never while another domain still has a startable batch, or a full
 playtest limit still leaves a startable AI-only batch.
 
@@ -1159,9 +1157,7 @@ A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) runs the same flow; only
 - **Playtests** are handed off with the [launch commands](#launch-commands) for a branch on `origin`; `qa1` and
   `qa2` may run in the same cloud session or any later local or cloud one, except a step a local-only batch needs
   locally ([Run location](#run-location)).
-- **No texture batches:** cloud sessions have no Retro Diffusion MCP server: it authenticates with Matěj's
-  personal API key and is set up per machine, outside the repository ([dev setup](dev-setup.md#5-claude-code)). A
-  batch that generates textures (A1 and later art tickets, [Batch selection](#batch-selection)) is therefore
-  local-only, and a cloud session never selects or claims it, nor promotes it to keep Next filled
-  ([Run location](#run-location)).
+- **Texture batches** work here as anywhere else: pictures are drawn in code with draw-with-python
+  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). Only a look at them in the rendered
+  game is local-only ([Run location](#run-location)).
 - **Cleanup:** branch deletion and worktree removal stay with local sessions.

@@ -39,11 +39,12 @@ background.
 ## Texture pipeline
 
 How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeline.md),
-[ADR 0023](../docs/decisions/0023-texture-generator.md)):
+[ADR 0081](../docs/decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)):
 
-1. Generate candidates with Retro Diffusion Fast through its MCP server (set up once per machine:
-   [dev setup](../docs/dev-setup.md#5-claude-code), "Retro Diffusion (MCP)"; cloud sessions lack it) and save them
-   unchanged as `<batch>/<subject>/<candidate>.png`, with labels and prompts in `<batch>/gallery.yaml`.
+1. Draw the candidates in Python code with our library
+   [draw-with-python](https://github.com/matejkadlec/draw-with-python) (rule 14 of [AGENTS.md](../AGENTS.md#rules)) and
+   save them as `<batch>/<subject>/<candidate>.png`, with labels in `<batch>/gallery.yaml`. Batches made before
+   2026-12-28 come from Retro Diffusion and keep their prompts there.
 2. `uv run rf art gallery <batch>` builds the review gallery (`.cache/art/`): every candidate before and after
    cleanup, tiled when it is opaque. Matěj picks. A subject's `pick` in `gallery.yaml` names the candidate that is
    in the game, which the gallery marks; its `size` is its texture's width when that is not the gallery's 16.
