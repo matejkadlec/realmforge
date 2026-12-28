@@ -21,7 +21,8 @@ import net.minecraft.util.FormattedCharSequence;
  * ({@link Face}), instead of the game's own font. The game draws a TrueType font without smoothing, so letters are only
  * sharp when they were rasterised for exactly the screen pixels a GUI pixel covers. The pipeline therefore writes each
  * face once per such number ({@code generate/fonts.py}, {@link GeneratedTypeface#STEPS}), and a window's lettering takes
- * the one for its size on the screen. Characters the typeface lacks come from the game's font.
+ * the one for its size on the screen. Characters the typeface lacks come from the game's own letters
+ * ({@code realmforge:fallback}).
  *
  * <p>Texts are placed by their baseline, as a drawing places them, and on whole screen pixels. They have no shadow of the
  * game's, which lies a whole GUI pixel away and smears letters as fine as these; a light text on something dark gets a

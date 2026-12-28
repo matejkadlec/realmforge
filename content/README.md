@@ -58,7 +58,9 @@ Rules:
 - **Community translations** need nothing from the pipeline: a translator ships a resource pack with
   `assets/realmforge/lang/<locale>.json`, keyed by the same translation keys as the generated `en_us.json`. A
   translation contributed to the mod is the same file under `mod/src/main/resources/`, which `rf gen` never
-  touches.
+  touches. Our windows' font holds Latin, Greek, Cyrillic and a few other scripts; a translation into another one
+  (Chinese, Arabic) also ships `assets/realmforge/font/fallback.json` with a reference to `minecraft:default`
+  ([ADR 0084](../docs/decisions/0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md)).
 - **Labels use Title Case** (Matěj, 2026-10-13), for readability: names (items, stats, spells, mobs, realms),
   key mapping names, setting names, screen, button and tab titles, guide chapter and section names, and short
   status messages: `Night Vision On`, `Toggle Night Vision`, `Character Sheet`. Every word starts with a capital

@@ -12,8 +12,13 @@ mod's own resources, with its licence beside it. The game rasterises a TrueType 
 fixed number of texture pixels per GUI pixel (``oversample``), and draws those pixels without smoothing, so text is
 only sharp where that number is the screen's. ``FACES`` are the text sizes a window uses, and each is written once per
 number of screen pixels a GUI pixel may cover (``STEPS``): ``realmforge:text/2`` is the running text at GUI scale 2.
-``GeneratedTypeface`` hands the steps to the client (``client/screen/Lettering``), which picks the font. Every one falls
-back to the default Minecraft font for the characters Philosopher lacks (arrows, a skull, some Czech capitals).
+``GeneratedTypeface`` hands the steps to the client (``client/screen/Lettering``), which picks the font.
+
+Every one takes the characters Philosopher lacks (arrows, Greek, some Czech capitals) from ``realmforge:fallback``: the
+default Minecraft font's own sheets and spaces, about 2,400 characters. It is not the whole default font, whose Unifont
+holds every other script: at each start and resource reload the game walks through all characters of each font on the
+render thread, which took over a second for these fonts together. A translation into such a script puts
+``minecraft:default`` into ``realmforge:fallback`` in its resource pack, one file for all of them.
 """
 
 from __future__ import annotations
@@ -59,6 +64,7 @@ SPACES: tuple[tuple[str, int], ...] = (("\ue001", -3),)
 # The typeface: the file under assets/realmforge/font/, its sizes in GUI pixels by name, and the screen pixels per GUI
 # pixel it is written for. A window that a small screen shrinks shrinks to one of these steps.
 TYPEFACE = f"{MOD_ID}:philosopher.ttf"
+FALLBACK = "fallback"
 FACES: dict[str, int] = {"title": 14, "heading": 11, "text": 9, "small": 8}
 STEPS: tuple[float, ...] = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8)
 
@@ -70,7 +76,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             {
                 "providers": [
                     {"type": "ttf", "file": TYPEFACE, "size": size, "oversample": step},
-                    {"type": "reference", "id": "minecraft:default"},
+                    {"type": "reference", "id": f"{MOD_ID}:{FALLBACK}"},
                 ]
             }
         )
@@ -80,6 +86,14 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     java = java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedTypeface")
     return {
         **typeface,
+        assets / "font" / f"{FALLBACK}.json": dump_json(
+            {
+                "providers": [
+                    {"type": "reference", "id": "minecraft:include/space"},
+                    {"type": "reference", "id": "minecraft:include/default"},
+                ]
+            }
+        ),
         java: _steps(),
         assets / "font" / f"{FONT}.json": dump_json(
             {

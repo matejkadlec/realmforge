@@ -8,7 +8,7 @@
     },
     {
       "type": "reference",
-      "id": "minecraft:default"
+      "id": "realmforge:fallback"
     }
   ]
 }

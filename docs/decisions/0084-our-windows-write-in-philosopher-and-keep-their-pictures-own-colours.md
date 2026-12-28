@@ -24,8 +24,9 @@ draws it without smoothing: text is sharp only where that number is the screen's
 
 1. **Our windows and their tooltips write in Philosopher Bold**, in four sizes: title 14, heading 11, text 9 and small
    8 GUI pixels (`client/screen/Lettering`). The spellbook starts, every other window of ours follows with its own
-   ticket. The HUD, the config screen and vanilla's screens keep Minecraft's font, which is also the fallback for the
-   characters Philosopher lacks.
+   ticket. The HUD, the config screen and vanilla's screens keep Minecraft's font. Its letters are also the fallback
+   for the characters Philosopher lacks (`realmforge:fallback`), without Unifont, its sheets of every other script:
+   the game walks through all characters of each font at every resource reload.
 2. **Each size is written once per number of screen pixels a GUI pixel may cover** (`generate/fonts.py`, `STEPS`), and
    the window picks the one that fits its GUI scale. A window that a small screen shrinks shrinks to one of these
    steps.
@@ -43,6 +44,8 @@ changes what he approved).
 
 ## Consequences
 
+- A translation into a script that neither font holds (Chinese, Arabic) puts `minecraft:default` into
+  `realmforge:fallback` in its resource pack, and pays for it with longer reloads.
 - The jar grows by the font (about 110 KB).
 - A new text size or a new GUI scale is a line in `generate/fonts.py`, not a new file by hand.
 - Texts are wider or narrower than in Minecraft's font, so a window that moves to Philosopher needs its widths checked
