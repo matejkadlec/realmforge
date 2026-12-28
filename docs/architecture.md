@@ -4282,9 +4282,10 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   Adventure mode refuses a break in `Player#blockActionRestricted`, on the server and in the client's prediction, before
   `BreakBlockEvent`, so `mixin/PlayerBlockActionMixin` makes it return false for a player in Adventure mode inside the
   dimension when the block is in the tag (`InstanceRules#mayBreak`); the client knows its dimension and the synced
-  tag, so it predicts the break. Nothing broken inside the dimension drops an item (`BlockDropsEvent`'s drops are
-  cleared; a spawner's experience stays), so cobwebs and vines are no string farm, even with shears. The block
-  outline stays hidden on every block, as Adventure mode draws it only for an item with `can_break` or
+  tag, so it predicts the break. Nothing a player breaks inside the dimension drops an item (`BlockDropsEvent`'s
+  drops are cleared; a spawner's experience stays), so cobwebs and vines are no string farm, even with shears; the
+  blocks a room's `explosion_breaks` lets TNT break drop as in vanilla, since an explosion posts no such event. The
+  block outline stays hidden on every block, as Adventure mode draws it only for an item with `can_break` or
   `can_place_on`; the cracks show while breaking. Adventure mode still lets an item with the `can_break` or `can_place_on` component (`DataComponents.CAN_BREAK`, `CAN_PLACE_ON`) edit
   matching blocks, and commands, data packs or other mods can hand out such items, so block breaks
   (`BreakBlockEvent`, posted on both sides, so the client predicts it) of blocks outside the allowlist and placements

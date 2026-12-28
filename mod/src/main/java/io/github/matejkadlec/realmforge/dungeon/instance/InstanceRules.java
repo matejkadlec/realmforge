@@ -66,8 +66,9 @@ public final class InstanceRules {
                 event.setCanceled(true);
             }
         });
-        // Nothing broken inside an instance drops an item: the dungeon's blocks are not loot, and its cobwebs and vines
-        // would be a string farm, even with shears (ADR 0056). A spawner's experience still drops.
+        // Nothing a player breaks inside an instance drops an item: the dungeon's blocks are not loot, and its cobwebs
+        // and vines would be a string farm, even with shears (ADR 0056). A spawner's experience still drops. The blocks
+        // a room's explosion_breaks lets TNT break drop as in vanilla: ServerExplosion posts no BlockDropsEvent.
         NeoForge.EVENT_BUS.addListener(BlockDropsEvent.class, event -> {
             if (isInstance(event.getLevel())) {
                 event.getDrops().clear();

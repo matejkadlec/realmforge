@@ -2,7 +2,7 @@
 
 Date: 2026-10-27
 
-Status: Accepted
+Status: Accepted; decision 2's wording corrected 2026-12-28 (RLM-481: blocks TNT breaks drop as in vanilla)
 
 ## Context
 
@@ -24,9 +24,10 @@ off the list and set where a hidden spawner shows.
    stone breaks only by TNT, through a room's `explosion_breaks`. Every other block stays protected, iron bars
    included, and placing stays forbidden. Prisoner's Kingdom keeps normal spawners (`minecraft:spawner`); trial
    spawners are left to later dungeon types (RLM-359, Matěj, 2026-10-25).
-2. **Nothing broken inside an instance drops an item.** Matěj's rule for cobwebs and vines ("to prevent string
-   farming", "even when broken with shears"), made the rule for every block there: a dungeon's blocks are not loot.
-   A spawner broken with a pickaxe still drops vanilla's experience.
+2. **Nothing a player breaks inside an instance drops an item.** Matěj's rule for cobwebs and vines ("to prevent
+   string farming", "even when broken with shears"), made the rule for every block players break there: a dungeon's
+   blocks are not loot. A spawner broken with a pickaxe still drops vanilla's experience. The blocks a room's
+   `explosion_breaks` lets TNT break drop as in vanilla.
 3. **Rooms meant to be seen keep their iron bars** (Matěj, 2026-10-28): iron bars only had to break where they barred
    the way, and RLM-364 took those out of the doorways. The throne room stays behind its iron bars, and no gold bars
    are made (RLM-469 rejected).

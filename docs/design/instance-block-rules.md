@@ -141,7 +141,8 @@ pays off. The playtest decides whether that is fine; a faster break in instances
 ## 6. Drops
 
 Matěj: cobwebs and vines drop nothing, "to prevent string farming", "even when broken with shears". This note makes it
-the rule for every block broken inside an instance: a dungeon's blocks are not loot. A spawner drops no item anyway.
+the rule for every block a player breaks inside an instance: a dungeon's blocks are not loot. A spawner drops no item
+anyway.
 A spawner broken with a pickaxe still drops vanilla's experience, as anywhere. TNT walls are the one way blocks break by explosion; their drops are vanilla's.
 
 ## 7. Hidden spawners
