@@ -8,7 +8,8 @@ spawn in), and the kit's own:
 - no hole: a run's rooms stand in the void, so nothing open on the inside reaches the room's outer faces but the
   doorway;
 - every floor can be walked to from the doorway. A patch of ``ISLAND`` cells or more that cannot is a mistake unless
-  the script names it (``Room.out_of_reach``), and every marker must be within a player's reach.
+  the script names it (``Room.out_of_reach``), and every marker must be within a player's reach;
+- every lantern has something to stand on or to hang from: the game drops one that has not.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from realmforge_tools.rooms.check import MARKERS, check_structure
 from realmforge_tools.rooms.connectors import connectors, doorway_gap
 from realmforge_tools.rooms.kit.room import Room
 from realmforge_tools.rooms.set_pieces import DECORATIVE_ENTITIES
-from realmforge_tools.rooms.structure import HAZARDS, SPAWNER, STRUCTURE_VOID, BlockState, Pos, Structure
+from realmforge_tools.rooms.structure import AIR, HAZARDS, SPAWNER, STRUCTURE_VOID, BlockState, Pos, Structure
 from realmforge_tools.rooms.walk import (
     HEADROOM,
     LIGHT_SOURCES,
@@ -145,6 +146,7 @@ def check_built(
             problems.append((f"doorway {_fmt(connector.pos)}", f"the wall round it is open at {_fmt(gap)}"))
     problems += _holes(cells, doors)
     problems += _reach(structure, cells, doors, unreachable or set())
+    problems += _lanterns(cells)
     dark = dark_cells(cells, light_of(cells))
     if dark:
         shown = ", ".join(_fmt(pos) for pos in dark[:4])
@@ -169,6 +171,28 @@ def _blocks(structure: Structure) -> list[tuple[str, str]]:
                     f"entity at {_fmt(entity.block_pos)}",
                     f"{entity.id}: a room holds only decorations, no mob or item",
                 )
+            )
+    return problems
+
+
+def _lanterns(cells: RoomCells) -> list[tuple[str, str]]:
+    """Lanterns the game would drop, by ``Block.canSupportCenter``: the middle of the face they touch must be there."""
+    problems = []
+    for (x, y, z), state in sorted(cells.states.items()):
+        if not state.name.endswith("lantern") or state.get("hanging") is None:
+            continue
+        hangs = state.get("hanging") == "true"
+        holder = cells.states.get((x, y + 1 if hangs else y - 1, z))
+        # Half a block, a stair's step included, leaves the middle of its cut side open.
+        cut = "top" if hangs else "bottom"
+        open_side = holder is not None and (
+            (holder.name.endswith("_stairs") and holder.get("half") == cut)
+            or (holder.name.endswith("_slab") and holder.get("type") == cut)
+        )
+        if holder is None or holder.name in (AIR, STRUCTURE_VOID) or open_side:
+            by = "nothing" if holder is None else holder.name
+            problems.append(
+                (f"lantern at {_fmt((x, y, z))}", f"{'hangs from' if hangs else 'stands on'} {by}")
             )
     return problems
 
@@ -250,7 +274,7 @@ def _reach(
         around = {(x + dx, y + dy, z + dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)}
         if not around & reached:
             problems.append((f"marker {name} at {_fmt(block.pos)}", "no player gets next to it"))
-        if cells.name((x, y - 1, z)) in (STRUCTURE_VOID, "minecraft:air"):
+        if cells.name((x, y - 1, z)) in (STRUCTURE_VOID, AIR):
             problems.append((f"marker {name} at {_fmt(block.pos)}", "stands on nothing"))
     return problems
 

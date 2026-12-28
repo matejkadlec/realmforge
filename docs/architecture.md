@@ -4088,11 +4088,11 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   ([tools/README](../tools/README.md#the-room-kit)). They stay in `art/rooms/` until a task takes them into
   `content/rooms/` with a sidecar. The kit checks them more strictly than the rooms above: at most 48 blocks per axis, a
   closed shell but for the doorway, only vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and
-  every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. Its
-  markers also include `altar`, `exit` and `reward`, for which the builder has no use yet. In the QA mod, `qa/room/QaRooms`
-  shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves it from there. A
-  template is placed without block updates, so the kit works out the states of stairs, walls, fences and panes itself
-  (`rooms/block_states.py`); `RoomKitGameTests` compares them with the game's own for every room.
+  every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. It
+  also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
+  mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves
+  it from there. A template is placed without block updates, so the kit works out the states of stairs, walls, fences and
+  panes itself (`rooms/block_states.py`); `RoomKitGameTests` compares them with the game's own for every room.
   **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`
   takes it in: its file counts from then on, and the script is marked `RETIRED`.
 

@@ -243,12 +243,32 @@ def test_a_plain_hall_passes(universe: IdUniverse) -> None:
 
 def test_a_hole_in_the_shell_is_found(universe: IdUniverse) -> None:
     room = hall()
-    room.put((6, 6, 6), AIR)
+    room.put((4, 6, 4), AIR)
     assert problems(room, universe) == "", "one block of rock is still left"
-    room.put((6, 7, 6), AIR)
-    assert "1 hole(s) to the void outside: 6 7 6" in problems(room, universe)
-    room.put((6, 7, 6), "minecraft:tinted_glass")
+    room.put((4, 7, 4), AIR)
+    assert "1 hole(s) to the void outside: 4 7 4" in problems(room, universe)
+    room.put((4, 7, 4), "minecraft:tinted_glass")
     assert "hole" in problems(room, universe), "glass shows the void"
+
+
+@pytest.mark.parametrize(
+    ("holder", "hanging", "holds"),
+    [
+        ("minecraft:stone_brick_stairs[facing=north,half=bottom]", False, False),
+        ("minecraft:stone_brick_stairs[facing=north,half=top]", False, True),
+        ("minecraft:stone_brick_stairs[facing=north,half=bottom]", True, True),
+        ("minecraft:stone_brick_slab[type=top]", True, False),
+        ("minecraft:iron_chain[axis=y]", True, True),
+        (AIR, True, False),
+    ],
+)
+def test_a_lantern_needs_something_that_holds_it(
+    holder: str, hanging: bool, holds: bool, universe: IdUniverse
+) -> None:
+    room = hall()
+    room.put((4, 3, 4), f"minecraft:lantern[hanging={str(hanging).lower()}]")
+    room.put((4, 4 if hanging else 2, 4), holder)
+    assert ("lantern at 4 3 4" not in problems(room, universe)) == holds
 
 
 def test_dark_corners_are_found(universe: IdUniverse) -> None:

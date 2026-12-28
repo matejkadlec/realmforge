@@ -324,6 +324,7 @@ def balcony(room: Room) -> None:
     for x in (20, 24):
         room.put((x, BALCONY, 42), LANTERN)
     for x in (17, 27):
+        room.put((x, 12, SOUTH), "minecraft:polished_deepslate")
         room.put((x, 13, SOUTH), LANTERN)
     room.out_of_reach(box((12, 10, SOUTH), (32, 16, SOUTH)), "the arch's own back")
 

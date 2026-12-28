@@ -318,8 +318,7 @@ The rooms that tell a dungeon's story are designed by agents as code
 checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras); without a name it builds
 every room, and with `--check` it writes nothing and fails when a file is out of date, as pytest does. The files are
 written even when a check fails, so an unfinished room can be looked at; the command then exits with 1. A file whose name
-starts with `_`
-is a part that rooms import, no room (`undervault/_first_forging.py`: four murals).
+starts with `_` is a part that rooms import, no room (`undervault/_first_forging.py`: four murals).
 [`samples/kit_sample.py`](../art/rooms/samples/kit_sample.py) uses most of the kit and is the place to start.
 
 **How a script works.** A `Room` starts as a solid block of rock. The script carves the space out of it, gives the bare
