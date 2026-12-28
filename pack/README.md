@@ -325,7 +325,8 @@ again. A performance mod must not change gameplay.
 - **What a player notices:** Dynamic FPS's defaults drop the game to 1 FPS and 25 % volume while the window is
   unfocused, and to 10 FPS after 5 minutes without input. Gnetum redraws the HUD at its own rate, not every frame.
   Smart Particles keeps at most 5,000 particles, the nearest first, and removes those far outside the camera's view;
-  our area rings spawn anew every client tick, so looking back shows them again.
+  a spell area's ring is drawn anew every 5 ticks and a boss's landing ring every 4, so looking back shows them again
+  within about a quarter of a second.
 
 **Tried and left out:**
 
