@@ -1,4 +1,4 @@
-"""The room kit (RLM-781, ADR 0081): dungeon rooms designed and built in code.
+"""The room kit (RLM-781, ADR 0082): dungeon rooms designed and built in code.
 
 A room is a script ``art/rooms/<realm>/<room>.py`` with a function ``build() -> Room``; ``rf rooms build`` runs it,
 checks the result (``checks.py``) and writes ``<room>.nbt`` beside it, the same bytes on every run. tools/README.md

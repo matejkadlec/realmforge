@@ -6,7 +6,9 @@ Status: Accepted (amends the hand-built rooms of [0012](0012-procedural-dungeons
 [0014](0014-core-mod-architecture.md), adds third-party rooms to [0009](0009-licensing.md), and narrows the vanilla
 texture rule of [0007](0007-asset-pipeline.md) to texture files). **The room licensing is superseded by
 [0067](0067-the-mod-is-all-rights-reserved-imported-rooms-included.md):** points 4 and 8, and the license parts of
-points 3 and 5, for the five sources imported so far (2026-11-03)
+points 3 and 5, for the five sources imported so far (2026-11-03). **Point 1 is amended by
+[0082](0082-agents-design-and-build-the-rooms-of-our-dungeons.md):** agents design and build the rooms of our own dungeons
+as code (2026-12-28)
 
 ## Context
 

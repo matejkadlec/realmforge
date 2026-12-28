@@ -16,6 +16,8 @@ uv run rf art gallery DIR     # review gallery for DIR/<subject>/<candidate>.png
 uv run rf rooms import SRC... --to DIR [--rules FILE]  # .nbt/.schem/.litematic -> rooms with draft sidecars
 uv run rf rooms gallery [DIR]  # render the rooms below DIR (default content/rooms) -> .cache/rooms/gallery/
 uv run rf rooms review DIR     # merge decisions pasted from the gallery (stdin or --from) into DIR/review.yaml
+uv run rf rooms build [ROOM...] [--check]  # art/rooms/<realm>/<room>.py -> its .nbt and cameras, checked (the room kit)
+uv run rf rooms adopt ROOM --from-world WORLD  # a room changed in the game replaces what its script builds
 uv run rf set-pieces report [MASK...] [--game]  # spots of the jig's masks in every room (the design's mask report)
 uv run rf set-pieces import FILE --id ID        # a workshop jig save -> content/set_pieces/ID (or --from-world WORLD)
 uv run rf sound credits        # ElevenLabs credits left this period, the reset date, the store's ledger
@@ -40,7 +42,7 @@ uv run ruff check && uv run ruff format --check
 | `realmforge_tools/formats/` | deterministic PNG, NBT, gzip/zlib and JSON writers; a PNG reader for generator output; an NBT reader (every tag type, the arrays included) |
 | `realmforge_tools/sound/` | our sounds ([ADR 0079](../docs/decisions/0079-our-sounds-come-from-elevenlabs-through-its-api-and-ship-as-committed-mono-ogg.md), [art/README.md](../art/README.md#sound-pipeline)): `elevenlabs.py` (the API, the credits and the reserve), `store.py` (the sound store outside the repository, `~/realmforge-sounds/` or `REALMFORGE_SOUND_STORE`: candidates, sidecars, the ledger), `runner.py` (`rf sound gen`, plans), `wav.py` (16-bit WAV and the measurements: length, silence, peak, clipping, BS.1770 loudness), `rank.py` (the score of what can be checked without listening), `convert.py` (the cut, the loudness and the bitexact mono Vorbis encode with the pinned ffmpeg of `imageio-ffmpeg`), `gallery.py` (the store's review page) and `art.py` (`art/sounds/`, `sources.yaml`, the licence rule, `rf sound pick` and the files' validation) |
 | `realmforge_tools/art/` | texture pipeline ([ADR 0023](../docs/decisions/0023-texture-generator.md)): palette, `rf art clean` (`--ramp` for a texture that must stay inside ramps of the palette, such as the frost material in `rime`), `rf art gallery` (a subject's `pick`, `size` and `ramps` in `gallery.yaml`), `variants.py` (an item's texture scripted from another one's, `art/textures/variants.yaml`, ADR 0007), `frame_looks.py` (the looks of the realm portal's frame: their palette colours, the bricks' tile mapped onto a look's ramp by lightness and the sealstone's socket, RLM-301), and `approved.py`: the approved art in `art/textures/<item|spell|effect|gui|armor|armor_trim|block|material>/` that the generators write in place of placeholders (an armor look's cloth and trim tiles through `generate/worn_armor.py`, which composes its worn textures; a block's tile, which is a simple block's texture and the Gatewright Bricks' base for the frame's looks; a spell look's material, RLM-440) and that validation checks ([art/README.md](../art/README.md), step 4); `spell_models.py`: the spell models of shape `cubes`, read from `art/models/spell/<id>.geo.json` (at most 64 cubes, no rotated bones) and written as GeckoLib models with every face mapped onto the look's 16 x 16 material (RLM-640, ADR 0075) |
-| `realmforge_tools/rooms/` | dungeon rooms ([below](#rooms)): structure templates, the source readers, `rf rooms import`, the draft slot tags, dressing plain rooms, the checks, the renderer and `rf rooms gallery`; set pieces ([below](#set-pieces)): the matcher and the mask report (`set_pieces.py`) and `rf set-pieces import` (`set_piece_import.py`) |
+| `realmforge_tools/rooms/` | dungeon rooms ([below](#rooms)): structure templates, the source readers, `rf rooms import`, the draft slot tags, dressing plain rooms, the checks, the renderer and `rf rooms gallery`; the room kit for designed rooms (`kit/`, [below](#the-room-kit)) and the states of stairs, walls, fences and panes (`block_states.py`); set pieces ([below](#set-pieces)): the matcher and the mask report (`set_pieces.py`) and `rf set-pieces import` (`set_piece_import.py`) |
 | `realmforge_tools/packboot.py` | `rf pack-boot`: installs and boots the pack with NeoForge's self tests ([below](#pack-boot)) |
 | `realmforge_tools/gamelog.py` | NeoForge log parsing shared by `rf pack-boot` and `rf gametest-log` ([below](#gametest-log)) |
 | `realmforge_tools/client_isolation.py` | the import check that keeps client classes under `client/` (architecture 18) |
@@ -307,6 +309,60 @@ a kept seed joins `seeds`, a rejected one `rejected_seeds`, and only those two l
 flow lists, `seeds: [2, 7]`; a spec that writes either as a block list is refused). The generator is deterministic,
 so a change to it changes every kept room: `rf gen --check` shows which, and a change a player would see goes back to
 the gallery.
+
+## The room kit
+
+The rooms that tell a dungeon's story are designed by agents as code
+([ADR 0082](../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md), RLM-781):
+`art/rooms/<realm>/<room>.py` has a function `build()` that returns a `Room` of the same name. `rf rooms build` runs it,
+checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras); without a name it builds
+every room, and with `--check` it writes nothing and fails when a file is out of date, as pytest does. The files are
+written even when a check fails, so an unfinished room can be looked at; the command then exits with 1. A file whose name
+starts with `_`
+is a part that rooms import, no room (`undervault/_first_forging.py`: four murals).
+[`samples/kit_sample.py`](../art/rooms/samples/kit_sample.py) uses most of the kit and is the place to start.
+
+**How a script works.** A `Room` starts as a solid block of rock. The script carves the space out of it, gives the bare
+rock faces their material, and builds the parts in:
+
+| What | Use |
+| --- | --- |
+| shape | `room.carve(cells)`, `room.fill(cells, material, only=...)`, `room.put(pos, block)` over `box`, `walls`, `ring`, `disc`, `polygon`, `union`, `line` |
+| curves | `room.sculpt(cells, solid, family)` fits full blocks, stairs and slabs to a solid: `barrel_vault`, `groin_vault`, `dome`, `ribs` with an `arch` profile |
+| parts | `column`, `skirt`, `stairway`, `niche`, `archway` |
+| faces | `room.skin("wall"\|"floor"\|"ceiling", material)` |
+| materials | a block, a `Field` (`tiles`, `checker`, `rings`, `polygon`) or a `Mix`: a base and blocks that take over for a reason, `low` and `high` (moss at the foot of a wall), `near` and `path` (worn where people walk), `crack` (one broken line) |
+| pictures | `room.hang(Picture.drawn(rows, palette, depth), wall, at)` or `Picture.from_png`: a block a pixel, with a depth of its own |
+| copies | `room.copy`, `room.mirrored` turn and mirror the blocks' states too |
+| dungeon | `room.doorway(side, y)` (the 3 x 3 opening with its jigsaw), `room.marker(name, pos)` (`boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
+| look | `room.camera(name, eye, at)`, and `room.cut`, the height above which the view from above leaves the room out |
+
+Everything random is a hash of the cell and a seed, so a second run writes the same bytes.
+
+**The checks** (`kit/checks.py`): at most 48 blocks per axis; no hole in the shell but the doorway; only vanilla's blocks
+and ours; no TNT, lava or dispensers; no floor where a mob could spawn in the dark; every floor of 9 cells or more can be
+walked to from the doorway, unless the script names it with `room.out_of_reach(cells, why)`; and `check_structure`'s
+rules for every room. Promises of one room, such as the free circle round a boss, are tests in
+`tests/test_room_kit.py`.
+
+**Looking at a room** is half of the work: the dev client takes screenshots from inside by itself, and with
+`REALMFORGE_QA_ROOM_SHOTS_WATCH` it takes them again after every build
+([dev setup 3.3](../docs/dev-setup.md#33-in-wsl-quick-checks)). Go shape first, details last, and look for a flat ceiling,
+bare walls, evenly scattered noise, everything at one depth, decorations of the wrong size, and a room that is the same
+in all four directions.
+
+**In the game** (dev client, QA mod): `/qa room show <name>` puts you into a room in creative, `/qa room next` into the
+next one, `/qa room list` names them and `/qa room leave` brings you back. `show <name> markers` keeps the markers and the
+jigsaw visible, `show <name> open` takes the ceiling off.
+
+**Changing a room by hand:** change it after `/qa room show <name>`, then `/qa room save` writes it to the world, its
+markers back in place, and
+
+```bash
+uv run rf rooms adopt <name> --from-world run/client/saves/<world>
+```
+
+takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it.
 
 ## Set pieces
 

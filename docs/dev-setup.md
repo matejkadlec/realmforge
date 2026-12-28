@@ -271,6 +271,17 @@ there while the game runs. The handoff gives the commands
   lit back onto Overworld with the shared swirl in a washed-out frame, under night vision (`return-front-a`,
   `return-front-b`, `return-angle`), and quits. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with
   the variable set.
+- **Room screenshots without input.** `REALMFORGE_QA_ROOM_SHOTS=<what> ./gradlew runClient -PofflineClient
+  -PleanClient`, where `<what>` is a room, a folder or a file of `art/rooms/` (several with commas between), makes the
+  QA mod create an empty world, show each room as `/qa room show` does and save it from inside, without the HUD, to
+  `run/client/screenshots/<room>-<view>.png`: from the doorway at a player's eyes (`door`), from the middle to the four
+  sides (`middle-<side>`), from every corner (`corner-<corner>`), straight up (`up`), the cameras the room's script
+  names, and from above with the ceiling off (`above`); then it quits (RLM-781). A room takes about 50 seconds.
+  `REALMFORGE_QA_ROOM_SHOTS_VIEWS=<regular expression>` takes only the views whose names match.
+  `REALMFORGE_QA_ROOM_SHOTS_WATCH=<minutes>` keeps the client open: it shoots a room again as soon as `rf rooms build`
+  has written it anew, and quits when none has changed for that long. Headless:
+  `xvfb-run -a -s "-screen 0 1280x720x24"` before it, with the variables set. How rooms are built:
+  [tools/README](../tools/README.md#the-room-kit).
 - **A trace of real charges without input.** `REALMFORGE_QA_CHARGE_TRACE=<label> ./gradlew runClient -PofflineClient`
   makes the QA mod create a superflat world from the title screen, make a level-18 Warrior and cast Charge at a husk from
   several setups (from either side, diagonally, with forward held, at a mod's target dummy when the pack has one),
