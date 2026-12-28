@@ -29,7 +29,7 @@ from realmforge_tools.rooms.kit import (
     scripts,
     stairway,
 )
-from realmforge_tools.rooms.kit.checks import check_built, check_room, light_level
+from realmforge_tools.rooms.kit.checks import check_room, light_level
 from realmforge_tools.rooms.kit.materials import block
 from realmforge_tools.rooms.kit.room import opposite
 from realmforge_tools.rooms.set_pieces import transform_state
@@ -284,7 +284,7 @@ def test_a_floor_nobody_reaches_is_found(universe: IdUniverse) -> None:
     room.fill(box((2, 1, 2), (10, 2, 4)), STONE)
     room.put((2, 3, 2), "minecraft:lantern[hanging=false]")
     assert "cannot be walked to" in problems(room, universe)
-    room.out_of_reach(box((2, 3, 2), (10, 3, 4)), "a gallery")
+    room.out_of_reach((2, 3, 2), (10, 3, 4), "a gallery")
     assert problems(room, universe) == ""
     stairs = hall()
     stairs.fill(box((2, 1, 2), (10, 2, 4)), STONE)
@@ -349,8 +349,7 @@ SCRIPTS = scripts.scripts(REPO_ROOT)
 @pytest.mark.parametrize("script", SCRIPTS, ids=[script.stem for script in SCRIPTS])
 def test_every_room_passes_and_its_files_are_current(script: Path, universe: IdUniverse) -> None:
     if scripts.retired(script):
-        saved = read_structure(script.with_suffix(".nbt").read_bytes())
-        assert check_built(saved, universe) == []
+        assert scripts.check_retired(script, universe) == []
         return
     first, second = scripts.build(script, universe), scripts.build(script, universe)
     assert first.problems == []
@@ -393,6 +392,18 @@ def test_a_room_changed_in_the_game_retires_its_script(tmp_path: Path, universe:
     kept = read_structure(script.with_suffix(".nbt").read_bytes())
     assert any(placed.state.name == "minecraft:gold_block" for placed in kept.blocks)
     compile(text, str(script), "exec")
+
+
+@pytest.mark.parametrize("name", [script.stem for script in SCRIPTS])
+def test_a_room_saved_as_it_was_built_is_taken_in_without_problems(
+    name: str, tmp_path: Path, universe: IdUniverse
+) -> None:
+    """Also one with places nobody walks to: its script names them, and a retired script is not run."""
+    source = scripts.find(REPO_ROOT, name)
+    script = tmp_path / source.name
+    for suffix in (".py", ".json"):
+        script.with_suffix(suffix).write_bytes(source.with_suffix(suffix).read_bytes())
+    assert scripts.adopt(script, source.with_suffix(".nbt"), universe, "he liked it") == []
 
 
 # --- the rooms' own promises ----------------------------------------------------------------------------------------

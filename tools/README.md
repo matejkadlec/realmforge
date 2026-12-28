@@ -340,7 +340,7 @@ Everything random is a hash of the cell and a seed, so a second run writes the s
 
 **The checks** (`kit/checks.py`): at most 48 blocks per axis; no hole in the shell but the doorway; only vanilla's blocks
 and ours; no TNT, lava or dispensers; no floor where a mob could spawn in the dark; every floor of 9 cells or more can be
-walked to from the doorway, unless the script names it with `room.out_of_reach(cells, why)`; and `check_structure`'s
+walked to from the doorway, unless the script names it with `room.out_of_reach(low, high, why)`; and `check_structure`'s
 rules for every room. Promises of one room, such as the free circle round a boss, are tests in
 `tests/test_room_kit.py`.
 

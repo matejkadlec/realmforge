@@ -15,12 +15,14 @@ spawn in), and the kit's own:
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Iterable
 
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.rooms.block_states import is_full
 from realmforge_tools.rooms.check import MARKERS, check_structure
 from realmforge_tools.rooms.connectors import connectors, doorway_gap
 from realmforge_tools.rooms.kit.room import Room
+from realmforge_tools.rooms.kit.shapes import box
 from realmforge_tools.rooms.set_pieces import DECORATIVE_ENTITIES
 from realmforge_tools.rooms.structure import AIR, HAZARDS, SPAWNER, STRUCTURE_VOID, BlockState, Pos, Structure
 from realmforge_tools.rooms.walk import (
@@ -126,14 +128,14 @@ def light_of(cells: RoomCells) -> dict[Pos, int]:
 def check_room(room: Room, universe: IdUniverse) -> list[tuple[str, str]]:
     """Everything wrong with the room, as (location, message) pairs."""
     structure = room.structure()
-    unreachable = {pos for part in room.unreachable for pos in part.cells}
-    return check_built(structure, universe, unreachable)
+    return check_built(structure, universe, [(part.low, part.high) for part in room.unreachable])
 
 
 def check_built(
-    structure: Structure, universe: IdUniverse, unreachable: set[Pos] | None = None
+    structure: Structure, universe: IdUniverse, unreachable: Iterable[tuple[Pos, Pos]] = ()
 ) -> list[tuple[str, str]]:
-    """``check_room`` on the template alone: also for a room that came back from the game."""
+    """``check_room`` on the template alone: also for a room that came back from the game. ``unreachable`` holds the
+    boxes nobody is meant to walk to, which the template cannot say (``scripts.check_retired`` reads them)."""
     problems = check_structure(structure, universe, KIT_MARKERS)
     problems += _blocks(structure)
     cells = RoomCells.of(structure)
@@ -145,7 +147,7 @@ def check_built(
         if gap is not None:
             problems.append((f"doorway {_fmt(connector.pos)}", f"the wall round it is open at {_fmt(gap)}"))
     problems += _holes(cells, doors)
-    problems += _reach(structure, cells, doors, unreachable or set())
+    problems += _reach(structure, cells, doors, {pos for low, high in unreachable for pos in box(low, high)})
     problems += _lanterns(cells)
     dark = dark_cells(cells, light_of(cells))
     if dark:
@@ -263,7 +265,7 @@ def _reach(
                 (
                     f"floor at {_fmt(min(island))}",
                     f"{len(island)} cells cannot be walked to from the doorway: open a way, or name them with "
-                    "Room.out_of_reach",
+                    "Room.out_of_reach (a retired room: out_of_reach in its .json)",
                 )
             )
     for block in structure.blocks:

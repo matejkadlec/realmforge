@@ -218,7 +218,7 @@ def face(room: Room) -> None:
     for x, y in ((25, 22), (25, 21), (24, 21), (24, 20), (24, 19), (25, 19)):
         room.put((x, y, max(z for z in range(NORTH + 2) if not room.open((x, y, z)))), "minecraft:air")
 
-    room.out_of_reach(box((14, 10, 1), (30, 23, 4)), "his brows, his beard and the frame of the gate")
+    room.out_of_reach((14, 10, 1), (30, 23, 4), "his brows, his beard and the frame of the gate")
     # Two lanterns before the hood, to see him by.
     for x in (17, 27):
         for y in range(20, 23):
@@ -326,7 +326,7 @@ def balcony(room: Room) -> None:
     for x in (17, 27):
         room.put((x, 12, SOUTH), "minecraft:polished_deepslate")
         room.put((x, 13, SOUTH), LANTERN)
-    room.out_of_reach(box((12, 10, SOUTH), (32, 16, SOUTH)), "the arch's own back")
+    room.out_of_reach((12, 10, SOUTH), (32, 16, SOUTH), "the arch's own back")
 
 
 def floor(room: Room) -> None:

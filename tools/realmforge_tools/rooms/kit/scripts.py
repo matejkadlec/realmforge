@@ -1,7 +1,8 @@
 """The room scripts of ``art/rooms/`` and the files they write (RLM-781).
 
 ``art/rooms/<realm>/<room>.py`` has a function ``build() -> Room``. Building it writes two files beside it: ``<room>.nbt``,
-the template, and ``<room>.json``, its cameras for the screenshots. Both are the script's output and are committed, so
+the template, and ``<room>.json``, what the template cannot say: its cameras for the screenshots and where players are
+not meant to walk. Both are the script's output and are committed, so
 the game and the reviewer read them without Python; ``rf rooms build --check`` (and pytest) holds them to the script.
 
 When Matěj changes a room in the game, the file he saved counts from then on: ``rf rooms adopt`` takes it in and marks
@@ -20,7 +21,7 @@ from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.rooms.kit.checks import check_built, check_room
 from realmforge_tools.rooms.kit.room import Room
-from realmforge_tools.rooms.structure import StructureError, read_structure, write_structure
+from realmforge_tools.rooms.structure import Pos, StructureError, read_structure, write_structure
 
 # Below the repository: the room scripts, one folder a realm.
 ROOM_SCRIPTS = "art/rooms"
@@ -94,7 +95,7 @@ def build(script: Path, universe: IdUniverse) -> BuiltRoom:
 
 
 def _views(room: Room) -> dict[str, object]:
-    """What the screenshot run and ``/qa room show`` read beside the template."""
+    """What the screenshot run, ``/qa room show`` and ``check_retired`` read beside the template."""
     views: dict[str, object] = {
         "cameras": [
             {"name": c.name, "eye": list(c.eye), "at": list(c.at), "fov": c.fov} for c in room.cameras
@@ -102,7 +103,25 @@ def _views(room: Room) -> dict[str, object]:
     }
     if room.cut is not None:
         views["cut"] = room.cut
+    if room.unreachable:
+        views["out_of_reach"] = [
+            {"from": list(part.low), "to": list(part.high), "why": part.why} for part in room.unreachable
+        ]
     return views
+
+
+def _corner(values: list[int]) -> Pos:
+    x, y, z = values
+    return x, y, z
+
+
+def check_retired(script: Path, universe: IdUniverse) -> list[tuple[str, str]]:
+    """What the kit's checks say about a room whose .nbt counts instead of its script. Where players are not meant to
+    walk comes from its .json, as the script no longer says it."""
+    data = script.with_suffix(".json")
+    parts = json.loads(data.read_text(encoding="utf-8")).get("out_of_reach", []) if data.is_file() else []
+    structure = read_structure(script.with_suffix(".nbt").read_bytes())
+    return check_built(structure, universe, [(_corner(p["from"]), _corner(p["to"])) for p in parts])
 
 
 def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tuple[str, str]]:
@@ -122,4 +141,4 @@ def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tu
         gap = "\n\n" if first and first.group().startswith(("def", "class", "@")) else ""
         line = f"RETIRED = {json.dumps(note, ensure_ascii=False)}\n"
         script.write_text(text[:at] + line + gap + text[at:], encoding="utf-8", newline="\n")
-    return check_built(structure, universe)
+    return check_retired(script, universe)

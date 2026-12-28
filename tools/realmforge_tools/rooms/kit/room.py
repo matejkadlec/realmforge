@@ -66,9 +66,10 @@ class Camera:
 
 @dataclass(frozen=True)
 class OutOfReach:
-    """Cells players see but cannot walk to, and why that is meant."""
+    """A box of cells players see but cannot walk to, both corners included, and why that is meant."""
 
-    cells: frozenset[Pos]
+    low: Pos
+    high: Pos
     why: str
 
 
@@ -300,9 +301,9 @@ class Room:
     ) -> None:
         self.cameras.append(Camera(name, eye, at, fov))
 
-    def out_of_reach(self, cells: Iterable[Pos], why: str) -> None:
-        """Says that players are not meant to walk on ``cells`` (a cornice, the top of a tomb)."""
-        self.unreachable.append(OutOfReach(frozenset(cells), why))
+    def out_of_reach(self, low: Pos, high: Pos, why: str) -> None:
+        """Says that players are not meant to walk in the box from ``low`` to ``high`` (a cornice, the top of a tomb)."""
+        self.unreachable.append(OutOfReach(low, high, why))
 
     # --- the result -------------------------------------------------------------------------------------------------
 

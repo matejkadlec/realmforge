@@ -71,5 +71,33 @@
       "fov": 70
     }
   ],
-  "cut": 9
+  "cut": 9,
+  "out_of_reach": [
+    {
+      "from": [
+        14,
+        10,
+        1
+      ],
+      "to": [
+        30,
+        23,
+        4
+      ],
+      "why": "his brows, his beard and the frame of the gate"
+    },
+    {
+      "from": [
+        12,
+        10,
+        35
+      ],
+      "to": [
+        32,
+        16,
+        35
+      ],
+      "why": "the arch's own back"
+    }
+  ]
 }
