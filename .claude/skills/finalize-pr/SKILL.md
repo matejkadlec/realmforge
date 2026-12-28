@@ -54,9 +54,9 @@ weakens a test or check.
   `ubuntu-latest` runners, except one job on `windows-latest`: `Worktree cleanup on Windows (PowerShell 5.1 and 7)`
   (timeout 15 minutes), the PowerShell port's smoke test `tests/test_git_clean_worktrees_windows.ps1` under both
   editions. It is not a required check, but "Green" (under "Checks" in "Signals") counts every check on the head,
-  so a red one holds the merge like a required one. A full run usually takes about 2 minutes (1m40s–2m20s in October
-  2026); the Gradle job is the longest. Runs are cancelled per ref when a newer push arrives. On failure the Gradle job
-  uploads the artifact `gradle-logs-and-reports` (game logs, crash reports, test reports).
+  so a red one holds the merge like a required one. A full run usually takes 5 to 12 minutes, its longest job the
+  content pipeline; step 7 of "Loop" lists each job's usual length. Runs are cancelled per ref when a newer push
+  arrives. On failure the Gradle job uploads the artifact `gradle-logs-and-reports` (game logs, crash reports, test reports).
 - No workflow deploys. After a merge, only CI on `master` runs.
 - `deleteBranchOnMerge` decides whether GitHub deletes the head branch at merge. In October 2026 it was off.
 - The reviewer is `.claude/agents/pr-reviewer.md` (tools: Read, Grep, Glob).
@@ -511,11 +511,20 @@ the first of steps 2–8 that applies. If none applies yet, wait under step 1.
    - A run cancelled because a newer push superseded it belongs to the old head. A cancelled required check on
      the current head gets one re-run.
 
-7. **Slow or stuck checks: find out why.** CI normally finishes within about 2 minutes, and jobs time out after
-   15 minutes (45 for the Gradle job). Investigate before waiting any longer when either happens:
+7. **Slow or stuck checks: find out why.** Each required job has its own usual length, from its creation to its end
+   (40 successful pull request runs of 2026-11-10 to 2026-12-27), and its own timeout:
+
+   | Required job | Usual length | Investigate after | Timeout |
+   | --- | --- | --- | --- |
+   | Content pipeline | 5 to 12 minutes | 14 minutes | 15 minutes |
+   | Gradle build, JUnit, GameTests | 2 to 5 minutes | 7 minutes | 45 minutes |
+   | Full pack boots (server, client) | 1.5 to 3 minutes | 5 minutes | 30 minutes each |
+   | Vanilla ID universe, Modpack index | under 1 minute | 5 minutes | 15 minutes each |
+
+   Investigate before waiting any longer when either happens:
 
    - no check run appears within 5 minutes of the seen time;
-   - a required check is still incomplete about 5 minutes after the push time.
+   - a required check is still incomplete at its "Investigate after" time, counted from the push time.
 
    Investigate by case:
 

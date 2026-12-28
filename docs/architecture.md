@@ -413,7 +413,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `art/textures/<kind>/<id>.png` (not content: the approved art, the cleaned texture of the candidate picked in the gallery; A1, RLM-642, [ADR 0007](decisions/0007-asset-pipeline.md), [art/README.md](../art/README.md)) | in place of the generated placeholder: an item's texture (`item`; or, named in `art/textures/variants.yaml`, another item's texture recoloured ramp by ramp, ADR 0007's variants scripted from one base, `art/variants.py`, RLM-505: three of the four caster sets' icons), a status effect's icon (`effect`, a 16 x 16 one centred on vanilla's 18 x 18), a spell's icon as the GUI sprite `textures/gui/sprites/spell/<id>.png` with `GeneratedSpellIcons`, the list of the spells that have one (`spell`), the tiles a generator composes a GUI texture of (`gui`: the spellbook's book, `generate/spellbook.py`), the cloth and trim tiles of an armor look (`armor`, `armor_trim`), from which `generate/worn_armor.py` composes the look's two worn textures on vanilla's 64 x 32 humanoid armor layout (RLM-505: a cap, robes, pants and sandals, shaded down the palette's ramps), and a block's tile (`block`, RLM-301: a `simple` block's texture, and for the Gatewright Bricks the one tile every look of the realm portal's frame is made from, `art/frame_looks.py`, `generate/portal_frame.py`); re-encoded by our own encoder, so the bytes are the same on every machine (`art/approved.py`). Validation refuses a file that names no content or that `rf art clean` did not write (its size, half-transparent pixels, colours outside the palette) | assets |
 | `art/sounds/<subject>/<name>.ogg` (not content: our sound files, each a pick from the sound store converted to mono OGG Vorbis by `rf sound pick`, with its source in `art/sounds/sources.yaml`; RLM-126, [ADR 0079](decisions/0079-our-sounds-come-from-elevenlabs-through-its-api-and-ship-as-committed-mono-ogg.md), [art/README.md](../art/README.md#sound-pipeline)) | copied byte for byte to `assets/realmforge/sounds/<subject>/<name>.ogg`, never encoded by `rf gen`; a sound event of `content/sounds/` plays it with `file: <subject>/<name>`. Validation refuses a file that is not mono Vorbis, has no source or that no event plays, and an event that names a missing file (`sound/art.py`) | assets |
 | `apotheosis_new_affixes/` (exists, RLM-557) | an affix of our own at `data/realmforge/apotheosis/affixes/<id>.json`, its name and suffix in lang (`affix.realmforge:<id>`, `.suffix`) ([19.4](#194-optional-integrations)) | Apotheosis's affix registry, which reads every namespace |
-| `apotheosis_gem_bonuses/` (exists, RLM-547) | a gem's extra bonuses at `data/realmforge/apotheosis/extra_gem_bonuses/<id>.json`, their gem classes' names in lang (`gem_class.realmforge.<key>`, from `texts/gem_class.yaml`) ([19.4](#194-optional-integrations)) | Apotheosis's extra gem bonus registry, which reads every namespace and adds each to its gem as the gems load |
+| `apotheosis_gem_bonuses/` (exists, RLM-547) | a gem's extra bonuses at `data/realmforge/apotheosis/extra_gem_bonuses/<id>.json`, their gem classes' names in lang (`gem_class.<path>` from the loot category's plural in `texts/loot_category.yaml` for one category of ours, `gem_class.realmforge.<key>` from `texts/gem_class.yaml` for several) ([19.4](#194-optional-integrations)) | Apotheosis's extra gem bonus registry, which reads every namespace and adds each to its gem as the gems load |
 | `apotheosis_affixes/` (exists, RLM-271), `apotheosis_gems/`, `apotheosis_tier_augments/`, `apotheosis_rarities/`, `apotheosis_stat_remaps/` (exist, RLM-272), `apotheosis_rarity_overrides/` (exists, RLM-232) | each Apotheosis entry they change, from its snapshot, at Apotheosis's own path `data/apotheosis/apotheosis/<kind>/<path>.json`, and Apotheosis's MIT `LICENSE` with our `NOTICE` in `META-INF/third_party/apotheosis/` ([19.4](#194-optional-integrations)) | Apotheosis's affix, gem, tier augment, rarity and rarity override registries |
 | `enchantments/` (exists, RLM-537) | `data/realmforge/enchantment/<id>.json`, the vanilla enchantment tags it joins, its highest level with Apothic Enchanting (`data/apothic_enchanting/data_maps/enchantment/enchantment_info.json`), `#realmforge:protections` and `#minecraft:exclusive_set/armor` without Fire, Blast and Projectile Protection, `GeneratedEnchantments` keys, lang ([13](#13-items-gear-and-loot)) | vanilla's enchantment registry (datapack) |
 | `recipe_removals/` (exists, RLM-272) | `data/<namespace>/recipe/<path>.json` per recipe, a file NeoForge skips (`neoforge:never`) | reloadable vanilla data |
@@ -4282,9 +4282,10 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   Adventure mode refuses a break in `Player#blockActionRestricted`, on the server and in the client's prediction, before
   `BreakBlockEvent`, so `mixin/PlayerBlockActionMixin` makes it return false for a player in Adventure mode inside the
   dimension when the block is in the tag (`InstanceRules#mayBreak`); the client knows its dimension and the synced
-  tag, so it predicts the break. Nothing broken inside the dimension drops an item (`BlockDropsEvent`'s drops are
-  cleared; a spawner's experience stays), so cobwebs and vines are no string farm, even with shears. The block
-  outline stays hidden on every block, as Adventure mode draws it only for an item with `can_break` or
+  tag, so it predicts the break. Nothing a player breaks inside the dimension drops an item (`BlockDropsEvent`'s
+  drops are cleared; a spawner's experience stays), so cobwebs and vines are no string farm, even with shears; the
+  blocks a room's `explosion_breaks` lets TNT break drop as in vanilla, since an explosion posts no such event. The
+  block outline stays hidden on every block, as Adventure mode draws it only for an item with `can_break` or
   `can_place_on`; the cracks show while breaking. Adventure mode still lets an item with the `can_break` or `can_place_on` component (`DataComponents.CAN_BREAK`, `CAN_PLACE_ON`) edit
   matching blocks, and commands, data packs or other mods can hand out such items, so block breaks
   (`BreakBlockEvent`, posted on both sides, so the client predicts it) of blocks outside the allowlist and placements
@@ -4810,15 +4811,19 @@ still has the plain list; once a pinned build fixes it, the mixin can be removed
 fixed and level-free ([14.4](#144-merchants), RLM-285; `MerchantGameTests`): `VillagerSpecialPricesMixin` makes
 `Villager#updateSpecialPrices`, private and called by every `startTrading`, do nothing for a profession in
 `#realmforge:fixed_price` (Hero of the Village's discount is unconditional there), and `MerchantProgressBarMixin`
-makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has four, for dev
+makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has five, for dev
 runs only: `GameTestServerMixin` gives the
 GameTest world the data pack dimensions, which vanilla leaves out ([20](#20-tests-per-layer)), `ServerLevelMixin`
 makes `ServerLevel#areEntitiesLoaded` read false for a chunk a GameTest holds back (`HeldBackEntities`, with a
 deadline, RLM-651), as while its entities still load on the entity manager's IO thread, which a test cannot otherwise
 slow down, `ServerLevelAccessor` reads the level's private entity manager, so that the GameTest server can wait for
 the entities of the chunks plots load with a limit of its own and past that held-back answer
-([15.5](#155-instances), `GameTestChunkLoads`, RLM-677), and
-`MinecraftProfileLookupMixin`, a client mixin (the config's `client` list), retries the dev client's one profile
+([15.5](#155-instances), `GameTestChunkLoads`, RLM-677),
+`MouseHandlerAccessor`, a client accessor (the config's `client` list), sets `MouseHandler`'s `xpos` and `ypos`, so
+the QA mod's screenshot runs (`QaSpellTreeShots`, RLM-333) can put the cursor over a widget and a frame draws its
+tooltip, since moving the real cursor under Xvfb reaches no window callback; it names its target by string, as the
+package is outside `client/`, and
+`MinecraftProfileLookupMixin`, a client mixin like it, retries the dev client's one profile
 lookup at startup up to three times, 1 s and then 2 s apart (`ProfileLookupRetry`, RLM-570;
 `ProfileLookupRetryGameTests`). Mojang's session server sometimes times out there, and vanilla then plays the whole
 session with the account's default skin. It names `net.minecraft.client.Minecraft` by string and wraps an authlib
