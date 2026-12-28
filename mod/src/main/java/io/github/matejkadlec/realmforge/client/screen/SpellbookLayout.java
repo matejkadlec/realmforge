@@ -19,9 +19,10 @@ public final class SpellbookLayout {
     public static final int PAGE = 160;
     public static final int LEFT = 37;
     public static final int RIGHT = 256;
-    /** The first and the last row of pixels the pages' texts use. */
+    /** The first and the last row of pixels the pages use, and the last one of a text, above the page's drawn frame. */
     public static final int PAGE_TOP = 20;
     public static final int PAGE_BOTTOM = 218;
+    static final int TEXT_BOTTOM = 211;
     /** A page's title, its baseline, and the ornament under it. */
     static final int TITLE = 32;
     static final int TITLE_RULE = 40;
@@ -58,7 +59,7 @@ public final class SpellbookLayout {
     static final int SLOTS_RULE = 144;
     /** A key's baseline under its slot's top, and the hint's first one. */
     static final int KEY = 35;
-    static final int HINT = 206;
+    static final int HINT = 199;
 
     private SpellbookLayout() {
     }

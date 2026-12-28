@@ -149,7 +149,8 @@ final class SpellbookPage {
         int middle = top + button.height() / 2;
         diamond(graphics, left + 7, middle, 1, BUTTON_GEM);
         diamond(graphics, right - 8, middle, 1, BUTTON_GEM);
-        lettering.centered(graphics, Face.HEADING, Lettering.shadowed(label, BUTTON_TEXT_SHADOW),
-                left + button.width() / 2.0, top + 12, BUTTON_TEXT);
+        lettering.shaded(graphics, Face.HEADING, label,
+                left + (button.width() - lettering.width(Face.HEADING, label)) / 2, top + 12, BUTTON_TEXT,
+                BUTTON_TEXT_SHADOW);
     }
 }

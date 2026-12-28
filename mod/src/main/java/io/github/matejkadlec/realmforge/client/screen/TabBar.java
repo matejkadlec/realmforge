@@ -133,9 +133,9 @@ public record TabBar(List<Tab> tabs, int tabWidth, boolean alwaysIcon) {
                         y + 2 + (height - 8 - shown.iconHeight()) / 2, shown.iconWidth(), shown.iconHeight(),
                         tab == open ? ICON_OPEN : tab == hovered ? ICON_HOVERED : ICON_CLOSED);
             } else {
-                lettering.centered(graphics, Face.HEADING, Lettering.shadowed(shown.name(), NAME_SHADOW),
-                        area.x() + area.width() / 2.0, y + NAME_BASELINE,
-                        tab == open || tab == hovered ? NAME_OPEN : NAME);
+                lettering.shaded(graphics, Face.HEADING, shown.name(),
+                        area.x() + (area.width() - lettering.width(Face.HEADING, shown.name())) / 2, y + NAME_BASELINE,
+                        tab == open || tab == hovered ? NAME_OPEN : NAME, NAME_SHADOW);
             }
         }
     }

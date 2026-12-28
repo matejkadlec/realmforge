@@ -214,23 +214,23 @@ public final class QaSpellTreeShots {
         });
         everyLook(minecraft, "7-arms-confirmed");
 
-        then(() -> learn(minecraft, "deep_wounds", "battle_stance", "two_handed_specialization"));
+        then(() -> learn(minecraft, "deep_wounds", "battle_stance", "two_handed_weapon_specialization"));
         then(() -> press(minecraft, GLFW.GLFW_KEY_2));
         // The known spells by name: Battle Stance, Bloodthirst, Charge, Deep Wounds, Overpower, Rend, ...
         then(() -> clickBar(minecraft, 0, 5));
-        then(() -> clickBar(minecraft, 1, 0));
+        then(() -> clickBar(minecraft, 2, 0));
         then(() -> {
             check(onBar(minecraft, 5, GeneratedSpells.BATTLE_STANCE), "a click on a spell, then on a slot puts it there");
-            check(onBar(minecraft, 0, GeneratedSpells.BLOODTHIRST), "a full slot takes the spell too");
-            clickBar(minecraft, 3, 6);
+            check(onBar(minecraft, 0, GeneratedSpells.CHARGE), "a full slot takes the spell too");
+            clickBar(minecraft, 1, 7);
         });
         then(() -> {
-            check(emptySlot(minecraft, 6), "a passive spell stays off the bar");
+            check(emptySlot(minecraft, 7), "a passive spell stays off the bar");
             click(minecraft, SpellbookLayout.slot(5));
             click(minecraft, SpellbookLayout.slot(0));
         });
         then(() -> {
-            check(onBar(minecraft, 0, GeneratedSpells.BATTLE_STANCE) && onBar(minecraft, 5, GeneratedSpells.BLOODTHIRST),
+            check(onBar(minecraft, 0, GeneratedSpells.BATTLE_STANCE) && onBar(minecraft, 5, GeneratedSpells.CHARGE),
                     "two slots swap their spells");
             click(minecraft, SpellbookLayout.slot(5), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
         });
@@ -240,8 +240,11 @@ public final class QaSpellTreeShots {
             hover(minecraft, SpellbookLayout.known(2));
         });
         everyLook(minecraft, "8-spell-bar");
-        then(() -> minecraft.screen.mouseScrolled(0, 0, 0, -1));
-        then(() -> minecraft.screen.mouseScrolled(0, 0, 0, -1));
+        then(() -> {
+            for (int row = 0; row < 4; row++) {
+                minecraft.screen.mouseScrolled(0, 0, 0, -1);
+            }
+        });
         then(() -> hover(minecraft, SpellbookLayout.slot(8)));
         then(() -> shot(minecraft, "9-spell-bar-scrolled"));
         then(() -> hover(minecraft, book(minecraft).tabAreas().getFirst()));

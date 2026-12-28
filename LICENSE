@@ -11,6 +11,9 @@ everything shipped in their jars), except:
 - Apotheosis's data (the snapshot in tools/id_universe/ and the files generated
   from it, data/apotheosis/ and others in the jar), which stays under its MIT
   license, kept in the jar's META-INF/third_party/apotheosis/;
+- the font Philosopher (mod/src/main/resources/assets/realmforge/font/philosopher.ttf,
+  also in the jar), which stays under the SIL Open Font License 1.1, kept beside
+  it as philosopher_ofl.txt;
 - the Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/), which stays under
   Gradle's Apache License 2.0.
 

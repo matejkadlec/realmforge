@@ -245,13 +245,14 @@ there while the game runs. The handoff gives the commands
   `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClient -PofflineClient` with the variable set (cloud sessions
   have Xvfb and Mesa).
 - **Spell tree screenshots without input.** `REALMFORGE_QA_SPELL_TREE_SHOTS=<label> ./gradlew runClient -PofflineClient
-  -PleanClient` makes the QA mod create a superflat world and a Mage, so the spellbook opens by itself, click Choose and
-  spells as a player would (real clicks and real payloads, which a GameTest's fake player cannot send), close it and
-  cast Frostbolt for the HUD's spell bar and cast bar with their icons (`4b-hud-cast-bar`, RLM-642), repeat it with a
-  Warrior for Bloodthirst's arrow and the Spell Bar tab's two columns, save each state to
+  -PleanClient` makes the QA mod create a superflat world and a Mage, so the spellbook opens by itself, click Choose,
+  plan points, take some back and Confirm as a player would (real clicks and real payloads, which a GameTest's fake
+  player cannot send), close it and cast Frostbolt for the HUD's spell bar and cast bar with their icons
+  (`4b-hud-cast-bar`, RLM-642), repeat it with a Warrior for Bloodthirst's arrow and the Spell Bar tab's clicks, both
+  tabs at GUI scale 2, 3 and 4 with the tabs' icons and names (RLM-694) and in a 1280×720 window, save each state to
   `run/client/screenshots/<label>-spelltree-<state>.png`, log
   `Spell tree check passed` or `FAILED` for what each click should do, and quit (RLM-333). Headless:
-  `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variable set.
+  `xvfb-run -a -s "-screen 0 1920x1080x24"` before it, with the variable set.
 - **Gear screenshots without input.** `REALMFORGE_QA_GEAR_SHOTS=<label> ./gradlew runClient -PofflineClient
   -PleanClient` makes the QA mod create a superflat world and a Mage, put on every armor look of ours in turn (the
   pieces that share a `look`, each in its slot), save the player from the front and from the back to

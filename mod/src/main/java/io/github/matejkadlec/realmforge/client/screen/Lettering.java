@@ -23,7 +23,9 @@ import net.minecraft.util.FormattedCharSequence;
  * face once per such number ({@code generate/fonts.py}, {@link GeneratedTypeface#STEPS}), and a window's lettering takes
  * the one for its size on the screen. Characters the typeface lacks come from the game's font.
  *
- * <p>Texts are placed by their baseline, as a drawing places them, and on whole screen pixels.
+ * <p>Texts are placed by their baseline, as a drawing places them, and on whole screen pixels. They have no shadow of the
+ * game's, which lies a whole GUI pixel away and smears letters as fine as these; a light text on something dark gets a
+ * closer one ({@link #shaded}).
  *
  * @param font   the game's font renderer
  * @param pixels the screen pixels a pixel of the window covers: the GUI scale, times the window's own scale
@@ -78,7 +80,7 @@ public record Lettering(Font font, double pixels) {
     }
 
     private Style style(Face face) {
-        return Style.EMPTY.withFont(new FontDescription.Resource(face.font(pixels)));
+        return Style.EMPTY.withFont(new FontDescription.Resource(face.font(pixels))).withoutShadow();
     }
 
     public double width(Face face, Component text) {
@@ -129,7 +131,17 @@ public record Lettering(Font font, double pixels) {
         left(graphics, face, text, right - width(face, text), baseline, color);
     }
 
-    /** Writes a line of {@link #lines} from {@code x} on. A shadow is the text's own ({@link Style#withShadowColor}). */
+    /** Writes {@code text} from {@code x} on over its shadow, half a GUI pixel right and down. */
+    public void shaded(GuiGraphicsExtractor graphics, Face face, Component text, double x, double baseline, int color,
+            int shadow) {
+        double offset = Math.max(1, Math.round(pixels / 2)) / pixels;
+        double left = onPixel(x);
+        double line = onPixel(baseline - ASCENT) + ASCENT;
+        left(graphics, face, text, left + offset, line + offset, shadow);
+        left(graphics, face, text, left, line, color);
+    }
+
+    /** Writes a line of {@link #lines} from {@code x} on. */
     public void line(GuiGraphicsExtractor graphics, FormattedCharSequence line, double x, double baseline, int color) {
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) onPixel(x), (float) onPixel(baseline - ASCENT));
@@ -140,10 +152,5 @@ public record Lettering(Font font, double pixels) {
     /** {@code coordinate} moved to the nearest whole screen pixel. */
     private double onPixel(double coordinate) {
         return Math.round(coordinate * pixels) / pixels;
-    }
-
-    /** {@code text} with a shadow of {@code color}, one GUI pixel right and down. */
-    public static Component shadowed(Component text, int color) {
-        return Component.empty().withStyle(Style.EMPTY.withShadowColor(color)).append(text);
     }
 }

@@ -77,8 +77,8 @@ final class SpellTreeTab implements SpellbookTab {
 
     /** The details of the spell under the mouse: their width, and how many lines of each size a description takes. */
     private static final int DETAILS_WIDTH = SpellbookLayout.PAGE - 4;
-    private static final int TEXT_LINES = 4;
-    private static final int SMALL_LINES = 5;
+    private static final int TEXT_LINES = 3;
+    private static final int SMALL_LINES = 4;
     private static final int FACTS_GAP = 10;
 
     private final Minecraft minecraft;
@@ -237,10 +237,12 @@ final class SpellTreeTab implements SpellbookTab {
     private static double paragraph(GuiGraphicsExtractor graphics, Lettering lettering, Component text, int color) {
         List<FormattedCharSequence> lines = lettering.lines(Face.TEXT, text, DETAILS_WIDTH);
         double height = Lettering.TEXT_LINE + 0.5;
+        double after = Lettering.TEXT_LINE + 2;
         int most = TEXT_LINES;
         if (lines.size() > TEXT_LINES) {
             lines = lettering.lines(Face.SMALL, text, DETAILS_WIDTH);
             height = Lettering.SMALL_LINE;
+            after = Lettering.TEXT_LINE;
             most = SMALL_LINES;
         }
         double line = SpellbookLayout.DETAILS_NAME + 1.5;
@@ -251,7 +253,7 @@ final class SpellTreeTab implements SpellbookTab {
                     CommonComponents.ELLIPSIS).getVisualOrderText()) : lines.get(index);
             lettering.line(graphics, shown, SpellbookLayout.LEFT + 2, line, color);
         }
-        return line + Lettering.TEXT_LINE + 2;
+        return line + after;
     }
 
     private void drawTree(GuiGraphicsExtractor graphics, Lettering lettering, SpellTreeView view, Tree tree,
@@ -297,8 +299,9 @@ final class SpellTreeTab implements SpellbookTab {
         }
         // The rank in the bottom right corner, over the shade.
         Component rank = Component.literal(cell.rank() + "/" + cell.spell().value().maxLevel());
-        lettering.right(graphics, Face.SMALL, Lettering.shadowed(rank, RANK_SHADOW), area.right() - 1,
-                area.bottom() - 2, cell.planned() > 0 ? RANK_PLANNED : cell.state() == State.MAX_RANK ? RANK_MAX : RANK);
+        lettering.shaded(graphics, Face.SMALL, rank, area.right() - 1.5 - lettering.width(Face.SMALL, rank),
+                area.bottom() - 2, cell.planned() > 0 ? RANK_PLANNED : cell.state() == State.MAX_RANK ? RANK_MAX : RANK,
+                RANK_SHADOW);
     }
 
     private static void drawSpell(GuiGraphicsExtractor graphics, Lettering lettering, Area square, Holder<Spell> spell,

@@ -86,7 +86,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   wear; 10 % Spell Resistance, RLM-616). A new player
   creates a character (C1): the Human race and the Warrior and Mage classes, with their stats and starting kits,
   and their specialization spell trees (C5, RLM-333): the spellbook (P) has a Spell Tree and a Spell Bar tab, a player
-  picks a specialization there, which gives its first spell free, and spends points (1 per level from level 2) on any
+  picks a specialization there, which gives its first spell free, and plans points (1 per level from level 2), which
+  Confirm spends all at once (RLM-699), on any
   rank of a row the points spent in the tree have opened (rows after 0, 5, 10 and 15 points, the free rank aside,
   RLM-631; a spell's arrows may each need another spell, above it or beside it), so 18 ranks at level 18;
   the character attachment stores one class and the specialization, and the ranks are the only record of the points;
@@ -221,9 +222,11 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   before it works. Spells have icons (A1's first part: RLM-642, RLM-588, RLM-591): approved art in `art/textures/`
   takes a generated placeholder's place in `rf gen` (items, spell and effect icons), every M1 player spell shows its
   icon in the spell bar, the spellbook, its tooltip and the cast bar, a passive's in a medallion with cut corners, the
-  four school icons are drawn, and the spellbook's window is a book with one page open (RLM-609); the other item and
-  gear icons are A1's second part (RLM-643). Our pictures are drawn by scripts in `art/draw/` (RLM-701, rule 14): the
-  first are seven of the Arms Warrior's spell icons, 22 x 22, which fill their slots; the other icons follow (RLM-702).
+  four school icons are drawn, and the spellbook's window is an open book with two pages (RLM-700) that writes in
+  the typeface Philosopher, with its tabs hanging under it as icons or names (RLM-694, ADR 0084; `Lettering` and
+  `TabBar` are for our other windows too); the other item and gear icons are A1's second part (RLM-643). Our pictures
+  are drawn by scripts in `art/draw/` (RLM-701, rule 14): the first are seven of the Arms Warrior's spell icons,
+  22 x 22, which fill their slots; the other icons follow (RLM-702).
   The rooms that tell a dungeon's story are designed by agents as scripts with the room kit (RLM-781, ADR 0082;
   [tools/README](tools/README.md#the-room-kit)): `REALMFORGE_QA_ROOM_SHOTS` takes screenshots of them from inside, and
   `/qa room show <name>` puts Matěj into one. The first two, Undervault's seal chamber and treasury (RLM-750), wait in

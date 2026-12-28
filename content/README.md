@@ -480,8 +480,9 @@ Rules:
   [architecture 11.5](../docs/architecture.md#115-resources-cooldowns-modifiers)). A class
   gives `modifiers` and a `starting_kit` (items with a `count` of 1 to 64, given once, when the player's first character is created; every class's kit
   holds Bread ×32, Matěj, 2026-10-14, which validation checks), and its `specializations` (C5, RLM-333), each with an
-  `id` unique in the class, a `name` and a `description`. One without `spells` comes later (M3): the window names it,
-  and nobody can pick it. One with `spells` sets `first_spell`, an active spell of its first row, free at rank 1 with the
+  `id` unique in the class, a `name`, a `description` and an `icon` (a spell whose icon it shows, RLM-700). One without
+  `spells` comes later (M3): the window names it, and nobody can pick it. One with `spells` also has a `summary`, a line
+  of at most 34 characters under its name in the spellbook, sets `first_spell`, an active spell of its first row, free at rank 1 with the
   pick (decision D4), and lists `{spell, row, column, requires}`: each spell once, `row` from 1 at the top (1 to 12;
   row N opens once 5 × (N − 1) points are spent in the tree, the free rank aside, Matěj, 2026-11-04, RLM-631),
   `column` 1 to 3 with no place taken twice, and `requires` a list of arrows, spells of the tree in an earlier row or

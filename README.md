@@ -160,6 +160,10 @@ Releases will be published on GitHub Releases, CurseForge later. Not on Modrinth
   [Apotheosis](https://github.com/Shadows-of-Fire/Apotheosis) by Shadows_of_Fire, MIT, Copyright (c) 2018-2025
   Stormraven Studios, LLC), with its license and a notice in `META-INF/third_party/apotheosis/`
   ([ADR 0063](docs/decisions/0063-apotheosis-data-is-fitted-from-a-pinned-snapshot.md)).
+  The windows' typeface is [Philosopher](https://github.com/alexeiva/philosopher) Bold (Copyright 2011 The Philosopher
+  Project Authors), under the SIL Open Font License 1.1, which ships beside it as
+  `assets/realmforge/font/philosopher_ofl.txt`
+  ([ADR 0084](docs/decisions/0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md)).
 - **The Realmforge modpack** (`pack/`: pack definition, configuration, quests): **All Rights Reserved**, no
   redistribution. See [pack/LICENSE](pack/LICENSE).
 - **Better Key Binds** (`better-key-binds/`): MPL-2.0. See [its LICENSE](better-key-binds/LICENSE).

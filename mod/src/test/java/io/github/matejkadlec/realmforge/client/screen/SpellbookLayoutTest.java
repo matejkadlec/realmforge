@@ -39,7 +39,8 @@ class SpellbookLayoutTest {
         for (int index = 0; index < 3; index++) {
             left.add(SpellbookLayout.specialization(index));
         }
-        left.add(new Area(SpellbookLayout.LEFT, SpellbookLayout.DETAILS_NAME - 8, SpellbookLayout.PAGE, 60));
+        left.add(new Area(SpellbookLayout.LEFT, SpellbookLayout.DETAILS_NAME - 8, SpellbookLayout.PAGE,
+                SpellbookLayout.TEXT_BOTTOM - SpellbookLayout.DETAILS_NAME + 8));
         assertOn(LEFT, left);
         List<Area> right = new ArrayList<>(List.of(SpellbookLayout.BUTTON,
                 new Area(SpellbookLayout.RIGHT, SpellbookLayout.POINTS - 7, SpellbookLayout.PAGE, 9)));
@@ -66,5 +67,7 @@ class SpellbookLayoutTest {
             right.add(new Area(area.x(), area.y(), area.width(), SpellbookLayout.KEY + 2));
         }
         assertOn(RIGHT, right);
+        assertTrue(SpellbookLayout.HINT + Lettering.SMALL_LINE + 2 <= SpellbookLayout.TEXT_BOTTOM,
+                "the hint's second line stays above the page's frame");
     }
 }
