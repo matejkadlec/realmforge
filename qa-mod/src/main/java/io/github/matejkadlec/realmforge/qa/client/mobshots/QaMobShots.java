@@ -58,9 +58,11 @@ public final class QaMobShots {
     /** The spells a mob is shot casting, by its id. */
     private static final Map<String, List<String>> SPELLS = Map.of("hewn_chanter", List.of("stoneform"), "astone",
             List.of("astone_boulder", "astone_quake"));
-    /** Out of the view, in the direction the half-turned mob faces, for the spells to aim at. */
-    private static final String TARGET =
-            "summon minecraft:villager ~9 ~ ~-1 {NoAI:1b,Silent:1b,Invulnerable:1b}";
+    /** For the spells to aim at; it survives them all. */
+    private static final String TARGET = "summon minecraft:villager ~9 ~ ~-1 {NoAI:1b,Silent:1b,Health:1000.0f,"
+            + "attributes:[{id:\"minecraft:max_health\",base:1000.0}]}";
+    /** Where the target stands from the caster: the way the half-turned mob faces, within 8 blocks, out of the view. */
+    private static final String TARGET_SPOT = "~6 ~ ~-3";
 
     /** One tick of the plan: what happens at it. */
     private record Step(int tick, Runnable action) {
@@ -157,20 +159,20 @@ public final class QaMobShots {
             if (!id.matches(only)) {
                 continue;
             }
-            // Far enough for the whole mob: the view is 1.4 times as tall as the distance.
+            // Far enough for the whole mob: the view is 1.4 times as tall as the distance. The poses raise the arms.
             double distance = type.getHeight() * 1.5;
             List<String> variants = variants(minecraft, type);
             for (String variant : variants) {
                 String name = variant.isEmpty() ? id : id + "-" + variant;
                 steps.add(new Step(tick, () -> show(minecraft, type, variant, 0, distance)));
                 for (Map.Entry<String, Float> view : VIEWS) {
-                    steps.add(new Step(tick + 1, () -> server(minecraft, mob -> turn(mob, view.getValue()))));
+                    steps.add(new Step(tick + 1, () -> turnShown(minecraft, view.getValue())));
                     tick += TURN_TICKS;
                     steps.add(new Step(tick, () -> shoot(minecraft, name + "-" + view.getKey())));
                 }
                 tick += 2;
             }
-            tick = poses(minecraft, type, id, variants.getFirst(), distance, tick);
+            tick = poses(minecraft, type, id, variants.getFirst(), type.getHeight() * 2, tick);
         }
     }
 
@@ -180,22 +182,28 @@ public final class QaMobShots {
         steps.add(new Step(tick, () -> {
             minecraft.player.connection.sendCommand("tick rate 5");
             show(minecraft, type, variant, -2, distance);
+            // It has to stand on the ground before it finds a way, and nothing of its own may turn it off that way.
+            server(minecraft, mob -> {
+                mob.setNoAi(false);
+                mob.goalSelector.removeAllGoals(goal -> true);
+            });
         }));
         tick += TURN_TICKS;
-        steps.add(new Step(tick, () -> server(minecraft, mob -> {
-            mob.setNoAi(false);
-            mob.getNavigation().moveTo(mob.getX() + 6, mob.getY(), mob.getZ(), 1.0);
-        })));
+        steps.add(new Step(tick, () -> server(minecraft,
+                mob -> mob.getNavigation().moveTo(mob.getX() + 6, mob.getY(), mob.getZ(), 1.0))));
         tick = frames(minecraft, id + "-walk", tick, 6, 24);
         steps.add(new Step(tick, () -> show(minecraft, type, variant, 0, distance)));
-        steps.add(new Step(tick + 1, () -> server(minecraft, mob -> turn(mob, HALF))));
+        steps.add(new Step(tick + 1, () -> turnShown(minecraft, HALF)));
         tick += TURN_TICKS;
         steps.add(new Step(tick, () -> server(minecraft, mob -> mob.swing(InteractionHand.MAIN_HAND, true))));
         tick = frames(minecraft, id + "-swing", tick, 3, 18);
         for (String spell : SPELLS.getOrDefault(id, List.of())) {
-            steps.add(new Step(tick, () -> minecraft.player.connection.sendCommand("execute as @e[type=realmforge:" + id
-                    + ",limit=1,sort=nearest] run qa spell cast realmforge:" + spell
-                    + " @e[type=minecraft:villager,limit=1,sort=nearest]")));
+            String caster = "execute as @e[type=realmforge:" + id + ",limit=1,sort=nearest] at @s run ";
+            String target = " @e[type=minecraft:villager,limit=1,sort=nearest]";
+            steps.add(new Step(tick, () -> {
+                minecraft.player.connection.sendCommand(caster + "tp" + target + " " + TARGET_SPOT);
+                minecraft.player.connection.sendCommand(caster + "qa spell cast realmforge:" + spell + target);
+            }));
             tick = frames(minecraft, id + "-" + spell, tick, 6, 48) + 20;
         }
         steps.add(new Step(tick, () -> minecraft.player.connection.sendCommand("tick rate 20")));
@@ -240,6 +248,19 @@ public final class QaMobShots {
             turn(mob, 180F);
             level.addFreshEntity(mob);
             shown = mob;
+        });
+    }
+
+    /** Turns the mob that is shown, on the client too: there a standing mob's body follows its head only slowly. */
+    private void turnShown(Minecraft minecraft, float yaw) {
+        server(minecraft, mob -> {
+            turn(mob, yaw);
+            int id = mob.getId();
+            minecraft.execute(() -> {
+                if (minecraft.level.getEntity(id) instanceof CustomMob seen) {
+                    turn(seen, yaw);
+                }
+            });
         });
     }
 
