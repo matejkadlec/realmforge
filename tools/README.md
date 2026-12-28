@@ -355,7 +355,8 @@ next one, `/qa room list` names them and `/qa room leave` brings you back. `show
 jigsaw visible, `show <name> open` takes the ceiling off.
 
 **Changing a room by hand:** change it after `/qa room show <name>`, then `/qa room save` writes it to the world, its
-markers back in place, and
+markers back in place. The world keeps the room as you left it, also after a restart: `/qa room enter` goes back into it,
+while `show` builds it anew without your changes. Then
 
 ```bash
 uv run rf rooms adopt <name> --from-world run/client/saves/<world>

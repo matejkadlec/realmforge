@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
  *       {@code markers} its structure blocks and jigsaw stay visible, with {@code open} its ceiling is off;
  *   <li>{@code /qa room next}: the same with the next room;
  *   <li>{@code /qa room list}: their names;
+ *   <li>{@code /qa room enter}: back into the room as you left it, also after a restart; {@code show} builds it anew;
  *   <li>{@code /qa room save}: saves the room as you changed it, for {@code rf rooms adopt};
  *   <li>{@code /qa room leave}: back to where you were.
  * </ul>
@@ -36,7 +37,9 @@ final class RoomCommands {
     private static final SimpleCommandExceptionType NONE = new SimpleCommandExceptionType(Component.literal(
             "No rooms found: this game was not started by Gradle from a checkout with art/rooms"));
     private static final SimpleCommandExceptionType NOT_SHOWN = new SimpleCommandExceptionType(Component.literal(
-            "No room is shown, or it is shown without its ceiling; use /qa room show <name> first"));
+            "No room stands there; /qa room show <name> builds one"));
+    private static final SimpleCommandExceptionType NO_CEILING = new SimpleCommandExceptionType(Component.literal(
+            "This room stands without its ceiling, so it cannot be saved; /qa room show <name> builds it anew"));
     private static final SimpleCommandExceptionType NOT_SAVED = new SimpleCommandExceptionType(Component.literal(
             "The room could not be saved; the log says why"));
 
@@ -47,6 +50,7 @@ final class RoomCommands {
         return Commands.literal("room")
                 .then(Commands.literal("list").executes(RoomCommands::list))
                 .then(Commands.literal("next").executes(RoomCommands::next))
+                .then(Commands.literal("enter").executes(RoomCommands::enter))
                 .then(Commands.literal("save").executes(RoomCommands::save))
                 .then(Commands.literal("leave").executes(context -> {
                     QaRooms.leave(context.getSource().getPlayerOrException());
@@ -73,8 +77,7 @@ final class RoomCommands {
 
     private static int next(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         List<String> names = List.copyOf(files().keySet());
-        int last = QaRooms.shown(context.getSource().getServer()).map(shown -> names.indexOf(shown.room().name()))
-                .orElse(-1);
+        int last = QaRooms.shown(level(context)).map(shown -> names.indexOf(shown.room().name())).orElse(-1);
         return show(context, names.get((last + 1) % names.size()), QaRooms.Mode.PLAYED);
     }
 
@@ -85,7 +88,7 @@ final class RoomCommands {
             throw UNKNOWN.create(name);
         }
         CommandSourceStack source = context.getSource();
-        ServerLevel level = QaRooms.level(source.getLevel()).orElseThrow(NONE::create);
+        ServerLevel level = level(context);
         QaRoom room = QaRoom.read(file);
         QaRooms.show(level, room, mode);
         if (source.getPlayer() != null) {
@@ -97,11 +100,20 @@ final class RoomCommands {
         return 1;
     }
 
+    private static int enter(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerLevel level = level(context);
+        QaRooms.enter(context.getSource().getPlayerOrException(), level,
+                QaRooms.shown(level).orElseThrow(NOT_SHOWN::create).room());
+        return 1;
+    }
+
     private static int save(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
-        QaRooms.Shown shown = QaRooms.shown(source.getServer())
-                .filter(room -> room.mode() != QaRooms.Mode.OPEN).orElseThrow(NOT_SHOWN::create);
-        ServerLevel level = QaRooms.level(source.getLevel()).orElseThrow(NONE::create);
+        ServerLevel level = level(context);
+        QaRooms.Shown shown = QaRooms.shown(level).orElseThrow(NOT_SHOWN::create);
+        if (shown.mode() == QaRooms.Mode.OPEN) {
+            throw NO_CEILING.create();
+        }
         if (!QaRooms.save(level, shown)) {
             throw NOT_SAVED.create();
         }
@@ -109,6 +121,10 @@ final class RoomCommands {
         source.sendSuccess(() -> Component.literal("Saved " + name + ". An agent takes it in with: uv run rf rooms"
                 + " adopt " + name + " --from-world <world>"), false);
         return 1;
+    }
+
+    private static ServerLevel level(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return QaRooms.level(context.getSource().getLevel()).orElseThrow(NONE::create);
     }
 
     private static Map<String, Path> files() throws CommandSyntaxException {

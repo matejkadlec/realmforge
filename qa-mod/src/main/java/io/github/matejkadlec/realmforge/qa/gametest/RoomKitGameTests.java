@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
 import io.github.matejkadlec.realmforge.qa.room.QaRoom;
 import io.github.matejkadlec.realmforge.qa.room.QaRooms;
+import io.github.matejkadlec.realmforge.qa.room.ShownRoom;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -15,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -120,7 +122,12 @@ public final class RoomKitGameTests {
         });
         BlockPos changed = new BlockPos(1, 1, 1);
         level.setBlock(QaRooms.ORIGIN.offset(changed), Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
-        helper.assertTrue(QaRooms.save(level, QaRooms.shown(level.getServer()).orElseThrow()), "nothing was saved");
+        // As after a restart: the changed blocks are the level's, and which room they belong to comes from its data.
+        Tag data = ShownRoom.CODEC.encodeStart(NbtOps.INSTANCE,
+                level.getDataStorage().get(ShownRoom.TYPE)).getOrThrow();
+        QaRooms.Shown shown = ShownRoom.CODEC.parse(NbtOps.INSTANCE, data).getOrThrow().shown().orElseThrow();
+        helper.assertValueEqual(shown.mode(), QaRooms.Mode.PLAYED, "how the room is shown");
+        helper.assertTrue(QaRooms.save(level, shown), "nothing was saved");
         Path saved = level.getServer().getWorldPath(LevelResource.GENERATED_DIR)
                 .resolve("realmforge_qa/structure/room/kit_sample.nbt");
         Map<BlockPos, BlockState> kept = QaRoom.read(saved).blocks();

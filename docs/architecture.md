@@ -5254,8 +5254,9 @@ that agents can read. So far:
   and a legend in the server log, build it into a plot for a fly-through, or build it and move in at its entrance
   without a portal or a timer; without a seed a random one is drawn and named
   ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances));
-- `/qa room show <name> [markers|open]`, `next`, `list`, `save` and `leave` (RLM-781): walk through a designed room in
-  creative, go on to the next one, or save it with its changes ([15.4](#154-rooms));
+- `/qa room show <name> [markers|open]`, `next`, `list`, `enter`, `save` and `leave` (RLM-781): walk through a
+  designed room in creative, go on to the next one, come back to it as it was left, or save it with its changes
+  ([15.4](#154-rooms));
 - `/qa stats set <stat> <value> [<players>]`, `/qa stats reset|show` (F4b: points for a primary stat, percent for a
   share; `reset` puts the base value of every one of our stats, `GeneratedStats.ALL` with the primaries, back to its
   default and recomputes the stat rules, and leaves the gear and its modifiers, the race and class bonuses, vanilla's

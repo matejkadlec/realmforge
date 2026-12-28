@@ -507,7 +507,7 @@ def _rooms_adopt(args: argparse.Namespace, paths: RepoPaths) -> int:
     saved = args.world / room_scripts.WORLD_ROOMS / f"{script.stem}.nbt"
     if not saved.is_file():
         raise room_scripts.RoomScriptError(
-            f"no {saved}: save the room with /qa room save {script.stem} first"
+            f"no {saved}: show {script.stem} in the game and save it with /qa room save first"
         )
     note = f"{time.strftime('%Y-%m-%d')}: changed by hand in the game; the .nbt counts, this script is its history"
     problems = room_scripts.adopt(script, saved, _room_universe(paths), note)

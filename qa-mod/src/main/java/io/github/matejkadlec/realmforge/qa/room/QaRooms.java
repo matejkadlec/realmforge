@@ -71,17 +71,17 @@ public final class QaRooms {
     private record Before(ServerLevel level, Vec3 pos, float yaw, float pitch, GameType gameMode) {
     }
 
-    private static final Map<MinecraftServer, Shown> SHOWN = new WeakHashMap<>();
     private static final Map<ServerPlayer, Before> BEFORE = new WeakHashMap<>();
 
     private QaRooms() {
     }
 
-    public static Optional<Shown> shown(MinecraftServer server) {
-        return Optional.ofNullable(SHOWN.get(server));
+    /** The room that stands where rooms are shown, also since before the last restart. */
+    public static Optional<Shown> shown(ServerLevel level) {
+        return Optional.ofNullable(level.getDataStorage().get(ShownRoom.TYPE)).flatMap(ShownRoom::shown);
     }
 
-    /** Places a room where rooms are shown, in place of the last one. */
+    /** Places a room anew where rooms are shown, in place of the last one and of whatever was changed in it. */
     public static void show(ServerLevel level, QaRoom room, Mode mode) {
         clear(level, ORIGIN);
         place(level, room, ORIGIN);
@@ -97,7 +97,7 @@ public final class QaRooms {
         // Nobody steps out of the doorway into the void.
         room.door().ifPresent(door -> doorway(door).forEach(pos ->
                 level.setBlock(ORIGIN.offset(pos).relative(door.side()), Blocks.BARRIER.defaultBlockState(), QUIET)));
-        SHOWN.put(level.getServer(), new Shown(room, mode));
+        level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode)));
     }
 
     /** Places a room's template as it is, its markers and jigsaws included. */
