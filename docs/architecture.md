@@ -2327,6 +2327,8 @@ pressed while the stance waits for the server's answer drops the stance. `client
   ([6.2](#62-what-each-content-type-becomes)). A drawn icon is 22 px and fills the 24 px slot up to its frame, a
   texture's pixel for a pixel of the GUI (`GeneratedSpellIcons.FULL_SLOT`, RLM-701); an older one is a sprite of 16 px
   in the slot's middle. Where only 16 px are free (the spell list, a tooltip, the cast bar) a drawn icon is scaled down.
+  Every label on a slot (its key, its rank in the tree, seconds) has a dark outline (`SpellSlots#label`), so it reads on
+  a bright part of a picture.
   `GeneratedSpellIcons` lists the spells that have one, and `client/hud/SpellIcons` asks it: a spell without art (a
   test spell, a mob's, another data pack's) shows its initials, as every slot did before. A passive spell's slot loses
   a sixth of its width at each corner, a medallion instead of a square, which sets it apart from the spells a player

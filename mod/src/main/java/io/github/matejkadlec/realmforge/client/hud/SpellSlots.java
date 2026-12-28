@@ -48,6 +48,8 @@ public final class SpellSlots {
     private static final int COOLDOWN_TEXT = 0xFFFFE08A;
     /** A cooldown with at least this much left shows its seconds over the sweep. */
     private static final int SECONDS_FROM_TICKS = 40;
+    /** Round every label on a slot: nearly black, like the outlines of the icons. */
+    private static final int LABEL_OUTLINE = 0xFF100C0C;
     private static final float KEY_SCALE = 2 / 3F;
     /** The key label's distance from the slot's top left corner, and the least from its right edge. */
     private static final int KEY_INSET = 2;
@@ -99,7 +101,8 @@ public final class SpellSlots {
             }
             if (slot.cooldownTicks() >= SECONDS_FROM_TICKS) {
                 String seconds = Integer.toString((slot.cooldownTicks() + 19) / 20);
-                graphics.centeredText(font, seconds, x + size / 2 + 1, textY, COOLDOWN_TEXT);
+                label(graphics, font, Component.literal(seconds), x + size / 2 + 1 - font.width(seconds) / 2, textY, 1,
+                        COOLDOWN_TEXT);
             }
         }
         frame(graphics, x, y, size, cut, slot.casting() ? CASTING_FRAME : frame);
@@ -113,19 +116,35 @@ public final class SpellSlots {
             // A target health condition (Execute) glows while the target meets it: no seconds to count down.
             if (spell.flatMap(value -> value.conditions().window()).isPresent()) {
                 String seconds = Integer.toString((slot.windowTicks() + 19) / 20);
-                graphics.text(font, seconds, x + size - 2 - font.width(seconds), y + size - 2 - font.lineHeight + 1,
-                        WINDOW_TEXT);
+                label(graphics, font, Component.literal(seconds), x + size - 2 - font.width(seconds),
+                        y + size - 2 - font.lineHeight + 1, 1, WINDOW_TEXT);
             }
         }
         key.ifPresent(label -> {
             // Two thirds of the font, so the key sits in the corner; smaller still if it would leave the slot.
             float scale = Math.min(KEY_SCALE, (size - 2 * KEY_INSET) / (float) Math.max(1, font.width(label)));
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(x + KEY_INSET, y + KEY_INSET);
-            graphics.pose().scale(scale, scale);
-            graphics.text(font, label, 0, 0, KEY_TEXT);
-            graphics.pose().popMatrix();
+            label(graphics, font, label, x + KEY_INSET, y + KEY_INSET, scale, KEY_TEXT);
         });
+    }
+
+    /**
+     * Draws {@code text} at {@code scale} with its top left corner at x, y and a dark outline all round it, so it reads
+     * on whatever part of an icon lies under it: a picture that fills its slot is bright in places (RLM-701).
+     */
+    public static void label(GuiGraphicsExtractor graphics, Font font, Component text, float x, float y, float scale,
+            int color) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx != 0 || dy != 0) {
+                    graphics.text(font, text, dx, dy, LABEL_OUTLINE, false);
+                }
+            }
+        }
+        graphics.text(font, text, 0, 0, color, false);
+        graphics.pose().popMatrix();
     }
 
     /**

@@ -232,7 +232,10 @@ def comparison(title: str, pictures: tuple[Drawn, ...]) -> str:
             shown = image if picture.frame is None else in_slot(image, picture.frame)
             out.append(
                 f'<article class="card"><h3>{label}</h3><div class="views">'
-                + _figure(f"{image.width} x {image.height}", image)
+                # Whole multiples of the picture's own pixels, about 130 CSS pixels wide.
+                + _figure(
+                    f"{image.width} x {image.height}", image, width=image.width * max(1, 132 // image.width)
+                )
                 + "".join(_figure(f"{scale}x", shown, width=shown.width * scale) for scale in (1, 2, 3))
                 + f'</div><label class="pick"><input type="radio" name="pick-{name}" id="pick-{name}-{pick}" '
                 f'value="{pick}"> Take</label></article>'
