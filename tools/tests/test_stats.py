@@ -86,10 +86,10 @@ def test_strength_gives_matejs_numbers_at_ten_points() -> None:
 @pytest.mark.parametrize(
     ("role", "defense"),
     [
-        ("melee", ("realmforge:stat/realmforge/2/vitality", "minecraft:armor", "add_multiplied_base", 0.2)),
+        ("melee", ("realmforge:stat/realmforge/2/vitality", "minecraft:armor", "add_value", 20.0)),
         (
             "caster",
-            ("realmforge:stat/realmforge/3/vitality", "realmforge:magic_shield", "add_multiplied_base", 0.2),
+            ("realmforge:stat/realmforge/3/vitality", "realmforge:magic_shield", "add_value", 20.0),
         ),
         ("ranged", ("realmforge:stat/realmforge/4/vitality", "realmforge:dodge_chance", "add_value", 0.2)),
     ],
@@ -108,6 +108,27 @@ def test_vitality_gives_each_role_its_defense(role: str, defense: tuple[str, str
     assert got == [*common, defense]
     assert [bonus[0] for bonus in vitality.bonuses_at(20)][:2] == [bonus[0] for bonus in common]
     assert len(vitality.bonuses_at(20)) == len(vitality.bonuses_at(20, role)) - 1, "no character: no defense"
+
+
+def test_vitality_at_25_gives_health_and_healing_received() -> None:
+    """RLM-529: +10 % max health and +50 % healing received, and nothing gives a player a mob's resistances."""
+    content, _ = load_and_validate(RepoPaths())
+    (vitality,) = (e.model for e in content.stat_rules if e.model.id == "vitality")
+    assert vitality.bonuses_at(25)[-2:] == [
+        ("realmforge:stat/realmforge/at_25_0/vitality", "minecraft:max_health", "add_multiplied_base", 0.1),
+        (
+            "realmforge:stat/realmforge/at_25_1/vitality",
+            "apothic_attributes:healing_received",
+            "add_multiplied_base",
+            0.5,
+        ),
+    ]
+    mob_only = {"realmforge:spell_resistance"} | {
+        e.model.resistance for e in content.spell_schools if e.model.resistance
+    }
+    assert "realmforge:fire_resistance" in mob_only
+    written = {modifier.attribute for e in content.stat_rules for _, modifier in e.model.modifiers()}
+    assert not written & mob_only
 
 
 def test_the_classes_name_their_roles() -> None:
@@ -322,6 +343,25 @@ def test_invalid_rule_shapes_are_rejected(data: dict, expected: str) -> None:
 
 
 # Stat rules: references
+
+
+def test_a_rule_may_write_an_attribute_of_apothic_attributes(repo: RepoPaths) -> None:
+    """ADR 0085: those Apotheosis's data names, but a typo is refused, and so is one our own stat replaces."""
+    rule(repo, "strength", per_point("apothic_attributes:draw_speed", "amount_percent: 1"))
+    load_and_validate(repo)
+    rule(repo, "strength", per_point("apothic_attributes:healing_recieved", "amount_percent: 1"))
+    assert_problem(
+        repo,
+        "content/stat_rules/strength.yaml: per_point.0.attribute: unknown attribute "
+        "'apothic_attributes:healing_recieved' of Apothic Attributes (did you mean: "
+        "apothic_attributes:healing_received",
+    )
+    rule(repo, "strength", per_point("apothic_attributes:crit_chance", "amount_percent: 1"))
+    assert_problem(
+        repo, "apothic_attributes:crit_chance does nothing in the pack: use realmforge:crit_chance"
+    )
+    rule(repo, "strength", per_point("curios:slot", "amount: 1"))
+    assert_problem(repo, "unknown id 'curios:slot' in registry minecraft:attribute")
 
 
 def test_rule_must_read_a_known_stat(repo: RepoPaths) -> None:
@@ -708,7 +748,7 @@ def test_expectations_hold_stats_and_rule_samples(repo: RepoPaths) -> None:
         '"add_value", 2.5), ' in java
     )
     assert (
-        'new Bonus("realmforge:stat/realmforge/3/vitality", "realmforge:magic_shield", "add_multiplied_base", 0.125)'
+        'new Bonus("realmforge:stat/realmforge/3/vitality", "realmforge:magic_shield", "add_value", 12.5)'
         in java
     )
     assert (

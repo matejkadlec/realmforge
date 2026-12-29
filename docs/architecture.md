@@ -615,7 +615,7 @@ Player and entity data lives in NeoForge data attachments, one per rate of chang
   RLM-158, RLM-160): armor pierce and armor shred (`armor_pierce` in points, `armor_shred` a share, Apotheosis's
   name for it, RLM-234; both lower the armor a hit meets, never its toughness), lifesteal (a share of a melee or ranged hit's damage healed back), overheal (a
   share of max health that healing past it fills as absorption), spell resistance (a share, added to a magic
-  school's resistance, the sum at most 75 %), health regeneration (points healed every 5 seconds) and magic shield (a
+  school's resistance, the sum at most 75 %; a mob's stat, no player gets any, RLM-529), health regeneration (points healed every 5 seconds) and magic shield (a
   pool of points that takes damage before health), and the damage type resistances (RLM-233): Physical, Projectile,
   Explosion and Fall Resistance, shares of at most 75 % that lower the hits of a damage type tag (a stat's
   `resists`). Cast time reduction (C3a-2, RLM-210: `spell/Casting#begin` and the spell tooltips) and the XP
@@ -747,9 +747,11 @@ A GameTest player (`QaPlayers#loginOnPlatform`) is never ticked by its connectio
   - **Dexterity:** +0.5 % crit chance per point, and +1.5 % attack speed (melee, ranged) or +1.5 % cooldown reduction
     (casters); at 10 +20 % movement and swimming speed; at 25 +10 % crit chance and +20 % attack speed (melee,
     ranged) or +20 % cooldown reduction (casters).
-  - **Vitality:** +1 max health and +0.2 health regeneration per point (Matěj, 2026-10-15), and +1 % armor (melee),
-    +1 % magic shield (casters) or +1 % dodge chance (ranged); at 10 +10 Stamina and +10 % health regeneration; at
-    25 +10 % max health and +20 % spell resistance.
+  - **Vitality:** +1 max health and +0.2 health regeneration per point (Matěj, 2026-10-15), and +1 armor (melee), +1
+    magic shield (casters) or +1 % dodge chance (ranged), flat, so it counts without gear too (RLM-529: a percent of a
+    Mage's magic shield was nothing without a robe); at 10 +10 Stamina and +10 % health regeneration; at 25 +10 % max
+    health and +50 % healing received (Apothic Attributes' `healing_received`; it was +20 % spell resistance, now a
+    mob's stat alone).
   - **Intellect:** +0.5 Spell Power (points since RLM-534; it was +2 %), +2 % cast time reduction and +1 mana
     regeneration per point; at 10 +100 max mana
     and +5 mana regeneration; at 25 +25 % cooldown reduction.
@@ -762,7 +764,11 @@ A GameTest player (`QaPlayers#loginOnPlatform`) is never ticked by its connectio
   (`CharacterStats#markDirty`: level, a passive spell learned), plus a cheap check every 10 ticks that compares
   primary values and the level with the last applied snapshot (covers curios, other mods and commands such as
   `/qa level`).
-- No cycles: rules read primary stats and write only secondary or vanilla attributes, and each primary stat has at
+- **Apothic Attributes' stats** (RLM-529, [ADR 0085](decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)):
+  a rule may write one that Apotheosis's snapshot names. The core mod runs without that mod, and an unknown id would
+  stop the game from loading, so `StatRule`'s codec leaves out a bonus to an attribute whose mod is not loaded, and a
+  milestone with nothing left, and logs it. An unknown attribute of a loaded mod is still an error.
+- No cycles: rules read primary stats and write only secondary, vanilla or Apothic Attributes' attributes, and each primary stat has at
   most one rule (validation rules). `StatRule`'s codec also refuses a rule from any other data pack that reads no
   primary stat or writes one: a rule raising a primary stat would read its own bonuses back as a changed input at
   the next check and escalate them to the cap. An `add_value` amount on one of our stats is in its unit
@@ -859,7 +865,7 @@ and the magic shield (RLM-160): `combat/DamagePipeline` on NeoForge's damage eve
      it is not used. Each is at most 75 %; several on one hit multiply, and their whole stops at 75 % too
      (`DamageCalculator#damageTypeResistance`: an arrow against 30 % physical and 50 % projectile keeps 35 %). On a
      school hit they multiply with the school's resistance; a magic school is in none of the tags, so a player's magic
-     defense stays Magic Protection, Spell Resistance (Vitality's milestone at 25), the magic shield and health. Mobs
+     defense stays Magic Protection, the magic shield and health (Spell Resistance is a mob's stat, RLM-529). Mobs
      have none of these stats. Apotheosis's Blast-Forged, Blockading, Deflective and Feathery give them
      ([19.4](#194-optional-integrations)).
    - **A raised two-handed weapon** blocks a hit on a player after the damage type resistances: in full in the first
@@ -1003,7 +1009,10 @@ modifier is not saved. Passive health regeneration never overheals.
 **Health regeneration** (`combat/HealthRegeneration`): a player with X health regeneration heals X health every 5
 seconds (X/2 hearts), WotLK's "health per 5" (Matěj, 2026-10-15, RLM-170: every second, his first rule of
 2026-10-14, was too strong), on top of vanilla's food regeneration, never beyond max health. It runs on the player's
-tick, every 100 ticks of its tick count.
+tick and spreads the points evenly: a tenth of them every 10 ticks (half a second) of its tick count, so 10 health
+regeneration heals 1 every half second (RLM-531). As a steady trickle it shows no combat text, and it never overheals,
+even when Healing Received raises its last step past max health. Mana regeneration is per second instead
+([11.5](#115-resources-cooldowns-modifiers)).
 
 **Magic shield** (`combat/MagicShields`; Matěj, 2026-10-13: "a secondary healthbar, that is hit first, and only
 when empty the player begin to lose health; mainly for casters"): a pool of up to the magic shield stat's points in
@@ -4708,9 +4717,13 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
     - **Character** (RLM-509): on the left the player's model, turning toward the mouse as in the inventory
       (`InventoryScreen#extractEntityInInventoryFollowsMouse`, drawn in screen pixels, as the entity's picture ignores
       the pose). On the right the identity line, race, specialization and class ("Human Frost Mage": the
-      specialization with the most points, a tie alphabetically, none before the pick; C5, RLM-333), whose race
-      and class show when hovered what the Origin tab showed (the race's description, what it gives and its racials,
-      gold over yellow; the class's description); the XP bar (`XpBarHud#drawBar` at the sheet's size) with "350 / 1200
+      specialization with the most points, a tie alphabetically, none before the pick; C5, RLM-333), and after it one
+      round `?` (our sprite `realmforge:icon/help`, drawn by `art/draw/sheet_icons.py`; RLM-626). The names show nothing
+      when hovered; the `?` shows the race and the class in one tooltip (`CharacterSheetView.Identity#tooltip`): the
+      race's name, description, what it gives and its racials, gold over yellow, then the class's name and description.
+      What the race gives is indented by one space, as vanilla indents attribute lines, and a blank line stands above
+      each racial's heading and the class. The tooltip wraps at the width that brings it closest to 4:3
+      (`client/screen/layout/TooltipWidth`). Then the XP bar (`XpBarHud#drawBar` at the sheet's size) with "350 / 1200
       XP", or "Level cap reached"; and the primary stats, one compact row each: name, value, a mark for each milestone
       (10 and 25), gold once reached. For a player with a character the Primary Stats heading ends with "Unspent: 3",
       "Unspent:" white and the number yellow while any are left (Matěj, 2026-10-16), and while any are unspent a small
@@ -4738,11 +4751,10 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
       (`EnchantmentHelper#getDamageProtection`, then `CombatRules#getDamageAfterMagicAbsorb`, whose formula Apothic
       Attributes replaces), so Apothic Enchanting's levels and RLM-537's Magic Protection count without code of ours.
       The server works it out every half second and syncs it to the player (`realmforge:enchantment_protection`, [7](#7-player-state)).
-      Armor is not in it, as what it blocks depends on the hit's size. Magic's stats part is Spell Resistance, at most
-      75 %, as the pipeline applies it to a magic school's hit: players get it from Vitality's milestone at 25. The
-      tooltip splits the value: from stats (where any count; Fire has none), from enchantments. The schools'
-      resistances are mob-only stats (RLM-233), and Spell Resistance and the four damage type resistances have no rows
-      of their own.
+      Armor is not in it, as what it blocks depends on the hit's size. The tooltip splits the value: from stats
+      (where any count; Fire and Magic have none), from enchantments. Spell Resistance and the schools' resistances are
+      mob-only stats (RLM-233, RLM-529), so the sheet never shows them, and the four damage type resistances have no
+      rows of their own.
 
     Every stat has a tooltip: its name, then what it does from `content/texts/stat_tooltip.yaml`
     (`stat_tooltip.realmforge.<path of the attribute's id>`, one text per stat, which the guide can reuse); a primary

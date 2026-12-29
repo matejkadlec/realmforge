@@ -196,6 +196,34 @@ class StatRulesTest {
                 """).isError(), "a milestone that gives nothing");
     }
 
+    /**
+     * RLM-529: a bonus to an attribute of a mod that is not loaded is left out, so Vitality's Healing Received does not
+     * stop a game without Apothic Attributes. A typo in a loaded mod's namespace is still an error.
+     */
+    @Test
+    void codecSkipsTheAttributesOfModsThatAreNotLoaded() {
+        StatRule rule = decode("""
+                {"stat": "realmforge:vitality",
+                 "per_point": [
+                     {"attribute": "no_such_mod:luck", "operation": "add_value", "amount": 1},
+                     {"attribute": "minecraft:max_health", "operation": "add_value", "amount": 1}],
+                 "milestones": [
+                     {"points": 10, "modifiers": [
+                         {"attribute": "no_such_mod:luck", "operation": "add_value", "amount": 1}]},
+                     {"points": 25, "modifiers": [
+                         {"attribute": "minecraft:armor", "operation": "add_value", "amount": 2},
+                         {"attribute": "no_such_mod:luck", "operation": "add_value", "amount": 1}]}]}
+                """).getOrThrow();
+        assertEquals(List.of(Attributes.MAX_HEALTH), rule.perPoint().stream()
+                .map(entry -> entry.modifier().attribute()).toList());
+        assertEquals(List.of(25), rule.milestones().stream().map(StatRule.Milestone::points).toList(),
+                "a milestone that would give nothing is left out whole");
+        assertEquals(List.of(Attributes.ARMOR), rule.milestones().getFirst().modifiers().stream()
+                .map(StatRule.Modifier::attribute).toList());
+        assertEquals(rule, StatRule.CODEC.encodeStart(JsonOps.INSTANCE, rule)
+                .flatMap(json -> StatRule.CODEC.parse(JsonOps.INSTANCE, json)).getOrThrow(), "what is sent to a client");
+    }
+
     @Test
     void codecRejectsRulesThatCouldFeedEachOther() {
         assertTrue(decode("""

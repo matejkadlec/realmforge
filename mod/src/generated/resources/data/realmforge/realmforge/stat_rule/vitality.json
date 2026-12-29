@@ -13,16 +13,16 @@
     },
     {
       "attribute": "minecraft:armor",
-      "operation": "add_multiplied_base",
-      "amount": 0.01,
+      "operation": "add_value",
+      "amount": 1.0,
       "roles": [
         "melee"
       ]
     },
     {
       "attribute": "realmforge:magic_shield",
-      "operation": "add_multiplied_base",
-      "amount": 0.01,
+      "operation": "add_value",
+      "amount": 1.0,
       "roles": [
         "caster"
       ]
@@ -61,9 +61,9 @@
           "amount": 0.1
         },
         {
-          "attribute": "realmforge:spell_resistance",
-          "operation": "add_value",
-          "amount": 0.2
+          "attribute": "apothic_attributes:healing_received",
+          "operation": "add_multiplied_base",
+          "amount": 0.5
         }
       ]
     }

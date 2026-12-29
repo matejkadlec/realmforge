@@ -1,17 +1,25 @@
 package io.github.matejkadlec.realmforge.stats;
 
+import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.matejkadlec.realmforge.generated.GeneratedStats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.neoforged.fml.ModList;
+import org.slf4j.Logger;
 
 /**
  * What one primary stat gives, an entry of the datapack registry {@code realmforge:stat_rule} from
@@ -24,15 +32,19 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
  * raised a primary stat would read them back as a changed input on the next check and escalate them. The pipeline
  * validates our content; the codec also refuses such a rule from any other data pack.
  *
+ * <p>A modifier of an attribute whose mod is not loaded is left out when the rule is read ({@link #ofLoadedMods}), so
+ * Vitality can give Apothic Attributes' Healing Received in the pack while the core mod still runs without that mod.
+ *
  * @param stat the primary stat it reads
  * @param perPoint what every point gives
  * @param milestones bonuses at thresholds, in strictly increasing points order
  */
 public record StatRule(Holder<Attribute> stat, List<PerPoint> perPoint, List<Milestone> milestones) {
+    private static final Logger LOGGER = LogUtils.getLogger();
     public static final Codec<StatRule> CODEC = RecordCodecBuilder.<StatRule>create(instance -> instance.group(
                     Attribute.CODEC.fieldOf("stat").forGetter(StatRule::stat),
-                    PerPoint.CODEC.listOf().optionalFieldOf("per_point", List.of()).forGetter(StatRule::perPoint),
-                    Milestone.CODEC.listOf().optionalFieldOf("milestones", List.of())
+                    ofLoadedMods(PerPoint.CODEC.listOf()).optionalFieldOf("per_point", List.of()).forGetter(StatRule::perPoint),
+                    ofLoadedMods(Milestone.CODEC.listOf()).optionalFieldOf("milestones", List.of())
                             .forGetter(StatRule::milestones))
             .apply(instance, StatRule::new))
             .validate(StatRule::validate);
@@ -98,13 +110,43 @@ public record StatRule(Holder<Attribute> stat, List<PerPoint> perPoint, List<Mil
     public record Milestone(int points, List<Modifier> modifiers) {
         public static final Codec<Milestone> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                         ExtraCodecs.POSITIVE_INT.fieldOf("points").forGetter(Milestone::points),
-                        ExtraCodecs.nonEmptyList(Modifier.CODEC.listOf()).fieldOf("modifiers")
+                        ofLoadedMods(ExtraCodecs.nonEmptyList(Modifier.CODEC.listOf())).fieldOf("modifiers")
                                 .forGetter(Milestone::modifiers))
                 .apply(instance, Milestone::new));
 
         public Milestone {
             modifiers = List.copyOf(modifiers);
         }
+    }
+
+    /**
+     * {@code list} without the entries that only name attributes of mods that are not loaded, the namespaces of their
+     * ids: the game does not have those attributes, and one unknown id stops it from loading. An entry names an
+     * attribute itself or, as a milestone, through its {@code modifiers}. An unknown attribute of a loaded mod is still
+     * an error.
+     */
+    private static <T> Codec<List<T>> ofLoadedMods(Codec<List<T>> list) {
+        return Codec.of(list, new Decoder<>() {
+            @Override
+            public <D> DataResult<Pair<List<T>, D>> decode(DynamicOps<D> ops, D input) {
+                Optional<List<D>> entries = ops.getStream(input).result().map(Stream::toList);
+                if (entries.isEmpty() || entries.get().stream().allMatch(entry -> isKnown(ops, entry))) {
+                    return list.decode(ops, input);
+                }
+                LOGGER.info("A stat rule skips a bonus to an attribute of a mod that is not loaded: {}", input);
+                return list.decode(ops, ops.createList(entries.get().stream().filter(entry -> isKnown(ops, entry))));
+            }
+        });
+    }
+
+    private static <D> boolean isKnown(DynamicOps<D> ops, D entry) {
+        List<D> modifiers = ops.get(entry, "modifiers").flatMap(ops::getStream).result().map(Stream::toList)
+                .orElse(List.of());
+        if (!modifiers.isEmpty()) {
+            return modifiers.stream().anyMatch(modifier -> isKnown(ops, modifier));
+        }
+        return ops.get(entry, "attribute").flatMap(ops::getStringValue).result().map(Identifier::tryParse)
+                .map(attribute -> ModList.get().isLoaded(attribute.getNamespace())).orElse(true);
     }
 
     private static DataResult<StatRule> validate(StatRule rule) {

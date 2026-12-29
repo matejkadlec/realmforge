@@ -8,7 +8,7 @@ import difflib
 import json
 import math
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from itertools import pairwise
 from pathlib import PurePosixPath
 from typing import NamedTuple
@@ -175,6 +175,7 @@ BLOCK_REGISTRY = "minecraft:block"
 ADVANCEMENT_REGISTRY = "minecraft:advancement"
 ENTITY_TYPE_REGISTRY = "minecraft:entity_type"
 ATTRIBUTE_REGISTRY = "minecraft:attribute"
+APOTHIC_ATTRIBUTES = "apothic_attributes:"
 CREATIVE_TAB_REGISTRY = "minecraft:creative_mode_tab"
 DAMAGE_TYPE_REGISTRY = "minecraft:damage_type"
 DIMENSION_REGISTRY = "minecraft:dimension"
@@ -260,7 +261,7 @@ def load_and_validate(
     universe = universe_with_content(load_vanilla(paths), content)
     _add_core_mod_worldgen(universe, paths)
     problems = (
-        validate_content(content, universe)
+        validate_content(content, universe, _apothic_attributes(paths))
         + approved.problems(paths, content)
         + sound_art.problems(paths, content)
         + spell_models.problems(paths, content)
@@ -339,11 +340,15 @@ def room_structure_id(room_id: str) -> str:
     return f"{MOD_ID}:rooms/{room_id}"
 
 
-def validate_content(content: Content, universe: IdUniverse) -> list[Problem]:
+def validate_content(
+    content: Content, universe: IdUniverse, apothic_attributes: Collection[str] = ()
+) -> list[Problem]:
+    """Every check of our own content against the universe. ``apothic_attributes`` are the stats of Apothic Attributes
+    that stat rules may name on top of it (``_apothic_attributes``)."""
     problems: list[Problem] = []
     problems += _check_ids(content)
     problems += _check_references(content, universe)
-    problems += _check_stat_rules(content, universe)
+    problems += _check_stat_rules(content, universe, apothic_attributes)
     problems += _check_stat_resistances(content, universe)
     problems += _check_spell_schools(content, universe)
     problems += _check_effects(content, universe)
@@ -937,12 +942,17 @@ def _check_references(content: Content, universe: IdUniverse) -> list[Problem]:
     return problems
 
 
-def _check_stat_rules(content: Content, universe: IdUniverse) -> list[Problem]:
-    """A rule reads one primary stat, which no other rule reads, and writes only secondary stats and vanilla
-    attributes (architecture 8.3), adding its percents to the base (architecture 8.2). An add_value amount on one of
-    our stats takes its unit, percent for a share; a vanilla attribute takes either, as its unit is not catalogued
-    (knockback resistance is a fraction)."""
+def _check_stat_rules(
+    content: Content, universe: IdUniverse, apothic_attributes: Collection[str]
+) -> list[Problem]:
+    """A rule reads one primary stat, which no other rule reads, and writes only secondary stats, vanilla attributes
+    and Apothic Attributes' (architecture 8.3), adding its percents to the base (architecture 8.2). An add_value
+    amount on one of our stats takes its unit, percent for a share; another attribute takes either, as its unit is not
+    catalogued (knockback resistance is a fraction)."""
     problems: list[Problem] = []
+    # Of other mods only Apothic Attributes' (ADR 0085), and none of those our own stats replace.
+    remapped = {entry.model.source: entry.model.target for entry in content.apotheosis_stat_remaps}
+    known = universe.registries.get(ATTRIBUTE_REGISTRY, set()) | set(apothic_attributes)
     stats = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.stats}
     rule_of_stat: dict[str, str] = {}
     for entry in content.stat_rules:
@@ -980,10 +990,24 @@ def _check_stat_rules(content: Content, universe: IdUniverse) -> list[Problem]:
             problems += _check_adds_percents(entry.source, path, modifier.operation)
             location = f"{path}.attribute"
             target = stats.get(modifier.attribute)
-            if not universe.contains(ATTRIBUTE_REGISTRY, modifier.attribute):
+            if modifier.attribute not in known:
+                message = _unknown(modifier.attribute, ATTRIBUTE_REGISTRY, universe)
+                close = difflib.get_close_matches(modifier.attribute, sorted(apothic_attributes), n=3)
+                if close and modifier.attribute.startswith(APOTHIC_ATTRIBUTES):
+                    message = (
+                        f"unknown attribute {modifier.attribute!r} of Apothic Attributes "
+                        f"(did you mean: {', '.join(close)}?)"
+                    )
+                problems.append(Problem(entry.source, location, message))
+            elif modifier.attribute in remapped:
+                ours = remapped[modifier.attribute]
                 problems.append(
                     Problem(
-                        entry.source, location, _unknown(modifier.attribute, ATTRIBUTE_REGISTRY, universe)
+                        entry.source,
+                        location,
+                        f"{modifier.attribute} does nothing in the pack: "
+                        + (f"use {ours}" if ours else "it is switched off")
+                        + " (content/apotheosis_stat_remaps/)",
                     )
                 )
             elif target is not None and target.kind == "primary":
@@ -3941,6 +3965,16 @@ def _gem_class_unnamed(bonus: ExtraGemBonusDef, classes: set[str], plurals: set[
         f"Apotheosis's lang names no gem class gem_class.{key}: give {bonus.gem_class} a gem class of ours with "
         "another category, {key, types}"
     )
+
+
+def _apothic_attributes(paths: RepoPaths) -> set[str]:
+    """The stats of Apothic Attributes that Apotheosis's data names (ADR 0085). Empty without the snapshot, whose
+    absence ``_check_apotheosis`` reports."""
+    try:
+        snapshot = load_snapshot(paths)
+    except FileNotFoundError:
+        return set()
+    return {id_ for id_ in _snapshot_attributes(snapshot) if id_.startswith(APOTHIC_ATTRIBUTES)}
 
 
 def _snapshot_attributes(snapshot: Snapshot) -> set[str]:
