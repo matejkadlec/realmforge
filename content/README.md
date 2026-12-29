@@ -305,8 +305,8 @@ Rules:
   [architecture 11.3](../docs/architecture.md#113-spell-entities), [design](../docs/design/spell-visuals.md)): a
   spell's look is combined from parts that are defined once and named by id, so two spells can share a model and a
   trajectory and differ only in their look.
-  - `spell_looks/` holds an element's look (`frost`, `fire`, `arcane`, `stone`): its `colors` (`"#RRGGBB"`, lightest
-    first, at most 16) and its particles, all of ours from `particles/`. Each of the three moments is a list of at
+  - `spell_looks/` holds an element's look (`frost`, `fire`, `arcane`, `stone`, `physical`): its `colors` (`"#RRGGBB"`, lightest
+    first, at most 16) and its particles, all of ours from `particles/`. Each of the four moments is a list of at
     most 3 emitters (RLM-440, ADR 0080), which share its budget:
     - `trail`, what its projectiles leave behind: `{particle, per_block}`, together at most 3 a block flown;
     - `burst`, what they burst into where they hit: `{particle, count, spread}`, together at most 24; `spread` (1 by
@@ -314,7 +314,9 @@ Rules:
       leaves them still there (arcane's one widening ring);
     - `swirl`, what swirls in toward one while it forms in a caster's hands: `{particle, per_tick}`, together at most
       8 a tick, and each one's rate times its particle's longest life, summed, at most 80. The first emitter's
-      particle also sparks at the growing edge of a model that forms cube by cube.
+      particle also sparks at the growing edge of a model that forms cube by cube;
+    - `swing`, what streaks behind the weapon or the shield that a swing moves (RLM-444, an instant cast with
+      `animation_seconds`): `{particle, per_tick}`, together at most 6 a tick, and at most 30 alive.
 
     An emitter may name `colors` of its own, which its particles take instead of the look's (fire's smoke is black,
     its embers orange; frost's snow is whiter than its ice). The look also has its `light` (`world`, the default:
@@ -682,11 +684,13 @@ Rules:
   Warrior's swing, its effects at `hit_at_percent` of it, 50 by default; a player's only); **a casting player's arms
   play an animation by the cast's type** (RLM-641): `realmforge:cast` for a cast time, `realmforge:channel` for a
   channel, and `realmforge:instant` for an instant spell, a push of both hands for half a second during which the
-  player cannot melee, as during a cast (a swing and an aura's toggle play none, ADR 0077). A cast names
+  player cannot melee, as during a cast (an aura's toggle plays none, ADR 0077, and a swing only the one it names). A cast names
   `player_animation: realmforge:<name>` only to play another one of the core mod's
   `assets/realmforge/player_animations/` instead: validation refuses a name that is no animation there, an instant
-  spell's that loops or lasts more than 10 ticks, a cast time's or a channel's that plays once, and any on a swing;
-  and the
+  spell's that loops or lasts more than 10 ticks, and a cast time's or a channel's that plays once. A swing's is its
+  weapon move (RLM-444: `slam`, `stab`, `shield_bash`), keyed for the right arm (`shield_bash`: the left) and mirrored
+  when the other hand holds the weapon or the shield; it plays once and lasts exactly `animation_seconds`, or
+  validation refuses it, so the blow is seen on the tick it lands; and the
   `effects`, in order: `realmforge:damage` (a hit of the school on an enemy) and `realmforge:heal`
   (on the caster or an ally; with `on_caster: true`, among the spell's own effects, on the caster whatever the spell
   targets, and `max_health_percent` with `max_health_per_level_percent` adds that share of the healed entity's max

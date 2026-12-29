@@ -4,6 +4,7 @@ import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.AnimationContainer;
 import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import javax.annotation.Nullable;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
@@ -20,12 +21,15 @@ import org.joml.Vector3fc;
  * on screen. Seen from outside (third person, other players) only the rotation follows the head, as vanilla's bow
  * pose aims, so the shoulders stay on the body. PAL's own {@code setFirstPersonFollowsCamera} turns the whole model
  * by the head's angles of the last ticks instead, which trail the camera while it turns. The math is
- * {@link CastArms}.
+ * {@link CastArms}. {@link SwingAnimation} adds what a weapon move needs.
  */
-final class AimedCastAnimation extends AnimationContainer<IAnimation> {
-    private final AbstractClientPlayer player;
-    private float partialTick;
-    private boolean firstPersonPass;
+class AimedCastAnimation extends AnimationContainer<IAnimation> {
+    static final String RIGHT_ARM = "right_arm";
+    static final String LEFT_ARM = "left_arm";
+
+    protected final AbstractClientPlayer player;
+    protected float partialTick;
+    protected boolean firstPersonPass;
 
     AimedCastAnimation(AbstractClientPlayer player, IAnimation animation) {
         super(animation);
@@ -43,14 +47,24 @@ final class AimedCastAnimation extends AnimationContainer<IAnimation> {
     @Override
     public void get3DTransform(PlayerAnimBone bone) {
         super.get3DTransform(bone);
-        Vector3fc shoulder = switch (bone.getName()) {
-            case "right_arm" -> CastArms.RIGHT_SHOULDER;
-            case "left_arm" -> CastArms.LEFT_SHOULDER;
+        Vector3fc shoulder = shoulder(bone.getName());
+        if (shoulder != null) {
+            aim(bone, shoulder);
+        }
+    }
+
+    /** The shoulder of the arm {@code bone} names in the model's initial pose, or null for any other bone. */
+    @Nullable
+    static Vector3fc shoulder(String bone) {
+        return switch (bone) {
+            case RIGHT_ARM -> CastArms.RIGHT_SHOULDER;
+            case LEFT_ARM -> CastArms.LEFT_SHOULDER;
             default -> null;
         };
-        if (shoulder == null) {
-            return;
-        }
+    }
+
+    /** Turns the arm {@code bone} with the look; in first person its {@code shoulder} moves about the eye too. */
+    protected final void aim(PlayerAnimBone bone, Vector3fc shoulder) {
         Vector3f look = look(partialTick, firstPersonPass);
         CastArms.aim(bone.rotation, look);
         if (firstPersonPass) {

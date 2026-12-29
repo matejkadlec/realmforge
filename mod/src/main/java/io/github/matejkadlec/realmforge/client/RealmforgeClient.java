@@ -24,6 +24,7 @@ import io.github.matejkadlec.realmforge.client.particle.TintedParticle;
 import io.github.matejkadlec.realmforge.client.render.CustomMobRenderers;
 import io.github.matejkadlec.realmforge.client.render.FrozenLook;
 import io.github.matejkadlec.realmforge.client.render.SwingShapes;
+import io.github.matejkadlec.realmforge.client.render.SwingTrails;
 import io.github.matejkadlec.realmforge.client.render.RealmPortalColors;
 import io.github.matejkadlec.realmforge.client.render.ScrollCharge;
 import io.github.matejkadlec.realmforge.client.render.SpellEntityRenderers;
@@ -82,6 +83,7 @@ public final class RealmforgeClient {
         TargetCircle.register();
         SpellEntityRenderers.register(modBus);
         SpellForming.register();
+        SwingTrails.register();
         TintedParticle.register(modBus);
         CustomMobRenderers.register(modBus);
         FrozenLook.register(modBus);

@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.client.spell;
 
 import io.github.matejkadlec.realmforge.client.animation.CastAnimation;
+import io.github.matejkadlec.realmforge.client.animation.WeaponMove;
 import io.github.matejkadlec.realmforge.spell.Casting;
 import io.github.matejkadlec.realmforge.spell.CombatState.Cast;
 import io.github.matejkadlec.realmforge.spell.Spell;
@@ -19,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -68,8 +70,8 @@ public final class ClientCasts {
 
     /**
      * A cast began, or an instant spell's animation (RLM-641), which is played and timed but never kept as a cast.
-     * A swing (RLM-399) is kept, so the attack key does nothing during it, but raises no hands: its weapon move is
-     * RLM-444's.
+     * A swing (RLM-399) is kept, so the attack key does nothing during it, and plays its weapon move (RLM-444), if its
+     * spell names one.
      */
     public static void start(CastStartedPayload payload) {
         Cast cast = payload.cast();
@@ -80,11 +82,22 @@ public final class ClientCasts {
             return;
         }
         CASTS.start(casterId, cast);
-        if (!cast.swing()) {
-            TIMED.stop(casterId);
-            caster(casterId).ifPresent(caster -> CastAnimation.show(caster,
-                    animation(cast, cast.channel() ? CastAnimation.CHANNEL : CastAnimation.CAST)));
+        if (cast.swing()) {
+            swing(casterId, cast);
+            return;
         }
+        TIMED.stop(casterId);
+        caster(casterId).ifPresent(caster -> CastAnimation.show(caster,
+                animation(cast, cast.channel() ? CastAnimation.CHANNEL : CastAnimation.CAST)));
+    }
+
+    /** Plays the weapon move of a swing's spell on a casting player (mobs have no arm layer). */
+    private static void swing(int casterId, Cast cast) {
+        spell(cast.spell()).ifPresent(spell -> spell.cast().playerAnimation().ifPresent(animation -> {
+            TIMED.stop(casterId);
+            caster(casterId).filter(Player.class::isInstance).map(Player.class::cast).ifPresent(
+                    player -> CastAnimation.swing(player, animation, WeaponMove.of(player, spell)));
+        }));
     }
 
     /** The player animation of {@code cast}'s spell: the one it names, else {@code byDefault}, its cast type's. */

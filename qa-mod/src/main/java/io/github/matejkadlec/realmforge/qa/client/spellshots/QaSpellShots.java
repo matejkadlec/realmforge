@@ -3,7 +3,7 @@ package io.github.matejkadlec.realmforge.qa.client.spellshots;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -30,12 +30,13 @@ import net.neoforged.neoforge.common.NeoForge;
  * (seen from beside the player, and through their eyes at a field of view of 70 and of 110), an interrupted cast
  * fading, a bolt that kills, a Hewn Chanter's Stoneform, which forms in its hands, and the arms' animations: an
  * instant spell's push (Ice Barrier), the release at the end of a Frostbolt and Arcane Missiles' channel, each from
- * beside the player and through their eyes. It saves frames of each scene to {@code
+ * beside the player and through their eyes, and the Warrior's weapon moves with their trails (RLM-444), from ahead of
+ * the player too. It saves frames of each scene to {@code
  * run/client/screenshots/<label>-<scene>-t<tick>.png} and quits. Without the HUD, so the models, their materials,
  * the trails and the bursts are in the frame, but for the animations seen through the eyes, where the HUD shows that
  * an instant spell has no cast bar. With {@code REALMFORGE_QA_SPELL_SHOTS_SCENES} set, only the scenes whose names
- * start with it run ({@code animation} for the arms' animations, which play at a quarter of the game's speed, so a
- * slow headless client still draws every tick of them). It needs no input, so it also runs in WSL, where
+ * start with it run ({@code animation} for the arms' animations and {@code swing} for the weapon moves, which play at a
+ * quarter of the game's speed, so a slow headless client still draws every tick of them). It needs no input, so it also runs in WSL, where
  * mouse look does not work ({@code docs/dev-setup.md}, 3.3).
  */
 public final class QaSpellShots {
@@ -50,12 +51,17 @@ public final class QaSpellShots {
     /** Ticks for the last screenshot to reach the disk (written on Minecraft's I/O pool) before the client quits. */
     private static final int WRITE_TICKS = 40;
 
+    /** The armor stands the still cameras look through: one per {@link View} but the player's own. */
+    private static final int STILL_CAMERAS = 3;
+
     /** Where a scene is seen from. */
     private enum View {
         /** A still camera 4 blocks beside the flight, looking across it. */
         FLIGHT,
         /** A still camera 2 blocks from the player, looking at their hands. */
         HANDS,
+        /** A still camera 3 blocks ahead of the player and above them, looking down at them: a swing's whole arc. */
+        FRONT,
         /** Through the player's eyes. */
         EYES
     }
@@ -92,6 +98,19 @@ public final class QaSpellShots {
             return new Scene("animation-" + name + (eyes ? "-eyes" : "-hands"), List.of(NO_MOBS, SLOW), cast, frames,
                     every, eyes ? View.EYES : View.HANDS, 70, 0, eyes);
         }
+
+        /**
+         * A scene of a Warrior spell's weapon move and its trail (RLM-444), slowed down as the arms' animations are:
+         * the player becomes a Human Warrior for it, with {@code main} and {@code off} in hand.
+         */
+        static Scene swing(String name, String spell, String main, String off, View view) {
+            return new Scene("swing-" + name + "-" + view.name().toLowerCase(Locale.ROOT),
+                    List.of(NO_MOBS, SLOW, "qa character reset", WARRIOR, "clear", "qa level 18",
+                            "qa spell learn realmforge:" + spell, "qa resource rage autofill true",
+                            "item replace entity @s weapon.mainhand with " + main,
+                            "item replace entity @s weapon.offhand with " + off),
+                    "qa spell cast realmforge:" + spell, 13, 1, view, 70, 0);
+        }
     }
 
     private static final String VILLAGER = "summon minecraft:villager ~ ~ ~5 {NoAI:1b,Silent:1b,Rotation:[180.0f,0.0f]}";
@@ -103,6 +122,12 @@ public final class QaSpellShots {
     private static final String ICE_BARRIER = "qa spell cast realmforge:ice_barrier";
     /** A quarter of the game's speed, for the scenes of the arms' animations; they come last, so nothing resets it. */
     private static final String SLOW = "tick rate 5";
+    private static final String WARRIOR = "qa character create realmforge:human realmforge:warrior";
+    private static final String SWORD = "minecraft:iron_sword";
+    private static final String KATANA = "realmforge:iron_katana";
+    private static final String AXE = "minecraft:iron_axe";
+    private static final String SHIELD = "minecraft:shield";
+    private static final String NOTHING = "minecraft:air";
     private static final String CHANTER =
             "summon realmforge:hewn_chanter ~2 ~ ~3 {NoAI:1b,Silent:1b,Rotation:[0.0f,0.0f]}";
 
@@ -142,7 +167,24 @@ public final class QaSpellShots {
             Scene.animation("release", FROSTBOLT, 42, 1, true),
             // A channel's held pose: Arcane Missiles' 1.5 s.
             Scene.animation("channel", "qa spell cast realmforge:arcane_missiles", 40, 2, false),
-            Scene.animation("channel", "qa spell cast realmforge:arcane_missiles", 40, 2, true));
+            Scene.animation("channel", "qa spell cast realmforge:arcane_missiles", 40, 2, true),
+            // The Warrior's weapon moves and their trails (RLM-444), 10 ticks each: Slam from left to right, with a
+            // two-handed weapon too, Reckless Strike's stab, Shield Bash with the shield in either hand.
+            Scene.swing("slam", "slam", SWORD, NOTHING, View.HANDS),
+            Scene.swing("slam", "slam", SWORD, NOTHING, View.FRONT),
+            Scene.swing("slam", "slam", SWORD, NOTHING, View.EYES),
+            Scene.swing("slam-two-handed", "slam", KATANA, NOTHING, View.HANDS),
+            Scene.swing("slam-two-handed", "slam", KATANA, NOTHING, View.FRONT),
+            Scene.swing("slam-two-handed", "slam", KATANA, NOTHING, View.EYES),
+            Scene.swing("stab", "reckless_strike", SWORD, SHIELD, View.HANDS),
+            Scene.swing("stab", "reckless_strike", SWORD, SHIELD, View.FRONT),
+            Scene.swing("stab", "reckless_strike", SWORD, SHIELD, View.EYES),
+            Scene.swing("stab-axe", "reckless_strike", AXE, NOTHING, View.EYES),
+            Scene.swing("bash", "shield_bash", SWORD, SHIELD, View.HANDS),
+            Scene.swing("bash", "shield_bash", SWORD, SHIELD, View.FRONT),
+            Scene.swing("bash", "shield_bash", SWORD, SHIELD, View.EYES),
+            Scene.swing("bash-main-hand", "shield_bash", SHIELD, NOTHING, View.FRONT),
+            Scene.swing("bash-main-hand", "shield_bash", SHIELD, NOTHING, View.EYES));
 
     private enum Stage { TITLE, WORLD, SCENES, DONE }
 
@@ -210,6 +252,9 @@ public final class QaSpellShots {
                             // back at them.
                             "summon minecraft:armor_stand ~-2 ~ ~1.6 {Invisible:1b,NoGravity:1b,"
                                     + "Rotation:[-120.0f,8.0f]}",
+                            // The camera ahead of the player: 3 blocks away and 1.2 above the eyes.
+                            "summon minecraft:armor_stand ~ ~1.2 ~3 {Invisible:1b,NoGravity:1b,"
+                                    + "Rotation:[180.0f,28.0f]}",
                             "qa level 18", "qa spell learn realmforge:test_twin_frost",
                             "qa spell learn realmforge:test_twin_fire", "qa spell learn realmforge:arcane_missiles",
                             "qa spell learn realmforge:frostbolt", "qa spell learn realmforge:fireball",
@@ -241,8 +286,7 @@ public final class QaSpellShots {
                     player.connection.sendCommand("qa spell resource mana 1000");
                     minecraft.options.fov().set(current.fov());
                     minecraft.options.setCameraType(CameraType.FIRST_PERSON);
-                    minecraft.setCameraEntity(current.view() == View.EYES ? player
-                            : camera(player, current.view() == View.HANDS));
+                    minecraft.setCameraEntity(current.view() == View.EYES ? player : camera(player, current.view()));
                 } else if (sceneTicks == SETUP_TICKS) {
                     player.connection.sendCommand(current.cast());
                 } else if (sceneTicks > SETUP_TICKS && sceneTicks <= SETUP_TICKS + current.frames()) {
@@ -273,19 +317,23 @@ public final class QaSpellShots {
     }
 
     /**
-     * The armor stand a still camera looks through: the one near the player for the camera on the {@code hands}, the
-     * far one for the camera beside the flight; the player while it has not arrived.
+     * The armor stand the still camera of {@code view} looks through, from the nearest to the player to the farthest:
+     * on the hands, ahead of the player, beside the flight; the player while they have not arrived.
      */
-    private static Entity camera(LocalPlayer player, boolean hands) {
+    private static Entity camera(LocalPlayer player, View view) {
         List<ArmorStand> stands = player.level().getEntitiesOfClass(ArmorStand.class,
                 player.getBoundingBox().inflate(8.0));
-        Comparator<ArmorStand> nearest = Comparator.comparingDouble(player::distanceToSqr);
-        Optional<ArmorStand> stand = stands.stream().min(hands ? nearest : nearest.reversed());
-        if (stand.isEmpty()) {
-            RealmforgeQa.LOGGER.warn("Spell screenshots: no armor stand for the still camera");
+        if (stands.size() != STILL_CAMERAS) {
+            RealmforgeQa.LOGGER.warn("Spell screenshots: {} armor stands for the {} still cameras", stands.size(),
+                    STILL_CAMERAS);
             return player;
         }
-        return stand.get();
+        stands.sort(Comparator.comparingDouble(player::distanceToSqr));
+        return stands.get(switch (view) {
+            case HANDS -> 0;
+            case FRONT -> 1;
+            default -> 2;
+        });
     }
 
     private static void createWorld(Minecraft minecraft) {

@@ -8,11 +8,13 @@ import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import com.zigythebird.playeranimcore.animation.layered.ModifierLayer;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import io.github.matejkadlec.realmforge.Realmforge;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.Identifier;
@@ -34,10 +36,11 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
  *   leaves.</li>
  * </ul>
  *
- * A spell may name another animation for its cast ({@code SpellCast#playerAnimation}). {@code client/spell/ClientCasts}
- * decides which plays when, from {@code CastStartedPayload} and {@code CastEndedPayload}, for the caster and every
- * player tracking them; the QA mod's {@code /qa cast} shows {@link #CAST}. Every PAL call of the core mod sits in
- * this package.
+ * A swing plays its weapon move ({@link #swing}, RLM-444: {@code slam}, {@code stab} and {@code shield_bash}), once
+ * and as long as the swing, on the arm that holds the weapon or the shield. A spell may name another animation for its
+ * cast ({@code SpellCast#playerAnimation}). {@code client/spell/ClientCasts} decides which plays when, from {@code
+ * CastStartedPayload} and {@code CastEndedPayload}, for the caster and every player tracking them; the QA mod's {@code
+ * /qa cast} shows {@link #CAST}. Every PAL call of the core mod sits in this package.
  */
 public final class CastAnimation {
     /** A cast time's animation: {@code cast.json}. */
@@ -107,10 +110,46 @@ public final class CastAnimation {
         }
     }
 
+    /**
+     * Plays the weapon move {@code animation} on {@code entity} from its start (RLM-444): the arm, the tool and the
+     * free hand that {@code move} says.
+     */
+    public static void swing(Entity entity, Identifier animation, WeaponMove move) {
+        if (layer(entity) instanceof CastLayer layer) {
+            AbstractClientPlayer player = (AbstractClientPlayer) entity;
+            PlayerAnimationController controller = controller(player, animation);
+            layer.showing = animation;
+            layer.swing = controller == null ? null : swing(player, controller, move);
+            layer.replaceAnimationWithFade(
+                    AbstractFadeModifier.standardFadeIn(QUICK_FADE_TICKS, EasingType.EASE_IN_OUT_SINE), layer.swing);
+        }
+    }
+
+    private static SwingAnimation swing(AbstractClientPlayer player, PlayerAnimationController controller,
+            WeaponMove move) {
+        float length = controller.getTriggeredAnimation().getAnimationStages().getFirst().animation().length();
+        if (!move.mirrored()) {
+            return new SwingAnimation(player, controller, controller, move, length);
+        }
+        MirrorModifier mirror = new MirrorModifier();
+        mirror.setAnim(controller);
+        return new SwingAnimation(player, controller, mirror, move, length);
+    }
+
+    /**
+     * Where the weapon or the shield that {@code entity} swings was last drawn, for its trail; empty for one that
+     * swings none, or that no frame has shown swinging yet.
+     */
+    public static Optional<SwungTool> swungTool(Entity entity) {
+        return layer(entity) instanceof CastLayer layer && layer.swing != null
+                ? Optional.ofNullable(layer.swing.tool()) : Optional.empty();
+    }
+
     /** Lowers {@code entity}'s hands, fading out of whatever they show; a player who shows nothing stays so. */
     public static void lower(Entity entity) {
         if (layer(entity) instanceof CastLayer layer && layer.showing != null) {
             layer.showing = null;
+            layer.swing = null;
             layer.replaceAnimationWithFade(
                     AbstractFadeModifier.standardFadeIn(FADE_TICKS, EasingType.EASE_IN_OUT_SINE), null);
         }
@@ -125,19 +164,27 @@ public final class CastAnimation {
 
     private static void replace(AbstractClientPlayer player, CastLayer layer, Identifier animation, int fadeTicks) {
         layer.showing = animation;
+        layer.swing = null;
         layer.replaceAnimationWithFade(
                 AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_SINE),
                 create(player, animation));
     }
 
+    /** {@code animation} for this player, its arms aimed where they look, or null (no animation) when it is missing. */
+    @Nullable
+    private static IAnimation create(AbstractClientPlayer player, Identifier animation) {
+        PlayerAnimationController controller = controller(player, animation);
+        return controller == null ? null : new AimedCastAnimation(player, controller);
+    }
+
     /**
-     * {@code animation} for this player, its arms aimed where they look, or null (no animation) when it failed to
-     * load. PAL names an animation by its file's namespace and its {@code name} field, and reads the playerAnimator
-     * format of our files as it is ({@code PlayerAnimatorLoader}): one that loops does so as its file says, and one
-     * that plays once eases back to the resting pose between its {@code endTick} and its {@code stopTick}.
+     * What plays {@code animation} for this player, or null when it failed to load. PAL names an animation by its
+     * file's namespace and its {@code name} field, and reads the playerAnimator format of our files as it is ({@code
+     * PlayerAnimatorLoader}): one that loops does so as its file says, and one that plays once eases back to the
+     * resting pose between its {@code endTick} and its {@code stopTick}.
      */
     @Nullable
-    private static IAnimation create(AbstractClientPlayer player, Identifier id) {
+    private static PlayerAnimationController controller(AbstractClientPlayer player, Identifier id) {
         Animation animation = PlayerAnimResources.getAnimation(id);
         if (animation == null) {
             Realmforge.LOGGER.warn("Player animation {} is missing", id);
@@ -152,7 +199,7 @@ public final class CastAnimation {
         controller.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
                 .setFirstPersonConfiguration(new FirstPersonConfiguration(true, true, true, true));
         controller.triggerAnimation(animation);
-        return new AimedCastAnimation(player, controller);
+        return controller;
     }
 
     /** Its own type, so a lookup in the player's animation data needs no unchecked cast. */
@@ -160,5 +207,8 @@ public final class CastAnimation {
         /** The animation the layer shows, null for none; main thread only. */
         @Nullable
         private Identifier showing;
+        /** The weapon move it shows, null for anything else. */
+        @Nullable
+        private SwingAnimation swing;
     }
 }
