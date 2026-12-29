@@ -217,8 +217,9 @@ class DamageCalculatorTest {
 
     @Test
     void regenerationHealsItsPointsUpToMaxHealth() {
-        assertEquals(2, DamageCalculator.regeneration(2, 10, 20), EPSILON);
-        assertEquals(1, DamageCalculator.regeneration(2, 19, 20), EPSILON, "never beyond max health");
+        assertEquals(0.2, DamageCalculator.regeneration(2, 10, 20), EPSILON, "a tenth of its points every half second");
+        assertEquals(1, DamageCalculator.regeneration(10, 10, 20), EPSILON);
+        assertEquals(0.05, DamageCalculator.regeneration(2, 19.95, 20), EPSILON, "never beyond max health");
         assertEquals(0, DamageCalculator.regeneration(2, 20, 20), "a full health bar heals nothing");
         assertEquals(0, DamageCalculator.regeneration(-1, 10, 20), "a negative rate heals nothing");
     }

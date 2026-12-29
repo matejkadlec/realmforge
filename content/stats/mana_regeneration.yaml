@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../tools/schemas/stats.schema.json
-# Mana regained over time, in points; the spell engine sets the rate's time unit (C3a, RLM-24).
+# Mana regained every second, in points (Matěj, 2026-10-14; health regeneration is per 5 seconds instead).
 id: mana_regeneration
 name: {en_us: Mana Regeneration}
 kind: secondary

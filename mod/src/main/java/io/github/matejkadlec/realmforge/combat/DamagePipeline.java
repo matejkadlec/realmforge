@@ -344,10 +344,13 @@ public final class DamagePipeline {
         }
     }
 
-    /** Last of the heal listeners, so it sees the amount the heal restores; a cancelled heal never reaches it. */
+    /**
+     * Last of the heal listeners, so it sees the amount the heal restores; a cancelled heal never reaches it. Health
+     * regeneration's steady trickle neither overheals nor shows a number ({@link HealthRegeneration#isHealing}).
+     */
     static void onHeal(LivingHealEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!(entity.level() instanceof ServerLevel) || entity.getHealth() <= 0) {
+        if (!(entity.level() instanceof ServerLevel) || entity.getHealth() <= 0 || HealthRegeneration.isHealing()) {
             return;
         }
         Overheal.onHeal(entity, event.getAmount());
