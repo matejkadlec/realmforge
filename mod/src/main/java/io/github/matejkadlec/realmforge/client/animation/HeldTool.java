@@ -19,12 +19,12 @@ import org.joml.Vector3fc;
 final class HeldTool {
     /** The grip in the arm's space, for the right arm; the left arm's is mirrored. */
     private static final Vector3fc GRIP = new Vector3f(-1, 10, -2);
-    /** The middle of a sword-like item's blade and its tip, in the hand's space. */
+    /** The middle of a sword-like item's blade and its tip, in the right hand's space; the left's is mirrored. */
     static final Vector3fc BLADE_MIDDLE = new Vector3f(0, 8, -0.2F);
     static final Vector3fc BLADE_TIP = new Vector3f(0, 13.4F, -1.1F);
-    /** The shield's edges on either side of the hand, in the hand's space. */
-    static final Vector3fc SHIELD_NEAR = new Vector3f(0, -6, 0);
-    static final Vector3fc SHIELD_FAR = new Vector3f(0, 6, 0);
+    /** A shield's two upper corners as it is held upright ({@code item/shield}'s third-person display, its plate). */
+    static final Vector3fc SHIELD_NEAR = new Vector3f(3.5F, 9, -2);
+    static final Vector3fc SHIELD_FAR = new Vector3f(3.5F, 9, 10);
     /** The end of the handle, which the free hand of a two-handed weapon holds. */
     static final Vector3fc POMMEL = new Vector3f(0, -4, 1.9F);
 
@@ -32,7 +32,7 @@ final class HeldTool {
     }
 
     /**
-     * Where the point {@code held} of the hand's space is in model space.
+     * Where the point {@code held} of the hand's space, given for the right hand, is in model space.
      *
      * @param right whether the right arm holds the item
      * @param shoulder the arm's pivot in model space
@@ -41,7 +41,7 @@ final class HeldTool {
      */
     static Vector3f point(boolean right, Vector3fc shoulder, Vector3fc arm, float itemPitch, Vector3fc held) {
         Vector3f point = new Matrix3f().rotationX(-Mth.HALF_PI).rotateY(Mth.PI).rotateX(-itemPitch)
-                .transform(new Vector3f(held));
+                .transform(new Vector3f(right ? held.x() : -held.x(), held.y(), held.z()));
         point.add(right ? GRIP.x() : -GRIP.x(), GRIP.y(), GRIP.z());
         return new Matrix3f().rotateZYX(arm.z(), arm.y(), arm.x()).transform(point).add(shoulder);
     }

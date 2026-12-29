@@ -37,6 +37,31 @@ class HeldToolTest {
     }
 
     @Test
+    void aShieldIsOutsideAHangingArmAndFacesAheadOnceTheArmCrossesTheBody() {
+        // The left hand's: outside is +x.
+        Vector3f near = held(false, HANGING, 0, HeldTool.SHIELD_NEAR);
+        Vector3f far = held(false, HANGING, 0, HeldTool.SHIELD_FAR);
+        assertTrue(near.x > 5 + 4 && far.x > 5 + 4, near::toString);
+        // The arm across the body: the plate is ahead of the hand (-z), its corners a shield's width apart.
+        Vector3f across = new Vector3f(-Mth.HALF_PI, Mth.HALF_PI, 0);
+        near = held(false, across, 0, HeldTool.SHIELD_NEAR);
+        far = held(false, across, 0, HeldTool.SHIELD_FAR);
+        assertEquals(near.z, far.z, CLOSE);
+        assertTrue(near.z < -4, near::toString);
+        assertEquals(12, Math.abs(near.x - far.x), CLOSE);
+    }
+
+    @Test
+    void shieldBashsBlowHoldsTheShieldUprightWithItsUpperCornersLevel() {
+        // The pose of player_animations/shield_bash.json on its hit tick; the item's bone comes negated.
+        Vector3f blow = new Vector3f(-0.95F, 1.12F, 0);
+        Vector3f near = held(false, blow, -0.6F, HeldTool.SHIELD_NEAR);
+        Vector3f far = held(false, blow, -0.6F, HeldTool.SHIELD_FAR);
+        assertEquals(near.y, far.y, 0.5F);
+        assertTrue(near.y < held(false, blow, -0.6F, new Vector3f()).y - 8, near::toString);
+    }
+
+    @Test
     void theLeftHandHoldsItsMirrorImage() {
         Vector3f arm = new Vector3f(-1.4F, 0.5F, 0.2F);
         Vector3f right = held(true, arm, 0.8F, HeldTool.BLADE_TIP);

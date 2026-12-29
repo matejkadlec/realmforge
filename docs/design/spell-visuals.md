@@ -292,9 +292,9 @@ Warrior spell's damage at its hit moments, so the spell's data holds the animati
 shares of it (RLM-399: Slam 0.5 s, its hit at 50 %); validation reads the animation file and refuses a length that disagrees, so the
 server's timing and what the player sees never drift apart.
 
-**As built (RLM-641, architecture 11.2 and 11.6,
+**As built (RLM-641 and RLM-444, architecture 11.2 and 11.6,
 [ADR 0077](../decisions/0077-an-instant-spells-animation-is-a-players-cast-never-an-auras-toggle.md)).** `cast`,
-`channel`, `instant` and `release` exist; the weapon moves come with RLM-444. Choices the engine made on the way, each
+`channel`, `instant`, `release` and the three weapon moves exist. Choices the engine made on the way, each
 open until Matěj has played it:
 
 - **The push is a player's:** a mob has no arm layer and no melee of this kind, and a proc's spell is not cast by
@@ -308,7 +308,14 @@ open until Matěj has played it:
   animation instead of dipping into the release. It blocks no melee (the cast is over).
 - **A spell names its own animation** as `cast.player_animation`, an animation of the core mod's
   `player_animations/` by its name; a cast time's or a channel's must loop.
-- **A swing still raises no arms** until RLM-444 gives it its weapon move, and names no player animation.
+- **A weapon move is the arms' alone:** the body and the legs stay as they are, so the caster can walk through it. The
+  weapon turns in the hand to lie along the arm; a two-handed one keeps both hands on its handle; a left-handed
+  player's move, and a bash with the shield in the main hand, are mirrored.
+- **The trail follows the blade,** in two lines of thin dashes behind its middle and its tip (behind both upper
+  corners of the shield), and only while the weapon strikes: from 40 % of the time to the hit until 0.1 s after it, not
+  in the wind-up or on the way back.
+- **The trail is grey, the look is not:** the physical look's own colours are shades of its school's #B2560D, for what
+  a later physical spell bursts into.
 
 ### Impacts
 

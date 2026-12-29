@@ -13,10 +13,10 @@
     {
       "particle": "realmforge:streak",
       "colors": [
-        "#F4F4F4",
-        "#E4E4E4",
+        "#E2E2E2",
         "#D2D2D2",
-        "#BEBEBE"
+        "#C2C2C2",
+        "#B2B2B2"
       ],
       "per_tick": 6.0
     }

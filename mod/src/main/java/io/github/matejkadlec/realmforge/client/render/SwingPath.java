@@ -16,18 +16,29 @@ final class SwingPath {
     /** The strike follows through for this many ticks after the hit moment; then the arm eases back. */
     private static final float FOLLOW_THROUGH_TICKS = 2;
     private static final int LINES = 2;
+    /** An end of the tool that went less than this in the tick, in blocks, leaves no streak: it holds still. */
+    private static final double SMALLEST_WAY = 0.1;
 
     private SwingPath() {
     }
 
     /**
-     * The points {@code count} particles of one tick appear at: evenly along the part of the way from {@code from} to
-     * {@code to} that belongs to the strike, by turns behind the tool's outer and its inner end. None when the tool
-     * was not drawn again since {@code from}, when the animation started anew, or in the wind-up and the ease back.
+     * A particle of the trail.
+     *
+     * @param at where it appears
+     * @param along the way the tool went there, of length 1
+     */
+    record Streak(Vec3 at, Vec3 along) {
+    }
+
+    /**
+     * The {@code count} particles of one tick: evenly along the part of the way from {@code from} to {@code to} that
+     * belongs to the strike, by turns behind the tool's outer and its inner end, a held one leaving none. None when the
+     * animation did not go on since {@code from} or started anew, in the wind-up and in the ease back.
      *
      * @param hitTick the swing's hit moment, in ticks from its start
      */
-    static List<Vec3> points(SwungTool from, SwungTool to, int hitTick, int count) {
+    static List<Streak> streaks(SwungTool from, SwungTool to, int hitTick, int count) {
         float length = to.ticks() - from.ticks();
         if (length <= 0 || count <= 0) {
             return List.of();
@@ -37,13 +48,17 @@ final class SwingPath {
         if (start >= end) {
             return List.of();
         }
+        List<Streak> streaks = new ArrayList<>(count);
         int perLine = (count + LINES - 1) / LINES;
-        List<Vec3> points = new ArrayList<>(count);
         for (int n = 0; n < count; n++) {
-            // The last of a line is where the tool is now: the streaks touch it, and the next tick goes on from there.
-            double at = start + (end - start) * (n / LINES + 1) / perLine;
-            points.add(n % LINES == 0 ? from.outer().lerp(to.outer(), at) : from.inner().lerp(to.inner(), at));
+            Vec3 then = n % LINES == 0 ? from.outer() : from.inner();
+            Vec3 now = n % LINES == 0 ? to.outer() : to.inner();
+            if (then.distanceTo(now) >= SMALLEST_WAY) {
+                // In the middle of its part of the way, so the streaks lie end to end and stop at the tool.
+                double at = start + (end - start) * (n / LINES + 0.5) / perLine;
+                streaks.add(new Streak(then.lerp(now, at), now.subtract(then).normalize()));
+            }
         }
-        return points;
+        return streaks;
     }
 }

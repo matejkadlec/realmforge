@@ -76,7 +76,7 @@ public final class GeneratedSpellVisualsExpectations {
                     List.of(),
                     List.of(),
                     List.of(),
-                    List.of(new EmitterExpectation("realmforge:streak", 6.0, 1.0, List.of("#F4F4F4", "#E4E4E4", "#D2D2D2", "#BEBEBE"))),
+                    List.of(new EmitterExpectation("realmforge:streak", 6.0, 1.0, List.of("#E2E2E2", "#D2D2D2", "#C2C2C2", "#B2B2B2"))),
                     "world",
                     Optional.empty()),
             new LookExpectation(

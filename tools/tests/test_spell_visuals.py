@@ -291,7 +291,7 @@ def test_a_particle_becomes_a_registration_a_sprite_set_and_its_frames(repo: Rep
         repo.content / "particles" / "spark.yaml",
         "id: spark\n"
         f"frames:\n  -\n{rows}  -\n{rows.replace('f', '8')}"
-        "lifetime_ticks: [4, 9]\nsize: 0.05\ngravity: 0.25\nfriction: 0.9\nglows: false\n",
+        "lifetime_ticks: [4, 9]\nsize: 0.05\ngravity: 0.25\nfriction: 0.9\nglows: false\nalong_flight: true\n",
     )
     files = generate(repo)
     assert json.loads(files[f"{ASSETS}/particles/spark.json"]) == {
@@ -306,7 +306,7 @@ def test_a_particle_becomes_a_registration_a_sprite_set_and_its_frames(repo: Rep
     assert (
         "    public static final TintedParticles.Entry SPARK =\n"
         '            register("spark",\n'
-        "                    new TintedParticles.Motion(4, 9, 0.05F, 0.25F, 0.9F, false));\n"
+        "                    new TintedParticles.Motion(4, 9, 0.05F, 0.25F, 0.9F, false, true));\n"
     ) in java
     assert (
         "ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARK, SPARKLE, STREAK);" in java
@@ -721,9 +721,9 @@ def test_invalid_particles_are_rejected(fields: dict[str, object], expected: str
         particle(**fields)
 
 
-def test_a_particles_defaults_float_and_glow() -> None:
+def test_a_particles_defaults_float_glow_and_stay_level() -> None:
     spark = particle()
-    assert (spark.gravity, spark.friction, spark.glows) == (0.0, 0.98, True)
+    assert (spark.gravity, spark.friction, spark.glows, spark.along_flight) == (0.0, 0.98, True, False)
 
 
 def test_a_particle_and_a_text_group_cannot_share_a_translation_prefix(repo: RepoPaths) -> None:

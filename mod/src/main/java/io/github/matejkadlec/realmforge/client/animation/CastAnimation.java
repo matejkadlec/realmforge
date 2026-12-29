@@ -137,12 +137,12 @@ public final class CastAnimation {
     }
 
     /**
-     * Where the weapon or the shield that {@code entity} swings was last drawn, for its trail; empty for one that
-     * swings none, or that no frame has shown swinging yet.
+     * Where the weapon or the shield that {@code entity} swings is as this tick begins to be drawn, for its trail, as
+     * its own eyes see it when {@code firstPerson}; empty for one that swings none.
      */
-    public static Optional<SwungTool> swungTool(Entity entity) {
+    public static Optional<SwungTool> swungTool(Entity entity, boolean firstPerson) {
         return layer(entity) instanceof CastLayer layer && layer.swing != null
-                ? Optional.ofNullable(layer.swing.tool()) : Optional.empty();
+                ? Optional.of(layer.swing.tool(firstPerson)) : Optional.empty();
     }
 
     /** Lowers {@code entity}'s hands, fading out of whatever they show; a player who shows nothing stays so. */

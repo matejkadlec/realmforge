@@ -1,31 +1,34 @@
 {
     "name": "shield_bash",
     "author": "Realmforge",
-    "description": "Shield Bash's blow (RLM-444): the shield arm draws in by tick 2, slams forward on tick 5, when the blow lands, holds to tick 6 and eases back to rest by the stop tick (10). Exactly as long as the spell's animation_seconds. Keyed for a shield in the left hand; one in the right hand is mirrored.",
+    "description": "Shield Bash's blow (RLM-444): the shield arm draws the shield low in front of the body by tick 2, upright and its face ahead, slams it up and forward on tick 5, when the blow lands, holds to tick 7 and eases back to rest by the stop tick (10). An easing leads from its keyframe to the next one. Every channel of the arm and its item is keyed, so no other mod's pose (Better Combat's grip of a two-handed weapon) shows through. Exactly as long as the spell's animation_seconds. Keyed for a shield in the left hand; one in the right hand is mirrored.",
     "emote": {
         "isLoop": false,
         "beginTick": 0,
-        "endTick": 6,
+        "endTick": 7,
         "stopTick": 10,
         "degrees": false,
         "moves": [
             {
                 "tick": 2,
-                "easing": "EASEOUTQUAD",
+                "easing": "EASEINQUAD",
                 "turn": 0,
-                "leftArm": {"pitch": -0.80, "yaw": 0.55, "roll": 0.00}
+                "leftArm": {"x": 5, "y": 2, "z": 3, "pitch": -0.35, "yaw": 1.15, "roll": 0},
+                "leftItem": {"x": 0, "y": 0, "z": 0, "pitch": 1.20, "yaw": 0, "roll": 0}
             },
             {
                 "tick": 5,
-                "easing": "EASEINQUAD",
-                "turn": 0,
-                "leftArm": {"pitch": -1.50, "yaw": 0.15, "roll": 0.00}
-            },
-            {
-                "tick": 6,
                 "easing": "LINEAR",
                 "turn": 0,
-                "leftArm": {"pitch": -1.50, "yaw": 0.15, "roll": 0.00}
+                "leftArm": {"x": 6, "y": 2, "z": -5, "pitch": -0.95, "yaw": 1.12, "roll": 0},
+                "leftItem": {"x": 0, "y": 0, "z": 0, "pitch": 0.60, "yaw": 0, "roll": 0}
+            },
+            {
+                "tick": 7,
+                "easing": "LINEAR",
+                "turn": 0,
+                "leftArm": {"x": 6, "y": 2, "z": -5, "pitch": -0.95, "yaw": 1.12, "roll": 0},
+                "leftItem": {"x": 0, "y": 0, "z": 0, "pitch": 0.60, "yaw": 0, "roll": 0}
             }
         ]
     }

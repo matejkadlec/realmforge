@@ -37,7 +37,7 @@ public record WeaponMove(HumanoidArm arm, boolean shield, boolean bothHands) {
         return new WeaponMove(player.getMainArm(), false, bothHands);
     }
 
-    /** Whether the tool is not in the hand its animation is keyed for: the right for a weapon, the left for a shield. */
+    /** Whether the tool is in the other hand than its animation is keyed for (weapon: right, shield: left). */
     boolean mirrored() {
         return arm != (shield ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
     }

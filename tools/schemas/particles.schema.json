@@ -3,6 +3,12 @@
   "additionalProperties": false,
   "description": "One of our particle shapes: ``realmforge:<id>``, a particle type whose spawns carry their colour.",
   "properties": {
+    "along_flight": {
+      "default": false,
+      "description": "Whether a frame's rows lie along the way it was sent off, as a streak's do, instead of level on the screen; seen from the front or behind it is drawn shorter.",
+      "title": "Along Flight",
+      "type": "boolean"
+    },
     "frames": {
       "description": "Its frames, first to last over its life, each 8 rows of 8 pixels: '.' is transparent, 1 to f a grey from dark to white that the spawn's colour tints. At most 8 frames.",
       "items": {

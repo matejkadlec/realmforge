@@ -194,7 +194,7 @@ public final class SpellForming {
     }
 
     /** Whether the camera looks through {@code caster}'s own eyes. */
-    private static boolean firstPerson(@Nullable Entity caster) {
+    static boolean firstPerson(@Nullable Entity caster) {
         Minecraft minecraft = Minecraft.getInstance();
         return caster != null && minecraft.getCameraEntity() == caster
                 && minecraft.options.getCameraType().isFirstPerson();

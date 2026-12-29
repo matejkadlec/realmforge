@@ -122,6 +122,19 @@ def test_a_weapon_move_strikes_on_its_spells_hit_moment(name: str) -> None:
     assert hit <= emote["endTick"], "before the arm eases back to rest"
 
 
+@pytest.mark.parametrize("name", ["slam", "stab", "shield_bash"])
+def test_a_weapon_move_keys_every_channel_of_the_arm_and_its_item(name: str) -> None:
+    """Player Animation Library lets a lower layer's value through on a channel without a keyframe, and Better
+    Combat's grip of a two-handed weapon turns the item: the blade then hung down instead of lying along the arm."""
+    emote = json.loads((REPO_ROOT / PLAYER_ANIMATIONS / f"{name}.json").read_text("utf-8"))["emote"]
+    side = "left" if name == "shield_bash" else "right"
+    for move in emote["moves"]:
+        for part in (f"{side}Arm", f"{side}Item"):
+            assert set(move[part]) == {"x", "y", "z", "pitch", "yaw", "roll"}, (
+                f"{part} on tick {move['tick']}"
+            )
+
+
 # A spell's own animation
 
 

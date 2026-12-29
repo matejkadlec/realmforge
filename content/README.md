@@ -337,7 +337,9 @@ Rules:
     to last over the particle's life (`.` is transparent, `1` to `f` a grey from dark to white that each spawn's
     colour tints); `lifetime_ticks` (`[shortest, longest]`, at most 40), `size` (half its width in blocks, vanilla's
     are about 0.1), `gravity` (0 floats, 1 falls like a block, less than 0 rises), `friction` (the share of its speed
-    it keeps every tick, 0.98 by default) and `glows` (full brightness, the default, or the light where it is).
+    it keeps every tick, 0.98 by default), `glows` (full brightness, the default, or the light where it is) and
+    `along_flight` (a frame's rows lie along the way it is sent off, as the streak's do; level on the screen by
+    default).
   - A spell names them: `visuals: {look, forming, impact_sound}` on the spell, `model` and `trajectory` on a
     projectile. `forming` is what shows in the caster's hands during the cast: `grow` (the projectile's model grows
     there cube by cube; a cast time whose first effect is a projectile with a model), `storm` (it scales up as a

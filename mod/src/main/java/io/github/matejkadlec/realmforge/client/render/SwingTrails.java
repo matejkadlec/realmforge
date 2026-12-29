@@ -20,16 +20,18 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * The trail behind a swung weapon or shield (RLM-444, architecture 11.6): while a player's swing strikes, the {@code
  * swing} emitters of its spell's look spawn along the way the tool took since the last tick ({@link SwingPath}). Where
- * it is comes from the animation as it was drawn ({@link CastAnimation#swungTool}), in first person and seen from
- * outside alike, so the trail always follows the blade; a swing nobody draws leaves none. Main thread only.
+ * it is comes from the animation itself ({@link CastAnimation#swungTool}), in first person and seen from outside alike,
+ * so the trail always follows the blade. Main thread only.
  */
 public final class SwingTrails {
+    /** How fast a streak drifts after the tool, in blocks per tick: next to nothing, it only gives its direction. */
+    private static final double DRIFT = 0.02;
     /** Where each swinging player's tool was a tick ago, by entity id. */
     private static final Map<Integer, SwungTool> LAST = new HashMap<>();
 
@@ -38,20 +40,20 @@ public final class SwingTrails {
 
     /** Called once from {@code RealmforgeClient}. */
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> tick());
+        // After the players' animations moved on and before the particles tick: a particle waits for its engine's next
+        // tick to show, so one spawned at the end of the client tick would trail a tick behind the blade.
+        NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, event -> {
+            if (event.getLevel() instanceof ClientLevel level) {
+                tick(level);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> LAST.clear());
     }
 
-    private static void tick() {
-        Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
-        if (level == null) {
-            LAST.clear();
-            return;
-        }
+    private static void tick(ClientLevel level) {
         Map<Integer, Cast> casts = ClientCasts.all();
         LAST.keySet().removeIf(id -> !casts.containsKey(id) || !casts.get(id).swing());
-        if (!FormingCurves.swirls(minecraft.isPaused(), level.tickRateManager().runsNormally())) {
+        if (!FormingCurves.swirls(Minecraft.getInstance().isPaused(), level.tickRateManager().runsNormally())) {
             return;
         }
         casts.forEach((casterId, cast) -> {
@@ -59,7 +61,7 @@ public final class SwingTrails {
             if (caster == null) {
                 return;
             }
-            CastAnimation.swungTool(caster).ifPresent(tool -> {
+            CastAnimation.swungTool(caster, SpellForming.firstPerson(caster)).ifPresent(tool -> {
                 SwungTool last = LAST.put(casterId, tool);
                 if (last != null) {
                     Spells.get(level.registryAccess(), cast.spell()).map(Holder::value)
@@ -79,9 +81,11 @@ public final class SwingTrails {
         for (SpellLook.Swing swing : look.get().swing()) {
             int count = Mth.floor(swing.perTick())
                     + (random.nextFloat() < swing.perTick() - Mth.floor(swing.perTick()) ? 1 : 0);
-            for (Vec3 at : SwingPath.points(last, tool, spell.cast().hitTick(), count)) {
+            for (SwingPath.Streak streak : SwingPath.streaks(last, tool, spell.cast().hitTick(), count)) {
+                Vec3 at = streak.at();
+                Vec3 drift = streak.along().scale(DRIFT);
                 TintedParticles.of(swing.particle(), look.get().color(random, swing.colors())).ifPresent(
-                        particle -> level.addParticle(particle, at.x, at.y, at.z, 0, 0, 0));
+                        particle -> level.addParticle(particle, at.x, at.y, at.z, drift.x, drift.y, drift.z));
             }
         }
     }

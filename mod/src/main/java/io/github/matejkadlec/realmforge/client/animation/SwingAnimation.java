@@ -1,9 +1,9 @@
 package io.github.matejkadlec.realmforge.client.animation;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
-import javax.annotation.Nullable;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -17,10 +17,9 @@ import org.joml.Vector3fc;
  *
  * <ul>
  *   <li><b>the other arm</b> holds the end of a two-handed weapon's handle, wherever the swing takes it, and lets go
- *   as the arms go back to rest; with a one-handed weapon it keeps its own pose, which hangs on the body seen from
- *   outside and moves with the camera in first person;</li>
- *   <li><b>the tool's place</b> ({@link SwungTool}) is remembered every frame it is drawn, for the trail that
- *   {@code client/render/SwingTrails} spawns behind it.</li>
+ *   as the arms go back to rest; with a one-handed weapon it keeps its own pose;</li>
+ *   <li><b>the tool's place</b> ({@link SwungTool}) is where the animated arm holds it, for the trail that {@code
+ *   client/render/SwingTrails} spawns behind it.</li>
  * </ul>
  */
 final class SwingAnimation extends AimedCastAnimation {
@@ -30,8 +29,6 @@ final class SwingAnimation extends AimedCastAnimation {
     private final PlayerAnimationController controller;
     private final WeaponMove move;
     private final float length;
-    @Nullable
-    private SwungTool tool;
 
     /**
      * @param animation the {@code controller}'s animation, mirrored if the move is
@@ -45,10 +42,16 @@ final class SwingAnimation extends AimedCastAnimation {
         this.length = length;
     }
 
-    /** Where the tool was last drawn, or null before the first frame of the swing. */
-    @Nullable
-    SwungTool tool() {
-        return tool;
+    /** Where the tool is as this tick begins to be drawn, in the player's own view when {@code firstPerson}. */
+    SwungTool tool(boolean firstPerson) {
+        setupAnim(new AnimationData(0, 0, firstPerson));
+        PlayerAnimBone arm = new PlayerAnimBone(arm(move.arm()));
+        Vector3fc shoulder = shoulder(arm.getName());
+        transform(arm);
+        aim(arm, shoulder);
+        return new SwungTool(controller.getAnimationTicks(),
+                inWorld(arm, shoulder, move.shield() ? HeldTool.SHIELD_NEAR : HeldTool.BLADE_MIDDLE),
+                inWorld(arm, shoulder, move.shield() ? HeldTool.SHIELD_FAR : HeldTool.BLADE_TIP));
     }
 
     @Override
@@ -59,17 +62,13 @@ final class SwingAnimation extends AimedCastAnimation {
         } else if (bone.getName().equals(arm(move.arm()))) {
             transform(bone);
             aim(bone, shoulder);
-            tool = new SwungTool(controller.getAnimationTicks(),
-                    inWorld(bone, shoulder, move.shield() ? HeldTool.SHIELD_NEAR : HeldTool.BLADE_MIDDLE),
-                    inWorld(bone, shoulder, move.shield() ? HeldTool.SHIELD_FAR : HeldTool.BLADE_TIP));
         } else {
             transform(bone);
+            if (firstPersonPass) {
+                aim(bone, shoulder);
+            }
             if (move.bothHands()) {
                 hold(bone, shoulder);
-            }
-            // An arm that takes no part in the swing stays on the body, but in first person it would drift with it.
-            if (move.bothHands() || firstPersonPass) {
-                aim(bone, shoulder);
             }
         }
     }
@@ -83,11 +82,15 @@ final class SwingAnimation extends AimedCastAnimation {
     /** Points the free arm {@code bone} at the end of the handle, less and less as the swing eases back to rest. */
     private void hold(PlayerAnimBone bone, Vector3fc shoulder) {
         PlayerAnimBone weaponArm = new PlayerAnimBone(arm(move.arm()));
+        Vector3fc weaponShoulder = shoulder(weaponArm.getName());
         transform(weaponArm);
+        aim(weaponArm, weaponShoulder);
         Vector3f from = new Vector3f(shoulder).add(bone.position.x, -bone.position.y, bone.position.z);
-        Vector3f reach = HeldTool.reach(from, inModel(weaponArm, shoulder(weaponArm.getName()), HeldTool.POMMEL));
+        Vector3f reach = HeldTool.reach(from, inModel(weaponArm, weaponShoulder, HeldTool.POMMEL));
         float held = Mth.clamp((length - controller.getAnimationTicks()) / RELEASE_TICKS, 0, 1);
-        bone.rotation.lerp(reach, held);
+        // The short way round: an angle is ambiguous by a full turn.
+        bone.rotation.lerp(new Vector3f(CastArms.nearest(reach.x, bone.rotation.x),
+                CastArms.nearest(reach.y, bone.rotation.y), CastArms.nearest(reach.z, bone.rotation.z)), held);
     }
 
     /** The point {@code held} of the tool in model space, its arm as {@code bone} has it. */

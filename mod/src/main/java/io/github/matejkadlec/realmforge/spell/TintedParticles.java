@@ -29,9 +29,10 @@ public final class TintedParticles {
      * @param gravity how hard it falls: 1 falls like a block, 0 floats, less than 0 rises
      * @param friction the share of its speed it keeps every tick
      * @param glows whether it is drawn at full brightness instead of in the light where it is
+     * @param alongFlight whether its frames' rows lie along the way it was sent off instead of level on the screen
      */
     public record Motion(int shortestLifetimeTicks, int longestLifetimeTicks, float size, float gravity, float friction,
-            boolean glows) {
+            boolean glows, boolean alongFlight) {
     }
 
     /** One of our particle types with how its particles move. */

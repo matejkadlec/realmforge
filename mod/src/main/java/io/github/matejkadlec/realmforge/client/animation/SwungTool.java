@@ -3,7 +3,7 @@ package io.github.matejkadlec.realmforge.client.animation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where a swung weapon or shield was when it was last drawn, in the world (RLM-444): the line its trail streaks behind.
+ * Where a swung weapon or shield is at a moment, in the world (RLM-444): the line its trail streaks behind.
  *
  * @param ticks how far the swing's animation had played, in ticks
  * @param inner the middle of the blade, or one edge of the shield

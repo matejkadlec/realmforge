@@ -84,9 +84,10 @@ def _float(value: float) -> str:
 def _motion(particle: ParticleDef) -> str:
     shortest, longest = particle.lifetime_ticks
     glows = "true" if particle.glows else "false"
+    along_flight = "true" if particle.along_flight else "false"
     return (
         f"new TintedParticles.Motion({shortest}, {longest}, {_float(particle.size)}, {_float(particle.gravity)}, "
-        f"{_float(particle.friction)}, {glows})"
+        f"{_float(particle.friction)}, {glows}, {along_flight})"
     )
 
 

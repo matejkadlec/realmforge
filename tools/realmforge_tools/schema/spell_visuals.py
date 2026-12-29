@@ -284,6 +284,11 @@ class ParticleDef(StrictModel):
         default=True,
         description="Whether it is drawn at full brightness, as a spark is, instead of in the light where it is.",
     )
+    along_flight: bool = Field(
+        default=False,
+        description="Whether a frame's rows lie along the way it was sent off, as a streak's do, instead of level on "
+        "the screen; seen from the front or behind it is drawn shorter.",
+    )
 
     @model_validator(mode="after")
     def _frames_and_lifetime(self) -> ParticleDef:

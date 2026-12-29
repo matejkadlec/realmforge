@@ -321,7 +321,7 @@ How features cooperate without breaking the direction:
 | `realmforge:class` | `content/classes/` | class: role (melee, caster, ranged), resource type, starting stats, its specializations' spell trees (C5), starting kit | yes | M1 |
 | `realmforge:spell_school` | `content/spell_schools/` | school (owned by `combat`): kind (physical or magic), colour, its damage type, and the stats that are its power and resistance (attributes from `content/stats/`, static registrations, so a new school's stats need a game restart) | yes | M1 |
 | `realmforge:spell` | `content/spells/` | spell for players or NPCs: school, what it scales with, targeting, cast, cost, cooldowns, crit rules, typed effects with values per spell level (C3a-1), its name and description with placeholders (C3b) | yes | M1 |
-| `realmforge:spell_look` | `content/spell_looks/` | an element's look of the spell visuals kit (owned by `spell`, RLM-439): its colours, the particles of a projectile's trail and burst, its impact sound; its material is `textures/spell/material/<look>.png` ([11.3](#113-spell-entities)) | yes | M1 |
+| `realmforge:spell_look` | `content/spell_looks/` | an element's look of the spell visuals kit (owned by `spell`, RLM-439): its colours, the particles of a projectile's trail and burst and of a weapon's swing trail, its impact sound; its material is `textures/spell/material/<look>.png` ([11.3](#113-spell-entities)) | yes | M1 |
 | `realmforge:spell_model` | `content/spell_models/` | a projectile's shape: the orb or a GeckoLib model of cubes (RLM-640), its scale, how it turns in flight | yes | M1 |
 | `realmforge:spell_trajectory` | `content/spell_trajectories/` | how a projectile flies: its kind, only `straight` ([ADR 0052](decisions/0052-spells-aim-with-the-crosshair.md)) | yes | M1 |
 | `realmforge:talent_tree` | `content/talents/` | WoW-style tree: nodes on a grid, ranks, prerequisites, typed effects per rank | yes | not planned: no talents as of v1.0.0 ([12](#12-talents)) |
@@ -1657,7 +1657,8 @@ none.
 
 **In code (RLM-399): swings.** An instant spell may play out over an animation (`SpellCast#animationTicks`, Slam's
 0.5 s swing): it starts at once, paying its cost and starting the global and its own cooldown, but `Casting` keeps it as
-a cast of its own (`CombatState.Cast#swing`), without a cast animation, the slow or the sprint stop: its caster moves
+a cast of its own (`CombatState.Cast#swing`), with its weapon move for an animation
+([11.6](#116-client-side), RLM-444), without the slow or the sprint stop: its caster moves
 freely and cannot swing a weapon meanwhile (the cast's Better Combat tag and the cancelled `AttackEntityEvent`, as for
 any cast). The cast bar shows it as a channel, emptying while its seconds count down (Matěj's playtest of 2026-10-31:
 "instant" begins at once, it does not end at once). Its effects run once, at its hit moment (`SpellCast#hitAt`, a share
@@ -1944,20 +1945,23 @@ caster's hands (RLM-640, [11.6](#116-client-side)), and the instant spells' anim
 the `release` and `channel` animations (RLM-641, [11.2](#112-casting-server-authoritative),
 [11.6](#116-client-side)).
 
-- **A look** (`realmforge:spell_look`, `spell/SpellLook`, `content/spell_looks/`: frost, fire, arcane, stone) is what
+- **A look** (`realmforge:spell_look`, `spell/SpellLook`, `content/spell_looks/`: frost, fire, arcane, stone,
+  physical) is what
   makes an element recognisable: its `colors` (lightest first, at most 16; frost's are Matěj's range of 2026-10-29,
   #B8E2F4 through #8DCFEC to #6ABCE2), the particles of a projectile's `trail` (`per_block`, at most 3) and `burst`
   (`count`, at most 24) and of the `swirl` round a forming one (`per_tick`, at most 8, and at most 80 alive: its rate
-  times its particle's longest life), its `light` (`world`, the light where a model is; `glow`, five light levels
+  times its particle's longest life), the trail of a weapon move, its `swing` (`per_tick`, at most 6, and at most 30
+  alive, RLM-444, [11.6](#116-client-side)), its `light` (`world`, the light where a model is; `glow`, five light levels
   above it, frost's; `emit`, full brightness, fire's, which lights the blocks round it once the pack has dynamic
   lights, ADR 0075) and its `impact_sound`.
-  - **Each of the three is a list of emitters** (RLM-440,
+  - **Each of the four is a list of emitters** (RLM-440,
     [ADR 0080](decisions/0080-a-looks-trail-burst-and-swirl-are-emitters-with-colours-of-their-own.md), at most
     `SpellLook.MAX_EMITTERS`, 3), which share that budget (the pipeline's validation and the codec both add them up): frost trails motes and a little snow and
     shatters into shards and a puff of snow; fire trails embers, flames and black smoke and bursts into them; arcane
     trails motes and sparkles and bursts into them round one widening ring. An emitter may name `colors` of its
     own, which its particles take instead of the look's (`SpellLook#color(random, own)`): fire's smoke is black, its
-    embers orange. A burst emitter's `spread` scales how far from the middle of the hit its particles appear and how
+    embers orange, the physical look's swing trail light grey (Matěj, 2026-10-29) though its school's colour is
+    #B2560D. A burst emitter's `spread` scales how far from the middle of the hit its particles appear and how
     fast they fly out; at 0 they stay still there (arcane's ring).
   - **Its material** is one tileable 16 x 16 texture, `textures/spell/material/<look>.png`
     (`SpellLook#material`), that every model of the look is drawn with, as a block's faces take a block texture: its
@@ -1991,10 +1995,12 @@ the `release` and `channel` animations (RLM-641, [11.2](#112-casting-server-auth
   offset to that line. The only kind is `straight` ([ADR 0052](decisions/0052-spells-aim-with-the-crosshair.md)): its
   step is the aim, whatever the seed. A projectile that names no trajectory gets `realmforge:straight` (the pipeline
   writes it into the data).
-- **A particle** of ours (`content/particles/`: mote, shard, ember, the fleck of the swirls, and since RLM-440 flake,
-  flame, smoke, sparkle and ring) is a shape, one to eight greyscale 8 x 8 frames written as pixel rows, with how it moves (`lifetime_ticks`, `size`, `gravity`, `friction`, `glows`).
-  `GeneratedParticles` registers a particle type per shape whose options are a colour, vanilla's
-  `ColorParticleOption` (`spell/TintedParticles`), and the client's provider (`client/particle/TintedParticle`,
+- **A particle** of ours (`content/particles/`: mote, shard, ember, the fleck of the swirls, since RLM-440 flake, flame,
+  smoke, sparkle and ring, and the streak of the swing trails, RLM-444) is a shape, one to eight greyscale 8 x 8 frames
+  written as pixel rows, with how it moves (`lifetime_ticks`, `size`, `gravity`, `friction`, `glows`) and whether it
+  lies along the way it is sent off instead of level on the screen (`along_flight`: the streak). `GeneratedParticles`
+  registers a particle type per shape whose options are a colour, vanilla's `ColorParticleOption`
+  (`spell/TintedParticles`), and the client's provider (`client/particle/TintedParticle`,
   `RegisterParticleProvidersEvent#registerSpriteSet`) tints it, plays its frames over its life and fades it out. They
   are spawned on the client only, through `Level#addParticle`, so they follow vanilla's Particles option; no particle
   crosses the network.
@@ -2202,7 +2208,7 @@ turn rigidly with the camera about the eye (rotation and shoulder pivots), so th
 seen from outside only their rotation follows the head, like vanilla's bow pose.
 
 **In code (C6-1, RLM-435; RLM-641): the cast animations.** `client/animation/CastAnimation` registers one PAL layer
-per player at priority 3000 at client setup and plays one of four animations of `player_animations/` on it
+per player at priority 3000 at client setup and plays one animation of `player_animations/` at a time on it
 ([ADR 0073](decisions/0073-spell-visuals-are-reusable-parts-in-data.md) decision 8,
 [ADR 0077](decisions/0077-an-instant-spells-animation-is-a-players-cast-never-an-auras-toggle.md)):
 
@@ -2212,10 +2218,12 @@ per player at priority 3000 at client setup and plays one of four animations of 
 | `realmforge:channel` | `channel.json` | looped | a channel: both hands pushed forward and held side by side |
 | `realmforge:instant` | `instant.json` | once, 10 ticks | an instant spell: both hands push forward and back (the server's `SpellCast#PUSH_TICKS`) |
 | `realmforge:release` | `release.json` | once, 5 ticks | a cast time that completed and formed a projectile in the hands (`SpellVisuals#formedProjectile`): a short push as it leaves (`CastAnimation#RELEASE_TICKS`) |
+| `realmforge:slam`, `realmforge:stab`, `realmforge:shield_bash` | `slam.json`, `stab.json`, `shield_bash.json` | once, 10 ticks | the swings of Slam, Reckless Strike and Shield Bash (below) |
 
 A spell's cast may name another animation of ours for the first three (`cast.player_animation`,
 `SpellCast#playerAnimation`); validation refuses one that is missing or does not fit (an instant spell's plays once
-within 10 ticks, a cast time's or a channel's loops), and a swing names none, as its weapon move comes with RLM-444.
+within 10 ticks, a cast time's or a channel's loops, a swing's plays once and is exactly as long as its
+`animation_seconds`). A swing has no default: one that names no animation moves no arms.
 A looped animation fades in over 4 ticks and stays as it is when the next cast shows the same one; one that plays
 once fades in over 2 ticks and always starts again; every animation fades out over 4 ticks. `ClientCasts` decides
 which plays: a cast's on `CastStartedPayload`, lowered at the client tick after `CastEndedPayload` unless the caster
@@ -2241,6 +2249,31 @@ covers. Player Animation Library is a required dependency on the client only (`s
 the core mod sits in `client/animation`. The QA mod's `/qa cast <ticks>` plays `realmforge:cast` through
 `CastAnimation#show`, and its cast screenshots (`REALMFORGE_QA_CAST_SHOTS`, [dev setup](dev-setup.md#33-in-wsl-quick-checks))
 show each of the four on a real cast.
+
+**In code (RLM-444): the weapon moves and their trail.** A swing ([11.2](#112-casting-server-authoritative)) plays
+the animation its spell names on the same layer (`CastAnimation#swing`), for the caster and every tracking player:
+Slam's swing from left to right, Reckless Strike's stab, Shield Bash's bash. The blow lands on a keyframe of each: the
+tick of the spell's hit moment (`SpellCast#hitTick`: 5, 3 and 5), which `tools/tests/test_cast_animations.py` checks.
+
+- **Which arm:** the files are keyed for a right-handed player, the weapon in the right hand and the shield in the
+  left. `client/animation/WeaponMove` says what a player moves: the main hand's weapon, or, for a spell that needs a
+  shield, the shield in whichever hand it is. When that is the other arm, PAL's `MirrorModifier` mirrors the
+  animation.
+- **The tool turns with the arm:** the files key the item's own bone (`rightItem`, `leftItem`) beside the arm, so the
+  blade lies along the arm in Slam and points ahead in the stab. They key every channel of both, because PAL lets a
+  lower layer's value through where an animation has none, and Better Combat holds its two-handed weapons in poses of
+  its own.
+- **A two-handed weapon stays in both hands:** the free hand reaches for the end of the handle wherever the swing takes
+  it, and lets go over the last 3 ticks (`SwingAnimation`; the math is `HeldTool`, which `HeldToolTest` covers). Every
+  weapon Better Combat calls two-handed counts (`#realmforge:two_handed_weapons`), with nothing in the off hand.
+- **The trail** (`client/render/SwingTrails`): every client level tick, before the particles' own, so a streak shows at
+  once, `SwingAnimation#tool` says where the blade's middle and tip (or the shield's two upper corners) are in the
+  world, from the animated arm, as first person or the view from outside shows it, and the look's `swing` emitters spawn
+  along the way they took since the last tick, in two lines (`SwingPath`, `SwingPathTest`). Only the strike leaves a
+  trail, from 40 % of the time to the hit moment until 2 ticks after it: not the wind-up, nor the ease back to rest. The
+  trail follows the animation, so a changed animation needs no change here. The physical look's emitter is the light
+  grey `streak`, a thin dash that lies along the way it is sent off (`along_flight`, `client/particle/ParticleTurn`), so
+  the few particles of a tick read as streaks, not as beads.
 
 **In code (C3b, RLM-25): the spell bar.**
 
