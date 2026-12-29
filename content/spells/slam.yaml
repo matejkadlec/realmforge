@@ -13,11 +13,18 @@ description: {en_us: "Slams every enemy in front of you for {damage} damage, ign
 school: realmforge:physical
 scales_with: attack_damage
 targeting: {type: realmforge:self}
-cast: {type: instant, animation_seconds: 0.5, hit_at_percent: 50, sound: realmforge:spell.slam.swing}
+cast:
+  type: instant
+  animation_seconds: 0.5
+  hit_at_percent: 50
+  sound: realmforge:spell.slam.swing
+  player_animation: realmforge:slam
 cost: {resource: realmforge:rage, amount: 30}
 cooldown_seconds: 4
 max_level: 5
 requires: [melee_weapon]
+# The swing from left to right, with the light grey trail behind the blade (RLM-444).
+visuals: {look: realmforge:physical}
 effects:
   - type: realmforge:melee
     shape: swing

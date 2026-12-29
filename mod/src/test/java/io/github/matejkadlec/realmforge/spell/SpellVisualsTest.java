@@ -29,6 +29,7 @@ class SpellVisualsTest {
             List.of(new SpellLook.Burst(Identifier.parse("realmforge:shard"), 14, 1, Optional.empty()),
                     new SpellLook.Burst(Identifier.parse("realmforge:flake"), 10, 0, Optional.of(SNOW))),
             List.of(new SpellLook.Swirl(Identifier.parse("realmforge:mote"), 4, Optional.empty())),
+            List.of(new SpellLook.Swing(Identifier.parse("realmforge:streak"), 6, Optional.of(SNOW))),
             SpellLook.Light.GLOW, Optional.of(SHATTER));
     private static final SpellModel ORB = new SpellModel(SpellModel.Shape.ORB, 1, SpellModel.Orientation.TUMBLE, 0);
 
@@ -51,13 +52,16 @@ class SpellVisualsTest {
                 + "[\"#B8E2F4\", \"#6ABCE2\"], \"trail\": [{\"particle\": \"realmforge:mote\", \"per_block\": 2.0}], "
                 + "\"burst\": [{\"particle\": \"realmforge:shard\", \"count\": 14}, {\"particle\": "
                 + "\"realmforge:flake\", \"count\": 10, \"spread\": 0.0, \"colors\": [\"#F4FBFF\", \"#E2F3FB\"]}], "
-                + "\"swirl\": [{\"particle\": \"realmforge:mote\", \"per_tick\": 4.0}], \"light\": \"glow\", "
+                + "\"swirl\": [{\"particle\": \"realmforge:mote\", \"per_tick\": 4.0}], "
+                + "\"swing\": [{\"particle\": \"realmforge:streak\", \"per_tick\": 6.0, \"colors\": "
+                + "[\"#F4FBFF\", \"#E2F3FB\"]}], \"light\": \"glow\", "
                 + "\"impact_sound\": \"minecraft:block.glass.break\"}")).getOrThrow();
         assertEquals(FROST, look);
         assertEquals(1, look.burst().getFirst().spread(), "a burst's particles fill it unless it says otherwise");
         SpellLook plain = SpellLook.CODEC.parse(JsonOps.INSTANCE,
                 JsonParser.parseString("{\"colors\": [\"#FFFFFF\"]}")).getOrThrow();
         assertEquals(List.of(), plain.swirl(), "a look need not swirl");
+        assertEquals(List.of(), plain.swing(), "a look need not leave a swing's trail");
         assertEquals(List.of(), plain.trail(), "a look need not leave a trail");
         assertEquals(SpellLook.Light.WORLD, plain.light(), "a look is lit by the world unless it says otherwise");
         assertEquals(look, SpellLook.CODEC.parse(JsonOps.INSTANCE,
@@ -86,6 +90,9 @@ class SpellVisualsTest {
                 + "\"swirl\": [{\"particle\": \"realmforge:mote\", \"per_tick\": 8.5}]}")).isError(),
                 "a swirl of more than 8 a tick");
         assertTrue(SpellLook.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"colors\": [\"#FFFFFF\"], "
+                + "\"swing\": [{\"particle\": \"realmforge:streak\", \"per_tick\": 6.5}]}")).isError(),
+                "a swing's trail of more than 6 a tick");
+        assertTrue(SpellLook.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"colors\": [\"#FFFFFF\"], "
                 + "\"light\": \"blinding\"}")).isError(), "an unknown light");
     }
 
@@ -102,6 +109,10 @@ class SpellVisualsTest {
                 "two emitters, more than 24 together");
         assertTrue(look("\"swirl\": [" + mote + "\"per_tick\": 4.0}, " + mote + "\"per_tick\": 4.5}]").isError(),
                 "two emitters, more than 8 a tick together");
+        assertTrue(look("\"swing\": [" + mote + "\"per_tick\": 3.0}, " + mote + "\"per_tick\": 3.0}]").isSuccess(),
+                "two emitters, 6 a tick together");
+        assertTrue(look("\"swing\": [" + mote + "\"per_tick\": 3.0}, " + mote + "\"per_tick\": 3.5}]").isError(),
+                "two emitters, more than 6 a tick together");
         assertTrue(look("\"burst\": [" + mote + "\"count\": 1}, " + mote + "\"count\": 1}, " + mote
                 + "\"count\": 1}, " + mote + "\"count\": 1}]").isError(), "more than 3 emitters");
         assertTrue(look("\"burst\": [" + mote + "\"count\": 1, \"spread\": 1.5}]").isError(),

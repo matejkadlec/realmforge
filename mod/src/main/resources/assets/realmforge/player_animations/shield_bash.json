@@ -1,0 +1,32 @@
+{
+    "name": "shield_bash",
+    "author": "Realmforge",
+    "description": "Shield Bash's blow (RLM-444): the shield arm draws in by tick 2, slams forward on tick 5, when the blow lands, holds to tick 6 and eases back to rest by the stop tick (10). Exactly as long as the spell's animation_seconds. Keyed for a shield in the left hand; one in the right hand is mirrored.",
+    "emote": {
+        "isLoop": false,
+        "beginTick": 0,
+        "endTick": 6,
+        "stopTick": 10,
+        "degrees": false,
+        "moves": [
+            {
+                "tick": 2,
+                "easing": "EASEOUTQUAD",
+                "turn": 0,
+                "leftArm": {"pitch": -0.80, "yaw": 0.55, "roll": 0.00}
+            },
+            {
+                "tick": 5,
+                "easing": "EASEINQUAD",
+                "turn": 0,
+                "leftArm": {"pitch": -1.50, "yaw": 0.15, "roll": 0.00}
+            },
+            {
+                "tick": 6,
+                "easing": "LINEAR",
+                "turn": 0,
+                "leftArm": {"pitch": -1.50, "yaw": 0.15, "roll": 0.00}
+            }
+        ]
+    }
+}

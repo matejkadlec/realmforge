@@ -13,7 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * An element's look (frost, fire, arcane, stone), an entry of the datapack registry {@code realmforge:spell_look}
+ * An element's look (frost, fire, arcane, stone, physical), an entry of the datapack registry {@code realmforge:spell_look}
  * from {@code content/spell_looks/} (architecture 11.3, ADR 0073): what makes every spell of it read as that element.
  * Synced, as its clients draw it.
  *
@@ -23,9 +23,9 @@ import net.minecraft.util.StringRepresentable;
  *   <li><b>Its colours</b> tint its particles: each spawn takes one at random ({@link #color}), from the colours of
  *   its own emitter when that names some (fire's smoke is black, its embers orange).</li>
  *   <li><b>Its particles</b> are spawned by the clients, from what they already know: a trail from a projectile's own
- *   flight, a burst from the entity event of its hit, a swirl from a cast in progress. No particle crosses the
- *   network. Each of the three is a few emitters (RLM-440: shards and a puff of snow, embers and smoke), which share
- *   the particle budget.</li>
+ *   flight, a burst from the entity event of its hit, a swirl from a cast in progress, a swing's streaks from the
+ *   weapon move of a swing in progress (RLM-444). No particle crosses the network. Each of the four is a few emitters
+ *   (RLM-440: shards and a puff of snow, embers and smoke), which share the particle budget.</li>
  *   <li><b>Its light</b> says how its models are lit ({@link Light}).</li>
  * </ul>
  *
@@ -33,13 +33,14 @@ import net.minecraft.util.StringRepresentable;
  * @param trail what its projectiles leave behind in flight, emitter by emitter
  * @param burst what its projectiles burst into where they hit
  * @param swirl what swirls in toward its projectile while it forms in a caster's hands
+ * @param swing what streaks behind the weapon or the shield that a swing of it moves (RLM-444)
  * @param light how its models are lit
  * @param impactSound the sound event of its projectiles' hit, which the server plays there
  */
-public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> burst, List<Swirl> swirl, Light light,
-        Optional<Identifier> impactSound) {
+public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> burst, List<Swirl> swirl,
+        List<Swing> swing, Light light, Optional<Identifier> impactSound) {
     public static final int MAX_COLORS = 16;
-    /** A trail, a burst or a swirl is at most this many emitters. */
+    /** A trail, a burst, a swirl or a swing is at most this many emitters. */
     public static final int MAX_EMITTERS = 3;
     /**
      * The particle budget (docs/design/spell-visuals.md): a trail spawns at most this many a block flown, all its
@@ -50,6 +51,8 @@ public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> bur
     public static final int MAX_BURST_COUNT = 24;
     /** The particle budget: a forming swirl spawns at most this many a tick, all its emitters together. */
     public static final float MAX_SWIRL_PER_TICK = 8;
+    /** The particle budget: a swing's trail spawns at most this many a tick, all its emitters together. */
+    public static final float MAX_SWING_PER_TICK = 6;
 
     /** A list of colours as {@code "#RRGGBB"}: a look's, or an emitter's own. */
     private static final Codec<List<Integer>> COLORS =
@@ -63,6 +66,8 @@ public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> bur
                             .forGetter(SpellLook::burst),
                     Swirl.CODEC.sizeLimitedListOf(MAX_EMITTERS).optionalFieldOf("swirl", List.of())
                             .forGetter(SpellLook::swirl),
+                    Swing.CODEC.sizeLimitedListOf(MAX_EMITTERS).optionalFieldOf("swing", List.of())
+                            .forGetter(SpellLook::swing),
                     Light.CODEC.optionalFieldOf("light", Light.WORLD).forGetter(SpellLook::light),
                     Identifier.CODEC.optionalFieldOf("impact_sound").forGetter(SpellLook::impactSound))
             .apply(instance, SpellLook::new)).validate(SpellLook::validate);
@@ -72,9 +77,10 @@ public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> bur
         trail = List.copyOf(trail);
         burst = List.copyOf(burst);
         swirl = List.copyOf(swirl);
+        swing = List.copyOf(swing);
     }
 
-    /** The emitters of a trail, a burst or a swirl share its budget. */
+    /** The emitters of a trail, a burst, a swirl or a swing share its budget. */
     private static DataResult<SpellLook> validate(SpellLook look) {
         double perBlock = look.trail.stream().mapToDouble(Trail::perBlock).sum();
         if (perBlock > MAX_TRAIL_PER_BLOCK) {
@@ -89,6 +95,11 @@ public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> bur
         if (perTick > MAX_SWIRL_PER_TICK) {
             return DataResult.error(() -> "A look's swirl spawns at most " + MAX_SWIRL_PER_TICK
                     + " particles a tick, not " + perTick);
+        }
+        double streaks = look.swing.stream().mapToDouble(Swing::perTick).sum();
+        if (streaks > MAX_SWING_PER_TICK) {
+            return DataResult.error(() -> "A look's swing spawns at most " + MAX_SWING_PER_TICK
+                    + " particles a tick, not " + streaks);
         }
         return DataResult.success(look);
     }
@@ -150,6 +161,25 @@ public record SpellLook(List<Integer> colors, List<Trail> trail, List<Burst> bur
                 .apply(instance, Swirl::new));
 
         public Swirl {
+            colors = colors.map(List::copyOf);
+        }
+    }
+
+    /**
+     * Particles that streak behind the weapon or the shield while a spell's swing moves it (RLM-444).
+     *
+     * @param particle one of our particle types ({@link TintedParticles})
+     * @param perTick how many a tick while the swing's animation runs
+     * @param colors the colours its particles take instead of the look's, if it names some
+     */
+    public record Swing(Identifier particle, float perTick, Optional<List<Integer>> colors) {
+        public static final Codec<Swing> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                        Identifier.CODEC.fieldOf("particle").forGetter(Swing::particle),
+                        Codec.floatRange(0, MAX_SWING_PER_TICK).fieldOf("per_tick").forGetter(Swing::perTick),
+                        COLORS.optionalFieldOf("colors").forGetter(Swing::colors))
+                .apply(instance, Swing::new));
+
+        public Swing {
             colors = colors.map(List::copyOf);
         }
     }

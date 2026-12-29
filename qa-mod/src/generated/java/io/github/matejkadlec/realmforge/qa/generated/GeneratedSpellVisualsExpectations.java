@@ -12,20 +12,20 @@ import java.util.Optional;
  */
 public final class GeneratedSpellVisualsExpectations {
     /**
-     * An emitter of a look: its particle; its rate (a trail's a block flown, a burst's count, a swirl's a
-     * tick); a burst's spread (1 for the others); its own colours as {@code "#RRGGBB"}, empty when its
-     * particles take the look's.
+     * An emitter of a look: its particle; its rate (a trail's a block flown, a burst's count, a swirl's and a
+     * swing's a tick); a burst's spread (1 for the others); its own colours as {@code "#RRGGBB"}, empty when
+     * its particles take the look's.
      */
     public record EmitterExpectation(String particle, double rate, double spread, List<String> colors) {
     }
 
     /**
-     * A look: its colours as {@code "#RRGGBB"}, lightest first; the emitters of its trail, its burst and its
-     * swirl; how its models are lit; its impact sound.
+     * A look: its colours as {@code "#RRGGBB"}, lightest first; the emitters of its trail, its burst, its
+     * swirl and its swing; how its models are lit; its impact sound.
      */
     public record LookExpectation(String id, List<String> colors, List<EmitterExpectation> trail,
-            List<EmitterExpectation> burst, List<EmitterExpectation> swirl, String light,
-            Optional<String> impactSound) {
+            List<EmitterExpectation> burst, List<EmitterExpectation> swirl, List<EmitterExpectation> swing,
+            String light, Optional<String> impactSound) {
     }
 
     /** A model: its shape, its scale, how it turns in flight and its spin in degrees per second. */
@@ -49,6 +49,7 @@ public final class GeneratedSpellVisualsExpectations {
                     List.of(new EmitterExpectation("realmforge:mote", 2.0, 1.0, List.of()), new EmitterExpectation("realmforge:sparkle", 1.0, 1.0, List.of("#F3E2FF", "#E7C6FF", "#D6A2FF"))),
                     List.of(new EmitterExpectation("realmforge:mote", 12.0, 1.0, List.of()), new EmitterExpectation("realmforge:sparkle", 8.0, 1.0, List.of("#F3E2FF", "#E7C6FF", "#D6A2FF")), new EmitterExpectation("realmforge:ring", 1.0, 0.0, List.of("#D6A2FF", "#C77DFF"))),
                     List.of(new EmitterExpectation("realmforge:fleck", 4.0, 1.0, List.of()), new EmitterExpectation("realmforge:sparkle", 2.0, 1.0, List.of("#F3E2FF", "#E7C6FF", "#D6A2FF"))),
+                    List.of(),
                     "world",
                     Optional.of("minecraft:block.amethyst_cluster.break")),
             new LookExpectation(
@@ -57,6 +58,7 @@ public final class GeneratedSpellVisualsExpectations {
                     List.of(new EmitterExpectation("realmforge:ember", 1.5, 1.0, List.of("#FFD27F", "#FFB347", "#FF9A1F", "#FF7F1F", "#E85D04")), new EmitterExpectation("realmforge:flame", 0.5, 1.0, List.of("#FFB347", "#FF9A1F", "#FF7F1F", "#E85D04")), new EmitterExpectation("realmforge:smoke", 1.0, 1.0, List.of("#3A2A24", "#2A1C18", "#1F1410"))),
                     List.of(new EmitterExpectation("realmforge:ember", 10.0, 1.0, List.of("#FFD27F", "#FFB347", "#FF9A1F", "#FF7F1F", "#E85D04")), new EmitterExpectation("realmforge:flame", 6.0, 1.0, List.of("#FFB347", "#FF9A1F", "#FF7F1F", "#E85D04")), new EmitterExpectation("realmforge:smoke", 8.0, 1.0, List.of("#3A2A24", "#2A1C18", "#1F1410"))),
                     List.of(new EmitterExpectation("realmforge:fleck", 6.0, 1.0, List.of("#FFD27F", "#FFB347", "#FF9A1F", "#FF7F1F", "#E85D04"))),
+                    List.of(),
                     "emit",
                     Optional.of("minecraft:entity.generic.extinguish_fire")),
             new LookExpectation(
@@ -65,14 +67,25 @@ public final class GeneratedSpellVisualsExpectations {
                     List.of(new EmitterExpectation("realmforge:mote", 2.0, 1.0, List.of()), new EmitterExpectation("realmforge:flake", 1.0, 1.0, List.of("#F4FBFF", "#E2F3FB", "#D0EBF8"))),
                     List.of(new EmitterExpectation("realmforge:shard", 14.0, 1.0, List.of()), new EmitterExpectation("realmforge:flake", 10.0, 1.0, List.of("#F4FBFF", "#E2F3FB", "#D0EBF8"))),
                     List.of(new EmitterExpectation("realmforge:fleck", 6.0, 1.0, List.of())),
+                    List.of(),
                     "glow",
                     Optional.of("minecraft:block.glass.break")),
+            new LookExpectation(
+                    "realmforge:physical",
+                    List.of("#E0935A", "#CB7230", "#B2560D", "#8C430A", "#6B3307"),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(new EmitterExpectation("realmforge:streak", 6.0, 1.0, List.of("#F4F4F4", "#E4E4E4", "#D2D2D2", "#BEBEBE"))),
+                    "world",
+                    Optional.empty()),
             new LookExpectation(
                     "realmforge:stone",
                     List.of("#B4B0A8", "#A09C94", "#8D9094", "#8B8579", "#74706A", "#5E5B57"),
                     List.of(),
                     List.of(new EmitterExpectation("realmforge:shard", 14.0, 1.0, List.of())),
                     List.of(new EmitterExpectation("realmforge:shard", 3.0, 1.0, List.of())),
+                    List.of(),
                     "world",
                     Optional.of("realmforge:spell.stoneform.impact")));
 
@@ -94,7 +107,8 @@ public final class GeneratedSpellVisualsExpectations {
             new ParticleExpectation("realmforge:ring", 4, 6, 8),
             new ParticleExpectation("realmforge:shard", 2, 8, 14),
             new ParticleExpectation("realmforge:smoke", 4, 12, 22),
-            new ParticleExpectation("realmforge:sparkle", 4, 6, 10));
+            new ParticleExpectation("realmforge:sparkle", 4, 6, 10),
+            new ParticleExpectation("realmforge:streak", 3, 3, 5));
 
     private GeneratedSpellVisualsExpectations() {
     }

@@ -93,6 +93,8 @@ public final class SpellVisualsGameTests {
                     burst.spread(), burst.colors())).toList(), floats(expected.burst()), id + " burst");
             helper.assertValueEqual(look.swirl().stream().map(swirl -> emitter(swirl.particle(), swirl.perTick(), 1,
                     swirl.colors())).toList(), floats(expected.swirl()), id + " swirl");
+            helper.assertValueEqual(look.swing().stream().map(swing -> emitter(swing.particle(), swing.perTick(), 1,
+                    swing.colors())).toList(), floats(expected.swing()), id + " swing");
             helper.assertValueEqual(look.light().getSerializedName(), expected.light(), id + " light");
             helper.assertValueEqual(look.impactSound().map(Identifier::toString), expected.impactSound(),
                     id + " impact sound");
@@ -100,7 +102,8 @@ public final class SpellVisualsGameTests {
                     BuiltInRegistries.SOUND_EVENT.containsKey(sound), id + ": no sound event " + sound));
             for (Identifier particle : Stream.of(look.trail().stream().map(SpellLook.Trail::particle),
                     look.burst().stream().map(SpellLook.Burst::particle),
-                    look.swirl().stream().map(SpellLook.Swirl::particle)).flatMap(types -> types).toList()) {
+                    look.swirl().stream().map(SpellLook.Swirl::particle),
+                    look.swing().stream().map(SpellLook.Swing::particle)).flatMap(types -> types).toList()) {
                 helper.assertTrue(TintedParticles.of(particle, -1).isPresent(),
                         id + ": " + particle + " is not one of our particles");
             }

@@ -66,7 +66,13 @@ def spell(repo: RepoPaths, body: str, name: str = "test_shot") -> None:
 
 def test_the_repository_has_the_first_looks_four_models_and_one_trajectory() -> None:
     content, _ = load_and_validate(RepoPaths())
-    assert {entry.model.id for entry in content.spell_looks} == {"frost", "fire", "arcane", "stone"}
+    assert {entry.model.id for entry in content.spell_looks} == {
+        "frost",
+        "fire",
+        "arcane",
+        "stone",
+        "physical",
+    }
     assert {entry.model.id: entry.model.shape for entry in content.spell_models} == {
         "orb": "orb",
         "ice_chunk": "cubes",
@@ -86,6 +92,7 @@ def test_the_repository_has_the_first_looks_four_models_and_one_trajectory() -> 
         "smoke",
         "sparkle",
         "ring",
+        "streak",
     }
 
 
@@ -149,6 +156,21 @@ def test_each_look_mixes_its_particles_within_the_budget() -> None:
         assert sum(emitter.count for emitter in look.burst) <= 24, look.id
         assert sum(emitter.per_tick for emitter in look.swirl) <= 8, look.id
         assert sum(emitter.per_tick * longest[emitter.particle] for emitter in look.swirl) <= 80, look.id
+        assert sum(emitter.per_tick for emitter in look.swing) <= 6, look.id
+        assert sum(emitter.per_tick * longest[emitter.particle] for emitter in look.swing) <= 30, look.id
+
+
+def test_the_physical_look_is_matejs_colour_with_a_light_grey_trail() -> None:
+    # Matěj, 2026-10-29: physical is #B2560D, and the Warrior's swings leave light grey streaks (RLM-444).
+    content, _ = load_and_validate(RepoPaths())
+    looks = {entry.model.id: entry.model for entry in content.spell_looks}
+    assert "#B2560D" in looks["physical"].colors
+    (streaks,) = looks["physical"].swing
+    assert streaks.particle == "realmforge:streak"
+    for color in streaks.colors:
+        red, green, blue = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+        assert red == green == blue >= 0xB0, f"{color} is a light grey"
+    assert [look.id for look in looks.values() if look.swing] == ["physical"]
 
 
 def test_the_frost_look_is_inside_matejs_range() -> None:
@@ -223,6 +245,7 @@ def test_a_look_becomes_a_datapack_entry_and_a_placeholder_material(repo: RepoPa
             {"particle": "realmforge:mote", "colors": ["#FFFFFF"], "count": 2, "spread": 0.0},
         ],
         "swirl": [],
+        "swing": [],
         "light": "world",
         "impact_sound": "minecraft:block.glass.break",
     }
@@ -285,7 +308,9 @@ def test_a_particle_becomes_a_registration_a_sprite_set_and_its_frames(repo: Rep
         '            register("spark",\n'
         "                    new TintedParticles.Motion(4, 9, 0.05F, 0.25F, 0.9F, false));\n"
     ) in java
-    assert "ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARK, SPARKLE);" in java
+    assert (
+        "ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARK, SPARKLE, STREAK);" in java
+    )
     assert 'new ParticleExpectation("realmforge:spark", 2, 4, 9)' in files[EXPECTATIONS].decode()
 
 
@@ -298,6 +323,7 @@ def test_the_expectations_hold_every_part(repo: RepoPaths) -> None:
         "                    List.of(),\n"
         '                    List.of(new EmitterExpectation("realmforge:shard", 14.0, 1.0, List.of())),\n'
         '                    List.of(new EmitterExpectation("realmforge:shard", 3.0, 1.0, List.of())),\n'
+        "                    List.of(),\n"
         '                    "world",\n'
         '                    Optional.of("realmforge:spell.stoneform.impact"))'
     ) in expectations
@@ -508,6 +534,16 @@ def test_a_passive_spell_names_no_visuals() -> None:
             "swirl: 6 a tick of realmforge:mote (up to 12 ticks), 1 a tick of realmforge:flake (up to 18 ticks) "
             "keeps about 90 alive per caster, more than 80",
         ),
+        # A swing's trail has a budget of its own (RLM-444): a streak lives up to 5 ticks, a mote up to 12.
+        (
+            ("swirl:\n", "swing:\n  - {particle: realmforge:mote, per_tick: 3}\nswirl:\n"),
+            "swing: 3 a tick of realmforge:mote (up to 12 ticks) keeps about 36 alive per caster, more than 30",
+        ),
+        (
+            ("swirl:\n", "swing:\n  - {particle: realmforge:streaks, per_tick: 3}\nswirl:\n"),
+            "swing.0.particle: realmforge:streaks is not one of our particles (content/particles/) "
+            "(did you mean: realmforge:streak",
+        ),
     ],
 )
 def test_a_look_names_particles_of_ours_and_a_sound_that_exists(
@@ -538,6 +574,18 @@ def look(**fields: object) -> SpellLookDef:
         ({"swirl": [{"particle": "realmforge:mote"}]}, "Field required"),
         ({"swirl": [{"particle": "realmforge:mote", "per_tick": 8.5}]}, "less than or equal to 8"),
         ({"swirl": [{"particle": "realmforge:mote", "per_tick": 0}]}, "greater than 0"),
+        ({"swing": [{"particle": "realmforge:streak", "per_tick": 6.5}]}, "less than or equal to 6"),
+        ({"swing": [{"particle": "realmforge:streak", "per_tick": 0}]}, "greater than 0"),
+        ({"swing": [{"particle": "realmforge:streak", "per_tick": 1}] * 4}, "at most 3 items"),
+        (
+            {
+                "swing": [
+                    {"particle": "realmforge:streak", "per_tick": 4},
+                    {"particle": "realmforge:shard", "per_tick": 2.5},
+                ]
+            },
+            "swing: 6.5 a tick; its emitters together at most 6",
+        ),
         # A trail, a burst or a swirl is a list of emitters (RLM-440), at most 3, which share the budget.
         ({"trail": {"particle": "realmforge:mote", "per_block": 1}}, "Input should be a valid list"),
         ({"burst": [{"particle": "realmforge:mote", "count": 1}] * 4}, "at most 3 items"),
@@ -600,17 +648,19 @@ def test_a_look_keeps_to_the_caps_at_their_edges() -> None:
         ],
         burst=[{"particle": "realmforge:shard", "count": 23}, {"particle": "realmforge:mote", "count": 1}],
         swirl=[{"particle": "realmforge:mote", "per_tick": 8}],
+        swing=[{"particle": "realmforge:streak", "per_tick": 6}],
     )
     assert len(full.colors) == 16
     assert sum(emitter.per_block for emitter in full.trail) == 3
     assert sum(emitter.count for emitter in full.burst) == 24
     assert full.swirl[0].per_tick == 8
+    assert full.swing[0].per_tick == 6
     assert full.burst[0].spread == 1, "a burst's particles fill it unless it says otherwise"
     assert full.burst[0].colors is None, (
         "an emitter's particles take the look's colours unless it names its own"
     )
     assert full.light == "world", "lit by the world unless it says otherwise"
-    assert look().swirl == []
+    assert look().swirl == look().swing == []
 
 
 # Validation: models, trajectories, particles

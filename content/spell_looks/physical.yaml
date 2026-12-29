@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/spell_looks.schema.json
+# The physical look (RLM-444, docs/design/spell-visuals.md): shades round Matěj's colour of the physical school,
+# #B2560D, and the swing trail of the Warrior's weapon moves: light grey streaks behind the blade, or behind the
+# shield (Matěj, 2026-10-29). Only its trail is grey, so what a later spell bursts into takes the school's colour.
+id: physical
+colors: ["#E0935A", "#CB7230", "#B2560D", "#8C430A", "#6B3307"]
+swing:
+  - {particle: realmforge:streak, per_tick: 6, colors: ["#F4F4F4", "#E4E4E4", "#D2D2D2", "#BEBEBE"]}

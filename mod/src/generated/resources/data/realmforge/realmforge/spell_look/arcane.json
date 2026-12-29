@@ -65,6 +65,7 @@
       "per_tick": 2.0
     }
   ],
+  "swing": [],
   "light": "world",
   "impact_sound": "minecraft:block.amethyst_cluster.break"
 }

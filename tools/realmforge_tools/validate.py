@@ -61,6 +61,7 @@ from realmforge_tools.schema.character import (
     row_points,
 )
 from realmforge_tools.schema.coin import COIN_DROP, coin_chain, split
+from realmforge_tools.schema.common import TICKS_PER_SECOND
 from realmforge_tools.schema.container_loot import TIERS as CONTAINER_LOOT_TIERS
 from realmforge_tools.schema.container_loot import CoinsOptionDef, ItemOptionDef
 from realmforge_tools.schema.dimension_rules import WORLDGEN_STRUCTURE_REGISTRY
@@ -158,7 +159,7 @@ from realmforge_tools.schema.spell import (
     SpellDef,
 )
 from realmforge_tools.schema.spell_school import MAGIC_TAG, PHYSICAL_TAG, SpellSchoolDef
-from realmforge_tools.schema.spell_visuals import MAX_SWIRL_ALIVE
+from realmforge_tools.schema.spell_visuals import MAX_SWING_ALIVE, MAX_SWIRL_ALIVE
 from realmforge_tools.schema.stat import StatDef
 from realmforge_tools.schema.text import text_constant
 from realmforge_tools.schema.worldgen import WORLDGEN_REGISTRIES, data_path
@@ -1747,7 +1748,8 @@ def _check_player_animation(
 ) -> list[Problem]:
     """The player animation a spell's cast names (RLM-641) is one of ours and fits the cast: an instant spell's plays
     once and is over within the half second its caster's melee is blocked, so the arms are down when the block ends;
-    a cast time's or a channel's loops, or the arms would drop while the cast still runs."""
+    a swing's plays once and lasts exactly its ``animation_seconds``, so the blow is seen when it lands (RLM-444); a
+    cast time's or a channel's loops, or the arms would drop while the cast still runs."""
     named = getattr(spell.cast, "player_animation", None)
     if named is None:
         return []
@@ -1763,8 +1765,19 @@ def _check_player_animation(
             )
         ]
     if spell.cast.type == "instant":
-        if animation.loops or animation.ticks > INSTANT_ANIMATION_TICKS:
-            length = "loops" if animation.loops else f"lasts {animation.ticks:g} ticks"
+        length = "loops" if animation.loops else f"lasts {animation.ticks:g} ticks"
+        if spell.cast.animation_seconds is not None:
+            swing = round(spell.cast.animation_seconds * TICKS_PER_SECOND)
+            if animation.loops or animation.ticks != swing:
+                return [
+                    Problem(
+                        source,
+                        path,
+                        f"a swing's animation plays once and lasts as long as the swing, {swing} ticks "
+                        f"(animation_seconds); {named} {length}",
+                    )
+                ]
+        elif animation.loops or animation.ticks > INSTANT_ANIMATION_TICKS:
             return [
                 Problem(
                     source,
@@ -1786,29 +1799,33 @@ def _check_player_animation(
 
 
 def _check_spell_looks(content: Content, universe: IdUniverse) -> list[Problem]:
-    """A look's trail, burst and swirl are particles of ours (content/particles/): only those carry a colour, which a
-    look gives each spawn. Its swirl keeps to the particle budget: each emitter's rate times its particle's longest
-    life, summed, is at most 80 alive per caster. Its impact sound exists."""
+    """A look's trail, burst, swirl and swing are particles of ours (content/particles/): only those carry a colour,
+    which a look gives each spawn. Its swirl and its swing keep to the particle budget: each emitter's rate times its
+    particle's longest life, summed, is at most 80 alive per caster for a swirl and 30 for a swing. Its impact sound
+    exists."""
     problems: list[Problem] = []
     ours = {f"{MOD_ID}:{entry.model.id}" for entry in content.particles}
     longest = {f"{MOD_ID}:{entry.model.id}": entry.model.lifetime_ticks[1] for entry in content.particles}
     for entry in content.spell_looks:
         look = entry.model
-        alive = sum(swirl.per_tick * longest.get(swirl.particle, 0) for swirl in look.swirl)
-        if alive > MAX_SWIRL_ALIVE:
-            rates = ", ".join(
-                f"{swirl.per_tick:g} a tick of {swirl.particle} (up to {longest.get(swirl.particle, 0)} ticks)"
-                for swirl in look.swirl
-            )
-            problems.append(
-                Problem(
-                    entry.source,
-                    "swirl",
-                    f"{rates} keeps about {alive:g} alive per caster, more than {MAX_SWIRL_ALIVE}: lower a rate or "
-                    "use a shorter-lived particle",
+        for name, most in (("swirl", MAX_SWIRL_ALIVE), ("swing", MAX_SWING_ALIVE)):
+            emitters = getattr(look, name)
+            alive = sum(emitter.per_tick * longest.get(emitter.particle, 0) for emitter in emitters)
+            if alive > most:
+                rates = ", ".join(
+                    f"{emitter.per_tick:g} a tick of {emitter.particle} "
+                    f"(up to {longest.get(emitter.particle, 0)} ticks)"
+                    for emitter in emitters
                 )
-            )
-        for name in ("trail", "burst", "swirl"):
+                problems.append(
+                    Problem(
+                        entry.source,
+                        name,
+                        f"{rates} keeps about {alive:g} alive per caster, more than {most}: lower a rate or "
+                        "use a shorter-lived particle",
+                    )
+                )
+        for name in ("trail", "burst", "swirl", "swing"):
             for index, emitter in enumerate(getattr(look, name)):
                 if emitter.particle in ours:
                     continue

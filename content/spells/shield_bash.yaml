@@ -12,11 +12,18 @@ description: {en_us: "Bashes every enemy just in front of you with your shield f
 school: realmforge:physical
 scales_with: attack_damage
 targeting: {type: realmforge:self}
-cast: {type: instant, animation_seconds: 0.5, hit_at_percent: 50, sound: realmforge:spell.shield_bash.swing}
+cast:
+  type: instant
+  animation_seconds: 0.5
+  hit_at_percent: 50
+  sound: realmforge:spell.shield_bash.swing
+  player_animation: realmforge:shield_bash
 cost: {resource: realmforge:rage, amount: 15}
 cooldown_seconds: 6
 max_level: 5
 requires: [shield]
+# A bash with the arm that holds the shield, its trail behind the shield (RLM-444).
+visuals: {look: realmforge:physical}
 effects:
   - type: realmforge:melee
     shape: stab

@@ -53,6 +53,51 @@
       "title": "BurstDef",
       "type": "object"
     },
+    "SwingDef": {
+      "additionalProperties": false,
+      "description": "Particles a weapon or shield leaves behind while a spell's swing moves it (RLM-444), spawned by the clients.",
+      "properties": {
+        "colors": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "An RGB colour, \"#RRGGBB\".",
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "type": "string"
+              },
+              "maxItems": 16,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The colours its particles take instead of the look's, \"#RRGGBB\": fire's smoke is black, its embers orange. Without them, the look's colours.",
+          "title": "Colors"
+        },
+        "particle": {
+          "description": "One of our particles, e.g. realmforge:mote (content/particles/).",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Particle",
+          "type": "string"
+        },
+        "per_tick": {
+          "description": "How many a tick while the swing's animation runs; a swing's emitters together at most 6, and each one's rate times its particle's longest life, summed, at most 30.",
+          "exclusiveMinimum": 0,
+          "maximum": 6,
+          "title": "Per Tick",
+          "type": "number"
+        }
+      },
+      "required": [
+        "particle",
+        "per_tick"
+      ],
+      "title": "SwingDef",
+      "type": "object"
+    },
     "SwirlDef": {
       "additionalProperties": false,
       "description": "Particles that swirl in toward a projectile of the look while it forms in a caster's hands, spawned by the\nclients; a ``hands`` forming shows them alone.",
@@ -201,6 +246,15 @@
       ],
       "title": "Light",
       "type": "string"
+    },
+    "swing": {
+      "description": "What streaks behind the weapon or the shield while a spell of the look that plays out over animation_seconds swings it (a Warrior's light grey trail): at most 3 emitters.",
+      "items": {
+        "$ref": "#/$defs/SwingDef"
+      },
+      "maxItems": 3,
+      "title": "Swing",
+      "type": "array"
     },
     "swirl": {
       "description": "What swirls in toward its projectile while it forms in a caster's hands (the storm of a grow or storm forming, and all a hands forming shows): at most 3 emitters. The first one's particle also sparks at the growing edge of a model that forms cube by cube.",

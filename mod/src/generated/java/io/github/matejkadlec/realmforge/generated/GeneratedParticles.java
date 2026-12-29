@@ -65,8 +65,13 @@ public final class GeneratedParticles {
             register("sparkle",
                     new TintedParticles.Motion(6, 10, 0.08F, 0.0F, 0.9F, true));
 
+    /** {@code realmforge:streak} from {@code content/particles/streak.yaml}. */
+    public static final TintedParticles.Entry STREAK =
+            register("streak",
+                    new TintedParticles.Motion(3, 5, 0.07F, 0.0F, 0.8F, true));
+
     /** Every particle above, in id order. */
-    public static final List<TintedParticles.Entry> ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARKLE);
+    public static final List<TintedParticles.Entry> ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARKLE, STREAK);
 
     private GeneratedParticles() {
     }

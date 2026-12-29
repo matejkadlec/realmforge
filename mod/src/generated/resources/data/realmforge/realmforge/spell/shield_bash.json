@@ -10,7 +10,8 @@
     "type": "instant",
     "animation_ticks": 10,
     "hit_at": 0.5,
-    "sound": "realmforge:spell.shield_bash.swing"
+    "sound": "realmforge:spell.shield_bash.swing",
+    "player_animation": "realmforge:shield_bash"
   },
   "cost": {
     "amount": 15.0,
@@ -29,6 +30,9 @@
     "shield"
   ],
   "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:physical"
+  },
   "effects": [
     {
       "type": "realmforge:melee",
