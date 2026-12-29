@@ -49,6 +49,24 @@ class CharacterSheetViewTest {
                 .getString(), "no character");
     }
 
+    /** RLM-626: one tooltip for the race and the class, a blank line between them; the specialization has none. */
+    @Test
+    void theIconsTooltipListsTheRaceThenTheClass() {
+        Optional<Part> human = Optional.of(new Part(Component.literal("Human"), List.of(Component.literal("Folk."),
+                Component.literal(" +1 Strength"))));
+        Optional<Part> mage = Optional.of(new Part(Component.literal("Mage"), List.of(Component.literal("Fire."))));
+        List<Specialization> frost = List.of(spec("frost", "Frost", 1));
+        assertEquals(List.of("Human", "Folk.", " +1 Strength", "", "Mage", "Fire."),
+                tooltip(CharacterSheetView.identity(human, frost, mage)));
+        assertEquals(List.of("Mage", "Fire."), tooltip(CharacterSheetView.identity(Optional.empty(), frost, mage)),
+                "no blank line on top without a race");
+        assertEquals(List.of(), tooltip(CharacterSheetView.identity(Optional.empty(), List.of(), Optional.empty())));
+    }
+
+    private static List<String> tooltip(Identity identity) {
+        return identity.tooltip().stream().map(Component::getString).toList();
+    }
+
     private static String line(List<Specialization> specializations) {
         Identity identity = CharacterSheetView.identity(HUMAN, specializations, MAGE);
         return identity.line().getString();

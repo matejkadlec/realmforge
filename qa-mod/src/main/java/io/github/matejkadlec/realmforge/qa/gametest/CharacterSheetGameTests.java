@@ -209,9 +209,9 @@ public final class CharacterSheetGameTests {
     /**
      * RLM-235, RLM-233 (Matěj, 2026-10-31): a Resistances row per kind of hit shows what the player's resistance stats
      * and protection enchantments block of it together, 1 − (1 − stats) × (1 − enchantments), the enchantments' part
-     * from the game's own protection rules; the tooltip splits the two parts, Fire has enchantments only, and Magic's
-     * stats are Spell Resistance, which a magic school's hit meets. The server keeps the synced copy the client reads
-     * current.
+     * from the game's own protection rules; the tooltip splits the two parts. Fire and Magic have enchantments only: a
+     * player's Spell Resistance, which only mobs have, shows nowhere (RLM-529). The server keeps the synced copy the
+     * client reads current.
      */
     @QaGameTest
     public static void resistancesCombineStatsAndEnchantments(GameTestHelper helper) {
@@ -227,8 +227,7 @@ public final class CharacterSheetGameTests {
                 "no armor: 50% Physical Resistance counts for melee hits and projectiles");
         helper.assertValueEqual(tooltip(rows.getFirst()), List.of("From stats: 50%", "From enchantments: 0%"),
                 "Physical's split");
-        helper.assertValueEqual(tooltip(rows.getLast()), List.of("From stats: 0%", "From enchantments: 0%"),
-                "Magic's split");
+        helper.assertValueEqual(tooltip(rows.getLast()), List.of("From enchantments: 0%"), "Magic: enchantments only");
         helper.assertValueEqual(tooltip(rows.get(4)), List.of("From enchantments: 0%"), "Fire: enchantments only");
 
         ItemStack chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
@@ -250,10 +249,10 @@ public final class CharacterSheetGameTests {
         helper.assertValueEqual(tooltip(enchanted.get(1)).getFirst(), "From stats: 75%",
                 "Projectile: 50% Physical and 50% Projectile multiply to 75%, the cap");
         double magic = protection.share(DamageKind.MAGIC);
-        helper.assertValueEqual(enchanted.getLast().value(), StatNumbers.share(1 - 0.8 * (1 - magic)),
-                "Magic: 20% Spell Resistance (Vitality's milestone at 25) with Protection");
-        helper.assertValueEqual(tooltip(enchanted.getLast()), List.of("From stats: 20%",
-                "From enchantments: " + StatNumbers.share(magic)), "Magic's split");
+        helper.assertValueEqual(enchanted.getLast().value(), StatNumbers.share(magic),
+                "Magic: Protection's share, without the mob-only Spell Resistance");
+        helper.assertValueEqual(tooltip(enchanted.getLast()), List.of("From enchantments: " + StatNumbers.share(magic)),
+                "Magic's one part");
 
         // The client's sheet reads the copy the server keeps current every half second.
         for (int tick = 0; tick < 10; tick++) {

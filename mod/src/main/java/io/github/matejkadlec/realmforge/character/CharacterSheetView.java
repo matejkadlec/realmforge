@@ -30,6 +30,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -44,10 +45,10 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  * What the character sheet shows (RLM-136; architecture 18: a thin screen draws a view model computed in common code):
  * the player's name and level, then three tabs (Matěj, 2026-10-30), with room for a Pet tab later (RLM-161).
  * <ul>
- *   <li><b>Character</b> (RLM-509): the race, specialization and class in one line ({@link Identity}), the race's and
- *   the class's parts showing what they are and give when hovered; the XP toward the next level; the four primary
- *   stats, one compact row each with a mark for each milestone, filled once reached, and the {@code +} that spends a
- *   stat point (RLM-196), what they give in their tooltips; then the other stats in two columns.</li>
+ *   <li><b>Character</b> (RLM-509): the race, specialization and class in one line ({@link Identity}), with one icon
+ *   after it that shows what the race and the class are and give (RLM-626); the XP toward the next level; the four
+ *   primary stats, one compact row each with a mark for each milestone, filled once reached, and the {@code +} that
+ *   spends a stat point (RLM-196), what they give in their tooltips; then the other stats in two columns.</li>
  *   <li><b>Offense</b> (RLM-235; Matěj, 2026-10-31): Physical, with Critical Hits under it, and Magic.</li>
  *   <li><b>Defense</b>: Mitigation with Health under it, and Resistances, a row per {@link DamageKind}: what the
  *   player's resistance stats (RLM-233) and protection enchantments block of such a hit together
@@ -56,10 +57,11 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  * No stat shows twice (Matěj, 2026-10-31). Every row has a tooltip: what the stat does, one text per stat
  * ({@code stat_tooltip.realmforge.<path>}, {@link #description}), which the guide (M4) can reuse; a primary stat's adds
  * what its points give the player's class role. Spell Resistance and the schools' resistances are mob-only stats
- * (Matěj, 2026-10-30, RLM-233), so the sheet never shows them, and the four damage type resistances show in the
- * Resistances rows. Apothic Attributes' ranged stats and Healing Received show when it is loaded, as in the pack. Built
- * from a player's synced attributes, character and level, its synced enchantment protection and the synced registries,
- * so the client screen and the GameTests read the same rows. Values: {@link StatNumbers}.
+ * (Matěj, 2026-10-30, RLM-233; no stat rule gives a player any, RLM-529), so the sheet never shows them, in no row and
+ * no sum, and the four damage type resistances show in the Resistances rows. Apothic Attributes' ranged stats and
+ * Healing Received show when it is loaded, as in the pack. Built from a player's synced attributes, character and
+ * level, its synced enchantment protection and the synced registries, so the client screen and the GameTests read the
+ * same rows. Values: {@link StatNumbers}.
  *
  * @param title the player's name and level
  * @param character the Character tab
@@ -114,7 +116,10 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
         }
     }
 
-    /** Race, specialization and class, "Human Frost Mage": its parts in order. Empty without a character. */
+    /**
+     * Race, specialization and class, "Human Frost Mage": its parts in order. Empty without a character. The names show
+     * nothing when hovered; the icon after the line shows {@link #tooltip} (Matěj, RLM-626).
+     */
     public record Identity(List<Part> parts) {
         public Identity {
             parts = List.copyOf(parts);
@@ -131,12 +136,37 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
             }
             return line;
         }
+
+        /**
+         * The icon's one tooltip: the race's name and what it is and gives, a blank line, then the class's. A part
+         * without details, as the specialization's, is left out. An empty component is a blank line.
+         */
+        public List<Component> tooltip() {
+            List<Component> lines = new ArrayList<>();
+            for (Part part : parts) {
+                if (part.details().isEmpty()) {
+                    continue;
+                }
+                if (!lines.isEmpty()) {
+                    lines.add(Component.empty());
+                }
+                lines.add(part.name());
+                lines.addAll(part.details());
+            }
+            return lines;
+        }
     }
 
-    /** A part of the identity line and its tooltip, each line in its colour; a specialization's has none yet. */
-    public record Part(Component name, List<Component> tooltip) {
+    /**
+     * A part of the identity line.
+     *
+     * @param name what the line says
+     * @param details what the icon's tooltip lists under the name, each line in its colour, an empty one for a blank
+     *     line; a specialization has none yet
+     */
+    public record Part(Component name, List<Component> details) {
         public Part {
-            tooltip = List.copyOf(tooltip);
+            details = List.copyOf(details);
         }
     }
 
@@ -312,9 +342,9 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
                         .thenComparing(school -> school.key().identifier().toString()))
                 .forEach(school -> schools.add(school.value()));
 
-        // By key: the schools' holders come from the attribute registry, ours from GeneratedStats. The schools'
-        // resistances are mob-only, so they count as placed and never show; Spell Resistance and the damage type
-        // resistances show in the Resistances rows.
+        // By key: the schools' holders come from the attribute registry, ours from GeneratedStats. Spell Resistance and
+        // the schools' resistances are mob-only, so they count as placed and never show; the damage type resistances
+        // show in the Resistances rows.
         Set<ResourceKey<Attribute>> placed = new HashSet<>();
         placed.add(key(GeneratedStats.SPELL_RESISTANCE));
         // Mob-only too (RLM-580): how much more of a magic shield a mob's hits drain.
@@ -385,11 +415,10 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
      * The Resistances rows (Matěj, 2026-10-31), one per {@link DamageKind}: the share of such a hit the player does not
      * take, from their resistance stats and protection enchantments together ({@link #combined}). The stats are those
      * of {@link GeneratedStats#DAMAGE_RESISTANCES} whose tag the kind's damage type is in, multiplied and at most 75 %,
-     * as the damage pipeline applies them ({@link DamageCalculator#damageTypeResistance}); Fire has none. A magic
-     * school's hit meets Spell Resistance instead, at most 75 % ({@link DamageCalculator#resistance}), which players get
-     * from Vitality's milestone at 25; the schools' own resistances are mob-only. Armor is not in it: what it blocks
-     * depends on the hit's size. The tooltip says what the row counts, then splits the value: from stats (where any
-     * count), from enchantments.
+     * as the damage pipeline applies them ({@link DamageCalculator#damageTypeResistance}). Fire and Magic have none:
+     * Spell Resistance and the schools' resistances are mob-only (RLM-233, RLM-529), so enchantments alone protect a
+     * player from them. Armor is not in it: what it blocks depends on the hit's size. The tooltip says what the row
+     * counts, then splits the value: from stats (where any count), from enchantments.
      */
     static List<Row> resistanceRows(ToDoubleFunction<Holder<Attribute>> value, HolderLookup.Provider registries,
             ToDoubleFunction<DamageKind> enchantmentProtection) {
@@ -401,14 +430,12 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
                     .map(type -> GeneratedStats.DAMAGE_RESISTANCES.stream()
                             .filter(resistance -> type.is(resistance.damage())).toList())
                     .orElse(List.of());
-            double stats = kind == DamageKind.MAGIC
-                    ? DamageCalculator.resistance(0, value.applyAsDouble(GeneratedStats.SPELL_RESISTANCE), true)
-                    : DamageCalculator.damageTypeResistance(counted.stream()
-                            .mapToDouble(resistance -> value.applyAsDouble(resistance.stat())).toArray());
+            double stats = DamageCalculator.damageTypeResistance(counted.stream()
+                    .mapToDouble(resistance -> value.applyAsDouble(resistance.stat())).toArray());
             double enchantments = enchantmentProtection.applyAsDouble(kind);
             List<Component> tooltip = new ArrayList<>();
             tooltip.add(colored(Component.translatable(TOOLTIP_PREFIX + "resistance_" + name), TEXT));
-            if (!counted.isEmpty() || kind == DamageKind.MAGIC) {
+            if (!counted.isEmpty()) {
                 tooltip.add(colored(Component.translatable(GeneratedTexts.GUI_RESISTANCE_FROM_STATS,
                         StatNumbers.share(stats)), BONUS));
             }
@@ -476,28 +503,31 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
     }
 
     /**
-     * The race's part: its name, then in its tooltip its description, what it gives, and its racial ability and
-     * passive (C4), each a gold heading over a yellow line (Matěj, 2026-10-30): what the Origin tab showed.
+     * The race's part: its name, then its description, what it gives, and under a blank line each its racial ability
+     * and passive (C4), a gold heading over a yellow line (Matěj, 2026-10-30). What it gives is indented by one space,
+     * as vanilla indents the attribute lines under "When in Main Hand:" (Matěj, RLM-626).
      */
     private static Optional<Part> race(CharacterData character, HolderLookup.Provider registries) {
         return character.race().flatMap(key -> registries.lookupOrThrow(CharacterRegistries.RACE).get(key))
                 .map(Holder::value).map(race -> {
-                    List<Component> tooltip = new ArrayList<>();
-                    tooltip.add(colored(Component.translatable(race.description()), TEXT));
-                    CharacterCreationView.bonuses(race.modifiers()).forEach(line -> tooltip.add(colored(line, BONUS)));
+                    List<Component> details = new ArrayList<>();
+                    details.add(colored(Component.translatable(race.description()), TEXT));
+                    CharacterCreationView.bonuses(race.modifiers()).forEach(line -> details.add(indented(line, BONUS)));
                     race.racialSpell().ifPresent(spell -> {
-                        tooltip.add(colored(Component.translatable(GeneratedTexts.GUI_RACIAL_ABILITY), RACIAL_NAME));
-                        tooltip.add(colored(Component.translatable(spell.value().name()), RACIAL_DETAIL));
+                        details.add(Component.empty());
+                        details.add(colored(Component.translatable(GeneratedTexts.GUI_RACIAL_ABILITY), RACIAL_NAME));
+                        details.add(indented(Component.translatable(spell.value().name()), RACIAL_DETAIL));
                     });
                     race.racialPassive().ifPresent(passive -> {
-                        tooltip.add(colored(Component.translatable(passive.name()), RACIAL_NAME));
-                        tooltip.add(colored(Component.literal(RacialPassives.description(passive)), RACIAL_DETAIL));
+                        details.add(Component.empty());
+                        details.add(colored(Component.translatable(passive.name()), RACIAL_NAME));
+                        details.add(indented(Component.literal(RacialPassives.description(passive)), RACIAL_DETAIL));
                     });
-                    return new Part(Component.translatable(race.name()), tooltip);
+                    return new Part(Component.translatable(race.name()), details);
                 });
     }
 
-    /** The class's part: its name, and its description in its tooltip. */
+    /** The class's part: its name and its description. */
     private static Optional<Part> playerClass(CharacterData character, HolderLookup.Provider registries) {
         return character.playerClass()
                 .flatMap(key -> registries.lookupOrThrow(CharacterRegistries.CLASS).get(key)).map(Holder::value)
@@ -645,6 +675,11 @@ public record CharacterSheetView(Component title, CharacterTab character, List<S
 
     private static Component colored(Component text, int color) {
         return text.copy().withColor(color & 0xFFFFFF);
+    }
+
+    /** A coloured line one space in from the left. */
+    private static Component indented(Component text, int color) {
+        return colored(CommonComponents.space().append(text), color);
     }
 
     private static ResourceKey<Attribute> key(Holder<Attribute> attribute) {

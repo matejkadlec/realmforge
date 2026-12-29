@@ -112,8 +112,8 @@ texts:
     en_us: "%1$s ×%2$s"
   create_character:
     en_us: Create Character
-  # The heading of the race's racial active in the race's tooltip on the Character tab (C4, RLM-219; RLM-509), in gold
-  # over the spell's name in yellow; the racial passive follows the same way, its name over its tooltip line (Matěj,
+  # The heading of the race's racial active in the tooltip of the "?" on the Character tab (C4, RLM-219; RLM-626), in
+  # gold over the spell's name in yellow; the racial passive follows the same way, its name over its description (Matěj,
   # 2026-10-30).
   racial_ability:
     en_us: Racial Ability
