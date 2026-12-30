@@ -1716,7 +1716,7 @@ duration that is a whole number of intervals), and the two timed types may set `
 other check a timed spell starts the global cooldown at once, as in WoW, so it runs during the cast, and pays its
 cost (RLM-403, Matěj 2026-10-24); a channel also starts its own cooldown then, a cast time only when it completes.
 `spell/Casting` keeps the casts in progress and ends them from the server tick (`ServerTickEvent.Post`): Cast Time
-Reduction (at most 75 %, its stat's cap) shortens a cast time, and a channel's interval and its seconds, so a channel
+Reduction (at most 50 %, its stat's cap) shortens a cast time, and a channel's interval and its seconds, so a channel
 keeps its tick count and its number of payments (`SpellScaling#castTicks`, whole ticks, at least one): one for every
 second its data lasts, begun or whole, the first when it begins (with the cost up front, if any) and each later one as
 its second begins, after the ticks due then; a pool short of the cost ends it as `not_enough_resource`. **A channel
