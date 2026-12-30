@@ -2593,7 +2593,8 @@ to a single target. Damage labels (Low, Medium, High) compare a spell with the o
 | Arcane | Arcane Missiles | High | a 1.5 s channel of 3 missiles, one every 0.5 s, at every rank (RLM-518), no cooldown; costs more mana than Fireball or Frostbolt | spell penetration 5 / 10 / 15 / 20 / 25 % |
 
 - Only the cast time limits Fireball and Frostbolt. Cast Time Reduction later brings them down to 0.75 s, never
-  below (RLM-769): in the early and mid game they are the main damage, and later the player casts many other spells around them.
+  below (RLM-769): in the early and mid game they are the main damage, and later the player
+  casts many other spells around them.
 - **Arcane Missiles fires its 3 missiles in 1.5 s** (Matěj, 2026-10-29, RLM-518; it was 3 s): one at 0.5 s, 1 s and
   1.5 s, as every player channel ticks every 0.5 s, so it matches Fireball's and Frostbolt's 1.5 s cast. Its damage
   per second is now above theirs, which the playtest rebalances.

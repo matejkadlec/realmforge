@@ -375,8 +375,8 @@ hard. He really wants B.
   spell. A split model draws one bone per cube, up to 64; RLM-439 measures that with many casters at once (a spark
   profile, [architecture 19.5](../architecture.md#195-performance)) and lowers the cap if it costs frames.
 - **Risks:** up close in first person, cubes popping in may look jittery; each grows over a short ramp instead of
-  popping, and the playtest judges it. Cast Time Reduction brings the cast down to 0.75 s late in the game (RLM-769), where any
-  forming is quick.
+  popping, and the playtest judges it. Cast Time Reduction brings the cast down to 0.75 s late in the game (RLM-769),
+  where any forming is quick.
 
 ### Option C: WoW's way
 
