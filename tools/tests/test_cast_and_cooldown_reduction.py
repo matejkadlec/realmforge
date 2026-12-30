@@ -4,7 +4,7 @@ right again, and the three goals hold whatever the table says."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 
 import pytest
@@ -50,7 +50,8 @@ PINNACLE = Gear(NETHERITE, 3, True, "mythic", 2, 1, "perfect")
 
 
 def gear_at(level: int) -> Gear:
-    """The gear of the last realm a character of ``level`` has finished or is in (docs/design/realms.md)."""
+    """The best gear at ``level`` on the main path (docs/design/leveling.md): Frontier's and Ascent's once their realms
+    are finished (18, 30), Summit's and Pinnacle's from where Quagmire and Unmade Isles are played (40, 52)."""
     for first, gear in ((52, PINNACLE), (40, SUMMIT), (30, ASCENT), (18, FRONTIER)):
         if level >= first:
             return gear
@@ -93,15 +94,15 @@ def gem(id_: str, purity: str) -> float:
     return bonus.values[purity]
 
 
-def total(attribute: str, level: int, split: bool) -> float:
-    """``attribute`` of the Mage at ``level`` before the stat's cap, as a share."""
+def total(attribute: str, level: int, split: bool, gear: Gear | None = None) -> float:
+    """``attribute`` of the Mage at ``level`` before the stat's cap, as a share, in ``gear`` or the level's best."""
     stats = sum(
         amount
         for stat, value in primaries(level, split).items()
         for _, target, _, amount in entry("stat_rules", stat).bonuses_at(value, "caster")
         if target == attribute
     )
-    gear = gear_at(level)
+    gear = gear or gear_at(level)
     wand, robes = gear.material
     items = worn(wand, attribute) + sum(worn(f"{robes}_{piece}", attribute) for piece in PIECES)
     extra = 0.0
@@ -168,6 +169,9 @@ def test_the_cast_time_cap_comes_with_the_last_gear_tier() -> None:
     reached = [level for level in range(1, 61) if total(CAST, level, split=False) >= cap(CAST)]
     assert reached and reached[0] >= 52, "not before Pinnacle's gear, the last realm's"
     assert reached[-1] == 60
+    one_brawlers = replace(PINNACLE, brawlers=1)
+    assert total(CAST, 56, split=False, gear=one_brawlers) < cap(CAST)
+    assert total(CAST, 57, split=False, gear=one_brawlers) >= cap(CAST)
 
 
 def test_the_best_gear_of_level_18_gives_a_third_of_the_cooldown_cap() -> None:

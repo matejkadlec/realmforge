@@ -69,8 +69,10 @@ changes and a table does not. A bold value has reached its cap; the number in br
 | 45 | 28 / 24 | 34.8 % | 1.00 s | 66.6 % |
 | 60 | 36 / 31 | 47.6 % | 0.80 s | **75 %** (93.9) |
 
-- **The cast cap** comes at level 52 for the first table's Mage, with a full set of the last realm's gear, and later for
-  everyone who finishes that set later or puts a gem of another stat in the wand. The split Mage ends just below it.
+- **The cast cap** needs the last realm's gear. The tables give it from level 52, where the main path reaches Unmade
+  Isles ([leveling](leveling.md)), and with all of it at once the first table's Mage is at the cap there (at 48, if they
+  enter as soon as the realm lets them). In play the set and its Perfect gems come one by one up to level 60. With one
+  Brawler's instead of two, the cap comes at level 57. The split Mage ends just below it.
 - **Cooldown Reduction** reaches its cap only with Dexterity, at level 47, in Summit's gear; all Intellect ends
   at 66 %.
 - **At level 18** the split Mage has 29 %, a little over a third of the cap, for the eight points it put into
@@ -110,7 +112,7 @@ Resistance, stands still, never freezes her and waits when the mana runs out.
 | --- | --- | --- | --- |
 | Every point in Intellect | 30 | 0.6 s / 18 s | 1.3 s / 39 s |
 | The same with a Flawed Brawler's and a Flawed Royalty | 30 | 0.5 s / 17 s | 1.2 s / 36 s |
-| Half of the points in Dexterity | 34 | 0.8 s / 27 s | 1.35 s / 46 s |
+| Half of the points in Dexterity | 34 | 0.85 s / 29 s | 1.35 s / 46 s |
 | No stat points spent (`ASTONE_SETUP`) | 41 | 1.1 s / 89 s | 1.4 s / 90 s |
 
 - **The Mage's fight takes about twice as long:** 18 to 21 s more casting for one with Intellect.
