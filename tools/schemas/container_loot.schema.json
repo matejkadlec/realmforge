@@ -366,10 +366,19 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "What a kind of container holds, drawn by loot points for the player who opens it.",
+  "description": "What a kind of container holds, drawn by loot points for the player who opens it; or, with ``like``, what\ndiffers from another table.",
   "properties": {
     "budget": {
-      "$ref": "#/$defs/BudgetDef"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BudgetDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The points a container may draw."
     },
     "id": {
       "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
@@ -386,6 +395,21 @@
       "title": "Kill Points",
       "type": "integer"
     },
+    "like": {
+      "anyOf": [
+        {
+          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Takes another table's budget, kill_points, luck_percent, tiers and options, e.g. realmforge:normal. The table's own options come after them, and any other field it sets replaces the other table's. The other table has no like itself.",
+      "title": "Like"
+    },
     "luck_percent": {
       "default": 5,
       "description": "How much each point of the opener's luck (minecraft:luck) adds to the budget, in percent.",
@@ -395,60 +419,73 @@
       "type": "number"
     },
     "options": {
-      "description": "What the budget may buy.",
-      "items": {
-        "discriminator": {
-          "mapping": {
-            "affix_item": "#/$defs/AffixItemOptionDef",
-            "coins": "#/$defs/CoinsOptionDef",
-            "gem": "#/$defs/GemOptionDef",
-            "item": "#/$defs/ItemOptionDef"
+      "anyOf": [
+        {
+          "description": "What the budget may buy.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "affix_item": "#/$defs/AffixItemOptionDef",
+                "coins": "#/$defs/CoinsOptionDef",
+                "gem": "#/$defs/GemOptionDef",
+                "item": "#/$defs/ItemOptionDef"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/CoinsOptionDef"
+              },
+              {
+                "$ref": "#/$defs/ItemOptionDef"
+              },
+              {
+                "$ref": "#/$defs/GemOptionDef"
+              },
+              {
+                "$ref": "#/$defs/AffixItemOptionDef"
+              }
+            ]
           },
-          "propertyName": "type"
+          "minItems": 1,
+          "type": "array"
         },
-        "oneOf": [
-          {
-            "$ref": "#/$defs/CoinsOptionDef"
-          },
-          {
-            "$ref": "#/$defs/ItemOptionDef"
-          },
-          {
-            "$ref": "#/$defs/GemOptionDef"
-          },
-          {
-            "$ref": "#/$defs/AffixItemOptionDef"
-          }
-        ]
-      },
-      "minItems": 1,
-      "title": "Options",
-      "type": "array"
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Options"
     },
     "tiers": {
-      "additionalProperties": {
-        "$ref": "#/$defs/TierDef"
-      },
-      "description": "Every world tier: haven, frontier, ascent, summit, pinnacle.",
-      "propertyNames": {
-        "enum": [
-          "haven",
-          "frontier",
-          "ascent",
-          "summit",
-          "pinnacle"
-        ]
-      },
-      "title": "Tiers",
-      "type": "object"
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/TierDef"
+          },
+          "description": "Every world tier: haven, frontier, ascent, summit, pinnacle.",
+          "propertyNames": {
+            "enum": [
+              "haven",
+              "frontier",
+              "ascent",
+              "summit",
+              "pinnacle"
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tiers"
     }
   },
   "required": [
-    "id",
-    "budget",
-    "tiers",
-    "options"
+    "id"
   ],
-  "title": "ContainerLootDef",
+  "title": "ContainerLootFileDef",
   "type": "object"
 }

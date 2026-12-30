@@ -71,8 +71,8 @@ def edit(repo: RepoPaths, table: str, old: str, new: str) -> None:
 # ---- The generated loot tables ----
 
 
-def test_the_repository_has_the_normal_and_the_treasure_table() -> None:
-    assert sorted(tables(RepoPaths())) == ["normal", "treasure"]
+def test_the_repository_has_the_normal_the_treasure_and_undervaults_tables() -> None:
+    assert sorted(tables(RepoPaths())) == ["normal", "treasure", "undervault_normal", "undervault_treasure"]
 
 
 def test_a_table_is_a_loot_table_with_one_budget_entry() -> None:
@@ -280,6 +280,99 @@ def test_what_the_tables_hold_is_what_the_design_asks() -> None:
     # Diamonds rather than iron at Haven, in a treasure room.
     rich = {option.item for option in treasure.options_at("haven") if isinstance(option, ItemOptionDef)}
     assert "minecraft:diamond" in rich and "minecraft:iron_ingot" not in rich
+
+
+# ---- Tables like another table (RLM-732) ----
+
+
+TEMPLATE = "minecraft:netherite_upgrade_smithing_template"
+
+
+def like(repo: RepoPaths, table: str, text: str) -> None:
+    (repo.content / "container_loot" / f"{table}.yaml").write_text(f"id: {table}\n{text}", encoding="utf-8")
+
+
+def test_a_table_like_another_takes_its_fields_and_adds_its_options() -> None:
+    paths = RepoPaths()
+    both = tables(paths)
+    for name in ("normal", "treasure"):
+        base, own = both[name], both[f"undervault_{name}"]
+        assert (own.budget, own.kill_points, own.luck_percent, own.tiers) == (
+            base.budget,
+            base.kill_points,
+            base.luck_percent,
+            base.tiers,
+        )
+        assert own.options[:-1] == base.options
+        added = own.options[-1]
+        assert isinstance(added, ItemOptionDef) and (added.item, added.limit) == (TEMPLATE, 1)
+        # The generated table is whole: the other table's options, then its own.
+        files = generated(paths)
+        entry, base_entry = (
+            json.loads(files[f"{TABLES}/{table}.json"])["pools"][0]["entries"][0]
+            for table in (f"undervault_{name}", name)
+        )
+        assert entry["options"][:-1] == base_entry["options"]
+        assert entry["options"][-1]["entry"] == {"type": "minecraft:item", "name": TEMPLATE}
+        assert {**entry, "options": []} == {**base_entry, "options": []}
+
+
+def test_a_field_a_table_sets_itself_wins_over_the_table_it_is_like(repo: RepoPaths) -> None:
+    like(
+        repo,
+        "rich",
+        "like: realmforge:normal\nluck_percent: 9\nbudget: {min: 600, medium: 900, max: 1800}\n",
+    )
+    loaded = tables(repo)
+    normal, rich = loaded["normal"], loaded["rich"]
+    assert rich.luck_percent == 9 and rich.budget.model_dump() == {"min": 600, "medium": 900, "max": 1800}
+    assert (rich.kill_points, rich.tiers, rich.options) == (normal.kill_points, normal.tiers, normal.options)
+
+
+def test_a_field_set_to_its_default_wins_too(repo: RepoPaths) -> None:
+    edit(repo, "normal", "luck_percent: 5", "luck_percent: 8")
+    like(repo, "plain", "like: realmforge:normal\nluck_percent: 5\n")
+    like(repo, "same", "like: realmforge:normal\n")
+    loaded = tables(repo)
+    assert (loaded["plain"].luck_percent, loaded["same"].luck_percent) == (5, 8)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("like: realmforge:nothing\n", "unknown container loot table 'realmforge:nothing'"),
+        ("like: minecraft:normal\n", "unknown container loot table 'minecraft:normal'"),
+        ("like: realmforge:undervault_normal\n", "is itself like realmforge:normal"),
+        ("like: realmforge:broken\n", "is itself like realmforge:broken"),
+        ("luck_percent: 5\n", "a table without like needs its own budget, tiers, options"),
+    ],
+)
+def test_a_like_names_a_table_that_is_written_out(repo: RepoPaths, text: str, expected: str) -> None:
+    like(repo, "broken", text)
+    problems = problems_for(repo)
+    assert any("broken.yaml" in p and expected in p for p in problems), problems
+
+
+def test_an_added_option_is_validated_like_any_other(repo: RepoPaths) -> None:
+    edit(repo, "undervault_normal", TEMPLATE, "minecraft:netherite_upgrade")
+    problems = problems_for(repo)
+    assert any("undervault_normal.yaml" in p and "minecraft:netherite_upgrade" in p for p in problems)
+
+
+@pytest.mark.parametrize(
+    ("table_id", "target"), [("undervault_normal", 1 / 4), ("undervault_treasure", 2 / 3)]
+)
+def test_the_smithing_template_is_a_fairly_common_find_in_undervault(table_id: str, target: float) -> None:
+    table = tables(RepoPaths())[table_id]
+    options = table.options_at("frontier")
+    template = next(
+        index
+        for index, option in enumerate(options)
+        if isinstance(option, ItemOptionDef) and option.item == TEMPLATE
+    )
+    simulation = simulate(table, "frontier", ROLLS, seed=732)
+    share = sum(template in picks for picks in simulation.picks) / ROLLS
+    assert abs(share - target) < 0.05, share
 
 
 # ---- Validation ----

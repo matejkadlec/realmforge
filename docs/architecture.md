@@ -2988,8 +2988,10 @@ proc engine at its end exists since C3a and serves passive spells.
   is a validation rule: a denylist plus a minimum value per tier.
 - **Container loot by loot points** (RLM-289, [ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md),
   [container loot design](design/container-loot.md)): what a dungeon's chest or barrel holds comes from
-  `content/container_loot/` (`normal`, `treasure`), which the pipeline writes as the loot tables
-  `realmforge:containers/<id>`. Vanilla's pools roll each on their own and cannot share a budget, so a table is one
+  `content/container_loot/` (`normal`, `treasure`, and Undervault's own two, `undervault_normal` and
+  `undervault_treasure`), which the pipeline writes as the loot tables `realmforge:containers/<id>`. A table may be
+  `like` another and add its options (RLM-732); the loader resolves that once (`schema/container_loot.py`, `resolve`),
+  so validation, the generator and the simulation see whole tables, and the game knows no `like`. Vanilla's pools roll each on their own and cannot share a budget, so a table is one
   pool with one entry of our own type, `realmforge:budget` (`loot/BudgetEntry`, a `LootPoolSingletonContainer`; in
   26.1 the registry `minecraft:loot_pool_entry_type` holds the entries' `MapCodec`s themselves):
   - **the budget** (`loot/LootBudget`): a roll's points lie between `min` and `medium` for half of all rolls and
@@ -3030,7 +3032,7 @@ proc engine at its end exists since C3a and serves passive spells.
   - **checked:** `test_container_loot.py` simulates both tables at every tier against Matěj's kill-equivalents (a
     normal container about 2, 4 and 10 kills, a treasure chest 5, 10 and 20), and `ContainerLootGameTests` checks in
     the game the decoded tables against the pipeline's budgets, a roll at two tiers and with luck, the limit, the
-    tiers' own options, money, Apotheosis's gem and affix item, both real tables at every tier and in the instance
+    tiers' own options, money, Apotheosis's gem and affix item, the real tables at every tier and in the instance
     dimension, and real containers opened through Lootr at two tiers and with luck (10, 15 and 24 diamonds from a
     table of 1,000 points), which is the evidence that Lootr hands our entry the opener and their luck.
 - **Loot containers** (RLM-288): `loot/LootContainers#place` puts a chest, a trapped chest or a barrel with a loot
@@ -5401,7 +5403,7 @@ that agents can read. So far:
 - `/qa inventory clear` (the same): empties the 27 main inventory slots and keeps the hotbar, the armor and the
   offhand;
 - `/qa loot chest|barrel <table>` (RLM-289): places a loot container two blocks in front of the player with a table
-  of `content/container_loot/` (`normal`, `treasure`), as the dungeon builder does; a player's world tier is
+  of `content/container_loot/` (`normal`, `undervault_treasure`, …), as the dungeon builder does; a player's world tier is
   Apotheosis's `/apoth set_world_tier <player> <tier>`;
 - `/qa run <command>; <command>; ...`: runs the commands in order as its source, so a playtest's setup takes one line;
   chat cuts a line at 256 characters, so the line goes into an impulse command block as `execute as @p at @p run qa

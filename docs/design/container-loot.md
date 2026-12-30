@@ -45,7 +45,8 @@ relative to the player's level and world tier.
 
 ## How it works
 
-Built by RLM-289 from `content/container_loot/` (`normal.yaml`, `treasure.yaml`).
+Built by RLM-289 from `content/container_loot/` (`normal.yaml`, `treasure.yaml`, and since RLM-732
+[Undervault's own two](#undervaults-tables)).
 
 1. **The budget** is a loot entry of our own (`realmforge:budget`): it draws a budget from the container's range,
    scaled up by the world tier and by luck, then buys options by weight, each with its cost in points, until none is
@@ -112,13 +113,36 @@ Built by RLM-289 from `content/container_loot/` (`normal.yaml`, `treasure.yaml`)
   their own for Ascent, Summit and Pinnacle, and gem ores as blocks, because those realms' content does not exist
   (RLM-658). Until then the three later tiers use Frontier's materials.
 - **No rarity band yet:** the [gear design](gear.md#the-realm-bands) gives our loot a rarity band per realm, the
-  realm the container stands in. The two tables are not a realm's, so an affix item in a container rolls at the
+  realm the container stands in. `normal` and `treasure` are not a realm's and
+  Undervault's two carry no band yet, so an affix item in a container rolls at the
   opener's tier weights alone, as Apotheosis's own chest loot does: at Frontier about one in nine is Rare or Epic,
   above Undervault's band of Common to Uncommon. RLM-567 gives our loot its bands; for containers that needs a
   table per realm (or the band on the dungeon type) and a list of rarities on `realmforge:tier_affix_item`.
 - **Trying it:** `/qa loot chest normal` and `/qa loot barrel treasure` place a loot container in front of the
   player, as the dungeon builder does; `/apoth set_world_tier @s frontier` sets the world tier. In a run, every
   chest and barrel of the rooms carries its table since RLM-290; W6's chest markers follow.
+
+### Undervault's tables
+
+A dungeon can have tables of its own that are `like` another table and only add to it (RLM-732): such a table takes
+the other one's budget, tiers and options, so a change to `normal` or `treasure` reaches it too.
+
+- **`undervault_normal` and `undervault_treasure`** are `normal` and `treasure` with one more find, the **netherite
+  upgrade smithing template**: "a fairly common item in every Undervault dungeon's loot" (Matěj, 2026-10-15,
+  [realms](realms.md)). It comes at most once from a container. The other dungeons' tables never hold it.
+- **How common** (the ticket's reading of "fairly common", for the playtest of the catacombs): about 1 of 4 normal
+  containers and 2 of 3 treasure chests at Frontier, Undervault's tier. Both price it at 300 points, two kills; the
+  weight is 11 in the normal table and 30 in the treasure table. Simulated share of containers that hold one:
+
+  | Opener's tier | Haven | Frontier | Ascent | Summit | Pinnacle |
+  | --- | --- | --- | --- | --- | --- |
+  | Normal | 24 % | 26 % | 28 % | 30 % | 32 % |
+  | Treasure | 64 % | 66 % | 69 % | 71 % | 73 % |
+
+- **What it takes the place of:** the budget stays the same, so the other options come a little less often (a gem in
+  18 % instead of 20 % of normal containers at Frontier, an affix item in 12 % instead of 13 %).
+- **In use** with Undervault's two dungeon types, the catacombs and the stone arena; until then
+  `/qa loot chest undervault_treasure` places one.
 
 ## How many containers a room keeps
 

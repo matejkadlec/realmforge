@@ -41,6 +41,7 @@ from realmforge_tools.schema import (
     ChapterDef,
     ClassDef,
     ContainerLootDef,
+    ContainerLootFileDef,
     CurveDef,
     DimensionRulesDef,
     DungeonTypeDef,
@@ -70,6 +71,7 @@ from realmforge_tools.schema import (
     TextGroupDef,
 )
 from realmforge_tools.schema.coin import coin_chain
+from realmforge_tools.schema.container_loot import LikeError, resolve
 from realmforge_tools.schema.leveling import KILL_XP
 from realmforge_tools.schema.quest import book_quests
 from realmforge_tools.schema.room import (
@@ -321,6 +323,9 @@ def load_content(
         problems += unbuilt
     if problems:
         raise ValidationFailed(problems)
+    container_loot = _container_loot(loaded["container_loot"], problems)
+    if problems:
+        raise ValidationFailed(problems)
 
     def by_id(entries: list[Entry]) -> tuple[Entry, ...]:
         return tuple(sorted(entries, key=lambda e: (e.model.id, e.source)))
@@ -365,7 +370,7 @@ def load_content(
         recipe_removals=by_id(loaded["recipe_removals"]),
         netherite_upgrades=by_id(loaded["netherite_upgrades"]),
         merchants=by_id(loaded["merchants"]),
-        container_loot=by_id(loaded["container_loot"]),
+        container_loot=by_id(container_loot),
         worldgen=tuple(sorted(worldgen, key=lambda f: (f.directory, f.id))),
         rooms=rooms,
         room_reviews=reviews,
@@ -390,6 +395,20 @@ def _load_entry(file: Path, rel: str, model: type[BaseModel], problems: list[Pro
             location = ".".join(str(part) for part in err["loc"])
             problems.append(Problem(rel, location, err["msg"]))
         return None
+
+
+def _container_loot(
+    written: list[Entry[ContainerLootFileDef]], problems: list[Problem]
+) -> list[Entry[ContainerLootDef]]:
+    """The whole container loot tables: every ``like`` replaced by what it stands for (RLM-732)."""
+    files = {entry.model.id: entry.model for entry in written}
+    tables: list[Entry[ContainerLootDef]] = []
+    for entry in written:
+        try:
+            tables.append(Entry(entry.source, resolve(entry.model, files)))
+        except LikeError as e:
+            problems.append(Problem(entry.source, "like", str(e)))
+    return tables
 
 
 def _load_worldgen(file: Path, rel: str, paths: RepoPaths, problems: list[Problem]) -> WorldgenFile | None:
