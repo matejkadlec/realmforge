@@ -8,7 +8,8 @@ another container stands on becomes the full block most of its neighbours are, s
 is left; any other becomes air.
 
 A ``chest`` data marker is a chest too (RLM-736): the builder puts one there, so it counts wherever a chest block does.
-A room's design keeps its cell free, so a dropped one always leaves air.
+A room's design keeps its cell free, so a dropped one always leaves air. A ``reward`` marker (RLM-744) is such a spot
+too, but in the room that ends a run it is the reward chest, which no draw drops.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Literal
 
-from realmforge_tools.rooms.check import CHEST_MARKER, LOOT_TABLE, markers
+from realmforge_tools.rooms.check import CHEST_MARKER, LOOT_TABLE, REWARD_MARKER, markers
 from realmforge_tools.rooms.structure import AIR, BlockState, Pos, Structure, count_chests
 
 CHEST = "minecraft:chest"
@@ -41,36 +42,44 @@ _EMBEDDED = 4
 
 @dataclass(frozen=True)
 class Candidate:
-    """A container the draw may drop: where it is in the template, its kind, and the block it leaves behind."""
+    """A container the draw may drop: where it is in the template, its kind, the block it leaves behind, and whether
+    it is the room's ``reward`` marker, which the room that ends a run always keeps."""
 
     pos: Pos
     kind: Kind
     instead: BlockState
+    reward: bool = False
 
 
 def candidates(structure: Structure) -> list[Candidate]:
-    """The room's single chests, its ``chest`` markers and its barrels, in template order (by y, x, z), each with the
-    block it leaves."""
+    """The room's single chests, its ``chest`` and ``reward`` markers and its barrels, in template order (by y, x, z),
+    each with the block it leaves."""
     blocks = {block.pos: block.state for block in structure.blocks}
     spots = chest_markers(structure)
+    rewards = reward_markers(structure)
     found = []
     for pos, state in sorted(blocks.items(), key=lambda item: (item[0][1], item[0][0], item[0][2])):
         kind = _kind(state)
         if pos in spots:
-            found.append(Candidate(pos, "chest", BlockState(AIR)))
+            found.append(Candidate(pos, "chest", BlockState(AIR), pos in rewards))
         elif kind is not None:
             found.append(Candidate(pos, kind, _instead(pos, blocks, spots)))
     return found
 
 
 def chest_markers(structure: Structure) -> set[Pos]:
-    """The cells of the room's ``chest`` markers."""
-    return {pos for name, pos in markers(structure) if name == CHEST_MARKER}
+    """The cells of the room's chest spots: its ``chest`` markers and its ``reward`` markers."""
+    return {pos for name, pos in markers(structure) if name in (CHEST_MARKER, REWARD_MARKER)}
+
+
+def reward_markers(structure: Structure) -> set[Pos]:
+    """The cells of the room's ``reward`` markers."""
+    return {pos for name, pos in markers(structure) if name == REWARD_MARKER}
 
 
 def chests(structure: Structure) -> int:
     """The room's chests as the planner counts them: its chest blocks, trapped ones included, and its ``chest``
-    markers."""
+    and ``reward`` markers."""
     return count_chests(structure) + len(chest_markers(structure))
 
 
@@ -81,8 +90,8 @@ def count(structure: Structure, kind: Kind) -> int:
 
 def loot_containers(structure: Structure) -> int:
     """The chests, trapped chests and barrels of a room or a set piece that name no loot table of their own, and a
-    room's ``chest`` markers: the ones that get their dungeon type's container loot table when a run is built
-    (RLM-290). Without one they would stand empty, which no container in a dungeon may (ADR 0041)."""
+    room's ``chest`` and ``reward`` markers: the ones that get their dungeon type's container loot table when a run is
+    built (RLM-290). Without one they would stand empty, which no container in a dungeon may (ADR 0041)."""
     return sum(
         block.state.name in LOOT_CONTAINERS and LOOT_TABLE not in (block.nbt or {})
         for block in structure.blocks
