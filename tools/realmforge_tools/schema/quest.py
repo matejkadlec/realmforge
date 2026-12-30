@@ -1,15 +1,16 @@
 """Quests: ``content/quests/<id>.yaml``, the quest book that FTB Quests shows (architecture 16, ADR 0006).
 
-A quest belongs to a chapter of ``content/chapters/``, stands at a position on the chapter's page, waits for the
-quests it depends on, and is completed by its tasks: items to bring (detected or consumed), an advancement, a
-statistic, kills, a dimension to enter, a checkmark the player clicks, or one of our own (Q1-2): a character level to
-reach, a dungeon to complete or a spell to cast. FTB Quests has no task type of ours (ADR 0006), so each of our tasks
+A quest belongs to a chapter of ``content/chapters/``, stands at a position on the chapter's page, or on a quest page
+of its own choice (``page``, ``content/quest_pages/``, RLM-712), waits for the quests it depends on, and is completed by its tasks: items to bring (detected or consumed), an advancement, a
+statistic, kills (of an entity type or of a tag of them), a structure to visit, a dimension to enter, a checkmark the
+player clicks, or one of our own (Q1-2): a character level to reach, a dungeon to complete or a spell to cast. FTB Quests has no task type of ours (ADR 0006), so each of our tasks
 becomes an advancement without a display, completed by one of our criteria triggers, that FTB Quests' advancement task
 reads. Its rewards are items and our own advancements, such as a realm's unlock ``realmforge:realm/<id>``, and its
 character XP, which nobody writes: the pipeline computes it from the quest's ``level`` and ``type`` (``quest_xp``,
 RLM-189; ``xp`` replaces it) and adds it as a ``CommandReward`` that runs our operator command ``/realmforge xp
 quest``. A quest with ``buy`` is a purchase in the quest shop (Q1-4, RLM-424): the book holds one quest per allowed
-purchase, each taking the price in coins and giving the item (``book_quests``). A chapter's last quest says
+purchase, each taking the price in coins and giving the item (``book_quests``). A ``repeatable`` quest (RLM-712) takes
+items and gives its rewards again and again, without a limit. A chapter's last quest says
 ``completes_chapter: true`` and grants the chapter's advancement ``realmforge:chapter/<id>``, which raises the level cap
 (C2). Every advancement reward is per player and claims itself, so each member of an FTB Teams team gets it
 (architecture 16, RLM-73).
@@ -26,7 +27,7 @@ waits for every mandatory (non-optional) quest of its realm in its chapter (RLM-
 ``generate/quests.py`` writes the quest book as FTB Quests 26.1.2's JSON5 files into ``pack/config/ftbquests/quests/``.
 FTB Quests saves a player's progress under the ids of its chapters, quests, tasks and rewards: an id it cannot read, or
 one that two objects share, is replaced by a random one, and the progress is lost. Every id is therefore derived from
-a key (``object_id``): a chapter's and a quest's from their content ids, a task's and a reward's from the quest's id and
+a key (``object_id``): a chapter's, a page's, a page group's and a quest's from their content ids, a task's and a reward's from the quest's id and
 the task's or reward's key, which defaults to its type and target (``item:minecraft:diamond``). Reordering tasks or
 changing a count, a position or a text keeps every id; changing a target changes that task's or reward's id, unless
 its ``key`` keeps the old one.
@@ -53,6 +54,7 @@ from realmforge_tools.schema.common import (
     UniqueResourceIds,
 )
 from realmforge_tools.schema.curve import CurveDef
+from realmforge_tools.schema.dimension_rules import StructureRef
 from realmforge_tools.schema.leveling import java_round
 
 # FTB Quests reads a quest object's id as 16 hex digits into a Java long and rejects 0 and 1 (BaseQuestFile#readID;
@@ -93,6 +95,16 @@ def chapter_key(chapter_id: str) -> str:
     return f"realmforge:chapter/{chapter_id}"
 
 
+def page_key(page_id: str) -> str:
+    """The key of a quest page (``content/quest_pages/``)."""
+    return f"realmforge:quest_page/{page_id}"
+
+
+def page_group_key(group_id: str) -> str:
+    """The key of a group of quest pages."""
+    return f"realmforge:quest_page_group/{group_id}"
+
+
 def quest_key(quest_id: str) -> str:
     return f"realmforge:quest/{quest_id}"
 
@@ -116,7 +128,7 @@ TYPED_LEVEL = re.compile(r"\b(?:level|lvl|lv)\.?\s*\d", re.IGNORECASE)
 
 
 class PositionDef(StrictModel):
-    """Where the quest stands on its chapter's page, in FTB Quests' grid units (one quest is 1 wide)."""
+    """Where the quest stands on its page, in FTB Quests' grid units (one quest is 1 wide)."""
 
     x: float = Field(
         ge=-_MAX_POSITION, le=_MAX_POSITION, allow_inf_nan=False, description="Right is positive."
@@ -181,15 +193,58 @@ class StatTaskDef(_TaskDef):
 
 
 class KillTaskDef(_TaskDef):
-    """Kill mobs of a type after the quest opens (not retroactive: prefer an advancement or a statistic where one
-    exists, research notes 3)."""
+    """Kill mobs of a type, or of any type in a tag, after the quest opens (not retroactive: prefer an advancement or
+    a statistic where one exists, research notes 3)."""
 
     type: Literal["kill"]
-    entity: ResourceId
+    entity: ResourceId | None = Field(
+        default=None, description="The entity type, e.g. minecraft:zombie. Give this or entity_tag."
+    )
+    entity_tag: ResourceId | None = Field(
+        default=None,
+        description=(
+            "An entity type tag instead of one type, without its #, e.g. minecraft:undead: a kill of any of its types "
+            "counts. The task then needs a title, since a tag has no name in the game."
+        ),
+    )
     count: int = Field(default=1, ge=1, le=_INT_MAX)
 
+    @model_validator(mode="after")
+    def _one_target(self) -> KillTaskDef:
+        if (self.entity is None) == (self.entity_tag is None):
+            raise ValueError("a kill task names either an entity or an entity_tag")
+        if self.entity_tag is not None and self.title is None:
+            raise ValueError(
+                "a kill task with an entity_tag needs a title ('Slay 10 undead'): a tag has no name in the game, so "
+                "the player would read its id"
+            )
+        return self
+
+    @property
+    def target(self) -> str:
+        """What to kill: the entity type, or the tag after ``#``."""
+        return self.entity if self.entity is not None else f"#{self.entity_tag}"
+
     def default_key(self) -> str:
-        return f"kill:{self.entity}"
+        return f"kill:{self.target}"
+
+
+class StructureTaskDef(_TaskDef):
+    """Visit a structure: stand inside one of its pieces after the quest opens. Any structure of a tag or of a list
+    counts. Titled from the quest's ``place.name`` ("Visit the Trial Chambers") unless it has a ``title``."""
+
+    type: Literal["structure"]
+    structure: StructureRef | Annotated[UniqueResourceIds, Field(min_length=1)] = Field(
+        description=(
+            "The structure to visit, e.g. minecraft:trial_chambers, a structure tag after #, e.g. #minecraft:village, "
+            "or a list of structures of which any one counts, for which the pipeline writes the tag "
+            "realmforge:quest/<quest>."
+        )
+    )
+
+    def default_key(self) -> str:
+        # A list's key names none of its structures, so adding one keeps the task's id and the players' progress.
+        return "structures" if isinstance(self.structure, list) else f"structure:{self.structure}"
 
 
 class DimensionTaskDef(_TaskDef):
@@ -255,6 +310,7 @@ TaskDef = Annotated[
     | AdvancementTaskDef
     | StatTaskDef
     | KillTaskDef
+    | StructureTaskDef
     | DimensionTaskDef
     | CheckmarkTaskDef
     | LevelTaskDef
@@ -267,13 +323,33 @@ OwnTaskDef = LevelTaskDef | DungeonTaskDef | SpellTaskDef
 OWN_TASKS = (LevelTaskDef, DungeonTaskDef, SpellTaskDef)
 # Tasks that send the player somewhere or after something; a quest with one needs its recommended level. A checkmark,
 # a level and a spell are done anywhere.
-ERRAND_TASKS = (ItemTaskDef, AdvancementTaskDef, StatTaskDef, KillTaskDef, DimensionTaskDef, DungeonTaskDef)
+ERRAND_TASKS = (
+    ItemTaskDef,
+    AdvancementTaskDef,
+    StatTaskDef,
+    KillTaskDef,
+    StructureTaskDef,
+    DimensionTaskDef,
+    DungeonTaskDef,
+)
 
 
 def task_advancement_path(quest_id: str, task: OwnTaskDef) -> str:
     """The path of the advancement that stands for one of our own tasks: ``quest/<quest>/<key>``, the key's colons as
     slashes (``realmforge:quest/first_steps/level/5``), so it keeps its id as long as the task keeps its key."""
     return f"quest/{quest_id}/{task.effective_key().replace(':', '/')}"
+
+
+def structure_tag_path(quest_id: str) -> str:
+    """The path of the structure tag that stands for a structure task's list: ``realmforge:quest/<quest>``."""
+    return f"quest/{quest_id}"
+
+
+def structure_reference(quest_id: str, task: StructureTaskDef) -> str:
+    """What FTB Quests' structure task names: the structure, the tag after ``#``, or the tag written for a list."""
+    if isinstance(task.structure, list):
+        return f"#{MOD_ID}:{structure_tag_path(quest_id)}"
+    return task.structure
 
 
 class _RewardDef(StrictModel):
@@ -403,7 +479,16 @@ class QuestDef(StrictModel):
     """A quest in the quest book: where it stands, what opens it, what completes it and what it gives."""
 
     id: ContentId
-    chapter: ContentId = Field(description="The chapter of content/chapters/ whose page shows the quest.")
+    chapter: ContentId = Field(
+        description=(
+            "The chapter of content/chapters/ the quest belongs to, whatever page shows it: its level cap, its "
+            "mandatory quests and its last quest count by this. Its page shows the quest unless page names another."
+        )
+    )
+    page: ContentId | None = Field(
+        default=None,
+        description="A page of content/quest_pages/ that shows the quest instead of its chapter's page.",
+    )
     realm: ContentId = Field(
         description=(
             "Where: the realm of content/realms/ the quest takes place in (overworld for the Overworld). Its "
@@ -462,7 +547,15 @@ class QuestDef(StrictModel):
     )
     hide_until_dependencies_complete: bool = Field(
         default=False,
-        description="Show the quest on its chapter's page only once every quest it depends on is completed.",
+        description="Show the quest on its page only once every quest it depends on is completed.",
+    )
+    repeatable: bool = Field(
+        default=False,
+        description=(
+            "The quest starts over once its rewards are claimed, without a limit: items for coins in the quest shop. "
+            "Only for quests whose every task is an item task with consume: true. It says its xp itself, 0 for none, "
+            "since it pays it every time, and no quest can wait for it."
+        ),
     )
     type: QuestType = Field(
         default="standard",
@@ -531,6 +624,8 @@ class QuestDef(StrictModel):
                     "a quest that buys something is optional (optional: true), and neither completes its chapter "
                     "nor is a final boss quest: a purchase never counts towards the story"
                 )
+        if self.repeatable:
+            self._check_repeatable()
         errands = sorted({task.type for task in self.tasks if isinstance(task, ERRAND_TASKS)})
         if errands and self.level is None:
             raise ValueError(
@@ -543,6 +638,19 @@ class QuestDef(StrictModel):
                     f"{field} types a level by hand ({text.en_us!r}): levels come from data (the quest's level, our "
                     "level tasks), which the generated text names"
                 )
+        structure_tasks = [task for task in self.tasks if isinstance(task, StructureTaskDef)]
+        if any(task.title is None for task in structure_tasks) and (
+            self.place is None or self.place.name is None
+        ):
+            raise ValueError(
+                "a structure task is titled from the quest's place.name ('Visit the Trial Chambers'): give the place "
+                "its structure and name, or the task a title"
+            )
+        if sum(isinstance(task.structure, list) for task in structure_tasks) > 1:
+            raise ValueError(
+                f"two structure tasks with a list would share the tag {MOD_ID}:{structure_tag_path(self.id)}: a quest "
+                "has at most one, so use a structure tag for the other"
+            )
         paths = [task_advancement_path(self.id, task) for task in self.tasks if isinstance(task, OWN_TASKS)]
         for path in paths:
             if any(segment in ("", ".", "..") for segment in path.split("/")):
@@ -566,6 +674,31 @@ class QuestDef(StrictModel):
                     "its own id"
                 )
         return self
+
+    def _check_repeatable(self) -> None:
+        """FTB Quests starts a repeatable quest over when a player has claimed its last reward: it resets the tasks'
+        progress and takes the quest's completion back (``Quest#resetProgressIfRepeatable``, 26.1.2.9)."""
+        if self.completes_chapter or self.requires_mandatory or self.buy is not None:
+            raise ValueError(
+                "a repeatable quest neither completes its chapter nor is a final boss quest nor buys something (buy "
+                "has its own limit): it is never done for good"
+            )
+        for i, task in enumerate(self.tasks):
+            if not isinstance(task, ItemTaskDef) or not task.consume:
+                raise ValueError(
+                    f"tasks.{i} ({task.type}) cannot repeat: every task of a repeatable quest is an item task with "
+                    "consume: true, since any other would be done again at once or never"
+                )
+        if self.xp is None:
+            raise ValueError(
+                "a repeatable quest gives its character XP every time, without a limit: say how much with xp, 0 for "
+                "none"
+            )
+        if not self.rewards and self.xp == 0:
+            raise ValueError(
+                "a repeatable quest needs a reward: it starts over when its last reward is claimed, so without one it "
+                "never does"
+            )
 
     @property
     def purchase(self) -> int:
@@ -680,7 +813,7 @@ def quest_object_keys(quest: QuestDef) -> list[str]:
 
 def mandatory_quests(quest: QuestDef, quests: Iterable[QuestDef]) -> list[str]:
     """The quests a realm's final boss quest (``requires_mandatory``) also waits for (RLM-367): every mandatory
-    (non-optional) quest of its realm in its chapter, but itself, the quests that come after it (which depend on it,
+    (non-optional) quest of its realm in its chapter, but repeatable ones, which are never done for good, itself, the quests that come after it (which depend on it,
     directly or through others) and any other quest that waits for them. Empty for any other quest."""
     if not quest.requires_mandatory:
         return []
@@ -703,6 +836,7 @@ def mandatory_quests(quest: QuestDef, quests: Iterable[QuestDef]) -> list[str]:
         and other.realm == quest.realm
         and other.chapter == quest.chapter
         and not other.optional
+        and not other.repeatable
         and not other.requires_mandatory
         and other.id not in after
     )

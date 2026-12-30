@@ -5,15 +5,17 @@ SNBT. Every file here is JSON after a comment header, which JSON5 allows, in ``p
 
 - ``data.json5``: the book's settings: FTB Quests' file version and its defaults (rewards per player and claimed by
   hand, linear progression), never ``suppress_all_autoclaiming``;
-- ``chapter_groups.json5``: no groups, so every chapter is in the default group;
-- ``chapters/<chapter>.json5``: a chapter of content/chapters/, placed by its ``order``, with its quests, their tasks
-  and their rewards;
+- ``chapter_groups.json5``: the groups of the quest pages (RLM-712); FTB Quests adds its default group before them,
+  which holds every chapter without one;
+- ``chapters/<page>.json5``: a page of the book, which FTB Quests calls a chapter, with its quests, their tasks and their
+  rewards: a story chapter of content/chapters/ or a quest page of content/quest_pages/ (``book_pages``);
 - ``lang/en_us/``: the texts, split as FTB Quests saves them (``TranslationTable#splitAndSerialize``): the chapters'
-  titles with their level range in ``chapter.json5`` (``schema/chapter.title_with_levels``), the quests' titles, subtitles and descriptions and the tasks' titles in
-  ``chapters/<chapter>.json5``, the rewards' titles in ``reward.json5``. A key is ``<type>.<id>.<field>``
+  titles with their level range (``schema/chapter.title_with_levels``) and the quest pages' titles and subtitles in
+  ``chapter.json5``, the groups' titles in ``chapter_group.json5``, the quests' titles, subtitles and descriptions and
+  the tasks' titles in ``chapters/<page>.json5``, the rewards' titles in ``reward.json5``. A key is ``<type>.<id>.<field>``
   (``TranslationManager#makeKey``).
 
-A chapter is written once it has a quest, and nothing at all while content/quests/ is empty, so the pack keeps no quest
+A page is written once it has a quest, and nothing at all while content/quests/ is empty, so the pack keeps no quest
 book of ours until Q2 adds quests. FTB Quests rewrites the book in the instance whenever it loads it
 (``Chapter#addQuest`` marks it changed), in its own JSON5 style and with its defaults added, keeping every id and value
 written here (checked with a GameTest server, 2026-10-25); packwiz-installer brings these files back at the next
@@ -35,16 +37,23 @@ mandatory quests (``schema/quest.quest_dependencies``, RLM-367).
 The generator writes the book's quests (``Content.book_quests``), not the files' one to one: a quest's character XP
 is a reward the pipeline computes from its level and type (RLM-189), paid by ``/realmforge xp quest`` with the quest's
 level, and a quest that buys something (Q1-4) becomes one quest per allowed purchase, each taking the price in coins
-(item tasks that consume) and hidden until the one before it is bought, since FTB Quests has no repeat limit.
+(item tasks that consume) and hidden until the one before it is bought, since FTB Quests has no repeat limit. A
+repeatable quest is FTB Quests' own (``can_repeat``).
+
+A structure task that lists structures gets a structure tag in the core mod's data, ``realmforge:quest/<quest>``, which
+FTB Quests' structure task names (``structure_tag``).
 
 For the QA mod it writes ``GeneratedQuestBookExpectations`` (every chapter, quest, task and reward, which a GameTest
 compares with the book FTB Quests loaded) and, from sample tasks, advancements in the QA mod's own data that a
-GameTest completes through the triggers.
+GameTest completes through the triggers. While no real quest exists, a small sample book (``sample_book``), written by
+the same code into the QA mod's data, shows that FTB Quests reads what this file writes.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -73,22 +82,32 @@ from realmforge_tools.schema.quest import (
     RewardDef,
     SpellTaskDef,
     StatTaskDef,
+    StructureTaskDef,
     TaskDef,
     XpRewardDef,
     chapter_key,
     code_string,
     object_id,
+    page_group_key,
+    page_key,
     quest_dependencies,
     quest_key,
     quest_rewards,
     reward_key,
+    structure_reference,
+    structure_tag_path,
     task_advancement_path,
     task_key,
 )
+from realmforge_tools.schema.quest_page import QuestPageDef, QuestPageGroupDef
+from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.schema.spell import SELF, SpellDef
 from realmforge_tools.schema.text import text_key
 
-SOURCES = "content/quests/ and content/chapters/"
+SOURCES = "content/quests/, content/quest_pages/ and content/chapters/"
+SAMPLE_SOURCES = "the sample book of tools/realmforge_tools/generate/quests.py (sample_book)"
+# Where the sample book lies in the QA mod's data, which a GameTest copies into a folder for FTB Quests to read.
+SAMPLE_BOOK_DIR = "sample_quest_book"
 # The resource the QA GameTest's bare caster has: a sample spell is free or costs it (castable_sample).
 MANA = f"{MOD_ID}:mana"
 LOCALE = "en_us"
@@ -121,62 +140,180 @@ AUTO_CLAIM_ENABLED = "enabled"
 AUTO_CLAIM_DISABLED = "disabled"
 
 
+@dataclass(frozen=True)
+class BookPage:
+    """A page of the quest book, which FTB Quests calls a chapter: a story chapter's, or a quest page."""
+
+    id: str
+    key: str
+    title: str
+    subtitle: str | None
+    icon: str | None
+    group: QuestPageGroupDef | None
+    # Its place in its group (the default group without one), from 0, as FTB Quests saves ``order_index``.
+    index: int
+    quests: list[QuestDef]
+
+
 def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
-    files: dict[Path, bytes] = {
-        java_file_path(paths.qa_generated / "java", QA_GENERATED_PACKAGE, "GeneratedQuestBookExpectations"): (
-            _expectations(content)
-        ),
-    }
-    qa_advancements = paths.qa_generated / "resources" / "data" / QA_MOD_ID / "advancement"
-    for path, task in sample_tasks(content):
-        files[qa_advancements / f"{path}.json"] = dump_json(task_advancement(task))
-    if not content.quests:
-        return files
-    root = paths.pack_quests
-    lang = root / "lang" / LOCALE
-    chapters = {entry.model.id: entry.model for entry in content.chapters}
+    names = _Names(content, paths)
     realms = {entry.model.id: entry.model for entry in content.realms}
     every_quest = content.book_quests()
-    by_chapter: dict[str, list[QuestDef]] = {}
-    for quest in every_quest:
-        by_chapter.setdefault(quest.chapter, []).append(quest)
-    names = _Names(content, paths)
-
-    files |= {
-        root / "data.json5": _json5(_data()),
-        root / "chapter_groups.json5": _json5({"chapter_groups": []}),
+    pages = book_pages(
+        [entry.model for entry in content.chapters],
+        realms,
+        [entry.model for entry in content.quest_pages],
+        every_quest,
+    )
+    sample_quests, sample_quest_pages = sample_book(content)
+    sample_pages = book_pages(
+        [entry.model for entry in content.chapters], realms, sample_quest_pages, sample_quests
+    )
+    files: dict[Path, bytes] = {
+        java_file_path(paths.qa_generated / "java", QA_GENERATED_PACKAGE, "GeneratedQuestBookExpectations"): (
+            _expectations(content, pages, every_quest, sample_pages, sample_quests)
+        ),
     }
-    advancements = data_dir(paths) / "advancement"
-    chapter_titles: dict[str, Any] = {}
-    reward_titles: dict[str, Any] = {}
-    for index, chapter in enumerate(ordered_chapters(chapters, by_chapter)):
-        quests = sorted(by_chapter[chapter.id], key=lambda quest: quest.id)
-        files[root / "chapters" / f"{chapter.id}.json5"] = _json5(
-            _chapter(chapter, index, quests, every_quest)
-        )
-        chapter_titles[_translation_key("chapter", chapter_key(chapter.id), "title")] = title_with_levels(
-            chapter, realms[chapter.realm]
-        )
-        texts: dict[str, Any] = {}
-        for quest in quests:
-            texts.update(_quest_texts(quest, names))
-            reward_titles.update(_reward_titles(quest))
-            for task in quest.tasks:
-                if isinstance(task, OWN_TASKS):
-                    path = task_advancement_path(quest.id, task)
-                    files[advancements / f"{path}.json"] = dump_json(task_advancement(task))
-        files[lang / "chapters" / f"{chapter.id}.json5"] = _json5(texts)
-    files[lang / "chapter.json5"] = _json5(chapter_titles)
-    if reward_titles:
-        files[lang / "reward.json5"] = _json5(reward_titles)
+    qa_data = paths.qa_generated / "resources" / "data"
+    for path, task in sample_tasks(content):
+        files[qa_data / QA_MOD_ID / "advancement" / f"{path}.json"] = dump_json(task_advancement(task))
+    files |= _book(qa_data / QA_MOD_ID / SAMPLE_BOOK_DIR, SAMPLE_SOURCES, sample_pages, sample_quests, names)
+    files |= _quest_data(qa_data / MOD_ID, sample_quests)
+    if every_quest:
+        files |= _book(paths.pack_quests, SOURCES, pages, every_quest, names)
+        files |= _quest_data(data_dir(paths), every_quest)
     return files
 
 
-def ordered_chapters(
-    chapters: dict[str, ChapterDef], by_chapter: dict[str, list[QuestDef]]
-) -> list[ChapterDef]:
-    """The chapters with quests, in story order: the order of the written chapter files (``order_index``)."""
-    return sorted((chapters[chapter_id] for chapter_id in by_chapter), key=lambda chapter: chapter.order)
+def _book(
+    root: Path, sources: str, pages: list[BookPage], every_quest: list[QuestDef], names: _Names
+) -> dict[Path, bytes]:
+    """The files of a quest book in the folder ``root``, as FTB Quests reads them."""
+
+    def json5(data: dict[str, Any]) -> bytes:
+        return header(Path(__file__), sources).encode("utf-8") + dump_json(data)
+
+    lang = root / "lang" / LOCALE
+    groups = page_groups(pages)
+    files = {
+        root / "data.json5": json5(_data()),
+        root / "chapter_groups.json5": json5(
+            {"chapter_groups": [{"id": _code(page_group_key(group.id))} for group in groups]}
+        ),
+    }
+    page_texts: dict[str, Any] = {}
+    reward_titles: dict[str, Any] = {}
+    for page in pages:
+        files[root / "chapters" / f"{page.id}.json5"] = json5(_chapter(page, every_quest))
+        page_texts[_translation_key("chapter", page.key, "title")] = page.title
+        if page.subtitle is not None:
+            # A list, one entry per line (TranslationKey.CHAPTER_SUBTITLE).
+            page_texts[_translation_key("chapter", page.key, "chapter_subtitle")] = [page.subtitle]
+        texts: dict[str, Any] = {}
+        for quest in page.quests:
+            texts.update(_quest_texts(quest, names))
+            reward_titles.update(_reward_titles(quest))
+        files[lang / "chapters" / f"{page.id}.json5"] = json5(texts)
+    files[lang / "chapter.json5"] = json5(page_texts)
+    if groups:
+        files[lang / "chapter_group.json5"] = json5(
+            {
+                _translation_key("chapter_group", page_group_key(group.id), "title"): group.title.en_us
+                for group in groups
+            }
+        )
+    if reward_titles:
+        files[lang / "reward.json5"] = json5(reward_titles)
+    return files
+
+
+def _quest_data(data: Path, quests: list[QuestDef]) -> dict[Path, bytes]:
+    """What the quests need in our own data (``data`` is a ``data/realmforge`` folder): an advancement per task of our
+    own kinds and a structure tag per structure task with a list."""
+    files: dict[Path, bytes] = {}
+    for quest in quests:
+        for task in quest.tasks:
+            if isinstance(task, OWN_TASKS):
+                path = task_advancement_path(quest.id, task)
+                files[data / "advancement" / f"{path}.json"] = dump_json(task_advancement(task))
+            elif isinstance(task, StructureTaskDef) and isinstance(task.structure, list):
+                path = structure_tag_path(quest.id)
+                files[data / "tags" / "worldgen" / "structure" / f"{path}.json"] = dump_json(
+                    structure_tag(task.structure)
+                )
+    return files
+
+
+def structure_tag(structures: list[str]) -> dict[str, Any]:
+    """The structure tag for a structure task's list. Another mod's structure is not required: the core mod also runs
+    without the pack, where a required entry that does not exist would drop the whole tag."""
+    return {
+        "values": [
+            structure
+            if structure.split(":", 1)[0] in ("minecraft", MOD_ID)
+            else {"id": structure, "required": False}
+            for structure in sorted(structures)
+        ]
+    }
+
+
+def book_pages(
+    chapters: Iterable[ChapterDef],
+    realms: dict[str, RealmDef],
+    pages: Iterable[QuestPageDef],
+    quests: Iterable[QuestDef],
+) -> list[BookPage]:
+    """The pages with quests, in the order the book shows them: the story chapters in story order, the quest pages
+    without a group by their ``order``, then each group's pages by theirs, the groups by their first page's. FTB Quests
+    always lists its default group, the pages without one, first."""
+    on_chapter: dict[str, list[QuestDef]] = {}
+    on_page: dict[str, list[QuestDef]] = {}
+    for quest in sorted(quests, key=lambda quest: quest.id):
+        if quest.page is None:
+            on_chapter.setdefault(quest.chapter, []).append(quest)
+        else:
+            on_page.setdefault(quest.page, []).append(quest)
+    ordered = [
+        BookPage(
+            id=chapter.id,
+            key=chapter_key(chapter.id),
+            title=title_with_levels(chapter, realms[chapter.realm]),
+            subtitle=None,
+            icon=None,
+            group=None,
+            index=index,
+            quests=on_chapter[chapter.id],
+        )
+        for index, chapter in enumerate(
+            sorted((c for c in chapters if c.id in on_chapter), key=lambda chapter: chapter.order)
+        )
+    ]
+    # Each group's quest pages, the default group (None) first; a dict keeps the order of the groups' first pages.
+    in_group: dict[str | None, list[QuestPageDef]] = {None: []}
+    for page in sorted((p for p in pages if p.id in on_page), key=lambda page: page.order):
+        in_group.setdefault(None if page.group is None else page.group.id, []).append(page)
+    for group_id, group_pages in in_group.items():
+        first = len(ordered) if group_id is None else 0
+        ordered += [
+            BookPage(
+                id=page.id,
+                key=page_key(page.id),
+                title=page.title.en_us,
+                subtitle=None if page.subtitle is None else page.subtitle.en_us,
+                icon=page.icon,
+                group=page.group,
+                index=index,
+                quests=on_page[page.id],
+            )
+            for index, page in enumerate(group_pages, start=first)
+        ]
+    return ordered
+
+
+def page_groups(pages: list[BookPage]) -> list[QuestPageGroupDef]:
+    """The groups of the pages, each once, in the order the book shows them."""
+    groups = {page.group.id: page.group for page in reversed(pages) if page.group is not None}
+    return list(reversed(groups.values()))
 
 
 def task_advancement(task: OwnTaskDef) -> dict[str, Any]:
@@ -215,6 +352,103 @@ def sample_tasks(content: Content) -> list[tuple[str, OwnTaskDef]]:
     if castable:
         samples.append(("quest_task/spell", SpellTaskDef(type="spell", spell=f"{MOD_ID}:{castable[0]}")))
     return samples
+
+
+def sample_book(content: Content) -> tuple[list[QuestDef], list[QuestPageDef]]:
+    """The quests and quest pages of the QA mod's sample book, which a GameTest loads with FTB Quests and compares with
+    the pipeline's expectations (RLM-712): the first story chapter with a structure task that lists structures, a page
+    without a group with structure tasks on a tag and on one structure, and a page in a group with kills by tag and a
+    repeatable quest. It names vanilla's ids only, so no content change touches it."""
+    chapter = min((entry.model for entry in content.chapters), key=lambda chapter: chapter.order)
+
+    def quest(id_: str, x: int, title: str, **fields: Any) -> QuestDef:
+        return QuestDef.model_validate(
+            {
+                "id": id_,
+                "chapter": chapter.id,
+                "realm": chapter.realm,
+                "level": 5,
+                "title": {"en_us": title},
+                "position": {"x": x, "y": 0},
+                **fields,
+            }
+        )
+
+    group = QuestPageGroupDef.model_validate({"id": "sample_group", "title": {"en_us": "Sample Group"}})
+    pages = [
+        QuestPageDef.model_validate(
+            {
+                "id": "sample_trials",
+                "title": {"en_us": "Sample Trials"},
+                "subtitle": {"en_us": "A page in a group."},
+                "icon": "minecraft:iron_sword",
+                "order": 1,
+                "group": group,
+            }
+        ),
+        QuestPageDef.model_validate(
+            {
+                "id": "sample_basics",
+                "title": {"en_us": "Sample Basics"},
+                "icon": "minecraft:book",
+                "order": 2,
+            }
+        ),
+    ]
+    quests = [
+        quest(
+            "sample_mine",
+            0,
+            "Sample Mine",
+            place={"structure": "minecraft:mineshaft", "name": {"en_us": "a mineshaft"}},
+            tasks=[{"type": "structure", "structure": ["minecraft:mineshaft", "minecraft:mineshaft_mesa"]}],
+        ),
+        quest(
+            "sample_landmarks",
+            0,
+            "Sample Landmarks",
+            page="sample_basics",
+            tasks=[
+                {
+                    "type": "structure",
+                    "structure": "#minecraft:village",
+                    "title": {"en_us": "Visit a village"},
+                },
+                {
+                    "type": "structure",
+                    "structure": "minecraft:ancient_city",
+                    "title": {"en_us": "Visit an ancient city"},
+                },
+            ],
+        ),
+        quest(
+            "sample_undead",
+            0,
+            "Sample Hunt",
+            page="sample_trials",
+            tasks=[
+                {
+                    "type": "kill",
+                    "entity_tag": "minecraft:undead",
+                    "count": 10,
+                    "title": {"en_us": "Slay 10 undead"},
+                },
+                {"type": "kill", "entity": "minecraft:creeper", "count": 3},
+            ],
+        ),
+        quest(
+            "sample_trade",
+            2,
+            "Sample Trade",
+            page="sample_trials",
+            dependencies=["sample_undead"],
+            repeatable=True,
+            xp=0,
+            tasks=[{"type": "item", "item": "minecraft:rotten_flesh", "count": 64, "consume": True}],
+            rewards=[{"type": "item", "item": "minecraft:emerald"}],
+        ),
+    ]
+    return quests, pages
 
 
 def castable_sample(spell: SpellDef) -> bool:
@@ -341,10 +575,6 @@ def purchase_lines(quest: QuestDef) -> list[dict[str, Any]]:
     return [_text("purchase", quest.purchase, quest.buy.limit)] if quest.buy.limit > 1 else []
 
 
-def _json5(data: dict[str, Any]) -> bytes:
-    return header(Path(__file__), SOURCES).encode("utf-8") + dump_json(data)
-
-
 def _code(key: str) -> str:
     return code_string(object_id(key))
 
@@ -379,22 +609,25 @@ def _data() -> dict[str, Any]:
     }
 
 
-def _chapter(
-    chapter: ChapterDef, index: int, quests: list[QuestDef], every_quest: list[QuestDef]
-) -> dict[str, Any]:
-    """A chapter; ``index`` is its place among the written chapters in story order, from 0, as FTB Quests saves
-    ``order_index`` (its place in its group)."""
-    return {
-        "id": _code(chapter_key(chapter.id)),
-        "group": "",
-        "order_index": index,
-        "filename": chapter.id,
+def _chapter(page: BookPage, every_quest: list[QuestDef]) -> dict[str, Any]:
+    """A page, which FTB Quests calls a chapter; the default group's id is empty."""
+    data: dict[str, Any] = {"id": _code(page.key)}
+    if page.icon is not None:
+        data["icon"] = _item_stack(page.icon)
+    return data | {
+        "group": _group_code(page),
+        "order_index": page.index,
+        "filename": page.id,
         "default_quest_shape": "",
         "default_hide_dependency_lines": False,
-        "quests": [_quest(quest, every_quest) for quest in quests],
+        "quests": [_quest(quest, every_quest) for quest in page.quests],
         "quest_links": [],
         "images": [],
     }
+
+
+def _group_code(page: BookPage) -> str:
+    return "" if page.group is None else _code(page_group_key(page.group.id))
 
 
 def _item_stack(item: str) -> dict[str, Any]:
@@ -412,6 +645,8 @@ def _quest(quest: QuestDef, every_quest: list[QuestDef]) -> dict[str, Any]:
         data["optional"] = True
     if quest.hide_until_dependencies_complete:
         data["hide_until_deps_complete"] = True
+    if quest.repeatable:
+        data["can_repeat"] = True
     data["tasks"] = [_task(quest, task) for task in quest.tasks]
     data["rewards"] = [_reward(quest, reward) for reward in quest_rewards(quest)]
     return data
@@ -432,7 +667,11 @@ def _task(quest: QuestDef, task: TaskDef) -> dict[str, Any]:
         case StatTaskDef():
             data |= {"type": "stat", "stat": task.stat, "value": task.value}
         case KillTaskDef():
-            data |= {"type": "kill", "entity": task.entity, "value": task.count}
+            # KillTask#readData: the tag's key is camelCase, unlike the config screen's entity_type_tag.
+            target = {"entity": task.entity} if task.entity is not None else {"entityTypeTag": task.target}
+            data |= {"type": "kill", **target, "value": task.count}
+        case StructureTaskDef():
+            data |= {"type": "structure", "structure": structure_reference(quest.id, task)}
         case DimensionTaskDef():
             data |= {"type": "dimension", "dimension": task.dimension}
         case CheckmarkTaskDef():
@@ -497,6 +736,10 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
             texts[title_key] = task.title.en_us
         elif isinstance(task, OWN_TASKS):
             texts[title_key] = _component(task_title(task))
+        elif isinstance(task, StructureTaskDef):
+            # FTB Quests' own title would show the raw id. The schema wants the place's name when there is no title.
+            assert quest.place is not None and quest.place.name is not None
+            texts[title_key] = _component(_text("task_structure", {"text": quest.place.name.en_us}))
     return texts
 
 
@@ -520,20 +763,26 @@ def _ftb_reward_type(reward: RewardDef) -> str:
     return "command" if isinstance(reward, XpRewardDef) else reward.type
 
 
-def _expectations(content: Content) -> bytes:
-    """The quest book as FTB Quests should load it, and the sample task advancements."""
-    chapters = {entry.model.id: entry.model for entry in content.chapters}
-    every_quest = content.book_quests()
-    by_chapter: dict[str, list[QuestDef]] = {}
-    for quest in every_quest:
-        by_chapter.setdefault(quest.chapter, []).append(quest)
-    chapter_rows = []
-    for chapter in ordered_chapters(chapters, by_chapter):
+def _ftb_target(quest: QuestDef, task: TaskDef) -> str:
+    """What a kill or structure task is about, a tag after ``#``, which the GameTest reads back; empty for the rest."""
+    match task:
+        case KillTaskDef():
+            return task.target
+        case StructureTaskDef():
+            return structure_reference(quest.id, task)
+        case _:
+            return ""
+
+
+def _page_rows(pages: list[BookPage], every_quest: list[QuestDef]) -> list[str]:
+    """The ``ChapterExpectation`` of every page."""
+    rows = []
+    for page in pages:
         quest_rows = []
-        for quest in sorted(by_chapter[chapter.id], key=lambda q: q.id):
+        for quest in page.quests:
             tasks = [
                 f"new TaskExpectation({string_literal(_code(task_key(quest.id, task.effective_key())))}, "
-                f"{string_literal(_ftb_type(task))})"
+                f"{string_literal(_ftb_type(task))}, {string_literal(_ftb_target(quest, task))})"
                 for task in quest.tasks
             ]
             rewards = []
@@ -549,17 +798,38 @@ def _expectations(content: Content) -> bytes:
             quest_rows.append(
                 "                    new QuestExpectation(\n"
                 f"                            {string_literal(f'{MOD_ID}:{quest.id}')}, "
-                f"{string_literal(_code(quest_key(quest.id)))}, {'true' if quest.optional else 'false'},\n"
+                f"{string_literal(_code(quest_key(quest.id)))}, {_boolean(quest.optional)}, "
+                f"{_boolean(quest.repeatable)},\n"
                 f"                            {_strings(dependencies)},\n"
                 f"                            {_inline(tasks)},\n"
                 f"                            {_inline(rewards)})"
             )
-        chapter_rows.append(
+        rows.append(
             "            new ChapterExpectation(\n"
-            f"                    {string_literal(f'{MOD_ID}:{chapter.id}')}, "
-            f"{string_literal(_code(chapter_key(chapter.id)))},\n"
+            f"                    {string_literal(f'{MOD_ID}:{page.id}')}, {string_literal(_code(page.key))},\n"
+            f"                    {string_literal(page.title)}, {string_literal(page.subtitle or '')}, "
+            f"{string_literal(_group_code(page))},\n"
             f"                    {_rows(quest_rows)})"
         )
+    return rows
+
+
+def _group_rows(pages: list[BookPage]) -> list[str]:
+    return [
+        f"            new GroupExpectation({string_literal(_code(page_group_key(group.id)))}, "
+        f"{string_literal(group.title.en_us)})"
+        for group in page_groups(pages)
+    ]
+
+
+def _expectations(
+    content: Content,
+    pages: list[BookPage],
+    every_quest: list[QuestDef],
+    sample_pages: list[BookPage],
+    sample_quests: list[QuestDef],
+) -> bytes:
+    """The quest book as FTB Quests should load it, the sample book and the sample task advancements."""
     samples = [
         f"            new TaskSample({string_literal(f'{QA_MOD_ID}:{path}')}, {string_literal(task.type)}, "
         f"{_target(task)})"
@@ -567,10 +837,14 @@ def _expectations(content: Content) -> bytes:
     ]
     stats = [f'"{MOD_ID}:{stat}"' for stat in CUSTOM_STATS]
     source = (
-        header(Path(__file__), "content/quests/, content/chapters/, content/dungeons/ and content/spells/")
+        header(
+            Path(__file__),
+            "content/quests/, content/quest_pages/, content/chapters/, content/dungeons/ and content/spells/",
+        )
         + f"package {QA_GENERATED_PACKAGE};\n"
         "\n"
         "import java.util.List;\n"
+        "import java.util.Map;\n"
         "\n"
         "/**\n"
         " * What {@code content/quests/} says the quest book holds, so a GameTest can compare it with the book FTB Quests\n"
@@ -579,16 +853,26 @@ def _expectations(content: Content) -> bytes:
         " * resolves them ({@code Reward#isTeamReward}, {@code Reward#getAutoClaimType}).\n"
         " */\n"
         "public final class GeneratedQuestBookExpectations {\n"
-        "    /** A chapter of ours, by its content id and its quest book id, with its quests in content id order. */\n"
-        "    public record ChapterExpectation(String id, String code, List<QuestExpectation> quests) {\n"
+        "    /** A group of quest pages, by its quest book id. */\n"
+        "    public record GroupExpectation(String code, String title) {\n"
+        "    }\n"
+        "\n"
+        "    /**\n"
+        "     * A page of ours, which FTB Quests calls a chapter: a story chapter or a quest page, by its content id and its\n"
+        "     * quest book id, with its quests in content id order. The subtitle is empty for none, the group for the default\n"
+        "     * group.\n"
+        "     */\n"
+        "    public record ChapterExpectation(String id, String code, String title, String subtitle, String group,\n"
+        "            List<QuestExpectation> quests) {\n"
         "    }\n"
         "\n"
         "    /** A quest, with the quest book ids of the quests it waits for. */\n"
-        "    public record QuestExpectation(String id, String code, boolean optional, List<String> dependencies,\n"
-        "            List<TaskExpectation> tasks, List<RewardExpectation> rewards) {\n"
+        "    public record QuestExpectation(String id, String code, boolean optional, boolean repeatable,\n"
+        "            List<String> dependencies, List<TaskExpectation> tasks, List<RewardExpectation> rewards) {\n"
         "    }\n"
         "\n"
-        "    public record TaskExpectation(String code, String type) {\n"
+        "    /** A task; its target is a kill task's entity type or a structure task's structure, a tag after #, or empty. */\n"
+        "    public record TaskExpectation(String code, String type, String target) {\n"
         "    }\n"
         "\n"
         "    public record RewardExpectation(String code, String type, boolean team, String autoClaim) {\n"
@@ -602,8 +886,25 @@ def _expectations(content: Content) -> bytes:
         "    public record TaskSample(String advancement, String kind, String target) {\n"
         "    }\n"
         "\n"
-        "    /** The chapters of ours, in story order; empty while {@code content/quests/} is. */\n"
-        f"    public static final List<ChapterExpectation> CHAPTERS = {_rows(chapter_rows)};\n"
+        "    /** The groups of the quest pages, in the order the book shows them. */\n"
+        f"    public static final List<GroupExpectation> GROUPS = {_rows(_group_rows(pages))};\n"
+        "\n"
+        "    /** The pages of ours, in the order the book shows them; empty while {@code content/quests/} is. */\n"
+        "    public static final List<ChapterExpectation> CHAPTERS = "
+        f"{_rows(_page_rows(pages, every_quest))};\n"
+        "\n"
+        "    /** The folder of the sample quest book in the QA mod's data. */\n"
+        f"    public static final String SAMPLE_BOOK = {string_literal(SAMPLE_BOOK_DIR)};\n"
+        "\n"
+        "    /** The groups of the sample quest book. */\n"
+        f"    public static final List<GroupExpectation> SAMPLE_GROUPS = {_rows(_group_rows(sample_pages))};\n"
+        "\n"
+        "    /** The pages of the sample quest book. */\n"
+        "    public static final List<ChapterExpectation> SAMPLE_CHAPTERS = "
+        f"{_rows(_page_rows(sample_pages, sample_quests))};\n"
+        "\n"
+        "    /** The structure tags written for the sample book's structure tasks with a list, with their structures. */\n"
+        f"    public static final Map<String, List<String>> SAMPLE_STRUCTURE_TAGS = {_structure_tags(sample_quests)};\n"
         "\n"
         f"    public static final List<TaskSample> TASK_SAMPLES = {_rows(samples)};\n"
         "\n"
@@ -625,6 +926,20 @@ def _target(task: OwnTaskDef) -> str:
             return string_literal(task.dungeon or "")
         case SpellTaskDef():
             return string_literal(task.spell or "")
+
+
+def _structure_tags(quests: list[QuestDef]) -> str:
+    entries = [
+        f"{string_literal(f'{MOD_ID}:{structure_tag_path(quest.id)}')}, {_strings(sorted(task.structure))}"
+        for quest in quests
+        for task in quest.tasks
+        if isinstance(task, StructureTaskDef) and isinstance(task.structure, list)
+    ]
+    return f"Map.of({', '.join(entries)})"
+
+
+def _boolean(value: bool) -> str:
+    return "true" if value else "false"
 
 
 def _rows(rows: list[str]) -> str:

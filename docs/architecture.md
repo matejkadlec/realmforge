@@ -4511,24 +4511,33 @@ depth limit.
   Quest texts come from the same data (Q1-3, below; boss levels once W5 exists).
   - **The format:** FTB Quests 26.1.2.9 reads its quest book as JSON5, not 1.21.1's SNBT (`BaseQuestFile#readDataFull`):
     `data.json5` (the book's settings: file version 13, rewards per player and claimed by hand by default, linear
-    progression), `chapter_groups.json5` (no groups), `chapters/<chapter>.json5` (a chapter with its quests, their
-    tasks and rewards, placed by the chapter's `order`) and `lang/en_us/` (every text, split as FTB Quests
+    progression), `chapter_groups.json5` (the groups of the quest pages, below), `chapters/<page>.json5` (a story chapter
+    or a quest page with its quests, their tasks and rewards) and `lang/en_us/` (every text, split as FTB Quests
     saves it: chapter titles with their level range, "The Ominous Tale (Lv. 1 - 10)", from the band of the chapter's
-    `realm` (RLM-334), in `chapter.json5`, quest titles, subtitles, descriptions and task titles in
-    `chapters/<chapter>.json5`, reward titles in `reward.json5`, under the keys `<type>.<id>.<field>`). The generator
-    writes JSON after a comment header, which JSON5 allows. A chapter is written once it has a quest, and nothing
+    `realm` (RLM-334), and quest pages' titles and subtitles in `chapter.json5`, groups' titles in
+    `chapter_group.json5`, quest titles, subtitles, descriptions and task titles in `chapters/<page>.json5`, reward titles in `reward.json5`, under the keys `<type>.<id>.<field>`). The generator
+    writes JSON after a comment header, which JSON5 allows. A page is written once it has a quest, and nothing
     while `content/quests/` is empty. A GameTest server loaded a generated book of three quests without a problem
     (2026-10-25). FTB Quests rewrites any book it loads (`Chapter#addQuest` marks it changed), in its own JSON5 style
     and with its defaults added, keeping every id and value; packwiz-installer brings our files back at the next
     launch.
+  - **Quest pages** (RLM-712, `content/quest_pages/`, `generate/quests.book_pages`): FTB Quests calls every page a
+    chapter, but a story chapter of ours sets level caps, has an advancement and exactly one quest that completes it. A
+    page for anything else (dungeons outside the main storyline, the quest shop, the basics) is therefore a content type
+    of its own, which no code of the game reads. A quest names its `page` and keeps its `chapter`, by which everything
+    but its place on a page is decided: its level check, the mandatory quests and the chapter's last quest. FTB Quests
+    lists its default group first, which holds the story chapters in story order and then the pages without a group, then
+    the groups in the file's order; `order_index` is a page's place within its group. A group has a title and nothing
+    else in FTB Quests, so a line of text belongs into its page's subtitle.
   - **Stable ids:** FTB Quests keeps progress under 16-hex-digit ids (positive Java longs, not 0 or 1) and replaces
     an id it cannot read, or one that two objects share, with a random one, losing that progress. Every id is the
     first 63 bits of the SHA-256 of a key (`schema/quest.object_id`): `realmforge:chapter/<id>`,
-    `realmforge:quest/<id>`, and the quest's key plus `/task/<key>` or `/reward/<key>`, where a task's or reward's key
+    `realmforge:quest_page/<id>`, `realmforge:quest_page_group/<id>`, `realmforge:quest/<id>`, and the quest's key plus `/task/<key>` or `/reward/<key>`, where a task's or reward's key
     defaults to its type and target (`item:minecraft:cobblestone`). Reordering tasks or changing counts, positions or
     texts keeps every id; a new target gets a new id unless its `key` keeps the old one. Validation refuses a shared id.
-  - **Tasks:** item (detected, or consumed with `consume`), advancement (or one criterion), custom statistic, kill,
-    dimension and checkmark, as FTB Quests' own task types, and our own (Q1-2): a character level, a dungeon (a type,
+  - **Tasks:** item (detected, or consumed with `consume`), advancement (or one criterion), custom statistic, kill (an
+    entity type, or an entity type tag, which `KillTask` reads as `entityTypeTag`), structure (RLM-712: a player stands
+    inside a piece of it, checked every second), dimension and checkmark, as FTB Quests' own task types, and our own (Q1-2): a character level, a dungeon (a type,
     or any) and a spell (one, or any). FTB Quests has no task type of ours (ADR 0006), so each becomes an advancement
     in the core mod's data, `realmforge:quest/<quest>/<key>` (the task's key with its colons as slashes, so it keeps
     its id as long as the task keeps its key), without a display (no toast, no advancement screen entry), with one
@@ -4537,6 +4546,17 @@ depth limit.
     `TextUtils#parseRawText`) of our `quest.realmforge.task_*` texts with the dungeon's or spell's name key. **Rewards:** items, our own advancements (`team_reward: false`, `auto: "enabled"`) and character XP, which is
     never written in a quest's `rewards` (validation refuses it): the pipeline adds it after them (the `CommandReward`
     above, run quietly, titled like FTB Quests' own XP reward through its translation of "XP").
+  - **Structure tasks and kills by tag** (RLM-712): FTB Quests' structure task names one structure or one tag, so for a
+    list the pipeline writes the structure tag `realmforge:quest/<quest>` into the core mod's data. A structure of
+    another mod is `"required": false` there, since the core mod also runs without the pack. FTB Quests' own titles for
+    both would show raw ids, so a structure task is titled from the quest's `place.name` ("Visit a mineshaft",
+    `quest.realmforge.task_structure`) or by its own `title`, and a kill by tag needs a `title`.
+  - **Repeatable quests** (RLM-712): `repeatable` writes FTB Quests' `can_repeat`. The quest starts over when a player
+    has claimed its last reward (`Quest#resetProgressIfRepeatable`), which resets its tasks and takes its completion back
+    (`Quest#areDependenciesComplete` then locks what depends on it). Validation therefore wants item tasks that consume
+    (an advancement or a statistic would stay done, and with a place or a kept item the quest would pay again at once),
+    a reward, and an explicit `xp`, which is paid every time; it refuses a quest that depends on one, and a final boss
+    quest's mandatory quests leave them out.
   - **Quest XP** (RLM-189; Matěj's XP model of 2026-10-15): a quest has a `type`, `small` (× 0.5), `standard` (× 1,
     the default), `main` (a step of the chapter's main questline, × 1.5), `dungeon` (× 2) or `finale` (× 4), and
     gives `(10 + 0.25 × level)` kills of a normal mob of its `level` (the curve `kill_xp`) times that factor, rounded
@@ -4559,10 +4579,10 @@ depth limit.
     share an id with one.
   - **The signet source check** (RLM-424; [realm portal design](design/realm-portal.md#data-contentrealms)): a
     realm's signet that a quest hands out as a reward, which a player gets once, also needs a renewable source: its
-    recipe, a quest that buys it, or the drop at 100 % of a boss's mob. Until a quest gives a signet, it is not in
+    recipe, a quest that buys it or gives it repeatedly, or the drop at 100 % of a boss's mob. Until a quest gives a signet, it is not in
     play and is not checked. A chapter's last quest says
     `completes_chapter: true` and gets the chapter's advancement; validation wants exactly one per chapter with quests,
-    refuses dependency cycles and two quests on one place, and checks every id against the ID universe.
+    refuses dependency cycles and two quests on one place of a page, and checks every id against the ID universe.
   - **Where, how, with what** (Q1-3, research notes 3: "find X" quests with no location or recipe): every quest names
     its `realm` and may name a `place` (a world structure with the name the text gives it, a biome, or both); the how
     is its tasks; the with what is its recommended `level`, the items to `bring` and the items to `craft`, each with a
@@ -4584,13 +4604,16 @@ depth limit.
     except the quests that come after it and any other such quest, so the rule closes no cycle; the cycle check runs on
     these dependencies too. Killing the boss early still drops its items, but its quest, and with it the next realm and
     cap, waits.
-  - **Checked in the game:** the pipeline writes `GeneratedQuestBookExpectations` (every chapter, quest, task and
-    reward with its FTB Quests id and type, each reward's team flag and auto-claim as FTB Quests resolves them, and
+  - **Checked in the game:** the pipeline writes `GeneratedQuestBookExpectations` (every group, page, quest, task and
+    reward with its FTB Quests id and type, a kill or structure task's target, each reward's team flag and auto-claim as FTB Quests resolves them, and
     our custom statistics) and, from sample tasks, advancements in the QA mod's data
     (`realmforge_qa:quest_task/<name>`; the spell sample is the first spell a bare caster casts at once: a player's,
     instant without a swing, on themselves, without a weapon or a window, free or for mana, RLM-472). `QuestGameTests` completes the samples through a level-up, a dungeon run and
     casts, counts the statistic, and compares the book FTB Quests loaded in the GameTest server (which gets the pack's
-    config, `seedPackConfig`) with the expectations: while `content/quests/` is empty, it holds no chapter. The
+    config, `seedPackConfig`) with the expectations: while `content/quests/` is empty, it holds no chapter. A small sample
+    book (`generate/quests.sample_book`: a grouped page, a repeatable quest, structure tasks and kills by tag), written
+    by the same code into the QA mod's data, is therefore read into a quest file of its own and compared the same way
+    (RLM-712). The
     comparison's FTB Quests types live in `QuestBook`, out of every GameTest class: the QA mod lists those classes'
     methods when it is constructed, which resolves the types in their signatures, and the lean dev client has no FTB
     mod (a GameTest checks that no GameTest class names a `dev.ftb` or `dev.shadowsoffire` type there; Apotheosis's

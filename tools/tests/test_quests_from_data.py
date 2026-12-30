@@ -299,7 +299,7 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
     first = code("realmforge:quest/first_steps")
     stone_hunter = code("realmforge:quest/stone_hunter")
     assert (
-        f'"realmforge:stone_hunter", "{stone_hunter}", false,\n                            List.of("{first}")'
+        f'"realmforge:stone_hunter", "{stone_hunter}", false, false,\n                            List.of("{first}")'
         in (expectations)
     )
     xp = code("realmforge:quest/first_steps/reward/xp")
@@ -309,7 +309,7 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
     )
     assert f'new RewardExpectation("{chapter_reward}", "advancement", false, "enabled")' in expectations
     dimension = code("realmforge:quest/into_the_undervault/task/dimension:realmforge:stone")
-    assert f'new TaskExpectation("{dimension}", "dimension")' in expectations
+    assert f'new TaskExpectation("{dimension}", "dimension", "")' in expectations
 
 
 # ---- Where, how and with what (Q1-3) ----

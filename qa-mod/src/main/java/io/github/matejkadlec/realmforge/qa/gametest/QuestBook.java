@@ -1,20 +1,38 @@
 package io.github.matejkadlec.realmforge.qa.gametest;
 
+import de.marhali.json5.Json5Object;
+import dev.ftb.mods.ftbquests.quest.BaseQuestFile;
 import dev.ftb.mods.ftbquests.quest.Chapter;
+import dev.ftb.mods.ftbquests.quest.ChapterGroup;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
 import dev.ftb.mods.ftbquests.quest.reward.Reward;
+import dev.ftb.mods.ftbquests.quest.task.Task;
+import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations.ChapterExpectation;
+import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations.GroupExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations.QuestExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations.RewardExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations.TaskExpectation;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.packs.resources.Resource;
+import org.apache.commons.io.FileUtils;
 
 /**
  * Compares the quest book FTB Quests loaded with the pipeline's ({@link QuestGameTests}). Every FTB Quests type of the
@@ -27,34 +45,91 @@ final class QuestBook {
     private QuestBook() {
     }
 
-    /**
-     * The loaded book has the pipeline's chapters, each with its quests, and each quest its dependencies, tasks and
-     * rewards, by id and type, every reward's team flag and auto-claim as FTB Quests resolves them.
-     */
+    /** The book FTB Quests loaded is the pipeline's ({@link #assertBook}). */
     static void assertMatchesThePipeline(GameTestHelper helper) {
         helper.assertTrue(ServerQuestFile.exists(), "FTB Quests loaded no quest book");
-        Map<String, Chapter> chapters = byCode(ServerQuestFile.getInstance().getAllChapters());
-        Map<String, ChapterExpectation> expected = GeneratedQuestBookExpectations.CHAPTERS.stream()
-                .collect(Collectors.toMap(ChapterExpectation::code, Function.identity()));
-        helper.assertValueEqual(chapters.keySet(), expected.keySet(), "the loaded chapters");
-        for (ChapterExpectation chapter : GeneratedQuestBookExpectations.CHAPTERS) {
-            Map<String, Quest> quests = byCode(chapters.get(chapter.code()).getQuests());
-            helper.assertValueEqual(quests.keySet(), chapter.quests().stream().map(QuestExpectation::code)
-                    .collect(Collectors.toSet()), "the quests of " + chapter.id());
-            for (QuestExpectation quest : chapter.quests()) {
-                assertQuest(helper, quests.get(quest.code()), quest);
+        assertBook(helper, ServerQuestFile.getInstance(), GeneratedQuestBookExpectations.GROUPS,
+                GeneratedQuestBookExpectations.CHAPTERS);
+    }
+
+    /**
+     * FTB Quests reads the pipeline's sample book ({@code generate/quests.py}, {@code sample_book}) as the pipeline
+     * means it. The book is read from a temporary folder into a quest file of its own, which nothing registers or
+     * saves, so the server's book stays as it is.
+     */
+    static void assertReadsTheSampleBook(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        try {
+            Path folder = Files.createTempDirectory("realmforge-sample-quest-book");
+            try {
+                copySampleBook(helper, server, folder);
+                ServerQuestFile file = new ServerQuestFile(server);
+                file.readDataFull(folder, server.registryAccess());
+                assertBook(helper, file, GeneratedQuestBookExpectations.SAMPLE_GROUPS,
+                        GeneratedQuestBookExpectations.SAMPLE_CHAPTERS);
+            } finally {
+                FileUtils.deleteDirectory(folder.toFile());
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void copySampleBook(GameTestHelper helper, MinecraftServer server, Path folder) throws IOException {
+        String root = GeneratedQuestBookExpectations.SAMPLE_BOOK;
+        Map<Identifier, Resource> files = server.getResourceManager().listResources(root,
+                id -> id.getNamespace().equals(RealmforgeQa.MOD_ID));
+        helper.assertFalse(files.isEmpty(), "the QA mod's data has no sample quest book");
+        for (Map.Entry<Identifier, Resource> entry : files.entrySet()) {
+            Path target = folder.resolve(entry.getKey().getPath().substring(root.length() + 1));
+            Files.createDirectories(target.getParent());
+            try (InputStream in = entry.getValue().open()) {
+                Files.copy(in, target);
             }
         }
     }
 
-    private static void assertQuest(GameTestHelper helper, Quest loaded, QuestExpectation quest) {
+    /**
+     * The book has the expected groups after FTB Quests' default one, and the expected pages in the expected order, each
+     * in its group and with its texts and quests, and each quest its dependencies, tasks and rewards, by id and type,
+     * every kill and structure task with its target, every reward's team flag and auto-claim as FTB Quests resolves
+     * them.
+     */
+    private static void assertBook(GameTestHelper helper, BaseQuestFile file, List<GroupExpectation> groups,
+            List<ChapterExpectation> pages) {
+        helper.assertValueEqual(file.getChapterGroups().stream().filter(group -> !group.isDefaultGroup())
+                .map(group -> new GroupExpectation(group.getCodeString(), group.getRawTitle())).toList(), groups,
+                "the loaded groups");
+        List<Chapter> chapters = file.getAllChapters();
+        helper.assertValueEqual(chapters.stream().map(chapter -> chapter.getCodeString()).toList(),
+                pages.stream().map(ChapterExpectation::code).toList(), "the loaded chapters, in order");
+        for (int i = 0; i < pages.size(); i++) {
+            Chapter chapter = chapters.get(i);
+            ChapterExpectation page = pages.get(i);
+            ChapterGroup group = chapter.getGroup();
+            helper.assertValueEqual(group.isDefaultGroup() ? "" : group.getCodeString(), page.group(),
+                    page.id() + "'s group");
+            helper.assertValueEqual(chapter.getRawTitle(), page.title(), page.id() + "'s title");
+            helper.assertValueEqual(String.join("\n", chapter.getRawSubtitle()), page.subtitle(),
+                    page.id() + "'s subtitle");
+            Map<String, Quest> quests = byCode(chapter.getQuests());
+            helper.assertValueEqual(quests.keySet(), page.quests().stream().map(QuestExpectation::code)
+                    .collect(Collectors.toSet()), "the quests of " + page.id());
+            for (QuestExpectation quest : page.quests()) {
+                assertQuest(helper, quests.get(quest.code()), quest, file.holderLookup());
+            }
+        }
+    }
+
+    private static void assertQuest(GameTestHelper helper, Quest loaded, QuestExpectation quest,
+            HolderLookup.Provider registries) {
         helper.assertValueEqual(loaded.isOptional(), quest.optional(), quest.id() + " optional");
+        helper.assertValueEqual(loaded.canBeRepeated(), quest.repeatable(), quest.id() + " repeatable");
         helper.assertValueEqual(loaded.streamDependencies().map(object -> object.getCodeString()).sorted().toList(),
                 quest.dependencies().stream().sorted().toList(), quest.id() + "'s dependencies");
-        Map<String, String> tasks = loaded.getTasks().stream().collect(Collectors.toMap(task -> task.getCodeString(),
-                task -> task.getType().getTypeForSerialization()));
-        helper.assertValueEqual(tasks, quest.tasks().stream().collect(Collectors.toMap(TaskExpectation::code,
-                TaskExpectation::type)), quest.id() + "'s tasks");
+        helper.assertValueEqual(loaded.getTasks().stream().map(task -> new TaskExpectation(task.getCodeString(),
+                task.getType().getTypeForSerialization(), target(task, registries))).collect(Collectors.toSet()),
+                Set.copyOf(quest.tasks()), quest.id() + "'s tasks");
         Map<String, Reward> rewards = byCode(loaded.getRewards());
         helper.assertValueEqual(rewards.keySet(), quest.rewards().stream().map(RewardExpectation::code)
                 .collect(Collectors.toSet()), quest.id() + "'s rewards");
@@ -65,6 +140,22 @@ final class QuestBook {
             helper.assertValueEqual(reward.isTeamReward(), expected.team(), name + " is a team reward");
             helper.assertValueEqual(reward.getAutoClaimType().getId(), expected.autoClaim(), name + " auto-claim");
         }
+    }
+
+    /**
+     * What a kill or structure task is about, a tag after {@code #}; empty for any other task. The tasks keep it private,
+     * so this reads the data they would save: {@code KillTask} saves an entity type next to a tag, which then decides.
+     */
+    private static String target(Task task, HolderLookup.Provider registries) {
+        Json5Object data = new Json5Object();
+        task.writeData(data, registries);
+        return switch (task.getType().getTypeForSerialization()) {
+            case "kill" -> data.has("entityTypeTag")
+                    ? "#" + data.get("entityTypeTag").getAsString()
+                    : data.get("entity").getAsString();
+            case "structure" -> data.get("structure").getAsString();
+            default -> "";
+        };
     }
 
     private static <T extends QuestObjectBase> Map<String, T> byCode(Collection<T> objects) {

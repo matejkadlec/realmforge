@@ -24,14 +24,18 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 /**
  * Q1-2 (RLM-422): our mod reaches FTB Quests only through advancements and statistics (architecture 16, ADR 0006). The
@@ -184,14 +188,39 @@ public final class QuestGameTests {
     }
 
     /**
-     * The quest book FTB Quests loaded is the pipeline's: the same chapters, each with its quests, and each quest with
-     * its dependencies, tasks and rewards, by id and type, every reward per player and auto-claimed as the pipeline
+     * The quest book FTB Quests loaded is the pipeline's: the same pages, each with its quests, and each quest with its
+     * dependencies, tasks and rewards, by id and type, every reward per player and auto-claimed as the pipeline
      * says (architecture 16). While {@code content/quests/} is empty, no chapter is loaded at all. The comparison and
      * its FTB Quests types live in {@link QuestBook}.
      */
     @QaGameTest
     public static void theLoadedQuestBookMatchesThePipeline(GameTestHelper helper) {
         QuestBook.assertMatchesThePipeline(helper);
+        helper.succeed();
+    }
+
+    /**
+     * FTB Quests reads what the pipeline writes for a page in a group, a page without one, a repeatable quest, structure
+     * tasks (a structure, a tag, a list) and kills by entity tag (RLM-712): it loads the pipeline's sample book, since
+     * {@code content/quests/} has no quest yet.
+     */
+    @QaGameTest
+    public static void ftbQuestsReadsTheSampleBook(GameTestHelper helper) {
+        QuestBook.assertReadsTheSampleBook(helper);
+        helper.succeed();
+    }
+
+    /** The structure tag the pipeline writes for a structure task's list holds the listed structures. */
+    @QaGameTest
+    public static void aStructureTasksListIsATagOfItsStructures(GameTestHelper helper) {
+        Registry<Structure> structures = helper.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        helper.assertFalse(GeneratedQuestBookExpectations.SAMPLE_STRUCTURE_TAGS.isEmpty(), "no sample tag was generated");
+        GeneratedQuestBookExpectations.SAMPLE_STRUCTURE_TAGS.forEach((tag, expected) -> {
+            List<String> loaded = structures.get(TagKey.create(Registries.STRUCTURE, Identifier.parse(tag)))
+                    .stream().flatMap(holders -> holders.stream())
+                    .map(holder -> holder.unwrapKey().orElseThrow().identifier().toString()).sorted().toList();
+            helper.assertValueEqual(loaded, expected, "the structures of " + tag);
+        });
         helper.succeed();
     }
 

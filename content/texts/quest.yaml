@@ -24,6 +24,9 @@ texts:
   # A quest that buys something more than once (Q1-4): which purchase it is. %1$s its number, %2$s how many there are.
   purchase:
     en_us: "Purchase %1$s of %2$s"
+  # The title of a structure task (RLM-712). %1$s the structure's name from the quest's place.
+  task_structure:
+    en_us: Visit %1$s
   # The titles of our own tasks (Q1-2). %1$s the character level to reach.
   task_level:
     en_us: Reach level %1$s

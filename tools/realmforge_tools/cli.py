@@ -409,6 +409,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{len(content.room_themes)} room theme(s), {len(content.set_pieces)} set piece(s), "
             f"{len(content.dungeons)} dungeon type(s), "
             f"{len(content.chapters)} chapter(s), {len(content.quests)} quest(s), "
+            f"{len(content.quest_pages)} quest page(s), "
             f"{len(content.kill_xp_multipliers)} kill XP multiplier(s), "
             f"{len(content.effects)} effect(s), {len(content.spells)} spell(s), {len(content.mobs)} mob(s), "
             f"{len(content.bosses)} boss(es), {len(content.merchants)} merchant(s), "
