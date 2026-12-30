@@ -283,8 +283,9 @@ public final class QaSpellShots {
                             // back at them.
                             "summon minecraft:armor_stand ~-2 ~ ~1.6 {Invisible:1b,NoGravity:1b,"
                                     + "Rotation:[-120.0f,8.0f]}",
-                            // The camera ahead of the player: 3 blocks away and 1.2 above the eyes.
-                            "summon minecraft:armor_stand ~ ~1.2 ~3 {Invisible:1b,NoGravity:1b,"
+                            // The camera ahead of the player: 3 blocks away and 1.4 above the eyes. It stands in the
+                            // line of fire, so it is a marker, which no projectile hits and whose eyes are at its feet.
+                            "summon minecraft:armor_stand ~ ~2.98 ~3 {Invisible:1b,NoGravity:1b,Marker:1b,"
                                     + "Rotation:[180.0f,28.0f]}")) {
                         player.connection.sendCommand(command);
                     }
