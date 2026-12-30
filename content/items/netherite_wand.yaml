@@ -7,7 +7,7 @@
 # Upgraded from the Diamond Wand at the smithing table, as vanilla's netherite tools (Claude's decision).
 # The generated placeholder texture until A1's art.
 # Spell Power is flat points since RLM-534 (Matěj, 2026-10-30). Both reductions are lower since RLM-769, so that they
-# last until level 60 (ADR 0086).
+# last until level 60 (ADR 0087).
 id: netherite_wand
 name:
   en_us: Netherite Wand

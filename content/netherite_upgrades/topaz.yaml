@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../tools/schemas/netherite_upgrades.schema.json
 # The utility upgrade (Matěj, 2026-10-30, RLM-511): +5 % movement speed on a melee piece, +1.5 % Cooldown Reduction on
-# a caster piece (5 % before RLM-769, ADR 0086). Later, on a ranged piece: +5 % Draw Speed (M3).
+# a caster piece (5 % before RLM-769, ADR 0087). Later, on a ranged piece: +5 % Draw Speed (M3).
 id: topaz
 name:
   en_us: Topaz Upgrade

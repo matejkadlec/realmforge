@@ -2,7 +2,7 @@
 # What Dexterity gives (Matěj, RLM-170; the next numbers after F4's, not the final ones): crit chance (spells too) for
 # everyone, attack speed for melee and ranged classes and cooldown reduction for casters instead, movement and
 # swimming speed at 10 points, more crits and speed at 25. The casters' cooldown reduction (it was 1.5 % a point and
-# 20 % at 25) lasts until level 60 since RLM-769 (Matěj, 2026-12-28; ADR 0086).
+# 20 % at 25) lasts until level 60 since RLM-769 (Matěj, 2026-12-28; ADR 0087).
 id: dexterity
 stat: realmforge:dexterity
 per_point:

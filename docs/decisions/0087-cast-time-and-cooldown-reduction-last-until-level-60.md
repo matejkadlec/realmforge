@@ -1,4 +1,4 @@
-# 0086. Cast Time and Cooldown Reduction last until level 60
+# 0087. Cast Time and Cooldown Reduction last until level 60
 
 Date: 2026-12-30
 

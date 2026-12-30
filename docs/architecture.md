@@ -759,7 +759,7 @@ A GameTest player (`QaPlayers#loginOnPlatform`) is never ticked by its connectio
     regeneration per point; at 10 +100 max mana
     and +5 mana regeneration; at 25 +10 % cooldown reduction.
   - **Cast time and cooldown reduction last until level 60** (RLM-769,
-    [ADR 0086](decisions/0086-cast-time-and-cooldown-reduction-last-until-level-60.md)): caps of 50 and 75 %, with every
+    [ADR 0087](decisions/0087-cast-time-and-cooldown-reduction-last-until-level-60.md)): caps of 50 and 75 %, with every
     source sized by their sum over the levels ([design](design/cast-and-cooldown-reduction.md)), which
     `tools/tests/test_cast_and_cooldown_reduction.py` adds up from `content/`.
 - `stats/StatRules` is the pure part: the modifiers a stat value gives a role. The pipeline computes the same

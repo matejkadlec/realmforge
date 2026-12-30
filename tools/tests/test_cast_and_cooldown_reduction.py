@@ -1,4 +1,4 @@
-"""The table of docs/design/cast-and-cooldown-reduction.md, computed from content (RLM-769, ADR 0086): Cast Time
+"""The table of docs/design/cast-and-cooldown-reduction.md, computed from content (RLM-769, ADR 0087): Cast Time
 Reduction and Cooldown Reduction last until level 60. A change to one of their sources fails here until the table is
 right again, and the three goals hold whatever the table says."""
 

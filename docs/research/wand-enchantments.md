@@ -8,7 +8,7 @@
 > guardian from the 60–80 casts modelled to about 40 in game (RLM-503). Nothing here is decided: the
 > [questions](#questions-for-matěj) at the end are for his pick. Its Cast Time and Cooldown Reduction numbers are from
 > before RLM-769, which made both stats much smaller
-> ([ADR 0086](../decisions/0086-cast-time-and-cooldown-reduction-last-until-level-60.md)).
+> ([ADR 0087](../decisions/0087-cast-time-and-cooldown-reduction-last-until-level-60.md)).
 
 ## Summary
 

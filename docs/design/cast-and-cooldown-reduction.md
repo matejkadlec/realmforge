@@ -2,7 +2,7 @@
 
 > How large the two stats grow, from which sources, and why (RLM-769). Written on 2026-12-30 from Matěj's decisions of
 > 2026-12-28 (RLM-765, questions 1 and 2); the numbers that carry them out are Claude's, as the ticket asks
-> ([ADR 0086](../decisions/0086-cast-time-and-cooldown-reduction-last-until-level-60.md)). Their playtest is deferred
+> ([ADR 0087](../decisions/0087-cast-time-and-cooldown-reduction-last-until-level-60.md)). Their playtest is deferred
 > to Astone's balance (RLM-503).
 
 ## The three goals

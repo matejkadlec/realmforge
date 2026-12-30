@@ -3,7 +3,7 @@
 # and mana regeneration, more mana at 10 points, cooldown reduction at 25. Spell Power is flat points since RLM-534
 # (Matěj, 2026-10-30): +0.5 a point, where it was +2 %. Cast time reduction
 # (it was 2 % a point) and cooldown reduction (it was 25 %) last until level 60 since RLM-769 (Matěj, 2026-12-28;
-# ADR 0086).
+# ADR 0087).
 id: intellect
 stat: realmforge:intellect
 per_point:

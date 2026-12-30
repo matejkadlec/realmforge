@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/stats.schema.json
 # Shorter cast times, in percent: 50 halves a cast. The spell engine applies it (C3a, RLM-24).
 # At most 50 % (Matěj, 2026-12-28, RLM-769; it was 75 %), so a 1.5 s Frostbolt never takes less than 0.75 s and an
-# instant spell keeps its place. Its sources are small enough that the cap comes near level 60 (ADR 0086).
+# instant spell keeps its place. Its sources are small enough that the cap comes near level 60 (ADR 0087).
 id: cast_time_reduction
 name: {en_us: Cast Time Reduction}
 kind: secondary

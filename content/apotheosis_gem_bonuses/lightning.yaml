@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/apotheosis_gem_bonuses.schema.json
 # Lightning's extra bonuses (Matěj, 2026-10-30, RLM-536): on a wand Cooldown Reduction (RLM-547); on the robe legs and
 # feet its armor's Movement Speed (RLM-548).
-# The wand's Cooldown Reduction was 5-20 % before RLM-769 (ADR 0086).
+# The wand's Cooldown Reduction was 5-20 % before RLM-769 (ADR 0087).
 id: lightning
 gem: apotheosis:core/lightning
 bonuses:
