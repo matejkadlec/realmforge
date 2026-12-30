@@ -97,6 +97,7 @@ def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
         "items/silver_coin.yaml",
         "items/gold_coin.yaml",
         "items/platinum_coin.yaml",
+        "chapters/chapter_2.yaml",  # its realm is the one below
         "realms/stone.yaml",
         "dimensions/stone.yaml",
     ):

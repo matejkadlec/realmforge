@@ -7,7 +7,8 @@ One generic conversion for every type in ``DATAPACK_TYPES`` (architecture 6.3):
   into the lang files (``lang.py``);
 - human units in YAML become game units in data, by field name: ``<name>_seconds`` becomes ``<name>_ticks``
   (whole ticks) and ``<name>_percent`` becomes ``<name>`` (a fraction);
-- unset optional fields are left out; everything else keeps its YAML name and value.
+- unset optional fields are left out, and so is a field declared with ``exclude=True``, which only the pipeline reads (a
+  chapter's ``realm``); everything else keeps its YAML name and value.
 """
 
 from __future__ import annotations
@@ -67,9 +68,9 @@ def entry_data(model: BaseModel, registry: str) -> tuple[dict[str, Any], dict[st
 
     def convert_fields(value: BaseModel, path: str) -> dict[str, Any]:
         out: dict[str, Any] = {}
-        for name in type(value).model_fields:
+        for name, field in type(value).model_fields.items():
             field_value = getattr(value, name)
-            if field_value is None or (value is model and name == "id"):
+            if field.exclude or field_value is None or (value is model and name == "id"):
                 continue
             out_name, out_value = game_field(name, convert(field_value, f"{path}.{name}" if path else name))
             if out_name in out:

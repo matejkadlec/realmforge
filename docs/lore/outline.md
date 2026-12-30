@@ -22,10 +22,9 @@
 > chapters tell. Where the two chapters say more than this outline, the chapters win. The design documents use the
 > new names since RLM-465.
 >
-> **Milestones since 2026-10-29** (RLM-504,
-> [ADR 0058](../decisions/0058-player-systems-before-world-content.md)): M1 is the character to level 18
-> and M2 the world of chapters 1 and 2. Where this outline stages the chapters as M1 and then M2, its M1 is M2's
-> first stage and its M2 the rest of M2.
+> **Stages:** chapters 1 and 2 are M2's, in two steps: v0.1.0, where both can be played from start to end, and v0.2.0,
+> which adds what that needs least ([roadmap](../roadmap.md#m2-in-two-steps),
+> [ADR 0086](../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)).
 
 ## At a glance
 
@@ -185,10 +184,11 @@ shard, or from the Lodge Merchant ([realm portal spec](../design/realm-portal.md
 ## The realms
 
 The realms of the [realm design](../design/realms.md), in the road's order. Realm names are the names players read,
-approved by Matěj (RLM-139, RLM-188, RLM-357), and the design documents use them (RLM-465). A realm
-name never takes an article (Matěj, 2026-10-15). Where a player first meets one, it carries a plain subtitle with its
-element, such as "Undervault — Stone Realm" ([style guide](style.md#text-types)). Colours are the portal colours of
-the [realm portal spec](../design/realm-portal.md).
+approved by Matěj (RLM-139, RLM-188, RLM-357), and the design documents use them (RLM-465). A realm's name has no
+article as a name, a label or a title (Matěj, 2026-10-15); a sentence that refers to the realm takes "the" almost
+everywhere, the Overworld too (Matěj, 2026-10-31, RLM-337). Where a player first meets one, it carries a plain
+subtitle with its element, such as "Undervault — Stone Realm" ([style guide](style.md#text-types)). Colours are the
+portal colours of the [realm portal spec](../design/realm-portal.md).
 
 | Realm (design) | Name | Story chapter (levels) | Element | Friendly people | Hostile people | Guardian |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -212,9 +212,9 @@ home and has no seal and no signet. The Lodge's great hall stands over the breac
 in a ring, and long-abandoned Wayfarer outposts dot the land. Its danger is the ordinary wild (night monsters, crypts
 the cracks broke open) and the **illagers**: the Overworld folk the Wayfarers left behind in the war, bitter for 700
 years, who now claim the gates and are bad on their own, serving nobody (Matěj, 2026-10-22). Their chief, Illusioner,
-the Ominous Chief, stole the stone signet. [Chapter 1](chapters/01-the-ominous-tale.md) tells it. In M1 the Lodge is a
-voice in the quest book; the Lodge's hall is a unique structure in M2 (RLM-393), and Maren's Image comes with
-Skyhearth's Mirror in M2.
+the Ominous Chief, stole the stone signet. [Chapter 1](chapters/01-the-ominous-tale.md) tells it. In v0.1.0 the
+Lodge is a voice in the quest book; v0.2.0 brings the Lodge's hall, a unique structure (RLM-393, RLM-726), and Maren's
+Image in Skyhearth's Mirror (RLM-738).
 
 ### The stone realm: Undervault
 
@@ -400,11 +400,15 @@ gives repeatable trades (the Cairnfolk taking ore) is also a natural home for th
 
 ## Chapters 1 and 2
 
-M1 ships chapters 1 and 2 (RLM-188), and Q2 builds their quests (RLM-38). Their full texts are the approved chapters,
+M2 builds chapters 1 and 2, and Q2 their quests (RLM-38). Their full texts are the approved chapters,
 each part with its story and its **In the game** notes: [chapter 1, The Ominous Tale](chapters/01-the-ominous-tale.md)
 and [chapter 2, The Weight of Stone](chapters/02-the-weight-of-stone.md). Each chapter's last quest grants its chapter
-advancement and raises the level cap. Both chapters are told in full in M2 and later; M1's quest book tells a short
-version of each, with Maren's lines as letters (each chapter's "In M1" part).
+advancement and raises the level cap. The quest book tells a short version of each, with Maren's lines
+as quest text. In v0.1.0 it also tells the parts that are not in the game yet (each chapter's "In v0.1.0" part), and
+v0.2.0 adds those parts. The full texts go into the in-game guide, much later (Matěj, 2026-11-04).
+
+Players read a chapter's title with its level range and without a number, "The Ominous Tale (Lv. 1 - 10)" and "The
+Weight of Stone (Lv. 6 - 18)" ([style guide](style.md#text-types), RLM-334).
 
 **Chapter 1, The Ominous Tale** (Overworld, levels 1–10), its main path:
 
@@ -416,27 +420,27 @@ version of each, with Maren's lines as letters (each chapter's "In M1" part).
 | 4. The Hall Over the Breach | the five cracked seals; the empty vault; Maren's memory | the Lodge's hall (RLM-393, RLM-408) |
 | 5. The Gate | the first gate a Wayfarer has raised in an age, dark without a signet | gather, craft and raise the gate (RLM-394) |
 | 6. The Ominous Chief | the Illusioner's tower and his own dark gate | Illusioner, the Ominous Chief (RLM-321) |
-| 7. The Signet of the Undervault | the Stone Signet Shard forges the Signet of the Undervault; the gate lights | the signet (RLM-395, RLM-406); the chapter's end. M1 has no Illusioner, so its short version's last quest gives the signet whole, with no story for where it comes from ([chapter 1, In M1](chapters/01-the-ominous-tale.md#in-m1)) |
+| 7. The Signet of the Undervault | the Stone Signet Shard forges the Signet of the Undervault; the gate lights | the signet (RLM-395, RLM-406); the chapter's end |
 
 **Chapter 2, The Weight of Stone** (Undervault, levels 6–18), its main quests as the text numbers them:
 
-| # | Quest | Milestone | Story |
+| # | Quest | Step | Story |
 | --- | --- | --- | --- |
-| 1 | Enter the Undervault | M1 | first arrival; "Undervault — Stone Realm" |
-| 2 | Why the Wayfarer Goes Down | M1 (text), M2 (scene) | the keeper has had no relief since the war; clear his halls, reach him, pass the trial |
-| 3 | The Gatewrights' Forge-Stock | M1 | 4 Ancient Debris, the last netherite in Realmforge; a smithing template |
-| 4 | Tools of the Undervault | M1 | a Netherite Pickaxe ("Hella tough"), with two optional netherite side quests |
-| 5 | Overcome the Obedient | M1 | 10 Hewn Sentinels and 10 Hewn Chanters; the Cairnfolk and the tremors in the text |
-| 6 | Find the Hewn's Mine | M2 | the mine (RLM-429) |
-| 7 | The Overseers' Watch | M2 | 3 Hewn Overseers |
-| 8 | The Golem Works | M2 | the Abandoned Factory's 7-wave trial |
-| 9 | Ore for the Cairnfolk | M1 | 16 Emeralds and 8 Ancient Debris for the catacomb key; the Keykeeper on the thief |
-| 10 | The Signet's Marks | M2 | one ore of each gem (RLM-433) |
-| 11 | The Catacombs | M1 | the treasury and the arena key; the founder's statues and the Lodge's story of how he fell |
-| 12 | Halcyar's Chamber | M2 | Halcyar, the Dust-Crowned and the Plinth Knights (RLM-451) |
-| 13 | The Stonebound | M1 | the seal chamber, its murals and the keeper's request for a relief |
-| 14 | Astone, the Unbroken | M1 | the guardian's trial; the Stone Heart and the two twin shards |
-| 15 | Home With the Shards | M1 | Maren reads the shards (sun and ice) and invites the player to Skyhearth; cap 30 |
+| 1 | Enter the Undervault | v0.1.0 | first arrival; "Undervault — Stone Realm" |
+| 2 | Why the Wayfarer Goes Down | v0.1.0 (text), v0.2.0 (scene) | the keeper has had no relief since the war; clear his halls, reach him, pass the trial |
+| 3 | The Gatewrights' Forge-Stock | v0.1.0 | 4 Ancient Debris, the last netherite in Realmforge; a smithing template |
+| 4 | Tools of the Undervault | v0.1.0 | a Netherite Pickaxe ("Hella tough"), with two optional netherite side quests |
+| 5 | Overcome the Obedient | v0.1.0 | 10 Hewn Sentinels and 10 Hewn Chanters; the Cairnfolk and the tremors in the text |
+| 6 | Find the Hewn's Mine | v0.2.0 | the mine (RLM-429) |
+| 7 | The Overseers' Watch | v0.2.0 | 3 Hewn Overseers |
+| 8 | The Golem Works | v0.1.0 | the Abandoned Factory's 7-wave trial |
+| 9 | Ore for the Cairnfolk | v0.1.0 | 16 Emeralds and 8 Ancient Debris for the catacomb key; the Keykeeper on the thief |
+| 10 | The Signet's Marks | v0.1.0 | one ore of each gem (RLM-433) |
+| 11 | The Catacombs | v0.1.0 | the treasury and the arena key; the founder's statues and the Lodge's story of how he fell |
+| 12 | Halcyar's Chamber | v0.2.0 | Halcyar, the Dust-Crowned and the Plinth Knights (RLM-451) |
+| 13 | The Stonebound | v0.1.0 | the seal chamber, its murals and the keeper's request for a relief |
+| 14 | Astone, the Unbroken | v0.1.0 | the guardian's trial; the Stone Heart and the two twin shards |
+| 15 | Home With the Shards | v0.1.0 | Maren reads the shards (sun and ice) and invites the player to Skyhearth; cap 30 (20 until chapter 3 exists, RLM-773) |
 | - | Rise to Skyhearth | M3 or later | the Skyhearth Medallion, the platform, Maren, Taveth and Torva |
 
 - **Optional quests:** chapter 1's undead and illager structures, and chapter 2's Rubia (M3 or later), the Deep Crypt
@@ -476,10 +480,10 @@ The outline forces none of these; each is decided elsewhere, and the lore follow
   (Maren takes the post). It waits for his review; this outline takes in each part as he approves it.
 - **The player's way back down from Skyhearth.** The way down is shut to the Ithari since the war (RLM-763); why the
   player can still go down is written with Skyhearth's part of the story.
-- **The Lodge's hall** is one unique structure per world in M2, which Matěj builds (RLM-393); a Lodge house in a
-  village may still come with the M4 village overhaul (RLM-139).
-- **Friendly NPCs in M1.** There are none (Matěj, 2026-10-15), and the M1 versions of chapters 1 and 2 work without
-  them: the quest book speaks.
+- **The Lodge's hall** is one unique structure per world in v0.2.0, which Matěj builds (RLM-393, RLM-726); a Lodge
+  house in a village may still come with the M4 village overhaul (RLM-139).
+- **Friendly NPCs in v0.1.0.** There are none that talk (Matěj, 2026-10-15), and chapters 1 and 2 work without them:
+  the quest book speaks.
 - **Deepholm and Quagmire.** Their lines above give each a reason to exist; their peoples, guardians and history are
   written with their chapters.
 - **Boss mechanics, mob and item names** (W3, W5, A1). The outline gives the bosses and peoples an identity; the
@@ -513,7 +517,7 @@ Matěj's answers of 2026-10-13 and 2026-10-14 (RLM-139), and the decisions since
    optional, so their signets are never part of it.
 4. **The level cap lore is used:** texts may say that the seals bind strength and that the bond loosens once every
    trial of a chapter is passed. The rule itself is unchanged.
-5. **The Lodge is a voice in the quest book for M1;** a Lodge house in a village may come with the M4 village
+5. **The Lodge is a voice in the quest book in v0.1.0;** a Lodge house in a village may come with the M4 village
    overhaul.
 6. **No Czech texts, ever:** the game is English only ([vision](../vision.md)), so the style guide has no rules for
    other languages.
@@ -524,7 +528,7 @@ Matěj's answers of 2026-10-13 and 2026-10-14 (RLM-139), and the decisions since
    - **new realms:** Olympus (the hub, from level 30), Prestoria (prehistoric) and Quagmire (swamp); the forest and
      underwater realms are dropped;
    - **chapters:** a realm is a chapter and the twins share one, so chapter 1 is Overworld (levels 1–10), chapter 2
-     Undervault (6–18), and so on to chapter 7, Unmade Isles (48–60). M1 ships chapters 1 and 2 (the story's eight
+     Undervault (6–18), and so on to chapter 7, Unmade Isles (48–60). M2 builds chapters 1 and 2 (the story's eight
      chapters since 2026-10-22, item 9, which the game follows since 2026-10-30, item 11, RLM-466);
    - **Ashfire is not the Nether** and is not inspired by it (2026-10-16).
 8. **Two later renames and the article in sentences:**
@@ -577,6 +581,14 @@ Matěj's answers of 2026-10-13 and 2026-10-14 (RLM-139), and the decisions since
       Void;
     - **one signet per realm:** what glows in a seal gate is the signet's mark. The later signets are shards because every
       signet after the first is bound by whoever earned it (RLM-767).
+
+13. **What players read for a chapter, and the steps of M2:**
+    - **the title** is the chapter's title with its level range, never a number or the word "chapter" (Matěj,
+      2026-10-20, RLM-334);
+    - **"the" before Overworld:** a sentence that refers to it takes "the", as for every realm (Matěj, 2026-10-31,
+      RLM-337);
+    - **M2 comes in two steps,** v0.1.0 and v0.2.0, and neither is a release by itself (Matěj, 2026-12-27 to
+      2026-12-29, RLM-688, [ADR 0086](../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)).
 
 ## Open questions
 

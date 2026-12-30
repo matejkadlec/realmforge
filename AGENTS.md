@@ -57,7 +57,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   never implement `decision` tickets or tickets waiting on Matěj.
 - **Status:** M0 (bootstrap) is done: build, CI, content pipeline, one test item (`realmforge:test_item`), modpack
   definition. M1, the character to level 18 (stats, spells, gear; RLM-6), is under way, and M2, the world of
-  chapters 1 and 2, follows it and ends in v0.1.0 (roadmap decision D7): player systems come first
+  chapters 1 and 2, follows it in two steps, v0.1.0 and v0.2.0. v0.1.0 is not released: the first published version
+  is defined by its content ([ADR 0086](docs/decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md),
+  [roadmap](docs/roadmap.md#the-first-published-version)). Player systems come first
   ([ADR 0058](docs/decisions/0058-player-systems-before-world-content.md)), so the world work built before that plan
   change (Undervault, the realm portal, custom mobs, dungeons, the boss framework and Astone, the quest pipeline) is
   M2's and waits for M1. CI boots the whole pack on a server and a client (spike 6). Before any gameplay code the
@@ -236,6 +238,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   `/qa room show <name>` puts Matěj into one. The first two, Undervault's seal chamber and treasury (RLM-750), wait in
   `art/rooms/undervault/` for RLM-751 to take them into the game.
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (no quests yet), with
+  chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
   stable ids, tasks of our own (a level, a dungeon, a spell) through our criteria triggers, every quest's where and
   with what from data, a quest's character XP computed from its level and type and paid through
   `/realmforge xp quest`, which gives less to a player 5 or more levels above the quest (RLM-189), and buy quests for
@@ -666,7 +669,8 @@ Refines [ADR 0011](docs/decisions/0011-repository-layout-and-workflow.md).
    [ADR 0016](docs/decisions/0016-jira-batch-delivery.md),
    [ADR 0021](docs/decisions/0021-status-overview-and-plan-changes.md),
    [ADR 0022](docs/decisions/0022-playtest-before-the-pull-request.md),
-   [ADR 0024](docs/decisions/0024-no-github-labels.md)). Distribution: GitHub Releases now,
+   [ADR 0024](docs/decisions/0024-no-github-labels.md)). Distribution: nothing before the first
+   published version ([ADR 0086](docs/decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)), then GitHub Releases,
    CurseForge later ([ADR 0008](docs/decisions/0008-distribution-github-and-curseforge.md)).
 
 ## Status overview

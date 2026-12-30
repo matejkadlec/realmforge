@@ -181,7 +181,9 @@ def test_the_book_is_written_as_ftb_quests_reads_it(repo: RepoPaths) -> None:
     chapter = files[f"{BOOK}/chapters/chapter_1.json5"]
     assert (chapter["group"], chapter["order_index"], chapter["filename"]) == ("", 0, "chapter_1")
     assert (chapter["quest_links"], chapter["images"]) == ([], [])
-    assert files[f"{LANG}/chapter.json5"] == {f"chapter.{chapter['id']}.title": "The Ominous Tale"}
+    assert files[f"{LANG}/chapter.json5"] == {
+        f"chapter.{chapter['id']}.title": "The Ominous Tale (Lv. 1 - 10)"
+    }
 
 
 def test_quests_tasks_and_rewards(repo: RepoPaths) -> None:
@@ -493,8 +495,27 @@ def test_each_chapter_gets_its_file_in_story_order(repo: RepoPaths) -> None:
         None,
         "realmforge:chapter/chapter_2",
     ]
-    assert sorted(files[f"{LANG}/chapter.json5"].values()) == ["Chapter 2", "The Ominous Tale"]
+    assert sorted(files[f"{LANG}/chapter.json5"].values()) == [
+        "Chapter 2 (Lv. 6 - 18)",
+        "The Ominous Tale (Lv. 1 - 10)",
+    ]
     assert f"{LANG}/chapters/chapter_2.json5" in files
+
+
+def test_a_chapters_title_follows_its_realms_level_band(repo: RepoPaths) -> None:
+    """The range comes from data (RLM-334): a new band changes the title without a text being touched."""
+    add_book(repo)
+    add_quests(
+        repo,
+        FIRST.replace("id: first_steps", "id: weight_of_stone")
+        .replace("chapter: chapter_1", "chapter: chapter_2")
+        .replace("tasks:", "completes_chapter: true\ntasks:"),
+    )
+    realm = repo.content / "realms/stone.yaml"
+    text = realm.read_text(encoding="utf-8")
+    assert "levels: [6, 18]" in text
+    realm.write_text(text.replace("levels: [6, 18]", "levels: [6, 17]"), encoding="utf-8")
+    assert "Chapter 2 (Lv. 6 - 17)" in book(repo)[f"{LANG}/chapter.json5"].values()
 
 
 def test_a_long_chain_of_quests_is_checked_without_recursion(repo: RepoPaths) -> None:

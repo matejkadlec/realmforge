@@ -3,14 +3,18 @@
 > The order of work, by milestone. Goals: [vision.md](vision.md). Realms and their order:
 > [design/realms.md](design/realms.md). How things are built: [architecture.md](architecture.md). Decisions:
 > [ADRs](decisions/README.md). Baseline of 2026-10-11; M1 and M2 re-planned on 2026-10-29 (RLM-504,
-> [ADR 0058](decisions/0058-player-systems-before-world-content.md)).
+> [ADR 0058](decisions/0058-player-systems-before-world-content.md)); v0.1.0 made a step
+> instead of a release, and M2 split into two steps, on 2026-12-29 (RLM-688,
+> [ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)).
 
 ## How to use this roadmap
 
-- **Milestones are minor releases from M2 on:** M1 builds the character and ships no release of its own, and M2
-  ships as v0.1.0 (decision D7, amended on 2026-10-29). Later milestones keep their numbers until they are planned
-  (M3 as v0.3.0, and so on). M1 and M2 are planned task by task; later milestones are outlines, detailed when the
-  previous one ends.
+- **A version number names a state of the game, not a release:** M1 has none, M2 has v0.1.0 for its first step and
+  v0.2.0 for its second ([M2 in two steps](#m2-in-two-steps)), and later milestones keep their numbers until they are
+  planned (M3 as v0.3.0, and so on). Nothing is published before the
+  [first published version](#the-first-published-version), which is defined by its content (decision D7,
+  [ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). M1 and M2 are planned task
+  by task; later milestones are outlines, detailed when the previous one ends.
 - **The plan lives here, the status in Jira** ([ADR 0017](decisions/0017-jira-as-the-source-of-task-status.md)).
   Every task, decision and backlog item names its ticket in the Jira space Realmforge (`RLM-<n>`, at
   `https://envelopment.atlassian.net/browse/RLM-<n>`), and every milestone its epic. Whether a task waits, is in
@@ -40,11 +44,11 @@
 
 ## Milestones
 
-| Milestone | Epic | Theme | Release | Status |
+| Milestone | Epic | Theme | Version | Status |
 | --- | --- | --- | --- | --- |
 | [M0](#m0-bootstrap) | - | Bootstrap: build, CI, content pipeline, modpack | - | done |
 | [M1](#m1-the-character-to-level-18-stats-spells-gear) | RLM-6 | The character to level 18 (stats, spells, gear) | - | next |
-| [M2](#m2-the-world-of-chapters-1-and-2) | RLM-7 | The world of chapters 1 and 2 | v0.1.0 | after M1 |
+| [M2](#m2-the-world-of-chapters-1-and-2) | RLM-7 | The world of chapters 1 and 2 | v0.1.0, then v0.2.0 | after M1 |
 | [M3](#m3-classes-and-combat-depth) | RLM-8 | Classes and combat depth | v0.3.0 | outline |
 | [M4](#m4-the-world-grows) | RLM-9 | The world grows | v0.4.0 | outline |
 | [M5](#m5-professions-and-enchanting) | RLM-10 | Professions and enchanting | v0.5.0 | outline |
@@ -61,6 +65,22 @@ gear and materials to work on (M5). M8 holds what comes after v1 (Matěj, 2026-1
 mods join in which milestone is [ADR 0044](decisions/0044-third-party-mods-by-milestone.md), amended for M1 and M2
 by [ADR 0058](decisions/0058-player-systems-before-world-content.md), with every pick in the
 [research note](research/third-party-mods.md).
+
+### The first published version
+
+Nothing of Realmforge is published yet, and **v0.1.0 is not a release**, neither on GitHub nor on CurseForge: Matěj
+would rather put in more work than publish something that is not done (2026-12-29, RLM-688,
+[ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). The first version that
+players get is defined by its content:
+
+- **the full Overworld and the full Undervault, somewhat playable** (M1 and [M2](#m2-the-world-of-chapters-1-and-2));
+- **three classes, the Warrior, the Mage and the Hunter, each with one specialization tree** (M1, and the Hunter's
+  part of [M3](#m3-classes-and-combat-depth)).
+
+Every other class and specialization must wait for a later version. Maren's Image and other systems of chapter 1 that
+are not core can wait.
+
+**Open, for Matěj:** its number, and which parts of [M2's second step](#m2-in-two-steps) must be in it.
 
 ## M0: Bootstrap
 
@@ -103,7 +123,7 @@ gear of the old M2 moved here.
 dungeon, boss or quest is needed (RLM-6).
 
 **Not in M1** (M2's since 2026-10-29): Undervault's art and worldgen, the realm portal's art, custom mobs and their
-models, instanced dungeons, Astone's finish and balance, quests, coins and merchants, and the release. **Later
+models, instanced dungeons, Astone's finish and balance, quests, and coins and merchants. **Later
 milestones:** a second race, more classes, each class's other two specializations and dual spec (M1 has one
 specialization per class; RLM-218), glyphs (postponed indefinitely, RLM-28), professions, pets,
 mounts, villages, the enchanting overhaul, contracts, the gated ores (RLM-194, M4), custom NPCs, and changes to the
@@ -329,29 +349,48 @@ RLM-279; Lootr comes with W6 in M2 (RLM-288).
 **Goal:** the world the finished character plays in: the first two chapters of the v1 realm layout (Matěj, RLM-188,
 [realm design](design/realms.md)), chapter 1 in Overworld (levels 1-10) and chapter 2 in Undervault (levels 6-18),
 about 12 hours for an average player by the [XP model](design/leveling.md). It is built and balanced only once M1's
-character works to level 18, and v0.1.0 is released at its end (Matěj, 2026-10-29, RLM-7).
+character works to level 18 (Matěj, 2026-10-29, RLM-7), in [two steps](#m2-in-two-steps).
 
 **No M2 task enters a sprint before M1's [definition of done](#definition-of-done) holds**, unless Matěj says so.
 Technical "after" links alone never make world work ready
-([ADR 0058](decisions/0058-player-systems-before-world-content.md)). Documents written before 2026-10-29 call the
-first stage of this milestone M1 (the chapters' short versions, with the quest book as the only voice) and the rest
-M2; both stages are M2's now.
+([ADR 0058](decisions/0058-player-systems-before-world-content.md)).
+
+### M2 in two steps
+
+Matěj, 2026-12-27 to 2026-12-29 (RLM-7, RLM-688, RLM-746,
+[ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)):
+
+- **The first step, v0.1.0: chapters 1 and 2 can be played from start to end.** It is a step on the way, not a release.
+  It holds everything of M2 that the second step does not name. The quest book is the only voice: it tells the
+  chapters in short versions, and also the places that do not exist yet
+  ([realm design](design/realms.md#overworld)). Chapter 2 has 12 main quests in it.
+- **The second step, v0.2.0** (the Jira label `v0.2.0` holds the current list):
+  - chapter 1: the arena of Maren's Trial (part of RLM-397; RLM-745), the Lodge's great hall with Maren's memory
+    (RLM-408, RLM-726), Maren's Image (RLM-738) and the Bastille (RLM-398);
+  - chapter 2: Undervault's dwarf-like fortress (part of RLM-317), Halcyar's Chamber (RLM-451), and the Hewn's Mine with
+    its two mobs, the Hewn Miner and the Hewn Overseer (RLM-429, RLM-428);
+  - dungeons: the catacombs' vault, traps and riddles (RLM-752) and the re-skinned imported rooms (RLM-753);
+  - other systems: paintings (RLM-322), mimics (RLM-366), creature types (RLM-353) and the autowalk key (RLM-355).
+
+The label says only that a part comes after the first step, not that the
+[first published version](#the-first-published-version) may lack it: which of these parts it needs is open.
 
 ### Scope
 
+"Second step" marks what comes with v0.2.0; everything else is the first step's.
+
 | Area | M2 content |
 | --- | --- |
-| Chapters | 2: Overworld (chapter 1, levels 1-10) and Undervault (chapter 2, levels 6-18); each chapter's last quest grants the advancement that raises the level cap (D2) |
+| Chapters | 2: Overworld (chapter 1, levels 1-10) and Undervault (chapter 2, levels 6-18); each chapter's last quest grants the advancement that raises the level cap (D2). Players read a chapter as its title with its level range, "The Ominous Tale (Lv. 1 - 10)" and "The Weight of Stone (Lv. 6 - 18)" (RLM-334) |
 | Dimension | 1 custom dimension, the stone realm: one giant cave with a single walkable floor (Undervault, [realm design](design/realms.md#the-stone-realm)), with its textures; data-driven worldgen, locked until chapter 1's main questline unlocks it, entered through the realm portal |
 | Mobs | custom mobs with real models, textures, animations and sounds: every boss, and every mob of the structures chapters 1 and 2's quests need, Undervault's own mobs among them, and mob levels for dungeons and structures; D11's cap of 1-2 custom mob types no longer holds (Matěj, 2026-11-04, RLM-7) |
-| Dungeons | 2 procedural, instanced dungeon types: one ends in the boss's lair, one in a treasury with no boss; the world-structure dungeons of Overworld and Undervault |
+| Dungeons | 2 procedural, instanced dungeon types: one ends in the boss's lair, one in a treasury with no boss; the world-structure dungeons of Overworld and Undervault. Second step: the treasury's vault, traps and riddles, and our own fortress as a world structure |
 | Bosses | Astone, the Unbroken: 3 phases, on the ground, no blindness or darkness, balanced against the finished character; Overworld's final boss, an elite Illusioner |
-| Quests | chapters 1 and 2, about 25-30 quests, generated into FTB Quests, with XP rewards, quest choice rewards with pre-rolled gear, and RNG item chests |
+| Quests | chapters 1 and 2: 24 main quests in chapter 1 (RLM-320) and 12 in chapter 2, plus optional ones, generated into FTB Quests, with XP rewards, quest choice rewards with pre-rolled gear, and RNG item chests |
 | World | default gamerules, Night Vision toggle, griefing protection (R1); illagers and villages; simple foods and potions; coins and merchants ([ADR 0040](decisions/0040-coins-and-data-driven-merchant-trades.md)) |
 | Pack | Lootr ([ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md)), the structure, dungeon, illager and village mods of [ADR 0044](decisions/0044-third-party-mods-by-milestone.md) |
-| Release | v0.1.0, built from a tag (D7) |
 
-**What M1 and M2 deliver** (Matěj, 2026-11-04, RLM-7): a playable demo, at least complete chapters 1 and 2: the spell
+**What M1 and M2 deliver** (Matěj, 2026-11-04, RLM-7): at least complete chapters 1 and 2 that can be played: the spell
 bar and resource management; leveling, stats and character XP; the Warrior and the Mage to level 18 with their Arms
 and Frost trees' animations and textures; the Warrior's armor and three weapons (the Katana, the Hammer, the Rapier,
 RLM-617); the Mage's armor and wands with textures; the character sheet with its textures; a complete Undervault
@@ -364,7 +403,8 @@ D8); parties come later (RLM-68). The gated ores
 (RLM-194, M4), and changes to the Nether and End apart from strongholds off
 ([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)).
 
-**Order:** the realm, its mobs, the dungeons and the boss; the rest of the world; then the quests and the release.
+**Order:** the realm, its mobs, the dungeons and the boss; the rest of the world; then the quests: all of it for the
+first step before the second begins.
 "After" in a task names what must be merged first.
 
 ### Phase 1: realm, mobs, dungeons and the boss
@@ -406,14 +446,14 @@ D8); parties come later (RLM-68). The gated ores
   before any dungeon references it. *Done when:* GameTests cover every phase change. Astone is finished with custom
   particles, models, textures and animations once Undervault's textures exist, then balanced against the finished
   character (RLM-7); the boss bar (RLM-174).
-- **W6 Two dungeon types** (RLM-36, L, after W4 and W5). Type A ends in the boss's lair; type B ends in a treasury with
-  traps and a vault, without a boss. Its rooms come from A4 (generated and imported,
-  [ADR 0028](decisions/0028-dungeon-rooms-generated-or-imported.md)); agents assemble variants and set encounter
-  and loot budgets. Both types put the netherite upgrade smithing template into their loot, fairly often (Matěj,
-  RLM-188). No container in a dungeon is empty: every chest and barrel holds loot worth a few mob kills, per player
-  through Lootr, which joins the pack with it (Matěj, 2026-10-19,
+- **W6 Two dungeon types** (RLM-36, L, after W4 and W5). Type A ends in the boss's lair; type B ends in a treasury
+  without a boss, whose vault, traps and riddles come in the second step (RLM-752). Its rooms come from A4 (generated
+  and imported, [ADR 0028](decisions/0028-dungeon-rooms-generated-or-imported.md)); agents assemble variants and set
+  encounter and loot budgets. Both types put the netherite upgrade smithing template into their loot, fairly often
+  (Matěj, RLM-188). No container in a dungeon is empty: every chest and barrel holds loot worth a few mob kills, per
+  player through Lootr, which joins the pack with it (Matěj, 2026-10-19,
   [ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md),
-  [container loot](design/container-loot.md)).
+  [container loot](design/container-loot.md)). Second step: the re-skinned imported rooms (RLM-753).
 
 ### Phase 2: the rest of the world
 
@@ -424,24 +464,27 @@ The world content of the old M2 outline (Matěj, 2026-10-19, RLM-264,
   ([realm design](design/realms.md#structures-from-other-mods)): Overworld's structure and dungeon mods (RLM-315:
   YUNG's suite, Dungeons and Taverns, MVS, Battle Towers, Dungeons Enhanced, Underground Worlds; Structory waits for
   Matěj's reading of its Stardust Labs License), Undervault's from other mods in its stones (RLM-316), and our own
-  dungeon types as world structures, starting with Undervault's dwarf-like fortress (RLM-317).
-- **Undervault's own structures and mobs:** the Hewn's Mine (RLM-429), Halcyar's Chamber and the gem ores
-  (RLM-433), from [chapter 2](lore/chapters/02-the-weight-of-stone.md).
+  dungeon types as world structures, starting with Undervault's dwarf-like fortress (RLM-317, second step).
+- **Undervault's own structures and ores,** from [chapter 2](lore/chapters/02-the-weight-of-stone.md): the gem ores
+  (RLM-433); in the second step the Hewn's Mine with the Hewn Miner and the Hewn Overseer (RLM-429, RLM-428) and
+  Halcyar's Chamber (RLM-451).
 - **Illagers and villages** (RLM-318): Illager Invasion, It Takes a Pillage, Illager Warship, ChoiceTheorem's
   Overhauled Village with Village Taverns, Villager Names, Ender Zoology.
 - **The Overworld chapter's content:** its main questline (2–3 zombie, skeleton or spider dungeons, then pillagers,
   illagers and evokers to the end of the chapter), the raid quests with our raid-wave and Bad Omen triggers, and the
   Realmforge Trials quest group for every realm's non-story dungeons (RLM-320); the Illusioner tower with Overworld's
-  final boss, an elite Illusioner at level 8, whose kill opens Undervault from then on (RLM-321).
+  final boss, an elite Illusioner at level 8, whose kill opens Undervault from then on (RLM-321). Second step: the
+  arena of Maren's Trial (RLM-745), the Lodge's great hall with Maren's memory (RLM-408, RLM-726), Maren's Image
+  (RLM-738) and the Bastille (RLM-398).
 - **Our own Structure Compass, moved from M4** (RLM-319): every structure of the dimension, with filtering and search
   by group, an early quest reward.
-- **Painting variants of our own** (RLM-322), one set per dungeon theme.
+- **Painting variants of our own** (RLM-322, second step), one set per dungeon theme.
 - **Simple craftable foods and potions** with weak, long-lasting buffs (a few percent, more against one mob type, for
   example +5% damage for an hour or +8% against undead), brewable without the Nether
   ([ADR 0025](decisions/0025-remove-the-nether-and-end.md)).
 - **RNG item chests** (as items) and quest choice rewards with pre-rolled gear.
 
-### Phase 3: story, polish, release
+### Phase 3: story and polish
 
 - **Q1 Quest pipeline** (RLM-37, L, after C2). `content/quests/` (chapters exist since C2) to FTB Quests SNBT with
   stable ids, advancements, our criteria triggers and statistics, lang; `CommandReward`s with `permission_level: 2`
@@ -449,14 +492,17 @@ The world content of the old M2 outline (Matěj, 2026-10-19, RLM-264,
   data). Finishes the quest half of research spike 2. *Done when:* pytest checks the generated SNBT, including that
   every chapter reward is a per-player, auto-claimed `AdvancementReward`
   ([architecture 16](architecture.md#16-progression-and-quests)).
-- **Q2 Chapters 1 and 2** (RLM-38, M, after Q1 and W6). About 25-30 quests with lore set in Realmforge: the two main
+- **Q2 Chapters 1 and 2** (RLM-38, M, after Q1 and W6). Their quests with lore set in Realmforge: the two main
   questlines of the [lore outline's beats](lore/outline.md#chapters-1-and-2) plus side quests, rewards from
   the gear set, XP rewards; each chapter's last quest grants its chapter advancement (RLM-188).
 - **Coins and merchants** ([ADR 0040](decisions/0040-coins-and-data-driven-merchant-trades.md),
   [coins and trades](research/coins-and-trades.md)).
 - **R1 World rules** (RLM-42, S, after F1; D6). Default gamerules for new worlds, griefing protection, Night Vision.
-- **R2 Release pipeline** (RLM-44, M, after Q2; D7, D9). A workflow that builds the jar and the pack from a `v*` tag
-  ([ADR 0008](decisions/0008-distribution-github-and-curseforge.md)), version 0.1.0, changelog, README.
+- **R2 Release pipeline** (RLM-44, M; D7, D9). Needed only before the
+  [first published version](#the-first-published-version), not for v0.1.0
+  ([ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)): a workflow that builds the
+  jar and the pack from a `v*` tag ([ADR 0008](decisions/0008-distribution-github-and-curseforge.md)), changelog,
+  README.
 - **R3 Playtest and balance** (RLM-45, M, repeated, after Q2). Matěj plays the slice in Prism; agents fix what he
   finds; a spark profile on his PC.
 
@@ -472,18 +518,36 @@ Placeholders are generated until real art exists ([ADR 0007](decisions/0007-asse
 
 ### Definition of done
 
+For the first step, v0.1.0:
+
 1. The full pack boots in CI and plays in Prism on Matěj's PC with acceptable performance (spark profile).
 2. In a new world a player can create a character (1 race, 2 classes); reach level 10 by killing mobs and
    questing and stay there until chapter 1 is done; finish chapter 1 and see the level cap rise to 18; enter
    Undervault once chapter 1's quest unlocks it; reach level 18 and stay there until chapter 2 is done; clear both
    dungeon types, one ending with the boss and one without; beat the boss through all three phases; finish
-   chapter 2 and see the level cap rise to 30.
+   chapter 2 and see the level cap rise to 20, where it stays until chapter 3 exists (RLM-773).
 3. JUnit covers the dungeon planner and layout, and the phase machine; GameTests cover the chapter bridge,
    instances and boss phases; every CI job is green.
 4. `docs/architecture.md` and CLAUDE.md match the code; changed decisions have ADRs.
-5. GitHub Release v0.1.0 (jar and pack), built from a tag.
+
+The second step, v0.2.0, is done when every part of [its list](#m2-in-two-steps) is in the game.
 
 ## M3: Classes and combat depth
+
+**The Hunter comes first,** because the [first published version](#the-first-published-version) needs him (Matěj,
+2026-12-29, RLM-688): the third class, beside the Warrior and the Mage, with one specialization tree to level 18, the
+Marksman (RLM-804, with Matěj's answers in RLM-806). He has no pet in his first version; pets come with M6. What he
+needs from this milestone:
+
+- his resource, Energy (RLM-854), a ranged weapon requirement and the dash that leaps back (RLM-805), and a fan of
+  projectiles (RLM-807);
+- Attack Damage and Attack Speed that count for bows (RLM-808), and our own bows from stone to netherite above
+  vanilla's bow (RLM-809);
+- the class with its first spell (RLM-810) and the Marksman tree (RLM-811, RLM-812);
+- his icons (RLM-813), the arrow's model and the bow's animations (RLM-815), and his sounds (RLM-817);
+- the first ranged armor sets, still in analysis (RLM-820).
+
+Every other class and specialization waits for a later version.
 
 Outline: more classes toward the vision's play styles (melee, ranged, mage, battle mage, summoner); a second race;
 the remaining spell schools: Holy, the healing school, with the Paladin, a warrior with holy magic who leans toward
@@ -491,9 +555,9 @@ spells and tanking (RLM-162; Holy and the Paladin come together, in M3 or later,
 specialization spell trees of each class, toward three per class in v1 (Matěj, 2026-10-16), and dual spec, a
 secondary specialization from a level threshold (proposed: 20; RLM-218); interrupts, dispels and crowd control on
 bosses; threat; the balance simulation in CI and a nightly client test ([ADR 0010](decisions/0010-testing-strategy.md)). With the
-ranged play style: Ranged Weapon API and More Bows and Arrows (RLM-324), after a catalogue from which Matěj picks what
-stays (RLM-323; [ADR 0044](decisions/0044-third-party-mods-by-milestone.md)). Glyphs are postponed indefinitely
-(Matěj, 2026-10-16, RLM-28).
+ranged play style, [ADR 0044](decisions/0044-third-party-mods-by-milestone.md) plans Ranged Weapon API and More Bows
+and Arrows (RLM-323, RLM-324); that plan stands until RLM-809, which makes our own bows, brings the ADR that changes
+it. Glyphs are postponed indefinitely (Matěj, 2026-10-16, RLM-28).
 
 ## M4: The world grows
 
@@ -576,7 +640,8 @@ No milestone yet:
 - The Nature (RLM-369) and Shadow (RLM-370) spell schools, late and undecided: Nature with the Druid and the Shaman,
   Shadow with the Warlock (relatively late) and a shadow Priest. No school comes without a class that uses it
   (Matěj, 2026-10-22).
-- CurseForge publishing (RLM-62, [ADR 0008](decisions/0008-distribution-github-and-curseforge.md)).
+- CurseForge publishing (RLM-62, [ADR 0008](decisions/0008-distribution-github-and-curseforge.md)), never before the
+  [first published version](#the-first-published-version).
 - Nightly spark profiles; our own performance mod (RLM-63).
 - A local bridge so agents can see screenshots and game state from Matěj's PC (RLM-64,
   [research notes, section 6](research-notes.md#6-testing-and-qa)).
@@ -595,7 +660,7 @@ No milestone yet:
 - **Docs:** architecture, ADRs and CLAUDE.md stay current in the same PR as the change; this roadmap changes only
   when the plan does ([ADR 0017](decisions/0017-jira-as-the-source-of-task-status.md),
   [ADR 0021](decisions/0021-status-overview-and-plan-changes.md)).
-- **Performance:** a spark profile before every release.
+- **Performance:** a spark profile before every published version.
 
 ## Open decisions
 
@@ -605,14 +670,14 @@ decided, which wins over the proposal here.
 
 | # | Ticket | Decision | Needed by | Proposal |
 | --- | --- | --- | --- | --- |
-| D1 | RLM-51 | The two M1 classes | C1 | **Decided 2026-10-11 (RLM-51): Warrior (melee, rage) and Mage (caster, mana)**, as proposed: the most different pair, which tests both Better Combat melee and casting. Hunter was the alternative to Mage; it would leave the spell system untested and needs a pet (M6), so it is a candidate for a later class |
-| D2 | RLM-52 | Level cap numbers | C2 | each chapter's cap is its last level, raised by its main questline (Matěj, 2026-10-15, v1 layout RLM-188): 10, 18, 30, 40, 44, 52, 60, so chapter 1 raises 10 to 18; by the story's eight chapters (RLM-466) the twins, chapters 3 and 4, share cap 30, so chapter 3 raises none |
+| D1 | RLM-51 | The two M1 classes | C1 | **Decided 2026-10-11 (RLM-51): Warrior (melee, rage) and Mage (caster, mana)**, as proposed: the most different pair, which tests both Better Combat melee and casting. Hunter was the alternative to Mage; it would have left the spell system untested. **The Hunter is the third class since 2026-12-29 (RLM-688):** the first published version needs him, without a pet at first (RLM-806, [M3](#m3-classes-and-combat-depth)) |
+| D2 | RLM-52 | Level cap numbers | C2 | each chapter's cap is its last level, raised by its main questline (Matěj, 2026-10-15, v1 layout RLM-188): 10, 18, 30, 40, 44, 52, 60, so chapter 1 raises 10 to 18; by the story's eight chapters (RLM-466) the twins, chapters 3 and 4, share cap 30, so chapter 3 raises none. Until chapter 3 exists, chapter 2 raises the cap to 20, not 30 (Matěj, 2026-12-28, RLM-773) |
 | D3 | RLM-53 | Character XP and vanilla XP | C2 | separate: character XP is never spent; vanilla XP stays the currency for enchanting and anvils until M5 decides its role |
 | D4 | RLM-54 | Spell key scheme | C3b | a separate spell bar with its own keys, leaving the item hotbar alone; spike 4 informs it |
 | D5 | RLM-55 | Primary stats | F4 | **Decided 2026-10-11 (RLM-55): strength, dexterity, vitality and intellect.** Vitality is the health stat, not called stamina so it is never confused with a stamina resource. Dexterity gives bonuses every class uses: critical strike chance (spells too), attack speed and movement speed (small, capped). Dodge is no Dexterity bonus: it is kept for future classes such as the Rogue and the Hunter. Luck and defense stay out. F4 (RLM-20) set the first numbers in `content/stat_rules/` |
 | D6 | RLM-56 | Destructive mobs | R1 | targeted protection (no terrain damage) instead of `mobGriefing=false`, as the research notes recommend |
-| D7 | RLM-57 | Release numbering | R2 | **Amended 2026-10-29 (RLM-504): M2 is v0.1.0**, the world of chapters 1 and 2; M1, the character, ships no release of its own ([ADR 0058](decisions/0058-player-systems-before-world-content.md)). Before, M1 was v0.1.0: the vision describes v0.1 as "everything, cut down"; the research report called v0.1 a vertical slice, and the first plan followed the report and the M1 brief |
+| D7 | RLM-57 | Release numbering | R2 | **Amended 2026-12-29 (RLM-688): v0.1.0 is not a release**, only M2's first step, and v0.2.0 is its second; the first published version is defined by its content, its number is open ([ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). From 2026-10-29 (RLM-504) M2 was to be released as v0.1.0, the world of chapters 1 and 2, and M1, the character, without a release of its own ([ADR 0058](decisions/0058-player-systems-before-world-content.md)). Before, M1 was v0.1.0: the vision describes v0.1 as "everything, cut down"; the research report called v0.1 a vertical slice, and the first plan followed the report and the M1 brief |
 | D8 | RLM-58 | Who enters an instance | spike 3 | **Decided 2026-10-11 (RLM-58): solo only in M1** (the dungeons are M2's since 2026-10-29, so solo only in M2). Every player who enters gets their own instance; entry is a temporary portal opened with a dungeon key (W4); parties come later through our own command-based party system (RLM-68), not FTB Teams |
-| D9 | RLM-59 | License of `content/`, `art/` and `docs/` | R2 | an ADR before the first release ([ADR 0009](decisions/0009-licensing.md) left it open); the quest texts feed the All Rights Reserved pack |
+| D9 | RLM-59 | License of `content/`, `art/` and `docs/` | R2 | an ADR before the first published version ([ADR 0009](decisions/0009-licensing.md) left it open); the quest texts feed the All Rights Reserved pack |
 | D10 | RLM-47 | Nether and End: overhaul or remove | M4 planning | **Decided 2026-10-12 (RLM-47): remove both** ([ADR 0025](decisions/0025-remove-the-nether-and-end.md)). Their items get new sources (quests, trades, realm drops); Overworld is the starting area and the hub ([realm design](design/realms.md)). [ADR 0032](decisions/0032-v1-realm-layout-amends-the-nether-and-end-removal.md) amends it for the v1 layout (RLM-188): Overworld covers levels 1-10, Ashfire (the late fire realm) does not replace the Nether, and netherite comes from Undervault. Carried out in M4 |
 | D11 | RLM-60 | Custom mobs in M2 (M1 until 2026-10-29) | W3 | 1-2 custom types (a melee and a caster archetype) plus leveled vanilla hostile mobs; every custom mob needs a model, animations and a UV texture that Matěj reviews, so more wait for M4. The cap no longer holds (Matěj, 2026-11-04, RLM-7): M2 has every boss and every mob of the structures chapters 1 and 2 need |

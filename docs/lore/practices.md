@@ -40,7 +40,7 @@ broke them. Each rule names the chapter 1 case that taught it, so the next chapt
 3. **Check vanilla mechanics in** `build/mc-sources/`. Raids start by day or by night, and only a pillager captain
    drops an Ominous Bottle.
 4. **Check the milestone** for every beat, and tag the beat with it:
-   - what exists now (M1 has no custom NPCs and no dialogues, so the quest book speaks);
+   - what exists now (v0.1.0 has no custom NPCs and no dialogues, so the quest book speaks);
    - which ticket brings each system a beat needs.
 5. **Keep a list of the structures the chapter uses**, on the main path and in optional quests, so none is used twice.
 6. **Read the repo's facts from a fresh `origin/master`** (`git fetch origin`, `git show origin/master:<path>`), never
@@ -215,7 +215,8 @@ broke them. Each rule names the chapter 1 case that taught it, so the next chapt
 4. **Bosses and NPCs are written "Name, the Title".** With the title there is no article in front: "Fight Illusioner,
    the Ominous Chief". Without it, "the Illusioner".
 5. **American spelling:** armor, neighbors, traveler, recognize.
-6. **A chapter title has no number,** only the level range from data.
+6. **A chapter title has no number,** only the level range from data: "The Ominous Tale (Lv. 1 - 10)". No text a player
+   reads says "chapter" ([style guide](style.md#text-types), RLM-334).
 
 ## 6. Checklist before you hand a chapter to Matěj
 

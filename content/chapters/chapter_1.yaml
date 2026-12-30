@@ -6,6 +6,7 @@
 # realmforge:chapter/chapter_1 does. Matěj named it on 2026-10-20.
 id: chapter_1
 name: {en_us: The Ominous Tale}
+realm: overworld
 order: 1
 level_cap: 10
 completed_level_cap: 18

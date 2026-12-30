@@ -9,7 +9,7 @@ SNBT. Every file here is JSON after a comment header, which JSON5 allows, in ``p
 - ``chapters/<chapter>.json5``: a chapter of content/chapters/, placed by its ``order``, with its quests, their tasks
   and their rewards;
 - ``lang/en_us/``: the texts, split as FTB Quests saves them (``TranslationTable#splitAndSerialize``): the chapters'
-  titles in ``chapter.json5``, the quests' titles, subtitles and descriptions and the tasks' titles in
+  titles with their level range in ``chapter.json5`` (``schema/chapter.title_with_levels``), the quests' titles, subtitles and descriptions and the tasks' titles in
   ``chapters/<chapter>.json5``, the rewards' titles in ``reward.json5``. A key is ``<type>.<id>.<field>``
   (``TranslationManager#makeKey``).
 
@@ -55,7 +55,7 @@ from realmforge_tools.generate.datapack import data_dir, translation_key
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
-from realmforge_tools.schema.chapter import ChapterDef
+from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     OWN_TASKS,
@@ -135,6 +135,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     root = paths.pack_quests
     lang = root / "lang" / LOCALE
     chapters = {entry.model.id: entry.model for entry in content.chapters}
+    realms = {entry.model.id: entry.model for entry in content.realms}
     every_quest = content.book_quests()
     by_chapter: dict[str, list[QuestDef]] = {}
     for quest in every_quest:
@@ -153,7 +154,9 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         files[root / "chapters" / f"{chapter.id}.json5"] = _json5(
             _chapter(chapter, index, quests, every_quest)
         )
-        chapter_titles[_translation_key("chapter", chapter_key(chapter.id), "title")] = chapter.name.en_us
+        chapter_titles[_translation_key("chapter", chapter_key(chapter.id), "title")] = title_with_levels(
+            chapter, realms[chapter.realm]
+        )
         texts: dict[str, Any] = {}
         for quest in quests:
             texts.update(_quest_texts(quest, names))
