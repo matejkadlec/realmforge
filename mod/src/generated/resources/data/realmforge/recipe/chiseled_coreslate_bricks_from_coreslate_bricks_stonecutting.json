@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:coreslate_bricks",
+  "result": {
+    "id": "realmforge:chiseled_coreslate_bricks"
+  }
+}

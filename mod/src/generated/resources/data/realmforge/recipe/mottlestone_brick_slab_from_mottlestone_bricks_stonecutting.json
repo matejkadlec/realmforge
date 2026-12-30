@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:mottlestone_bricks",
+  "result": {
+    "count": 2,
+    "id": "realmforge:mottlestone_brick_slab"
+  }
+}

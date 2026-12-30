@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realmforge:block/coreslate_brick_slab"
+    },
+    "type=double": {
+      "model": "realmforge:block/coreslate_bricks"
+    },
+    "type=top": {
+      "model": "realmforge:block/coreslate_brick_slab_top"
+    }
+  }
+}

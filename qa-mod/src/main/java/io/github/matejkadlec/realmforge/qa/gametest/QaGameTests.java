@@ -54,6 +54,7 @@ public final class QaGameTests {
             BossBarGameTests.class,
             BossControlGameTests.class,
             BossGameTests.class,
+            BrickFamilyGameTests.class,
             CastGameTests.class,
             CharacterGameTests.class,
             CharacterSheetGameTests.class,

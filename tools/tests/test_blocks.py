@@ -53,8 +53,17 @@ def test_repository_blocks_are_undervaults_stones_their_bricks_the_portal_materi
     # Matěj, 2026-10-20 and 2026-10-23 (RLM-394): Gatewright Bricks from 8 Overworld bricks, three of them ours, with
     # vanilla's brick hardness; no Realmforge Stone in between.
     materials = {"diorite_bricks": 1.5, "granite_bricks": 1.5, "andesite_bricks": 1.5}
-    # Matěj's playtest of W3, 2026-10-23: Undervault's stone bricks, the Hewn Sentinel's, as hard as Vaultstone.
-    bricks = {"vaultstone_bricks": 6}
+    # RLM-619: every stone's Bricks, as hard as the stone (tests/test_brick_family.py).
+    bricks = {
+        block: hardness_of_stone
+        for stone, hardness_of_stone in stones.items()
+        for block in (
+            f"{stone}_bricks",
+            f"cracked_{stone}_bricks",
+            f"chiseled_{stone}_bricks",
+            f"mossy_{stone}_bricks",
+        )
+    }
     # RLM-241: the Ancient merchants' workstations, job sites that do nothing else (the agent's hardness, open until
     # the deferred playtest RLM-647).
     workstations = {"ancient_casting": 5, "ancient_workbench": 5}

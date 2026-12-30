@@ -2,6 +2,8 @@
 # Undervault's common stone, most of its floor, walls and ceiling (W2a, RLM-32). Twice as hard as deepslate (Matěj,
 # 2026-10-26, RLM-450): hardness 6, so a diamond pickaxe takes about 1.15 s a block, 0.4 s with Efficiency IV; no
 # tool-tier rule, every pickaxe mines it at its normal speed and gets the drop.
+# Its Bricks (Matěj's playtest of W3, 2026-10-23, RLM-33) are what a Hewn Sentinel, a statue of them, is built of and
+# drops.
 id: vaultstone
 name:
   en_us: Vaultstone
@@ -11,5 +13,6 @@ tool: pickaxe
 requires_tool: true
 sound: stone
 map_color: stone
+brick_family: true
 creative_tabs:
   - minecraft:natural_blocks

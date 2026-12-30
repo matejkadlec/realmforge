@@ -10,5 +10,6 @@ tool: pickaxe
 requires_tool: true
 sound: deepslate
 map_color: deepslate
+brick_family: true
 creative_tabs:
   - minecraft:natural_blocks

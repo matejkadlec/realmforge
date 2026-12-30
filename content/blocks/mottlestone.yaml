@@ -10,5 +10,6 @@ tool: pickaxe
 requires_tool: true
 sound: tuff
 map_color: color_light_gray
+brick_family: true
 creative_tabs:
   - minecraft:natural_blocks

@@ -161,6 +161,19 @@
       "title": "Blast Resistance",
       "type": "number"
     },
+    "brick_family": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Custom stones only: true makes the stone's whole Bricks family from this one entry, as vanilla's Stone has it (Bricks, Cracked Bricks, Brick Stairs, Brick Slab, Brick Wall, Chiseled Bricks, Mossy Bricks) with every recipe and the stonecutter's. A simple block a pickaxe mines in minecraft:natural_blocks must say true, or false when it has no Bricks (an ore).",
+      "title": "Brick Family"
+    },
     "creative_tabs": {
       "description": "Creative mode tabs to list the block's item in, e.g. minecraft:natural_blocks. No duplicates.",
       "items": {

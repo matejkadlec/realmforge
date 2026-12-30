@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:coreslate",
+  "result": {
+    "id": "realmforge:coreslate_brick_stairs"
+  }
+}

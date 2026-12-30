@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "realmforge:block/coreslate_bricks",
+    "side": "realmforge:block/coreslate_bricks",
+    "top": "realmforge:block/coreslate_bricks"
+  }
+}

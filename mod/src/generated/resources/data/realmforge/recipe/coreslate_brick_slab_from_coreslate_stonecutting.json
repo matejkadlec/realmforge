@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:coreslate",
+  "result": {
+    "count": 2,
+    "id": "realmforge:coreslate_brick_slab"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:vaultstone_bricks",
+  "result": {
+    "id": "realmforge:vaultstone_brick_stairs"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:siltstone_bricks",
+  "result": {
+    "id": "realmforge:siltstone_brick_stairs"
+  }
+}

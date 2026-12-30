@@ -42,6 +42,48 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/pickaxe"),
                     "realmforge:blocks/coreslate"),
             new BlockExpectation(
+                    "realmforge:coreslate_bricks",
+                    "block.realmforge.coreslate_bricks",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/coreslate_bricks"),
+            new BlockExpectation(
+                    "realmforge:cracked_coreslate_bricks",
+                    "block.realmforge.cracked_coreslate_bricks",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/cracked_coreslate_bricks"),
+            new BlockExpectation(
+                    "realmforge:coreslate_brick_stairs",
+                    "block.realmforge.coreslate_brick_stairs",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/coreslate_brick_stairs"),
+            new BlockExpectation(
+                    "realmforge:coreslate_brick_slab",
+                    "block.realmforge.coreslate_brick_slab",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/coreslate_brick_slab"),
+            new BlockExpectation(
+                    "realmforge:coreslate_brick_wall",
+                    "block.realmforge.coreslate_brick_wall",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/coreslate_brick_wall"),
+            new BlockExpectation(
+                    "realmforge:chiseled_coreslate_bricks",
+                    "block.realmforge.chiseled_coreslate_bricks",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/chiseled_coreslate_bricks"),
+            new BlockExpectation(
+                    "realmforge:mossy_coreslate_bricks",
+                    "block.realmforge.mossy_coreslate_bricks",
+                    5.0F, 9.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mossy_coreslate_bricks"),
+            new BlockExpectation(
                     "realmforge:diorite_bricks",
                     "block.realmforge.diorite_bricks",
                     1.5F, 6.0F, true,
@@ -84,6 +126,48 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/pickaxe"),
                     "realmforge:blocks/mottlestone"),
             new BlockExpectation(
+                    "realmforge:mottlestone_bricks",
+                    "block.realmforge.mottlestone_bricks",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mottlestone_bricks"),
+            new BlockExpectation(
+                    "realmforge:cracked_mottlestone_bricks",
+                    "block.realmforge.cracked_mottlestone_bricks",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/cracked_mottlestone_bricks"),
+            new BlockExpectation(
+                    "realmforge:mottlestone_brick_stairs",
+                    "block.realmforge.mottlestone_brick_stairs",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mottlestone_brick_stairs"),
+            new BlockExpectation(
+                    "realmforge:mottlestone_brick_slab",
+                    "block.realmforge.mottlestone_brick_slab",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mottlestone_brick_slab"),
+            new BlockExpectation(
+                    "realmforge:mottlestone_brick_wall",
+                    "block.realmforge.mottlestone_brick_wall",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mottlestone_brick_wall"),
+            new BlockExpectation(
+                    "realmforge:chiseled_mottlestone_bricks",
+                    "block.realmforge.chiseled_mottlestone_bricks",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/chiseled_mottlestone_bricks"),
+            new BlockExpectation(
+                    "realmforge:mossy_mottlestone_bricks",
+                    "block.realmforge.mossy_mottlestone_bricks",
+                    4.5F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mossy_mottlestone_bricks"),
+            new BlockExpectation(
                     "realmforge:realm_portal",
                     "block.realmforge.realm_portal",
                     -1.0F, 0.0F, false,
@@ -96,6 +180,48 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/pickaxe"),
                     "realmforge:blocks/siltstone"),
             new BlockExpectation(
+                    "realmforge:siltstone_bricks",
+                    "block.realmforge.siltstone_bricks",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/siltstone_bricks"),
+            new BlockExpectation(
+                    "realmforge:cracked_siltstone_bricks",
+                    "block.realmforge.cracked_siltstone_bricks",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/cracked_siltstone_bricks"),
+            new BlockExpectation(
+                    "realmforge:siltstone_brick_stairs",
+                    "block.realmforge.siltstone_brick_stairs",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/siltstone_brick_stairs"),
+            new BlockExpectation(
+                    "realmforge:siltstone_brick_slab",
+                    "block.realmforge.siltstone_brick_slab",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/siltstone_brick_slab"),
+            new BlockExpectation(
+                    "realmforge:siltstone_brick_wall",
+                    "block.realmforge.siltstone_brick_wall",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/siltstone_brick_wall"),
+            new BlockExpectation(
+                    "realmforge:chiseled_siltstone_bricks",
+                    "block.realmforge.chiseled_siltstone_bricks",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/chiseled_siltstone_bricks"),
+            new BlockExpectation(
+                    "realmforge:mossy_siltstone_bricks",
+                    "block.realmforge.mossy_siltstone_bricks",
+                    4.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mossy_siltstone_bricks"),
+            new BlockExpectation(
                     "realmforge:vaultstone",
                     "block.realmforge.vaultstone",
                     6.0F, 6.0F, true,
@@ -106,7 +232,43 @@ public final class GeneratedBlockExpectations {
                     "block.realmforge.vaultstone_bricks",
                     6.0F, 6.0F, true,
                     List.of("minecraft:mineable/pickaxe"),
-                    "realmforge:blocks/vaultstone_bricks"));
+                    "realmforge:blocks/vaultstone_bricks"),
+            new BlockExpectation(
+                    "realmforge:cracked_vaultstone_bricks",
+                    "block.realmforge.cracked_vaultstone_bricks",
+                    6.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/cracked_vaultstone_bricks"),
+            new BlockExpectation(
+                    "realmforge:vaultstone_brick_stairs",
+                    "block.realmforge.vaultstone_brick_stairs",
+                    6.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/vaultstone_brick_stairs"),
+            new BlockExpectation(
+                    "realmforge:vaultstone_brick_slab",
+                    "block.realmforge.vaultstone_brick_slab",
+                    6.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/vaultstone_brick_slab"),
+            new BlockExpectation(
+                    "realmforge:vaultstone_brick_wall",
+                    "block.realmforge.vaultstone_brick_wall",
+                    6.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/vaultstone_brick_wall"),
+            new BlockExpectation(
+                    "realmforge:chiseled_vaultstone_bricks",
+                    "block.realmforge.chiseled_vaultstone_bricks",
+                    6.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/chiseled_vaultstone_bricks"),
+            new BlockExpectation(
+                    "realmforge:mossy_vaultstone_bricks",
+                    "block.realmforge.mossy_vaultstone_bricks",
+                    6.0F, 6.0F, true,
+                    List.of("minecraft:mineable/pickaxe"),
+                    "realmforge:blocks/mossy_vaultstone_bricks"));
 
     private GeneratedBlockExpectations() {
     }

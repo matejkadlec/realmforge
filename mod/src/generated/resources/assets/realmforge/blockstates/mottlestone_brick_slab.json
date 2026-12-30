@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realmforge:block/mottlestone_brick_slab"
+    },
+    "type=double": {
+      "model": "realmforge:block/mottlestone_bricks"
+    },
+    "type=top": {
+      "model": "realmforge:block/mottlestone_brick_slab_top"
+    }
+  }
+}

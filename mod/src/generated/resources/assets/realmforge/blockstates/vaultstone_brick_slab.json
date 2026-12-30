@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realmforge:block/vaultstone_brick_slab"
+    },
+    "type=double": {
+      "model": "realmforge:block/vaultstone_bricks"
+    },
+    "type=top": {
+      "model": "realmforge:block/vaultstone_brick_slab_top"
+    }
+  }
+}
