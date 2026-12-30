@@ -8,9 +8,9 @@
 
 ## At a glance
 
-- **No container is ever empty.** Every chest and barrel a player can open in a dungeon holds loot: W6's chest
-  markers, the chests and barrels the imported rooms brought, the import dressing's barrels and the containers in
-  set pieces. In Matěj's words, players expect loot, and an empty chest or barrel is disappointing.
+- **No container is ever empty.** Every chest and barrel a player can open in a dungeon holds loot: the chests at
+  a room's chest markers, the chests and barrels the imported rooms brought, the import dressing's barrels and the
+  containers in set pieces. In Matěj's words, players expect loot, and an empty chest or barrel is disappointing.
 - **Lootr** (MIT, NeoForge 26.1.2 builds) joins the pack in **M2**, with the dungeons (M1 until 2026-10-29,
   [ADR 0058](../decisions/0058-player-systems-before-world-content.md)): every player gets their own contents of the
   same container. Loot cannot be balanced without it, or it would have to be balanced again once it comes.
@@ -61,8 +61,8 @@ Built by RLM-289 from `content/container_loot/` (`normal.yaml`, `treasure.yaml`,
    Checked when Lootr went in (RLM-288): Lootr also takes over a vanilla container with a loot table by itself, but
    only once the 25 chunks around it are loaded, and a player who opens it earlier gets vanilla's one shared roll,
    so the builder does not rely on it ([architecture 15.5](../architecture.md#155-instances)).
-4. **Where the containers come from:** W6's chest markers; the imported rooms' chests and barrels and the import
-   dressing's barrels (42 chests and 44 barrels in the test dungeon's pool today, before the chance tables); the
+4. **Where the containers come from:** the rooms' chest markers (RLM-736); the imported rooms' chests and barrels and
+   the import dressing's barrels (42 chests and 44 barrels in the test dungeon's pool today, before the chance tables); the
    generated corridors' lone barrel (RLM-410); set-piece containers
    ([set-piece design](set-pieces.md#gameplay-rules)). Since RLM-290 a dungeon type names the table of its rooms'
    containers by role (`container_loot` in `content/dungeons/<id>.yaml`: the treasure table for the treasure
@@ -113,14 +113,14 @@ Built by RLM-289 from `content/container_loot/` (`normal.yaml`, `treasure.yaml`,
   their own for Ascent, Summit and Pinnacle, and gem ores as blocks, because those realms' content does not exist
   (RLM-658). Until then the three later tiers use Frontier's materials.
 - **No rarity band yet:** the [gear design](gear.md#the-realm-bands) gives our loot a rarity band per realm, the
-  realm the container stands in. `normal` and `treasure` are not a realm's and
-  Undervault's two carry no band yet, so an affix item in a container rolls at the
-  opener's tier weights alone, as Apotheosis's own chest loot does: at Frontier about one in nine is Rare or Epic,
-  above Undervault's band of Common to Uncommon. RLM-567 gives our loot its bands; for containers that needs a
-  table per realm (or the band on the dungeon type) and a list of rarities on `realmforge:tier_affix_item`.
+  realm the container stands in. `normal` and `treasure` are not a realm's, and Undervault's two carry no band
+  yet, so an affix item in a container rolls at the opener's tier weights alone, as Apotheosis's own chest loot does:
+  at Frontier about one in nine is Rare or Epic, above Undervault's band of Common to Uncommon. RLM-567 gives our
+  loot its bands; for containers that needs a table per realm (or the band on the dungeon type) and a list of rarities
+  on `realmforge:tier_affix_item`.
 - **Trying it:** `/qa loot chest normal` and `/qa loot barrel treasure` place a loot container in front of the
   player, as the dungeon builder does; `/apoth set_world_tier @s frontier` sets the world tier. In a run, every
-  chest and barrel of the rooms carries its table since RLM-290; W6's chest markers follow.
+  chest and barrel of the rooms carries its table since RLM-290, and the chests at markers since RLM-736.
 
 ### Undervault's tables
 
@@ -150,15 +150,16 @@ Matěj's answer to the second open question (RLM-365, from his playtest of 2026-
 against 3 spawners in five minutes, three `tiny_cap`s, two `parrot`s and the throne room among them). His target:
 about **6 containers per 2 spawners** in a run, for every dungeon.
 
-- **Candidates:** a room's single chests and its barrels. A trapped chest (part of a trap) and the halves of a double
-  chest always stay.
+- **Candidates:** a room's single chests, its chest markers and its barrels. A trapped chest (part of a trap) and
+  the halves of a double chest always stay.
 - **Chance tables:** for each kind, the chance in percent of each count. A dungeon type sets them by room role and
   under `default` for the rest (`content/dungeons/<id>.yaml`, `containers`); a room's sidecar may set its own.
 - **The draw:** when a run is planned, each room draws a count per kind from its table, at most as many as it holds,
   and keeps that many candidates at random; the draw comes from the layout's seed, so a layout always looks the same.
 - **What a dropped container leaves:** the block around it, as Matěj asked ("the surrounding floor or wall block"):
   the full block most of its neighbours are where it sits in a floor or a wall (four or more full neighbours) or
-  carries another container, so no hole and no floating chest; air where it stands in the room.
+  carries another container, so no hole and no floating chest; air where it stands in the room, and
+  always at a chest marker.
 
 The test dungeon's tables (`content/dungeons/test_dungeon.yaml`):
 

@@ -8,6 +8,7 @@ import io.github.matejkadlec.realmforge.dungeon.plan.DungeonRoom;
 import io.github.matejkadlec.realmforge.dungeon.plan.LayoutRules;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedDungeonTypeExpectations;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedDungeonTypeExpectations.ConnectorExpectation;
+import io.github.matejkadlec.realmforge.qa.generated.GeneratedDungeonTypeExpectations.ContentsExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedDungeonTypeExpectations.DungeonTypeExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedDungeonTypeExpectations.RoomExpectation;
 import java.util.ArrayList;
@@ -134,7 +135,8 @@ public final class ContentDungeonTypeGameTests {
                 room.size().getZ(), room.role().getSerializedName(), room.weight(), connectors,
                 room.maxPerLayout().orElse(0), room.nearStart(),
                 room.explosionBreaks().stream().map(Identifier::toString).toList(), room.entry().orElse(-1),
-                room.spawners(), room.chests(), room.hazard(), room.containers().spots().size(),
+                new ContentsExpectation(room.spawners(), room.chests(), room.hazard()),
+                room.containers().spots().size(),
                 room.containers().chests(), room.containers().barrels(), openings(room),
                 room.containerLoot().map(table -> table.identifier().toString()).orElse(""),
                 room.setPieceSpots().size(),

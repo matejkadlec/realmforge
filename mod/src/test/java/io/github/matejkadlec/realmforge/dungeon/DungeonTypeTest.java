@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.dungeon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
@@ -11,6 +12,7 @@ import io.github.matejkadlec.realmforge.dungeon.plan.Connector;
 import io.github.matejkadlec.realmforge.dungeon.plan.DungeonRoom;
 import io.github.matejkadlec.realmforge.dungeon.plan.LayoutRules;
 import io.github.matejkadlec.realmforge.dungeon.plan.Pace;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomContents;
 import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import java.io.IOException;
 import java.io.InputStream;
@@ -83,10 +85,12 @@ class DungeonTypeTest {
                 .getOrThrow().pacing().orElseThrow().repeat(), "repeat defaults to 0");
         DungeonRoom lock = room(ROOM.replace("\"weight\": 3", "\"weight\": 3, \"entry\": 0")).getOrThrow();
         assertEquals(java.util.Optional.of(0), lock.entry(), "RLM-362");
-        DungeonRoom fight = room(ROOM.replace("\"weight\": 3", "\"weight\": 3, \"spawners\": 2, \"chests\": 3"))
-                .getOrThrow();
+        DungeonRoom fight = room(ROOM.replace("\"weight\": 3", "\"weight\": 3, "
+                + "\"contents\": {\"spawners\": 2, \"chests\": 3}")).getOrThrow();
         assertEquals(2, fight.spawners(), "RLM-364");
         assertEquals(3, fight.chests(), "RLM-364");
+        assertFalse(fight.hazard(), "a room without a hazard leaves it out");
+        assertEquals(RoomContents.NONE, room.contents(), "a room with nothing to go by leaves its contents out");
         assertEquals(java.util.Optional.of(Pace.FIGHT), fight.pace(), "a combat room with a spawner is a fight");
         assertEquals(java.util.Optional.of(Pace.FEATURE), lock.pace(), "one without is a feature");
         assertEquals(fight, room(DungeonRoom.CODEC.encodeStart(JsonOps.INSTANCE, fight).getOrThrow().toString())

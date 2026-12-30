@@ -370,9 +370,9 @@ Rules:
   the whole run; a mob that gets its level in the run's plot is at the run's level when it is a boss (`#c:bosses`),
   one below when it is a miniboss (`#realmforge:minibosses`) and two or three below otherwise, never below 1
   ([architecture 14.1](../docs/architecture.md#141-mob-levels)). The instance dimension has no `dimensions/` rule.
-  Its `containers` (RLM-365) decide how many of a room's chests and barrels a run keeps: per role (`entrance`,
-  `hallway`, `combat`, `stairs`, `treasure`, `boss`) and under `default` for every role without its own, a table per
-  kind (`chests`, `barrels`) of the chance in percent of each count (0 to 64), adding up to 100. A room keeps at most
+  Its `containers` (RLM-365) decide how many of a room's chests (`chest` markers too) and barrels a run keeps: per
+  role (`entrance`, `hallway`, `combat`, `stairs`, `treasure`, `boss`) and under `default` for every
+  role without its own, a table per kind (`chests`, `barrels`) of the chance in percent of each count (0 to 64), adding up to 100. A room keeps at most
   what it holds; the rest become the block around them ([architecture 15.2](../docs/architecture.md#152-dungeon-types)).
   Its `container_loot` (RLM-290) says what they hold: a container loot table (`realmforge:normal`, an entry of
   `container_loot/`) per role and under `default`, which also covers the containers of set pieces. When a run is
@@ -858,7 +858,9 @@ Rules:
   type must have exactly one role.
 - A room marks spots with **data markers**: structure blocks in data mode whose metadata names `entrance` (where
   players arrive, one at most, only in an entrance room; without one they arrive at a free spot near the room's
-  middle), `exit` (W4d), `mob` or `chest` (W6)
+  middle), `exit` (W4d), `mob` (W6) or `chest` (RLM-736: a chest like one the room holds, so it counts among the
+  room's `chests` and its dungeon's chance table decides whether a run keeps it; a kept one faces the room's middle,
+  a dropped one leaves air)
   ([architecture 15.3](../docs/architecture.md#153-generation-pure-first-then-minecraft)). The builder reads them
   and never places them, and validation refuses any other structure block. A room in the pool of a dungeon type
   keeps its fluids (water, lava, waterlogged blocks, kelp, seagrass) from reaching its sides and floor, through a

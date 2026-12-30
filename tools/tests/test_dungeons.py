@@ -13,7 +13,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import DATA_VERSION, REPO_ROOT, RepoPaths
 from realmforge_tools.rooms.check import markers
 from realmforge_tools.rooms.connectors import Connector, connectors, could_attach, doorway_gap
-from realmforge_tools.rooms.containers import candidates, loot_containers
+from realmforge_tools.rooms.containers import candidates, chests, loot_containers
 from realmforge_tools.rooms.dress import reach, reachable_hazards
 from realmforge_tools.rooms.structure import (
     BlockState,
@@ -163,9 +163,7 @@ def test_dungeon_type_carries_its_pools_rooms(repo: RepoPaths) -> None:
     assert '"boss", 0, 0, 0, 0, 0,\n                    "minecraft:tripwire_hook", 20, 14,' in java, (
         "no pacing: zeros; then the key, the open time and the base level"
     )
-    assert "spawners" not in hall and "chests" not in hall, (
-        "a room without spawners or chests leaves them out"
-    )
+    assert "contents" not in hall, "a room without spawners, chests or hazards leaves its contents out"
     tag = json.loads(files["mod/src/generated/resources/data/realmforge/tags/item/dungeon_key.json"])
     assert tag == {"values": ["minecraft:tripwire_hook"]}, "the client reads the keys from this tag"
 
@@ -193,7 +191,9 @@ def test_a_rooms_entry_side_reaches_the_game(repo: RepoPaths) -> None:
     assert rooms["realmforge:rooms/crypt/hall"]["entry"] == 1, "north is connector 0, south connector 1"
     assert "entry" not in rooms["realmforge:rooms/crypt/crossing"]
     java = files[EXPECTATIONS].decode()
-    assert "0, false, List.of(), 1, 0, 0, false,\n" in java, "the hall's expectation names its entry"
+    assert "0, false, List.of(), 1, new ContentsExpectation(0, 0, false),\n" in java, (
+        "the hall's expectation names its entry"
+    )
 
     hall.write_text(hall.read_text(encoding="utf-8").replace("entry: south", "entry: east"), encoding="utf-8")
     entrance = repo.content / "rooms" / "crypt" / "entrance.yaml"
@@ -358,10 +358,12 @@ def test_a_pacing_reaches_the_game_with_the_rooms_spawners_and_chests(repo: Repo
     data = json.loads(files[f"{DATA}/crypt.json"])
     assert data["layout"]["pacing"] == {"corridors": [1, 2], "fights": [2, 4], "repeat": 6}
     guard = next(room for room in data["rooms"] if room["template"].endswith("/guard"))
-    assert (guard["spawners"], guard["chests"]) == (2, 3)
+    assert guard["contents"] == {"spawners": 2, "chests": 3}
     java = files[EXPECTATIONS].decode()
     assert '"boss", 1, 2, 2, 4, 6,\n' in java
-    assert "List.of(), -1, 2, 3, false,\n" in java, "the guard's expectation carries its spawners and chests"
+    assert "List.of(), -1, new ContentsExpectation(2, 3, false),\n" in java, (
+        "the guard's expectation carries its spawners and chests"
+    )
 
 
 def test_containers_leave_the_block_around_them() -> None:
@@ -419,9 +421,74 @@ def test_chance_tables_reach_the_game_resolved_per_room(repo: RepoPaths) -> None
     assert "containers" not in rooms["hall"], "a room without containers lists none"
     java = files[EXPECTATIONS].decode()
     assert (
-        "List.of(), -1, 1, 3, false,\n                                    3, List.of(20, 80), List.of(), List.of(),\n"
+        "List.of(), -1, new ContentsExpectation(1, 3, false),\n                                    3, List.of(20, 80), List.of(), List.of(),\n"
         '                                    "realmforge:containers/normal", 0, 0)' in java
     )
+
+
+def marker(pos: tuple[int, int, int], name: str) -> StructureBlock:
+    return StructureBlock(
+        pos,
+        BlockState("minecraft:structure_block", (("mode", "data"),)),
+        {"id": "minecraft:structure_block", "metadata": name, "mode": "DATA"},
+    )
+
+
+def test_a_chest_marker_is_a_chest() -> None:
+    # RLM-736: it counts among the room's chests and its candidates, and always leaves air: its cell is the room's own.
+    stone = BlockState("minecraft:stone_bricks")
+    niche = [StructureBlock(pos, stone) for pos in ((1, 0, 1), (0, 1, 1), (2, 1, 1), (1, 1, 0), (1, 2, 1))]
+    room = Structure(
+        (7, 4, 7),
+        DATA_VERSION,
+        (
+            *niche,
+            marker((1, 1, 1), "chest"),  # in a niche: five full blocks round it
+            marker((3, 1, 3), "mob"),
+            StructureBlock((5, 1, 5), BlockState("minecraft:trapped_chest")),
+            StructureBlock((5, 1, 3), BlockState("minecraft:barrel")),  # carries the marked chest
+            marker((5, 2, 3), "chest"),
+            StructureBlock((6, 1, 3), stone),
+        ),
+    )
+    assert [(c.pos, c.kind, c.instead.name) for c in candidates(room)] == [
+        ((1, 1, 1), "chest", "minecraft:air"),
+        ((5, 1, 3), "barrel", "minecraft:stone_bricks"),
+        ((5, 2, 3), "chest", "minecraft:air"),
+    ]
+    assert chests(room) == 3, "two markers and the trapped chest"
+    assert loot_containers(room) == 4
+
+
+def test_a_generated_treasure_rooms_chest_markers_reach_the_game(repo: RepoPaths) -> None:
+    # Done when of RLM-736: the kept seeds of treasure_vault, in a test type's pool.
+    crypt(repo)
+    for folder in ("room_specs", "room_themes"):
+        (repo.content / folder).mkdir(exist_ok=True)
+    text = (REPO_ROOT / "content/room_specs/treasure_vault.yaml").read_text(encoding="utf-8")
+    write(repo.content / "room_specs/treasure_vault.yaml", f"{text}pools: [{POOL}]\n")
+    write(
+        repo.content / "room_themes/stone_vault.yaml",
+        (REPO_ROOT / "content/room_themes/stone_vault.yaml").read_text(encoding="utf-8"),
+    )
+    tables = "containers:\n  treasure:\n    chests: {2: 25, 3: 40, 4: 25, 5: 10}\n"
+    path = repo.content / "dungeons" / "crypt.yaml"
+    path.write_text(dungeon() + tables + LOOT, encoding="utf-8")
+    files = generate(repo)
+    rooms = [
+        r for r in json.loads(files[f"{DATA}/crypt.json"])["rooms"] if "/treasure_vault/" in r["template"]
+    ]
+    assert len(rooms) == 3
+    for room in rooms:
+        assert room["contents"] == {"chests": 5}
+        assert room["container_loot"] == "realmforge:containers/treasure"
+        assert room["containers"]["chests"] == [0, 0, 25, 40, 25, 10]
+        spots = room["containers"]["spots"]
+        assert len({tuple(spot["pos"]) for spot in spots}) == 5
+        assert all((s["kind"], s["instead"]) == ("chest", {"Name": "minecraft:air"}) for s in spots)
+    # A marker's chest needs a loot table like any other.
+    path.write_text(dungeon(), encoding="utf-8")
+    assert any("container_loot" in p and "treasure_vault" in p for p in problems_for(repo))
 
 
 def test_container_loot_reaches_each_room_by_its_role(repo: RepoPaths) -> None:
@@ -1157,8 +1224,11 @@ def test_a_rooms_planner_and_explosion_rules_reach_the_game(repo: RepoPaths) -> 
         rooms["realmforge:rooms/crypt/hall"]
     )
     java = files[EXPECTATIONS].decode()
-    assert '1, true, List.of("minecraft:gravel", "minecraft:smooth_stone"), -1, 0, 0, false,\n' in java
-    assert "0, false, List.of(), -1, 0, 0, false,\n" in java
+    assert (
+        '1, true, List.of("minecraft:gravel", "minecraft:smooth_stone"), -1, new ContentsExpectation(0, 0, false),\n'
+        in java
+    )
+    assert "0, false, List.of(), -1, new ContentsExpectation(0, 0, false),\n" in java
     nook.write_text(
         nook.read_text(encoding="utf-8").replace("minecraft:smooth_stone", "minecraft:no_such_block"),
         encoding="utf-8",

@@ -6,6 +6,9 @@ chest cannot go alone, so both always stay. A dropped container becomes the bloc
 or wall block", Matěj): one set into a floor or a wall (four or more full blocks among its six neighbours) or one
 another container stands on becomes the full block most of its neighbours are, so neither a hole nor a floating chest
 is left; any other becomes air.
+
+A ``chest`` data marker is a chest too (RLM-736): the builder puts one there, so it counts wherever a chest block does.
+A room's design keeps its cell free, so a dropped one always leaves air.
 """
 
 from __future__ import annotations
@@ -14,8 +17,8 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Literal
 
-from realmforge_tools.rooms.check import LOOT_TABLE
-from realmforge_tools.rooms.structure import AIR, BlockState, Pos, Structure
+from realmforge_tools.rooms.check import CHEST_MARKER, LOOT_TABLE, markers
+from realmforge_tools.rooms.structure import AIR, BlockState, Pos, Structure, count_chests
 
 CHEST = "minecraft:chest"
 BARREL = "minecraft:barrel"
@@ -46,14 +49,29 @@ class Candidate:
 
 
 def candidates(structure: Structure) -> list[Candidate]:
-    """The room's single chests and its barrels, in template order (by y, x, z), each with the block it leaves."""
+    """The room's single chests, its ``chest`` markers and its barrels, in template order (by y, x, z), each with the
+    block it leaves."""
     blocks = {block.pos: block.state for block in structure.blocks}
+    spots = chest_markers(structure)
     found = []
     for pos, state in sorted(blocks.items(), key=lambda item: (item[0][1], item[0][0], item[0][2])):
         kind = _kind(state)
-        if kind is not None:
-            found.append(Candidate(pos, kind, _instead(pos, blocks)))
+        if pos in spots:
+            found.append(Candidate(pos, "chest", BlockState(AIR)))
+        elif kind is not None:
+            found.append(Candidate(pos, kind, _instead(pos, blocks, spots)))
     return found
+
+
+def chest_markers(structure: Structure) -> set[Pos]:
+    """The cells of the room's ``chest`` markers."""
+    return {pos for name, pos in markers(structure) if name == CHEST_MARKER}
+
+
+def chests(structure: Structure) -> int:
+    """The room's chests as the planner counts them: its chest blocks, trapped ones included, and its ``chest``
+    markers."""
+    return count_chests(structure) + len(chest_markers(structure))
 
 
 def count(structure: Structure, kind: Kind) -> int:
@@ -62,13 +80,13 @@ def count(structure: Structure, kind: Kind) -> int:
 
 
 def loot_containers(structure: Structure) -> int:
-    """The chests, trapped chests and barrels of a room or a set piece that name no loot table of their own: the
-    ones that get their dungeon type's container loot table when a run is built (RLM-290). Without one they would
-    stand empty, which no container in a dungeon may (ADR 0041)."""
+    """The chests, trapped chests and barrels of a room or a set piece that name no loot table of their own, and a
+    room's ``chest`` markers: the ones that get their dungeon type's container loot table when a run is built
+    (RLM-290). Without one they would stand empty, which no container in a dungeon may (ADR 0041)."""
     return sum(
         block.state.name in LOOT_CONTAINERS and LOOT_TABLE not in (block.nbt or {})
         for block in structure.blocks
-    )
+    ) + len(chest_markers(structure))
 
 
 def _kind(state: BlockState) -> Kind | None:
@@ -79,7 +97,7 @@ def _kind(state: BlockState) -> Kind | None:
     return None
 
 
-def _instead(pos: Pos, blocks: dict[Pos, BlockState]) -> BlockState:
+def _instead(pos: Pos, blocks: dict[Pos, BlockState], spots: set[Pos]) -> BlockState:
     x, y, z = pos
     full = []
     for dx, dy, dz in _SIDES:
@@ -87,7 +105,7 @@ def _instead(pos: Pos, blocks: dict[Pos, BlockState]) -> BlockState:
         if state is not None and not any(part in state.name for part in _NOT_FULL):
             full.append(state)
     above = blocks.get((x, y + 1, z))
-    carries = above is not None and _kind(above) is not None
+    carries = (x, y + 1, z) in spots or (above is not None and _kind(above) is not None)
     if full and (len(full) >= _EMBEDDED or carries):
         return Counter(full).most_common(1)[0][0]
     return BlockState(AIR)

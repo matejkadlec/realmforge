@@ -67,7 +67,8 @@ class DungeonPlannerTest {
     /** A lock entered from its north side only, where its mechanism is (RLM-362). */
     private static final DungeonRoom LOCK = new DungeonRoom(Identifier.parse("realmforge:rooms/test/lock"),
             new Vec3i(7, 5, 11), RoomRole.COMBAT, 3, List.of(door(3, 1, 0, Direction.NORTH),
-                    door(3, 1, 10, Direction.SOUTH)), Optional.empty(), false, List.of(), Optional.of(0), 0, 0, false);
+                    door(3, 1, 10, Direction.SOUTH)), Optional.empty(), false, List.of(), Optional.of(0),
+            RoomContents.NONE);
     /** A plug that closes a doorway, as {@code rf gen} makes it from a dungeon type's {@code walls} (RLM-364). */
     private static final DungeonRoom WALL = room("wall", RoomRole.WALL, 3, 3, 1, door(1, 0, 0, Direction.NORTH));
     private static final DungeonRoom HALL_CROSSING = room("hall_crossing", RoomRole.HALLWAY, 9, 5, 9,
@@ -78,8 +79,8 @@ class DungeonPlannerTest {
     /** A combat room with spawners: a fight in a paced layout (RLM-364). */
     private static final DungeonRoom FIGHT = new DungeonRoom(Identifier.parse("realmforge:rooms/test/fight"),
             new Vec3i(9, 6, 13), RoomRole.COMBAT, 1, List.of(door(4, 1, 0, Direction.NORTH),
-                    door(4, 1, 12, Direction.SOUTH)), Optional.empty(), false, List.of(), Optional.empty(), 2, 1,
-            false);
+                    door(4, 1, 12, Direction.SOUTH)), Optional.empty(), false, List.of(), Optional.empty(),
+            new RoomContents(2, 1, false));
     /** A combat room without spawners: a feature in a paced layout. */
     private static final DungeonRoom SIGHT = room("sight", RoomRole.COMBAT, 11, 6, 11,
             door(5, 1, 0, Direction.NORTH), door(5, 1, 10, Direction.SOUTH));
@@ -165,7 +166,7 @@ class DungeonPlannerTest {
     void aRoomKeepsItsLimitAndItsPlaceAtTheStart() {
         DungeonRoom throne = new DungeonRoom(Identifier.parse("realmforge:rooms/test/throne"), new Vec3i(9, 6, 9),
                 RoomRole.TREASURE, 5, List.of(door(4, 1, 0, Direction.NORTH)), Optional.of(1), true, List.of(),
-                Optional.empty(), 0, 0, false);
+                Optional.empty(), RoomContents.NONE);
         List<DungeonRoom> rooms = List.of(ENTRANCE, CORRIDOR, CURVE, CROSSING, JUNCTION, DEAD_END, VAULT, LAIR, throne);
         int with = 0;
         for (long seed = 0; seed < SEEDS; seed++) {

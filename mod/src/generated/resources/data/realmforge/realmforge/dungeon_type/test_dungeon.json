@@ -382,8 +382,10 @@
         "minecraft:redstone_wall_torch"
       ],
       "entry": 0,
-      "chests": 1,
-      "hazard": true,
+      "contents": {
+        "chests": 1,
+        "hazard": true
+      },
       "containers": {
         "spots": [
           {
@@ -454,8 +456,10 @@
         }
       ],
       "max_per_layout": 1,
-      "spawners": 1,
-      "chests": 1,
+      "contents": {
+        "spawners": 1,
+        "chests": 1
+      },
       "containers": {
         "spots": [
           {
@@ -514,8 +518,10 @@
         }
       ],
       "max_per_layout": 3,
-      "spawners": 1,
-      "chests": 1,
+      "contents": {
+        "spawners": 1,
+        "chests": 1
+      },
       "openings": {
         "north": [
           [
@@ -768,7 +774,9 @@
       ],
       "max_per_layout": 1,
       "entry": 0,
-      "chests": 1,
+      "contents": {
+        "chests": 1
+      },
       "containers": {
         "spots": [
           {
@@ -827,8 +835,10 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 1,
-      "hazard": true,
+      "contents": {
+        "chests": 1,
+        "hazard": true
+      },
       "containers": {
         "spots": [
           {
@@ -887,7 +897,9 @@
         }
       ],
       "max_per_layout": 1,
-      "hazard": true,
+      "contents": {
+        "hazard": true
+      },
       "container_loot": "realmforge:containers/normal"
     },
     {
@@ -926,8 +938,10 @@
         }
       ],
       "max_per_layout": 3,
-      "spawners": 2,
-      "chests": 2,
+      "contents": {
+        "spawners": 2,
+        "chests": 2
+      },
       "containers": {
         "spots": [
           {
@@ -1637,7 +1651,9 @@
         }
       ],
       "max_per_layout": 3,
-      "spawners": 1,
+      "contents": {
+        "spawners": 1
+      },
       "containers": {
         "spots": [
           {
@@ -1745,8 +1761,10 @@
         }
       ],
       "max_per_layout": 3,
-      "spawners": 1,
-      "chests": 1,
+      "contents": {
+        "spawners": 1,
+        "chests": 1
+      },
       "containers": {
         "spots": [
           {
@@ -1832,8 +1850,10 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 1,
-      "hazard": true,
+      "contents": {
+        "chests": 1,
+        "hazard": true
+      },
       "containers": {
         "spots": [
           {
@@ -2077,8 +2097,10 @@
         }
       ],
       "max_per_layout": 1,
-      "spawners": 1,
-      "chests": 2,
+      "contents": {
+        "spawners": 1,
+        "chests": 2
+      },
       "openings": {
         "north": [
           [
@@ -2210,7 +2232,9 @@
       ],
       "max_per_layout": 1,
       "near_start": true,
-      "chests": 6,
+      "contents": {
+        "chests": 6
+      },
       "containers": {
         "spots": [
           {
@@ -2316,7 +2340,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 5,
+      "contents": {
+        "chests": 5
+      },
       "containers": {
         "spots": [
           {
@@ -2481,7 +2507,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 3,
+      "contents": {
+        "chests": 3
+      },
       "containers": {
         "spots": [
           {
@@ -2563,7 +2591,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 3,
+      "contents": {
+        "chests": 3
+      },
       "containers": {
         "spots": [
           {
@@ -2818,7 +2848,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 4,
+      "contents": {
+        "chests": 4
+      },
       "containers": {
         "spots": [
           {
@@ -3030,7 +3062,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 3,
+      "contents": {
+        "chests": 3
+      },
       "containers": {
         "spots": [
           {
@@ -3409,8 +3443,10 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 2,
-      "hazard": true,
+      "contents": {
+        "chests": 2,
+        "hazard": true
+      },
       "containers": {
         "spots": [
           {
@@ -3480,7 +3516,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 1,
+      "contents": {
+        "chests": 1
+      },
       "containers": {
         "spots": [
           {
@@ -3553,7 +3591,9 @@
         }
       ],
       "max_per_layout": 1,
-      "chests": 4,
+      "contents": {
+        "chests": 4
+      },
       "containers": {
         "spots": [
           {
@@ -3991,7 +4031,9 @@
         }
       ],
       "max_per_layout": 1,
-      "hazard": true,
+      "contents": {
+        "hazard": true
+      },
       "container_loot": "realmforge:containers/normal"
     },
     {

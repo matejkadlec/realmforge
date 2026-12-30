@@ -41,7 +41,8 @@ STRUCTURE_BLOCK = "minecraft:structure_block"
 # The data markers a room may hold (architecture 15.3, step 3): structure blocks in data mode whose metadata names what
 # stands there. The builder records them and never places them; the names are DataMarker.Kind in the core mod.
 ENTRANCE_MARKER = "entrance"
-MARKERS = (ENTRANCE_MARKER, "exit", "mob", "chest")
+CHEST_MARKER = "chest"
+MARKERS = (ENTRANCE_MARKER, "exit", "mob", CHEST_MARKER)
 # The structure block mode of a data marker, as its block entity data names it (StructureMode.DATA).
 DATA_MODE = "DATA"
 

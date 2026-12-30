@@ -53,6 +53,7 @@ from realmforge_tools.generate.set_pieces import template_id, variants
 from realmforge_tools.project import DATA_VERSION, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.rooms.connectors import Connector, connectors
 from realmforge_tools.rooms.containers import KINDS, Candidate, Kind, candidates
+from realmforge_tools.rooms.containers import chests as room_chests
 from realmforge_tools.rooms.dress import reachable_hazards
 from realmforge_tools.rooms.generator import DOOR, EMPTY_POOL, GENERATED_DIR, paths
 from realmforge_tools.rooms.openings import SIDES
@@ -62,7 +63,6 @@ from realmforge_tools.rooms.structure import (
     BlockState,
     Structure,
     StructureBlock,
-    count_chests,
     count_spawners,
     write_structure,
 )
@@ -429,12 +429,9 @@ def _room(room: RoomEntry) -> dict[str, Any]:
     entry = entry_index(room)
     if entry is not None:
         data["entry"] = entry
-    if spawners(room):
-        data["spawners"] = spawners(room)
-    if chests(room):
-        data["chests"] = chests(room)
-    if hazard(room):
-        data["hazard"] = True
+    contents = {"spawners": spawners(room), "chests": chests(room), "hazard": hazard(room)}
+    if any(contents.values()):
+        data["contents"] = {name: value for name, value in contents.items() if value}
     if room.model.openings:
         data["openings"] = opening_data(room)
     return data
@@ -452,8 +449,8 @@ def spawners(room: RoomEntry) -> int:
 
 
 def chests(room: RoomEntry) -> int:
-    """The chests, trapped ones included, in the room's template."""
-    return room.derived("chests", count_chests)
+    """The chests, trapped ones included, and ``chest`` markers in the room's template."""
+    return room.derived("chests", room_chests)
 
 
 def hazard(room: RoomEntry) -> bool:
@@ -524,18 +521,22 @@ def _expectations(content: Content) -> bytes:
         "            String target, String joint) {\n"
         "    }\n"
         "\n"
+        "    /** What the planner goes by in a room: its spawners, its chests (chest markers too), and any hazard. */\n"
+        "    public record ContentsExpectation(int spawners, int chests, boolean hazard) {\n"
+        "    }\n"
+        "\n"
         "    /**\n"
         "     * A room of the pool, or the type's wall: its structure id, size, role, weight, connectors, how often a layout\n"
         "     * may hold it (0: no limit), whether it stays at the start, the blocks an explosion may break in it, and the\n"
-        "     * connector it is entered through (-1: any), its spawners and chests, whether it is a hazard, the chests and\n"
+        "     * connector it is entered through (-1: any), what the planner goes by in it, the chests, chest markers and\n"
         "     * barrels a chance table decides and the tables, as weights by count (empty: none; RLM-365), the blocks\n"
         '     * each side\'s opening clears, as "side x y z" (RLM-412), the loot table of its containers (empty: none;\n'
         "     * RLM-290), and its set-piece patterns and their spots (RLM-282).\n"
         "     */\n"
         "    public record RoomExpectation(String template, int sizeX, int sizeY, int sizeZ, String role, int weight,\n"
         "            List<ConnectorExpectation> connectors, int maxPerLayout, boolean nearStart,\n"
-        "            List<String> explosionBreaks, int entry, int spawners, int chests, boolean hazard,\n"
-        "            int containerSpots, List<Integer> chestTable, List<Integer> barrelTable, List<String> openings,\n"
+        "            List<String> explosionBreaks, int entry, ContentsExpectation contents, int containerSpots,\n"
+        "            List<Integer> chestTable, List<Integer> barrelTable, List<String> openings,\n"
         "            String containerLoot, int setPiecePatterns, int setPieceSpots) {\n"
         "    }\n"
         "\n"
@@ -588,7 +589,7 @@ def _room_expectation(room: RoomEntry, dungeon: DungeonTypeDef, data: dict[str, 
         f"                                    {connector_list},\n"
         f"                                    {room.model.max_per_layout or 0}, "
         f"{'true' if room.model.near_start else 'false'}, List.of({breaks}), {-1 if entry is None else entry}, "
-        f"{spawners(room)}, {chests(room)}, {'true' if hazard(room) else 'false'},\n"
+        f"new ContentsExpectation({spawners(room)}, {chests(room)}, {'true' if hazard(room) else 'false'}),\n"
         f"                                    {len(containers.get('spots', []))}, List.of({tables[0]}), "
         f"List.of({tables[1]}), List.of({openings}),\n"
         f"                                    {string_literal(data.get('container_loot', ''))}, {len(patterns)}, "
@@ -602,6 +603,7 @@ def _wall_expectation(dungeon: DungeonTypeDef, walls: WallsDef) -> str:
         f"                            new RoomExpectation({string_literal(wall_template(dungeon))}, "
         f"{WALL_WIDTH}, {WALL_HEIGHT}, 1, {string_literal(WALL_ROLE)}, {walls.weight},\n"
         f"                                    {connector_list},\n"
-        "                                    0, false, List.of(), -1, 0, 0, false, 0, List.of(), List.of(), List.of(),\n"
+        "                                    0, false, List.of(), -1,\n"
+        "                                    new ContentsExpectation(0, 0, false), 0, List.of(), List.of(), List.of(),\n"
         '                                    "", 0, 0)'
     )
