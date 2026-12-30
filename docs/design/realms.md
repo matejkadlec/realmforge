@@ -748,6 +748,9 @@ For Matěj; each has a proposal so the design can go on.
 4. **Completing an instance without a boss.** The rule says an instance completes when its final boss dies, but the
    catacombs (W6's type B) end in a treasury without one. **Decided 2026-10-15 (Matěj, RLM-36): a catacombs run
    completes when its treasury opens** (DU-6); that moment calls W4d's completion entry point (RLM-181).
+   **Made exact on 2026-12-28 (Matěj, RLM-730):** the run is finished when a player opens a chest in the treasury, and
+   the arena key lies in the treasury's reward chest every time. Both exist since RLM-744, the key itself comes with
+   the catacombs.
 5. **The realm for chapter 3.** **Decided 2026-10-15 (Matěj, RLM-188):** chapter 3 is the twin chapter, Sunwastes
    and Everwinter (levels 16–30); the forest and underwater realms are dropped (the underwater realm came back as
    Atlantis on 2026-10-19, RLM-265, now Deepholm). Since 2026-10-30 (RLM-466) the twins are two chapters, 3 and 4,

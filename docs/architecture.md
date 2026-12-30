@@ -3716,6 +3716,8 @@ set_pieces:                           # the set pieces its runs place (RLM-282);
     hallway: {0: 100}                 #   a role left out follows the default (none or one, each as likely;
     stairs: {0: 100}                  #   a combat room one or two)
     combat: {0: 80, 1: 20}
+reward:                               # what the reward chest holds every time (RLM-744); optional, and only with
+  - {item: realmforge:arena_key}      #   `ending: treasure` (the test dungeon has none; `count` is 1 by default)
 open_minutes: 60                      # how long that portal stays open (W4d)
 level: 10                             # its base level, its boss's in the campaign; runs raise it to their party
 ```
@@ -3723,15 +3725,15 @@ level: 10                             # its base level, its boss's in the campai
 `rf gen` resolves the pool into the entry: each room's template, size, role, weight and connectors, its sidecar's
 `max_per_layout`, `near_start`, `explosion_breaks` and `entry` (as the index of the connector on that side) where it
 sets them, and its `contents` (`plan/RoomContents`), what the planner goes by: the `spawners` and `chests` its template
-holds where it has any (a `chest` marker is a chest, RLM-736), and `hazard` where it holds lava a player
+holds where it has any (a `chest` or `reward` marker is a chest, RLM-736), and `hazard` where it holds lava a player
 reaches from its doorways, TNT or a dispenser (RLM-364; lava sealed over the egg room's glass ceiling hurts nobody,
 RLM-361), in room id order
 (`generate/dungeons.py`), so the game plans a layout without loading a template, and JUnit
 fuzzes the planner on the same files. A room with chests or barrels carries `containers` (RLM-365): its candidates
 (`rooms/containers.py`: each single chest and barrel with the block it leaves behind, the full block most of its
-neighbours are where it sits in a floor or a wall or carries another container, else air; each `chest` marker, which
-always leaves air, RLM-736; trapped and double chests always stay) and, per kind, the chance table that decides how
-many stay, as weights by count. The table is the
+neighbours are where it sits in a floor or a wall or carries another container, else air; each `chest` and
+`reward` marker, which always leaves air, RLM-736, the latter with `"reward": true`; trapped and double chests always
+stay) and, per kind, the chance table that decides how many stay, as weights by count. The table is the
 sidecar's own for that kind, else the type's for the room's role, else the type's `default`; a kind without one lists
 no candidates and keeps them all, and the type's own `containers` is left out of its entry. A room's `openings` go
 into its entry as written, by side (RLM-412): per side of the template, the blocks a run turns to air there. A type
@@ -3753,7 +3755,12 @@ default) and `container_loot` (the type's default, which the pieces' containers 
 whose rooms or set pieces hold a chest or a barrel, or whose set pieces swap a block to one (RLM-664), names a
 container loot table for them, so none stands empty
 ([ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md)), that its tables exist and that its tags
-are tags some piece has. It also checks that the pool holds an entrance, rooms to pass through (two connectors, a third when
+are tags some piece has. A type with a `reward` (RLM-744) gets the loot table of its reward chest,
+`data/realmforge/loot_table/dungeon/<id>/reward.json`: a pool per item with its count, then the pools of the container
+loot table its treasure rooms have; the entry's `reward` is that table's id. Validation allows it only with `ending:
+treasure`, checks its items and wants exactly one `reward` marker in every treasure room of the pool, so a run always
+has its one reward chest. A dungeon's key may be a reward though no container loot table may hold one: a reward is
+never drawn. It also checks that the pool holds an entrance, rooms to pass through (two connectors, a third when
 the rules always want a branch), a room for the ending and a dead end, that every room in it has exactly one role tag,
 and that every connector of every room meets some connector of the pool, that its key is an item and no other type's
 key. With a `pacing`, the rooms to pass through and the junctions that take branches must be corridors (`hallway`,
@@ -3927,7 +3934,8 @@ builds a layout of every type into a plot. `/qa dungeon plan <type> [<seed>]` na
 a top-down map and a legend to the server log; `/qa dungeon build <type> [<seed>]` builds it into a plot for a
 fly-through, and `/qa dungeon enter <type> [<seed>]` builds it and moves you in at its entrance ([15.5](#155-instances),
 [20](#20-tests-per-layer)); inside, `/qa dungeon room <name> [<n>]` moves you onto the floor of the run's `n`th room
-of that name, for a playtest of one room (RLM-412), and
+of that name, for a playtest of one room (RLM-412), `/qa dungeon ending` onto that of the room that ends the run
+(RLM-744), and
 `/qa dungeon pieces` lists the rooms that hold set pieces, each with a link there (RLM-282).
 
 Step 3 exists since W4b ([15.5](#155-instances)), with the **data markers**: a room marks spots with structure blocks in
@@ -3939,13 +3947,14 @@ data mode whose metadata names the marker (`DataMarker.Kind`):
 | `exit` | where the way out stands | W4d |
 | `mob` | a spot the dungeon's encounters put a mob on | W6 |
 | `chest` | a chest spot, which counts like a chest block: a loot container that faces the room's middle, or air where the run drops it ([15.5](#155-instances), [ADR 0036](decisions/0036-room-lights-and-decorations-form-patterns.md)) | RLM-736 |
+| `reward` | the reward chest's spot: in the room that ends the run, the chest that holds the dungeon type's `reward`, which every run keeps; in any other room a `chest` spot like the others ([15.5](#155-instances)) | RLM-744 |
 
 When a plot opens, the builder reads them from each room's template as vanilla's `SinglePoolElement#getDataMarkers`
 does (`StructureTemplate#filterBlocks` with the room's placement settings, so they turn with the room), and the plot
 keeps each one's kind, room and position relative to its origin. Placing a room leaves them out
-(`BlockIgnoreProcessor.STRUCTURE_BLOCK`), so none stands in the world, and a `chest` marker the run drops is not among
-the plot's. None of the imported sources had a marker. The room generator puts them into its rooms: a treasure room
-marks five chests, but no such room is in a pool yet, so no run has a marked chest.
+(`BlockIgnoreProcessor.STRUCTURE_BLOCK`), so none stands in the world, and a `chest` or `reward` marker the run drops is
+not among the plot's. None of the imported sources had a marker. The room generator puts them into its rooms: a treasure
+room marks five chests, one of them the reward chest, but no such room is in a pool yet, so no run has a marked chest.
 
 **What the plan hands the builder** (`DungeonPlan#toInstanceLayout`): besides each room's template, offset and turn,
 everything a run draws, each kind from a stream of its own off the layout's seed, in room order, so a seed always
@@ -3994,8 +4003,9 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   combinations the room's symmetry maps onto themselves; and markers by kind: an `entrance` in the entrance's
   middle; `mob` in combat rooms and arenas, on full blocks of the floor (ground mobs, never on a step or the
   balcony), spread evenly (the middle of each spot's share of the floor, at least three blocks apart, a block clear
-  of the walls and three of the doorways); five `chest` spots in a treasure room, mirrored across the doorway's line
-  where the niches allow, in the niches or against the walls. Markers and lights draw the seed's last numbers, so
+  of the walls and three of the doorways); five chest spots in a treasure room, mirrored across the doorway's line
+  where the niches allow, in the niches or against the walls: a `reward` marker at the one nearest that line, at the
+  far wall, and `chest` markers at the other four (RLM-744). Markers and lights draw the seed's last numbers, so
   changing them leaves the rest of a kept room as it was. The features are `pillars`, `alcoves` (niches in the
   walls without a doorway), `pit` (a sunken middle one block deep; the floor is then two blocks thick), `balcony`
   and `rubble`.
@@ -4322,6 +4332,11 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   (`ChestFacing`: the open side that leads most there, with its back to the wall behind it): a facing depends on the
   blocks round the chest, which must stand first. A room without a table gets no chest, and validation refuses a type
   with such a room. `ChestMarkerGameTests` builds the generated treasure rooms in every rotation, twice from one seed.
+  **The reward chest** (RLM-744) is the one at the `reward` marker of the room that ends the run. The layout carries
+  that room, its role and its dungeon type's reward table (`InstanceLayout.Ending`, saved with the plot):
+  `RoomContainers#draw` always keeps the chest there, as one of the count it drew, and `placeChests` gives it the reward
+  table instead of the room's, so every player finds the reward and treasure loot in it (Lootr's contents per player).
+  At a `reward` marker anywhere else, and in a type without a reward, stands a chest like the room's others.
   **A room's openings** (RLM-412, [design](design/instance-block-rules.md#7-hidden-spawners))
   are drawn the same way from their own salt: `DungeonPlan#wayIn` names the connector each room is entered through
   (the one it hangs off the room before it by, the first link that reaches it from an earlier room), and
@@ -4376,13 +4391,18 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   `ServerLevel#waitForEntities` does, for at most 30 s of real time a tick, after which it logs an error and never
   waits for those chunks again; it reads the entity manager itself, so a chunk a test holds back
   ([19.3](#193-mixins-and-access-transformers)) still reads as not loaded to the plots.
-- **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the final
-  boss's death and the objectives of W5 and W6, and `/qa instance complete` until then): its players stay until they
-  leave or the plot closes, which is now 5 minutes from then, however much time was left (`PortalTimer
+- **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the treasury
+  below, the final boss's death and the objectives of W5 and W6, and `/qa instance complete`): its players stay until
+  they leave or the plot closes, which is now 5 minutes from then, however much time was left (`PortalTimer
   #COMPLETED_TICKS`), and they read "You completed the instance and will be automatically teleported out in 5 minutes.
   Use '/instance leave' to exit immediately." For each party member online it counts in the statistic
   `realmforge:dungeons_completed` and fires `realmforge:dungeon_completed` with the run's dungeon type, which quests
-  read ([16](#16-progression-and-quests)).
+  read ([16](#16-progression-and-quests)). **A run that ends in a treasury** (`ending: treasure`) is completed when a
+  player of its party opens a chest or barrel there (Matěj, 2026-12-28, RLM-730, RLM-744): any container inside the box
+  of the room that ends the run, not in the treasure rooms its branches may have. `DungeonFeature` listens to
+  NeoForge's `PlayerInteractEvent.RightClickBlock`, which fires before the container opens, and
+  `InstanceManager#useContainer` decides; sneaking with something in hand opens nothing and completes nothing.
+  `RewardChestGameTests` plays it as two party members and a stranger.
 - **Rules inside: nobody edits the rooms** but for an allowlist (W4c, `dungeon/instance/InstanceRules`; the allowlist
   below). Survival players are switched to
   Adventure mode when they enter (creative operators keep theirs, and so do players in Adventure or spectator mode);
@@ -5399,7 +5419,8 @@ that agents can read. So far:
 - `/qa dungeon plan|build|enter <type> [<seed>]` (W4a, W4b): plan a layout of a dungeon type, with a top-down map
   and a legend in the server log, build it into a plot for a fly-through, or build it and move in at its entrance
   without a portal or a timer; without a seed a random one is drawn and named
-  ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances));
+  ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances)); inside a run, `/qa dungeon ending`
+  (RLM-744) moves you into the room that ends it;
 - `/qa room show <name> [markers|open]`, `next`, `list`, `enter`, `save` and `leave` (RLM-781): walk through a
   designed room in creative, go on to the next one, come back to it as it was left, or save it with its changes
   ([15.4](#154-rooms));

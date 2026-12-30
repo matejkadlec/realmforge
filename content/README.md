@@ -394,7 +394,11 @@ Rules:
   container in a dungeon is empty. Its `set_pieces` (RLM-282) turns set pieces on: `tags` (the pieces it places:
   every piece with one of them) and `density`, per role a chance table of how many of a room's spot patterns a run
   fills (`{0: 80, 1: 20}`; a role left out follows the default, none or one in a hallway, one or two in a combat
-  room). Without `set_pieces` its runs place none.
+  room). Without `set_pieces` its runs place none. Its `reward` (RLM-744) lists up to four items with a `count` (1 by
+  default) that every player finds in the reward chest every time, on top of its treasure loot: the chest at the
+  `reward` marker of the treasury that ends the run. Only a type with `ending: treasure` may have one, and every
+  treasure room of its pool then has exactly one such marker. With or without it, opening any chest or barrel in that
+  treasury completes the run.
 - Human units in YAML, game units in data: a field named `<name>_seconds` is written as `<name>_ticks`, one named
   `<name>_percent` as the fraction `<name>` ([architecture 6.3](../docs/architecture.md#63-conventions)).
 - `stats/` defines our attributes ([architecture 8.1](../docs/architecture.md#81-the-attribute-set)). Every stat
@@ -892,9 +896,10 @@ Rules:
   type must have exactly one role.
 - A room marks spots with **data markers**: structure blocks in data mode whose metadata names `entrance` (where
   players arrive, one at most, only in an entrance room; without one they arrive at a free spot near the room's
-  middle), `exit` (W4d), `mob` (W6) or `chest` (RLM-736: a chest like one the room holds, so it counts among the
+  middle), `exit` (W4d), `mob` (W6), `chest` (RLM-736: a chest like one the room holds, so it counts among the
   room's `chests` and its dungeon's chance table decides whether a run keeps it; a kept one faces the room's middle,
-  a dropped one leaves air)
+  a dropped one leaves air) or `reward` (RLM-744: a `chest` spot that becomes the reward chest where the room ends a run
+  of a dungeon with a `reward`)
   ([architecture 15.3](../docs/architecture.md#153-generation-pure-first-then-minecraft)). The builder reads them
   and never places them, and validation refuses any other structure block. A room in the pool of a dungeon type
   keeps its fluids (water, lava, waterlogged blocks, kelp, seagrass) from reaching its sides and floor, through a

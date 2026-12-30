@@ -167,8 +167,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   and 20 for a treasure chest. A dungeon type names its rooms' table by room role (`container_loot`: the test dungeon's
   treasure rooms the treasure table, every other room and its set pieces the normal one), and every chest, trapped
   chest and barrel a run builds becomes Lootr's container with it (RLM-290), as does the chest a run puts at a room's
-  `chest` marker, facing the room's middle (RLM-736); `/qa loot chest normal` places one. A table may be `like` another
-  and add its options: Undervault's two add the netherite upgrade smithing template (RLM-732). A run
+  `chest` marker, facing the room's middle (RLM-736); `/qa loot chest normal` places one. A run that ends in a treasury
+  is completed when a player of its party opens a container there, and the chest at that room's `reward` marker holds
+  the dungeon type's `reward` for every player, every time (RLM-744; `/qa dungeon ending` goes there). A table may be
+  `like` another and add its options: Undervault's two add the netherite upgrade smithing template (RLM-732). A run
   places set pieces (RLM-282, ADR 0078): a dungeon type's `set_pieces` (tags, a density per room role) and the layout's
   seed pick which spot patterns of a room a piece fills, the piece and its variants, never at a room's opening; a
   sidecar's `set_pieces: false` turns them off (Stonevaults' `jail`), and `/qa dungeon pieces` lists a run's. The
