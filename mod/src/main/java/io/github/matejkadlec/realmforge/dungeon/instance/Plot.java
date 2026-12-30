@@ -137,6 +137,11 @@ public final class Plot {
         return markers.stream().filter(marker -> marker.kind() == kind && marker.room() == room).findFirst();
     }
 
+    /** The box, in world coordinates, of the room that ends the current run, if its layout names one (RLM-744). */
+    public Optional<BoundingBox> endingRoom() {
+        return layout().flatMap(InstanceLayout::ending).map(ending -> rooms.get(ending.room()));
+    }
+
     /**
      * Whether an explosion may break {@code block} at {@code pos} (world coordinates): only inside a room of the current
      * layout whose {@link RoomPlacement#explosionBreaks} lists it (RLM-257).

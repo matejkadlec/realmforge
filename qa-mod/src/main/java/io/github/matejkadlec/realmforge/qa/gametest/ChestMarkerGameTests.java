@@ -42,7 +42,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
- * RLM-736 (architecture 15.5): a room's {@code chest} markers are chest spots. A run keeps as many as its dungeon's
+ * RLM-736 (architecture 15.5): a room's {@code chest} markers are chest spots, and so is its {@code reward} marker
+ * unless the room ends the run ({@link RewardChestGameTests}). A run keeps as many as its dungeon's
  * chance table draws; a kept one becomes a loot container with the room's table that faces the room's middle, a dropped
  * one air, and no structure block is left. The rooms are the generated treasure rooms, which mark five spots each and
  * stand in no pool yet, so the plan is made here.
@@ -167,16 +168,19 @@ public final class ChestMarkerGameTests {
     }
 
     /** The room as {@code rf gen} writes it for a dungeon type that keeps three chests of a treasure room. */
-    private static DungeonRoom vault(GameTestHelper helper, Identifier id) {
+    static DungeonRoom vault(GameTestHelper helper, Identifier id) {
         StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElse(null);
         helper.assertTrue(template != null, id + " is not in the jar");
         List<RoomContainers.Spot> spots = template
                 .filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.STRUCTURE_BLOCK).stream()
-                .filter(info -> info.nbt() != null && info.nbt().getStringOr("metadata", "").equals("chest"))
+                .filter(info -> info.nbt() != null
+                        && List.of("chest", "reward").contains(info.nbt().getStringOr("metadata", "")))
                 .map(info -> new RoomContainers.Spot(info.pos(), RoomContainers.Kind.CHEST,
-                        Blocks.AIR.defaultBlockState()))
+                        Blocks.AIR.defaultBlockState(), info.nbt().getStringOr("metadata", "").equals("reward")))
                 .collect(Collectors.toList());
-        helper.assertValueEqual(spots.size(), SPOTS, "chest markers of " + id);
+        helper.assertValueEqual(spots.size(), SPOTS, "chest spots of " + id);
+        helper.assertValueEqual(spots.stream().filter(RoomContainers.Spot::reward).count(), 1L,
+                "reward markers of " + id);
         return new DungeonRoom(id, template.getSize(), RoomRole.TREASURE, 1, List.of(), Optional.empty(), false,
                 List.of(), Optional.empty(), new RoomContents(0, SPOTS, false),
                 new RoomContainers(spots, List.of(0, 0, 0, 100), List.of()), RoomOpenings.NONE, Optional.of(TREASURE),

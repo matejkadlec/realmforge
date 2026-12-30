@@ -11,9 +11,11 @@ import io.github.matejkadlec.realmforge.dungeon.DungeonType;
 import io.github.matejkadlec.realmforge.dungeon.plan.DungeonPlan;
 import io.github.matejkadlec.realmforge.dungeon.plan.DungeonRoom;
 import io.github.matejkadlec.realmforge.dungeon.plan.PlanningException;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import io.github.matejkadlec.realmforge.dungeon.plan.SetPieces;
 import io.github.matejkadlec.realmforge.dungeon.portal.DungeonBlocks;
 import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
+import io.github.matejkadlec.realmforge.loot.LootContainers;
 import io.github.matejkadlec.realmforge.progression.ProgressionStats;
 import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
 import io.github.matejkadlec.realmforge.world.BlockKinds;
@@ -412,12 +414,13 @@ public final class InstanceManager extends SavedData {
     }
 
     /**
-     * Marks an active run's goal as done: the entry point for its final boss's death and its objectives (W5, W6), and
-     * {@code /qa instance complete}. Its players stay until they leave or the plot closes, which is now 5 minutes from
-     * now, however much time the run had left ({@link PortalTimer#COMPLETED_TICKS}); the party is told so. Each party
-     * member online completed it: their {@code realmforge:dungeons_completed} statistic counts it, and
-     * {@code realmforge:dungeon_completed} fires with the run's dungeon type (architecture 16). False for a plot that is
-     * not active.
+     * Marks an active run's goal as done: the entry point for the first container opened in the treasury that ends it
+     * ({@link #useContainer}), for its final boss's death and its objectives (W5, W6), and {@code /qa instance
+     * complete}. Its players stay until they leave or the plot closes, which is now 5 minutes from now, however much
+     * time the run had left ({@link PortalTimer#COMPLETED_TICKS}); the party is told so. Each party member online
+     * completed it: their {@code realmforge:dungeons_completed} statistic counts it, and {@code
+     * realmforge:dungeon_completed} fires with the run's dungeon type (architecture 16). False for a plot that is not
+     * active.
      */
     public boolean complete(Plot plot) {
         if (plot.state() != PlotState.ACTIVE) {
@@ -436,6 +439,21 @@ public final class InstanceManager extends SavedData {
         }
         setDirty();
         return true;
+    }
+
+    /**
+     * Completes the run of a player who uses the loot container at {@code pos}, when the treasury that ends the run
+     * holds it (RLM-744; Matěj, 2026-12-28: a run is finished when a player opens a chest there). Only a member of the
+     * run's party completes it, and only once, while it is active. Returns whether this completed it.
+     */
+    public boolean useContainer(ServerPlayer player, BlockPos pos) {
+        Plot plot = plots.get(PlotGrid.plotAt(pos.getX(), pos.getZ()));
+        return plot != null && plot.state() == PlotState.ACTIVE && plot.party().contains(player.getUUID())
+                && plot.layout().flatMap(InstanceLayout::ending)
+                        .filter(ending -> ending.role() == RoomRole.TREASURE).isPresent()
+                && plot.endingRoom().orElseThrow().isInside(pos)
+                && LootContainers.isLootContainer(level().getBlockState(pos))
+                && complete(plot);
     }
 
     /**

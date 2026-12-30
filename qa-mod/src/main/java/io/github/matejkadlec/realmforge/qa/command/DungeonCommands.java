@@ -14,6 +14,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.matejkadlec.realmforge.dungeon.DungeonRegistries;
 import io.github.matejkadlec.realmforge.dungeon.DungeonType;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
+import io.github.matejkadlec.realmforge.dungeon.instance.InstanceLayout;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceManager;
 import io.github.matejkadlec.realmforge.dungeon.instance.Plot;
 import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
@@ -64,6 +65,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@code /qa dungeon room <name> [<n>]} moves you, inside your run, into its {@code n}th room (1 by default)
  *   whose template is named {@code name} ({@code egg}, {@code husk_temple}), onto the floor nearest the room's middle:
  *   the rooms a playtest looks at lie anywhere in a run of fifty (RLM-412, RLM-361, RLM-365).</li>
+ *   <li>{@code /qa dungeon ending} moves you, inside your run, into the room that ends it (RLM-744).</li>
  *   <li>{@code /qa dungeon pieces} lists the rooms of your run that hold set pieces, each with a link that moves you
  *   there (RLM-282): a run places only a handful.</li>
  * </ul>
@@ -86,6 +88,8 @@ final class DungeonCommands {
             new SimpleCommandExceptionType(Component.literal("You are not in a built instance run"));
     private static final Dynamic2CommandExceptionType NO_SUCH_ROOM = new Dynamic2CommandExceptionType(
             (name, count) -> Component.literal("Your run has " + count + " room(s) named " + name));
+    private static final SimpleCommandExceptionType NO_ENDING =
+            new SimpleCommandExceptionType(Component.literal("No room ends your run's layout"));
     private static final SimpleCommandExceptionType NO_FLOOR =
             new SimpleCommandExceptionType(Component.literal("That room has no floor to stand on"));
     /** The names of the rooms in the player's run, for {@code /qa dungeon room}. */
@@ -111,6 +115,7 @@ final class DungeonCommands {
                         .suggests(ROOM_NAMES).executes(context -> room(context, 1))
                         .then(Commands.argument("n", IntegerArgumentType.integer(1))
                                 .executes(context -> room(context, IntegerArgumentType.getInteger(context, "n"))))))
+                .then(Commands.literal("ending").executes(DungeonCommands::ending))
                 .then(Commands.literal("pieces").executes(DungeonCommands::pieces));
     }
 
@@ -189,6 +194,28 @@ final class DungeonCommands {
             throw NO_SUCH_ROOM.create(name, named.size());
         }
         int index = named.get(n - 1);
+        moveInto(context, player, plot, index);
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Moved to %s (%d of %d in"
+                + " your run), room %d of the layout", rooms.get(index).template(), n, named.size(), index)), false);
+        return index;
+    }
+
+    private static int ending(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        Plot plot = manager(context).plotOf(player).filter(run -> run.layout().isPresent())
+                .orElseThrow(NOT_IN_RUN::create);
+        InstanceLayout layout = plot.layout().orElseThrow();
+        InstanceLayout.Ending ending = layout.ending().orElseThrow(NO_ENDING::create);
+        moveInto(context, player, plot, ending.room());
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Moved to %s, the %s room that ends your run", layout.rooms().get(ending.room()).template(),
+                ending.role().getSerializedName())), false);
+        return ending.room();
+    }
+
+    /** Puts the player onto the floor nearest the middle of room {@code index} of the plot. */
+    private static void moveInto(CommandContext<CommandSourceStack> context, ServerPlayer player, Plot plot, int index)
+            throws CommandSyntaxException {
         ServerLevel level = InstanceDimension.level(context.getSource().getServer());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos spot = SpawnFinder.find(plot.rooms().get(index), new SpawnFinder.Blocks() {
@@ -208,9 +235,6 @@ final class DungeonCommands {
         }).orElseThrow(NO_FLOOR::create);
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, java.util.Set.of(),
                 player.getYRot(), player.getXRot(), true);
-        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Moved to %s (%d of %d in"
-                + " your run), room %d of the layout", rooms.get(index).template(), n, named.size(), index)), false);
-        return index;
     }
 
     private static int pieces(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
