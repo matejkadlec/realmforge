@@ -57,6 +57,7 @@ public final class QaGameTests {
             CastGameTests.class,
             CharacterGameTests.class,
             CharacterSheetGameTests.class,
+            ChestMarkerGameTests.class,
             ClassKitGameTests.class,
             ClassRoleGameTests.class,
             CoinDropGameTests.class,

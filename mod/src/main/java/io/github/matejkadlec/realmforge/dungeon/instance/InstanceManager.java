@@ -646,6 +646,8 @@ public final class InstanceManager extends SavedData {
         LOGGER.info("Instance {}", report);
         if (plot.state() == PlotState.BUILDING) {
             InstanceBiomes.fillRun(level(), plot);
+            // Before the spot where players arrive is looked for, so none is found in a chest's cell.
+            InstanceBuilder.placeChests(level(), plot);
             plot.finishBuilding(findSpawn(plot));
             placeExits(plot);
             Optional<PortalLink> portal = plot.portal();

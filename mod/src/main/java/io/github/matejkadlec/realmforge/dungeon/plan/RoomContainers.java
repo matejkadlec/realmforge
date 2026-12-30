@@ -14,8 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The chests and barrels of a room that its dungeon's chance tables decide (RLM-365), resolved by {@code rf gen}:
- * the candidates (each with the block it leaves behind when the draw drops it) and, per kind, the chance of each
- * count as weights by count (index 0: none stays). A kind without a table lists no candidates and keeps all it has.
+ * the candidates, each with the block it leaves behind when the draw drops it (a {@code chest} marker is a chest among
+ * them, RLM-736), and, per kind, the chance of each count as weights by count (index 0: none stays). A kind without a
+ * table lists no candidates and keeps all it has.
  *
  * @param spots the candidates, in template order
  * @param chests the chance table of the single chests, empty for none

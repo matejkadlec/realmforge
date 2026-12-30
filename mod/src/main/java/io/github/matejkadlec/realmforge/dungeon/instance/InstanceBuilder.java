@@ -2,11 +2,17 @@ package io.github.matejkadlec.realmforge.dungeon.instance;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import io.github.matejkadlec.realmforge.loot.LootContainers;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -14,13 +20,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 
@@ -124,10 +133,14 @@ final class InstanceBuilder {
     /**
      * The data markers of room {@code index} as it is placed, positions relative to the plot's origin: its structure
      * blocks in data mode, read the way vanilla's {@code SinglePoolElement#getDataMarkers} reads them. A marker whose
-     * name is unknown is logged and left out; content validation refuses those.
+     * name is unknown is logged and left out; content validation refuses those. So is a {@code chest} marker among the
+     * room's swaps: a spot the run dropped (RLM-736), which stays air.
      */
     static List<DataMarker> markers(StructureTemplate template, int index, RoomPlacement room) {
         List<DataMarker> markers = new ArrayList<>();
+        Set<BlockPos> swapped = room.swaps().stream().map(swap -> StructureTemplate
+                .transform(swap.pos(), Mirror.NONE, room.rotation(), BlockPos.ZERO).offset(room.offset()))
+                .collect(Collectors.toSet());
         // Deprecated, but vanilla's StructureBlockEntity writes and reads "mode" with it, and StructureMode has no other.
         @SuppressWarnings("deprecation")
         Codec<StructureMode> modeCodec = StructureMode.LEGACY_CODEC;
@@ -140,6 +153,9 @@ final class InstanceBuilder {
             String name = data.getStringOr("metadata", "");
             Optional<DataMarker.Kind> kind = DataMarker.Kind.byName(name);
             if (kind.isPresent()) {
+                if (kind.get() == DataMarker.Kind.CHEST && swapped.contains(info.pos())) {
+                    continue;
+                }
                 markers.add(new DataMarker(kind.get(), index, info.pos()));
             } else {
                 LOGGER.warn("Room {} has a data marker named '{}' at {}, which is no marker; ignoring it",
@@ -147,6 +163,28 @@ final class InstanceBuilder {
             }
         }
         return markers;
+    }
+
+    /**
+     * Puts a chest at every {@code chest} marker the run kept (RLM-736): a loot container with its room's loot table,
+     * as the chests of the room's template become, turned towards the room's middle ({@link ChestFacing}). It runs once
+     * the plot's blocks are in place, and turns the chests once all of them are, since a chest's side beside another
+     * one cannot be opened. A room without a loot table gets none: no container in a dungeon is empty (ADR 0041), and
+     * validation refuses a dungeon type with such a room.
+     */
+    static void placeChests(ServerLevel level, Plot plot) {
+        List<RoomPlacement> rooms = plot.layout().orElseThrow().rooms();
+        Map<BlockPos, BoundingBox> chests = new LinkedHashMap<>();
+        for (DataMarker marker : plot.markers()) {
+            Optional<ResourceKey<LootTable>> table = rooms.get(marker.room()).containerLoot();
+            if (marker.kind() == DataMarker.Kind.CHEST && table.isPresent()) {
+                BlockPos pos = plot.origin().offset(marker.pos());
+                LootContainers.place(level, pos, Blocks.CHEST.defaultBlockState(), table.get(), 0L);
+                chests.put(pos, plot.rooms().get(marker.room()));
+            }
+        }
+        chests.forEach((pos, room) -> level.setBlock(pos, level.getBlockState(pos).setValue(
+                BlockStateProperties.HORIZONTAL_FACING, ChestFacing.towardsMiddle(level, pos, room)), PLACE_FLAGS));
     }
 
     static StructureTemplate template(ServerLevel level, RoomPlacement room) {

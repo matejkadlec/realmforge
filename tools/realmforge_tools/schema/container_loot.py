@@ -11,6 +11,11 @@ Points are counted in mob kills: ``kill_points`` points are one kill, and the co
 ``coin_drop`` at the tier's ``level``, cost exactly that. So a budget of 600 points at 150 a kill is a container worth
 four kills, the design's medium for a normal one.
 
+A file may name another table with ``like`` and write only what differs from it (RLM-732: a dungeon's own tables,
+which add its finds to ``normal`` and ``treasure``). ``ContainerLootFileDef`` is a table as it is written; ``resolve``
+turns the files into full ``ContainerLootDef`` tables once, when the content is loaded, so validation, the generator
+and the simulation never see a ``like``.
+
 The pipeline writes each table as the loot table ``realmforge:containers/<id>`` with one entry of our own,
 ``realmforge:budget`` (``loot/BudgetEntry`` in the game), which Lootr rolls once per player. The path is outside
 ``chests/``, so Apotheosis's chest loot injection skips it and its gems and affix items come only from the budget
@@ -21,10 +26,11 @@ The pipeline writes each table as the loot table ``realmforge:containers/<id>`` 
 from __future__ import annotations
 
 import random
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 
 from realmforge_tools.project import MOD_ID
 from realmforge_tools.schema.chapter import MAX_LEVEL
@@ -217,39 +223,78 @@ OptionDef = Annotated[
 ]
 
 
-class ContainerLootDef(StrictModel):
-    """What a kind of container holds, drawn by loot points for the player who opens it."""
+def _check_tiers(tiers: dict[Tier, TierDef]) -> dict[Tier, TierDef]:
+    missing = [tier for tier in TIERS if tier not in tiers]
+    if missing:
+        raise ValueError(f"tiers needs every world tier: {', '.join(missing)} missing")
+    levels = [tiers[tier].level for tier in TIERS]
+    percents = [tiers[tier].budget_percent for tier in TIERS]
+    if levels != sorted(levels) or percents != sorted(percents):
+        raise ValueError("a later world tier has no lower level or budget than the one before it")
+    return tiers
 
-    id: ContentId
-    budget: BudgetDef
-    kill_points: int = Field(
-        default=150,
+
+Tiers = Annotated[
+    dict[Tier, TierDef],
+    AfterValidator(_check_tiers),
+    Field(description="Every world tier: haven, frontier, ascent, summit, pinnacle."),
+]
+KillPoints = Annotated[
+    int,
+    Field(
         ge=1,
         le=_MAX_POINTS,
         description="The points one mob kill is worth: the coins of a kill cost this much.",
-    )
-    luck_percent: float = Field(
-        default=5,
+    ),
+]
+LuckPercent = Annotated[
+    float,
+    Field(
         ge=0,
         le=1000,
         allow_inf_nan=False,
         description="How much each point of the opener's luck (minecraft:luck) adds to the budget, in percent.",
+    ),
+]
+Options = Annotated[list[OptionDef], Field(min_length=1, description="What the budget may buy.")]
+
+
+class ContainerLootFileDef(StrictModel):
+    """What a kind of container holds, drawn by loot points for the player who opens it; or, with ``like``, what
+    differs from another table."""
+
+    id: ContentId
+    like: ResourceId | None = Field(
+        default=None,
+        description=(
+            "Takes another table's budget, kill_points, luck_percent, tiers and options, e.g. realmforge:normal. "
+            "The table's own options come after them, and any other field it sets replaces the other table's. The "
+            "other table has no like itself."
+        ),
     )
-    tiers: dict[Tier, TierDef] = Field(
-        description="Every world tier: haven, frontier, ascent, summit, pinnacle."
-    )
-    options: list[OptionDef] = Field(min_length=1, description="What the budget may buy.")
+    budget: BudgetDef | None = Field(default=None, description="The points a container may draw.")
+    kill_points: KillPoints = 150
+    luck_percent: LuckPercent = 5
+    tiers: Tiers | None = None
+    options: Options | None = None
 
     @model_validator(mode="after")
-    def _every_tier(self) -> ContainerLootDef:
-        missing = [tier for tier in TIERS if tier not in self.tiers]
-        if missing:
-            raise ValueError(f"tiers needs every world tier: {', '.join(missing)} missing")
-        levels = [self.tiers[tier].level for tier in TIERS]
-        percents = [self.tiers[tier].budget_percent for tier in TIERS]
-        if levels != sorted(levels) or percents != sorted(percents):
-            raise ValueError("a later world tier has no lower level or budget than the one before it")
+    def _whole_without_like(self) -> ContainerLootFileDef:
+        missing = [name for name in ("budget", "tiers", "options") if getattr(self, name) is None]
+        if self.like is None and missing:
+            raise ValueError(f"a table without like needs its own {', '.join(missing)}")
         return self
+
+
+class ContainerLootDef(StrictModel):
+    """A whole table, any ``like`` resolved (``resolve``)."""
+
+    id: ContentId
+    budget: BudgetDef
+    kill_points: KillPoints
+    luck_percent: LuckPercent
+    tiers: Tiers
+    options: Options
 
     def cost(self, option: OptionDef) -> int:
         """An option's loot points: its ``cost``, or for coins their kills times ``kill_points``, at least 1."""
@@ -267,6 +312,35 @@ class ContainerLootDef(StrictModel):
         (``LootBudget#points``)."""
         lucky = max(0.0, 1.0 + luck * self.luck_percent / 100.0)
         return java_round(self.budget.at(roll) * self.tiers[tier].budget_percent / 100.0 * lucky)
+
+
+class LikeError(ValueError):
+    """A ``like`` that names no table, or a table that has a ``like`` itself."""
+
+
+def resolve(file: ContainerLootFileDef, files: Mapping[str, ContainerLootFileDef]) -> ContainerLootDef:
+    """The whole table of ``file``: as written, or with ``like`` the other table's fields, each replaced where
+    ``file`` sets it, and its options followed by ``file``'s own. ``files`` are all tables by content id."""
+    base = file
+    if file.like is not None:
+        namespace, _, name = file.like.partition(":")
+        found = files.get(name) if namespace == MOD_ID else None
+        if found is None:
+            known = ", ".join(f"{MOD_ID}:{table}" for table in sorted(files))
+            raise LikeError(
+                f"unknown container loot table {file.like!r}; content/container_loot/ has {known}"
+            )
+        if found.like is not None:
+            raise LikeError(
+                f"{file.like} is itself like {found.like}: name a table that is written out in full"
+            )
+        base = found
+    fields = {
+        name: getattr(file if name in file.model_fields_set else base, name)
+        for name in ("budget", "kill_points", "luck_percent", "tiers")
+    }
+    own = (file.options or []) if base is not file else []
+    return ContainerLootDef(id=file.id, **fields, options=[*(base.options or []), *own])
 
 
 def coins_range(

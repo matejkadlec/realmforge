@@ -114,8 +114,9 @@ public final class RoomKitGameTests {
 
     /**
      * The chests of a shown room face its middle, from a side a player can open them from, and none the wall behind it
-     * (RLM-789). The treasury's are named: the niches of both aisles look across the room, though its middle lies
-     * further along the wall for some, and the three before the founder look down the path.
+     * (RLM-789). The treasury's are named: the niches of both aisles look across the room, and the three before the
+     * founder look down the path. Its middle lies further across the room than along the wall for every niche, so the
+     * wall behind a chest decides none of them: {@link ChestMarkerGameTests#aChestTurnsItsBackToItsWall} covers that.
      */
     @QaGameTest(timeoutTicks = 1200)
     public static void chestsFaceTheMiddleOfTheirRoom(GameTestHelper helper) {

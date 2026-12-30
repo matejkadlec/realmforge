@@ -10,7 +10,7 @@ import net.minecraft.util.StringRepresentable;
 /**
  * A data marker of a built room (architecture 15.3, step 3): a structure block in data mode whose metadata names what
  * stands there, the way vanilla's structures mark spots. The builder never places it ({@link InstanceBuilder}); the
- * plot keeps its kind and where it was.
+ * plot keeps its kind and where it was, but for a chest marker the run drops.
  *
  * @param kind what stands there
  * @param room its room, an index into the layout's rooms
@@ -31,7 +31,11 @@ public record DataMarker(Kind kind, int room, BlockPos pos) {
         EXIT,
         /** A spot where the dungeon's encounters put a mob (W6). */
         MOB,
-        /** A spot where the dungeon's loot puts a chest (W6). */
+        /**
+         * A chest spot: a chest like one the room's template holds (RLM-736). Its dungeon's chance tables decide
+         * whether a run keeps it, and a kept one becomes a loot container that faces the room's middle
+         * ({@link InstanceBuilder#placeChests}).
+         */
         CHEST;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);

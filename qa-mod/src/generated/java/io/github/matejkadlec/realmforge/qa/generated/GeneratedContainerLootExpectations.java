@@ -41,7 +41,23 @@ public final class GeneratedContainerLootExpectations {
                             new Tier("frontier", 825, 3300, 150, 16),
                             new Tier("ascent", 900, 3600, 150, 16),
                             new Tier("summit", 975, 3900, 150, 16),
-                            new Tier("pinnacle", 1050, 4200, 150, 16))));
+                            new Tier("pinnacle", 1050, 4200, 150, 16))),
+            new ContainerLootExpectation(
+                    "realmforge:undervault_normal", "realmforge:containers/undervault_normal", 150, 5.0,
+                    List.of(
+                            new Tier("haven", 300, 1500, 60, 17),
+                            new Tier("frontier", 330, 1650, 60, 19),
+                            new Tier("ascent", 360, 1800, 60, 18),
+                            new Tier("summit", 390, 1950, 60, 18),
+                            new Tier("pinnacle", 420, 2100, 60, 18))),
+            new ContainerLootExpectation(
+                    "realmforge:undervault_treasure", "realmforge:containers/undervault_treasure", 150, 5.0,
+                    List.of(
+                            new Tier("haven", 750, 3000, 150, 15),
+                            new Tier("frontier", 825, 3300, 150, 17),
+                            new Tier("ascent", 900, 3600, 150, 17),
+                            new Tier("summit", 975, 3900, 150, 17),
+                            new Tier("pinnacle", 1050, 4200, 150, 17))));
 
     private GeneratedContainerLootExpectations() {
     }

@@ -8,7 +8,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * Which way a chest at a room's {@code chest} or {@code reward} marker faces: towards the middle of its room (RLM-789).
- * A marker names a cell only, so the direction comes from what stands round it.
+ * A marker names a cell only, so the direction comes from what stands round it. A run's chests turn by it
+ * ({@link InstanceBuilder#placeChests}), and the QA mod's stand-ins in a room shown for a look.
  */
 public final class ChestFacing {
     private ChestFacing() {

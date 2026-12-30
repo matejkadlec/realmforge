@@ -2988,8 +2988,10 @@ proc engine at its end exists since C3a and serves passive spells.
   is a validation rule: a denylist plus a minimum value per tier.
 - **Container loot by loot points** (RLM-289, [ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md),
   [container loot design](design/container-loot.md)): what a dungeon's chest or barrel holds comes from
-  `content/container_loot/` (`normal`, `treasure`), which the pipeline writes as the loot tables
-  `realmforge:containers/<id>`. Vanilla's pools roll each on their own and cannot share a budget, so a table is one
+  `content/container_loot/` (`normal`, `treasure`, and Undervault's own two, `undervault_normal` and
+  `undervault_treasure`), which the pipeline writes as the loot tables `realmforge:containers/<id>`. A table may be
+  `like` another and add its options (RLM-732); the loader resolves that once (`schema/container_loot.py`, `resolve`),
+  so validation, the generator and the simulation see whole tables, and the game knows no `like`. Vanilla's pools roll each on their own and cannot share a budget, so a table is one
   pool with one entry of our own type, `realmforge:budget` (`loot/BudgetEntry`, a `LootPoolSingletonContainer`; in
   26.1 the registry `minecraft:loot_pool_entry_type` holds the entries' `MapCodec`s themselves):
   - **the budget** (`loot/LootBudget`): a roll's points lie between `min` and `medium` for half of all rolls and
@@ -3030,7 +3032,7 @@ proc engine at its end exists since C3a and serves passive spells.
   - **checked:** `test_container_loot.py` simulates both tables at every tier against Matěj's kill-equivalents (a
     normal container about 2, 4 and 10 kills, a treasure chest 5, 10 and 20), and `ContainerLootGameTests` checks in
     the game the decoded tables against the pipeline's budgets, a roll at two tiers and with luck, the limit, the
-    tiers' own options, money, Apotheosis's gem and affix item, both real tables at every tier and in the instance
+    tiers' own options, money, Apotheosis's gem and affix item, the real tables at every tier and in the instance
     dimension, and real containers opened through Lootr at two tiers and with luck (10, 15 and 24 diamonds from a
     table of 1,000 points), which is the evidence that Lootr hands our entry the opener and their luck.
 - **Loot containers** (RLM-288): `loot/LootContainers#place` puts a chest, a trapped chest or a barrel with a loot
@@ -3693,14 +3695,16 @@ level: 10                             # its base level, its boss's in the campai
 
 `rf gen` resolves the pool into the entry: each room's template, size, role, weight and connectors, its sidecar's
 `max_per_layout`, `near_start`, `explosion_breaks` and `entry` (as the index of the connector on that side) where it
-sets them, the `spawners` and `chests` its template holds where it has any, and `hazard` where it holds lava a player
+sets them, and its `contents` (`plan/RoomContents`), what the planner goes by: the `spawners` and `chests` its template
+holds where it has any (a `chest` marker is a chest, RLM-736), and `hazard` where it holds lava a player
 reaches from its doorways, TNT or a dispenser (RLM-364; lava sealed over the egg room's glass ceiling hurts nobody,
 RLM-361), in room id order
 (`generate/dungeons.py`), so the game plans a layout without loading a template, and JUnit
 fuzzes the planner on the same files. A room with chests or barrels carries `containers` (RLM-365): its candidates
 (`rooms/containers.py`: each single chest and barrel with the block it leaves behind, the full block most of its
-neighbours are where it sits in a floor or a wall or carries another container, else air; trapped and double chests
-always stay) and, per kind, the chance table that decides how many stay, as weights by count. The table is the
+neighbours are where it sits in a floor or a wall or carries another container, else air; each `chest` marker, which
+always leaves air, RLM-736; trapped and double chests always stay) and, per kind, the chance table that decides how
+many stay, as weights by count. The table is the
 sidecar's own for that kind, else the type's for the room's role, else the type's `default`; a kind without one lists
 no candidates and keeps them all, and the type's own `containers` is left out of its entry. A room's `openings` go
 into its entry as written, by side (RLM-412): per side of the template, the blocks a run turns to air there. A type
@@ -3740,7 +3744,6 @@ placement: instance                  # world_structure later (M2, 15.6)
 theme: realmforge:crypt              # block palette: a processor list (see below)
 ending: {type: realmforge:boss_lair, boss: realmforge:hollow_warden}   # or realmforge:treasury, ... (W5, W6)
 encounters: {budget_per_room: [2, 4], mobs: realmforge:crypt}           # W6
-loot: {chests: [2, 4]}                                                 # W6: chest markers; their table is container_loot
 ```
 
 The ending is a rule of the type, so "not every dungeon ends with a boss" is just another ending type.
@@ -3908,13 +3911,14 @@ data mode whose metadata names the marker (`DataMarker.Kind`):
 | `entrance` | where players arrive; one at most, in an entrance room only | W4b |
 | `exit` | where the way out stands | W4d |
 | `mob` | a spot the dungeon's encounters put a mob on | W6 |
-| `chest` | a spot the dungeon's loot puts a chest on, facing the room's middle ([ADR 0036](decisions/0036-room-lights-and-decorations-form-patterns.md)) | W6 |
+| `chest` | a chest spot, which counts like a chest block: a loot container that faces the room's middle, or air where the run drops it ([15.5](#155-instances), [ADR 0036](decisions/0036-room-lights-and-decorations-form-patterns.md)) | RLM-736 |
 
 When a plot opens, the builder reads them from each room's template as vanilla's `SinglePoolElement#getDataMarkers`
 does (`StructureTemplate#filterBlocks` with the room's placement settings, so they turn with the room), and the plot
 keeps each one's kind, room and position relative to its origin. Placing a room leaves them out
-(`BlockIgnoreProcessor.STRUCTURE_BLOCK`), so none stands in the world. No content room holds a marker yet (none of the
-imported sources had any); the spike test rooms hold an entrance, a mob and an exit marker.
+(`BlockIgnoreProcessor.STRUCTURE_BLOCK`), so none stands in the world, and a `chest` marker the run drops is not among
+the plot's. None of the imported sources had a marker. The room generator puts them into its rooms: a treasure room
+marks five chests, but no such room is in a pool yet, so no run has a marked chest.
 
 **What the plan hands the builder** (`DungeonPlan#toInstanceLayout`): besides each room's template, offset and turn,
 everything a run draws, each kind from a stream of its own off the layout's seed, in room order, so a seed always
@@ -4166,7 +4170,7 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. It
   also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
   mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves
-  it from there. A stand-in chest faces the middle of its room, by the rule a run's chests at markers will take too
+  it from there. A stand-in chest faces the middle of its room, by the rule of a run's chests at markers
   (`dungeon/instance/ChestFacing`, RLM-789, RLM-736): the open side that leads most towards the middle, with its back to
   the wall behind it. A template is placed without block updates, so the kit works out the states of stairs, walls, fences and
   panes itself (`rooms/block_states.py`); `RoomKitGameTests` compares them with the game's own for every room.
@@ -4283,8 +4287,14 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   pieces, which get the type's default table; a container that names a table of its own keeps it. Validation
   refuses a type whose rooms or pieces hold a container without a table, so none of a run stands empty.
   `DungeonLootContainerGameTests` builds an imported room and opens its chest and its barrel as two players, and
-  checks that no container of a whole built layout stays vanilla's or names another table than its room's. W6's
-  chest markers place their chests the same way, turned towards the middle of the room (`ChestFacing`).
+  checks that no container of a whole built layout stays vanilla's or names another table than its room's.
+  **A `chest` marker's chest** (RLM-736) is one of the room's candidates, so the same draw decides whether the run
+  keeps it. The template holds a structure block there, which placing leaves out, so the cell is air until the build
+  ends. Then `InstanceBuilder#placeChests` sets Lootr's chest with the room's table at every marker the plot kept,
+  before the spot where players arrive is looked for, and turns them all towards the middle of their room
+  (`ChestFacing`: the open side that leads most there, with its back to the wall behind it): a facing depends on the
+  blocks round the chest, which must stand first. A room without a table gets no chest, and validation refuses a type
+  with such a room. `ChestMarkerGameTests` builds the generated treasure rooms in every rotation, twice from one seed.
   **A room's openings** (RLM-412, [design](design/instance-block-rules.md#7-hidden-spawners))
   are drawn the same way from their own salt: `DungeonPlan#wayIn` names the connector each room is entered through
   (the one it hangs off the room before it by, the first link that reaches it from an earlier room), and
@@ -5401,7 +5411,7 @@ that agents can read. So far:
 - `/qa inventory clear` (the same): empties the 27 main inventory slots and keeps the hotbar, the armor and the
   offhand;
 - `/qa loot chest|barrel <table>` (RLM-289): places a loot container two blocks in front of the player with a table
-  of `content/container_loot/` (`normal`, `treasure`), as the dungeon builder does; a player's world tier is
+  of `content/container_loot/` (`normal`, `undervault_treasure`, …), as the dungeon builder does; a player's world tier is
   Apotheosis's `/apoth set_world_tier <player> <tier>`;
 - `/qa run <command>; <command>; ...`: runs the commands in order as its source, so a playtest's setup takes one line;
   chat cuts a line at 256 characters, so the line goes into an impulse command block as `execute as @p at @p run qa

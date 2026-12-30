@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/container_loot.schema.json
+# What a chest in a treasure room of an Undervault dungeon holds (RLM-732): everything of `treasure`, and the netherite
+# upgrade smithing template as in `undervault_normal`, here in about 2 of 3 chests at Frontier. Simulated share of
+# chests that hold one, by the opener's world tier: Haven 64 %, Frontier 66 %, Ascent 69 %, Summit 71 %, Pinnacle 73 %.
+id: undervault_treasure
+like: realmforge:treasure
+options:
+  - {type: item, item: minecraft:netherite_upgrade_smithing_template, cost: 300, weight: 30, limit: 1}

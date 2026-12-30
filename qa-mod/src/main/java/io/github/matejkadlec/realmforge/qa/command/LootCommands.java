@@ -26,7 +26,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * {@code /qa loot chest|barrel <table>} (RLM-289): places a loot container two blocks in front of the player, facing
- * them, with a container loot table of {@code content/container_loot/} ({@code normal}, {@code treasure}), the way the
+ * them, with a container loot table of {@code content/container_loot/} ({@code normal}, {@code undervault_treasure}, …), the way the
  * dungeon builder does ({@link LootContainers#place}: Lootr's container, loot for every player). For playtests of
  * the tables before the rooms' containers carry them; a player's world tier is Apotheosis's
  * {@code /apoth set_world_tier <player> <tier>}.

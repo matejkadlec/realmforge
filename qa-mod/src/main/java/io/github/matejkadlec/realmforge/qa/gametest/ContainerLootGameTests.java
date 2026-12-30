@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
 import io.github.matejkadlec.realmforge.loot.BudgetEntry;
@@ -50,7 +51,7 @@ import net.minecraft.world.phys.Vec3;
  * RLM-289 (ADR 0041, architecture 13): container loot by loot points in the game. The generated tables' budgets match
  * the pipeline's; a roll's points follow the opener's world tier and luck; a roll never overspends and a limited
  * option comes once; a tier's options are its own; money comes in the largest coins; a gem and an affix item are
- * rolled by Apotheosis for the opener; the two real tables fill a container at every world tier, in the instance
+ * rolled by Apotheosis for the opener; the real tables fill a container at every world tier, in the instance
  * dimension too; and real containers, placed as the builder places them and opened through Lootr, roll for their
  * opener's world tier and luck. The other tables are rolled as Lootr rolls them: the opener as {@code THIS_ENTITY},
  * with their luck. The world tier is set with Apotheosis's own command, so no class of Apotheosis is named here.
@@ -187,7 +188,7 @@ public final class ContainerLootGameTests {
         });
     }
 
-    /** The normal and the treasure table hold something at every world tier, and never more than a chest takes. */
+    /** Every table holds something at every world tier, and never more than a chest takes. */
     @QaGameTest(timeoutTicks = 400)
     public static void theRealTablesFillAContainerAtEveryTier(GameTestHelper helper) {
         withPlayer(helper, "qa-loot-real", player -> {
@@ -210,6 +211,27 @@ public final class ContainerLootGameTests {
                 }
                 helper.assertTrue(coins, expected.id() + " never held a coin");
             }
+        });
+    }
+
+    /**
+     * Undervault's treasure table (RLM-732, a table {@code like} another) gives the netherite upgrade smithing template,
+     * in most of its chests at Frontier and never twice in one; the treasure table it is like never does.
+     */
+    @QaGameTest
+    public static void undervaultsTreasureChestsHoldTheSmithingTemplate(GameTestHelper helper) {
+        withPlayer(helper, "qa-loot-under", player -> {
+            setTier(player, "frontier");
+            int templates = 0;
+            for (int seed = 1; seed <= ROLLS; seed++) {
+                int own = count(roll(helper, player, containerTable("undervault_treasure"), seed),
+                        Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
+                helper.assertTrue(own <= 1, "roll " + seed + " holds " + own + " templates");
+                templates += own;
+                helper.assertValueEqual(count(roll(helper, player, containerTable("treasure"), seed),
+                        Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), 0, "templates of the treasure table");
+            }
+            helper.assertTrue(templates > ROLLS / 3, "templates in " + templates + " of " + ROLLS + " chests");
         });
     }
 
@@ -244,7 +266,7 @@ public final class ContainerLootGameTests {
     }
 
     /**
-     * The containers will stand in dungeons: in the instance dimension both real tables still fill a container, and
+     * The containers will stand in dungeons: in the instance dimension the real tables still fill a container, and
      * Apotheosis still answers there with gems and affix items (its gems of the Overworld, the Nether and the End are
      * bound to their dimensions; its core gems and its affix loot entries are not).
      */
@@ -273,6 +295,11 @@ public final class ContainerLootGameTests {
                 }
             }
         });
+    }
+
+    /** The loot table of an entry of {@code content/container_loot/}. */
+    private static ResourceKey<LootTable> containerTable(String id) {
+        return ResourceKey.create(Registries.LOOT_TABLE, Realmforge.id("containers/" + id));
     }
 
     private static ResourceKey<LootTable> table(String path) {

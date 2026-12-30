@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../tools/schemas/container_loot.schema.json
+# What a normal chest or barrel of an Undervault dungeon holds (RLM-732): everything of `normal`, and Undervault's own
+# find, the netherite upgrade smithing template, "a fairly common item in every Undervault dungeon's loot" (Matěj,
+# 2026-10-15). The aim is a template in about 1 of 4 containers at Frontier, Undervault's tier; the cost and the weight
+# are the agent's, for his playtest of the catacombs. Simulated share of containers that hold one, by the opener's
+# world tier: Haven 24 %, Frontier 26 %, Ascent 28 %, Summit 30 %, Pinnacle 32 %.
+id: undervault_normal
+like: realmforge:normal
+options:
+  - {type: item, item: minecraft:netherite_upgrade_smithing_template, cost: 300, weight: 11, limit: 1}

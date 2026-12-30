@@ -14,7 +14,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 /**
  * One room of an instance: a structure template placed at {@code offset} from the plot's origin, rotated around
  * that corner, the blocks an explosion inside it may break (its room's {@code explosion_breaks}, RLM-257), and its
- * swaps: the containers its dungeon's chance tables dropped, each swapped for the block it leaves behind (RLM-365),
+ * swaps: the containers and {@code chest} markers its dungeon's chance tables dropped, each swapped for the block it
+ * leaves behind (RLM-365, RLM-736),
  * and the blocks of the side it opens, swapped for air (RLM-412); the loot table its chests and barrels get, each
  * becoming a loot container (RLM-290, {@link LootContainerProcessor}); and the set pieces a run places in it
  * (RLM-282). The planner (W4) produces these; spike 3 uses a fixed three-room layout from the QA mod.

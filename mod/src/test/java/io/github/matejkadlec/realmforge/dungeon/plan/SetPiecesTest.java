@@ -265,8 +265,8 @@ class SetPiecesTest {
 
     private static DungeonRoom room(RoomRole role, List<SetPieces.Pattern> patterns) {
         return new DungeonRoom(Identifier.parse("realmforge:rooms/test"), new Vec3i(16, 6, 16), role, 1, List.of(),
-                Optional.empty(), false, List.of(), Optional.empty(), 0, 0, false, RoomContainers.NONE,
-                RoomOpenings.NONE, Optional.empty(), patterns);
+                Optional.empty(), false, List.of(), Optional.empty(), RoomContents.NONE,
+                RoomContainers.NONE, RoomOpenings.NONE, Optional.empty(), patterns);
     }
 
     /** Where vanilla puts a block of the piece's template. */
