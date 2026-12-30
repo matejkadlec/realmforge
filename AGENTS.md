@@ -72,7 +72,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   and Fall Resistance by damage type tag, which Apotheosis's reduction affixes give (RLM-233), and the combat core (F5: spell schools, crit, dodge, resistances, our armor formula, combat text, the QA training dummy), and
   hostile mobs get levels near the nearest player's, floored per realm (W1, RLM-303), scaled by curves. The first
   custom mobs exist (W3): Undervault's Hewn, the Hewn Sentinel (melee, of one of three gems it may drop) and the
-  Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, wandering as vanilla's mobs do, with
+  Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, spawning naturally in Undervault (RLM-618) and wandering as vanilla's mobs do, with
   their own GeckoLib models and textures (`art/models/entity/`, Matěj's picks of 2026-12-28, RLM-743, ADR 0083; Astone's
   too), and our own sound events from `content/sounds/`, which since RLM-621
   play our own ElevenLabs sounds (`art/sounds/`, ADR 0079: ambient, hurt, death, step and a melee swing's attack
@@ -206,7 +206,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   spell is on (RLM-402) and an optional spell queue (client options). Our own status effects come from
   `content/effects/` (C3c): attribute modifiers and damage or healing over time from their caster's stats, remembering
   who applied them. The first realm exists (W2a): Undervault, the stone realm (`realmforge:stone`), one giant cave of
-  four slow custom stones (`content/blocks/`), sealed until the player's own unlock advancement `realmforge:realm/stone`
+  four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
+  RLM-619: vanilla's Stone Bricks blocks and recipes), sealed until the player's own unlock advancement `realmforge:realm/stone`
   (`content/realms/`, access requirements in the dimension rules), with no mob crossing into or out of it but through a
   realm portal, and every respawn in Overworld. It is entered through the
   realm portal (W2b): a frame of Gatewright Bricks around a Gatewright Sealstone (RLM-394: eight Overworld bricks

@@ -425,6 +425,16 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `container_loot/` (exists, RLM-289; [13](#13-items-gear-and-loot)) | `data/realmforge/loot_table/containers/<id>.json`: a chest loot table whose one entry is our `realmforge:budget`, with a coins option written once per world tier; QA expectations | a loot table Lootr rolls once per player |
 | every type | `tools/schemas/<type>.schema.json` | editor completion |
 
+**The Bricks family of a custom stone** (RLM-619). `brick_family: true` in a stone's YAML makes seven more blocks from
+that one entry, as vanilla's Stone has them: Bricks, Cracked Bricks, Brick Stairs, Brick Slab, Brick Wall, Chiseled
+Bricks and Mossy Bricks, with the stone's hardness, blast resistance, tool, sound and map colour.
+`schema/brick_family.py` makes them when the content loads, right after their stone, so every reader of the blocks (ids,
+names, loot, tags, rooms, the QA expectations) sees ordinary blocks; `generate/brick_family.py` writes their vanilla
+models, their placeholder textures and all their recipes (crafting table, stonecutter, furnace) exactly as vanilla's
+Stone Bricks have them. The stairs, slab and wall are vanilla's classes in vanilla's tags `#minecraft:stairs`, `slabs`
+and `walls`. Validation refuses a custom stone (a simple block of `minecraft:natural_blocks` that a pickaxe mines)
+without `brick_family`; an ore says `false`.
+
 **Block kinds.** A block in `content/blocks/` is `simple` (a full block) unless its `kind` names behavior that is game
 code: `dungeon_portal` and `dungeon_exit` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
 `gatewright_sealstone` and `realm_portal` ([15.1](#151-dimensions)). `GeneratedBlocks` belongs to `world`, below the
@@ -3252,7 +3262,12 @@ holds the same text. New feedback on a mob goes into both in the same run.
   when it dies, as a mined block does, and its body is gone the next tick instead of falling over (`tickDeath`).
 - **Light does not matter to them:** vanilla's monsters prefer dark spots (`Monster#getWalkTargetValue`), which also
   keeps a spawner from spawning them in a lit room; a custom mob values every spot the same, so it stands in torchlit
-  dungeons.
+  dungeons, where its spawner works too.
+- **Natural spawning** (RLM-618): `MobFeature` registers every custom mob's spawn placement
+  (`RegisterSpawnPlacementsEvent`): on the ground, by itself only in the dark and never on Peaceful, as vanilla's
+  Zombie. Without one, a mob a biome lists would spawn in mid-air. Which biome spawns which mob, how often and in what
+  groups is the biome's `spawners` in `content/worldgen/biome/`; Undervault's list the Hewn Sentinel and the Hewn
+  Chanter, no other biome a mob of ours ([15.1](#151-dimensions)). GameTests run vanilla's natural spawner in the realm.
 - **No trash loot** (principle 10): validation refuses the items of `TRASH_LOOT` (`schema/mob.py`: sticks, nuggets,
   rotten flesh, dirt, cobblestone and the like) in a mob's loot and its variants'.
 - **Models and animations: GeckoLib** 5.5.2 ([ADR 0004](decisions/0004-build-rpg-systems-in-house.md), package
@@ -3563,7 +3578,10 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   the Nether's bone fossils. Its dimension type links at
   `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. A GameTest samples the density function over 2,048 blocks and generates the chunks at the
-  origin, and another counts their ores.
+  origin, and another counts their ores. Its hostile mobs (RLM-618) are the Hewn Sentinel (weight 150, 1 to 2) and the
+  Hewn Chanter (50, alone), and vanilla's Zombie, Skeleton (50 each, 1 to 2), Spider (40, 1 to 2) and Creeper (25,
+  alone), thinned out from groups of 2 to 4: nearly half of what spawns is a Hewn, two Sentinels to a Chanter (the wide
+  Sentinel fits fewer spots than its weight says; `RealmSpawnGameTests` logs the shares).
 - **The realm portal** (W2b, RLM-154; the [realm portal spec](design/realm-portal.md)), in `world/realm/`:
   - **blocks:** Gatewright Bricks (`GatewrightBricksBlock`), the sealstone (`SealstoneBlock`, with
     `SealstoneBlockEntity`) and the portal block (`RealmPortalBlock`), the block kinds of `RealmPortalBlocks`, which

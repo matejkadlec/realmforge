@@ -356,6 +356,9 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **Vaultstone**, the common stone, and Vaultstone Bricks: hardness 6, twice deepslate's 3. A diamond pickaxe
     takes about 1.15 s a block, 0.4 s with Efficiency IV.
   - **The other stones** between 3 and 6: Coreslate 5, Mottlestone 4.5, Siltstone 4.
+  - **Every custom stone has Bricks** (Matěj, 2026-11-04, RLM-619), named after it as Vaultstone Bricks are, with the
+    whole Stone Bricks family of vanilla: stairs, slab, wall, chiseled, cracked and mossy, by vanilla's recipes and as
+    hard as the stone. It goes for every later stone too.
   - **Blocks to come:** ores set in Undervault's stones, the gem ores included, 3 (deepslate's; RLM-266, RLM-433);
     the Vaultwood set twice its oak counterparts, and the Vaultgrass Block and a Vaultdirt twice vanilla's grass block
     and dirt (RLM-268).
@@ -398,7 +401,8 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - ore bands in the walls and pillars of the walkable floor, and a treasure ore with its own loot table (PF-5).
 - **Mobs:** stone-looking mobs and animated statues, each variant with one clear role (BM-11); a rock mob that climbs
   and a timid critter that flees into the rock; animals too, such as a "Stoneshroom" stone cow; shulkers with grey as
-  their default colour (the source of shulker shells).
+  their default colour (the source of shulker shells). The Hewn Sentinel and the rarer Hewn Chanter spawn all over the
+  cave (Matěj, 2026-11-04, RLM-618), among fewer of vanilla's monsters than Overworld has.
 - **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a
