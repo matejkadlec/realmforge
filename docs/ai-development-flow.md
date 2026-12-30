@@ -199,8 +199,8 @@ to Next. Re-read the ticket immediately before every move, with the field set fr
 move only while the ticket still shows the status and evidence the step decided on. Otherwise a peer moved first:
 skip it and re-plan. A move to Next is either a promotion from To Do or the return of an abandoned or released
 claim; a move to To Do returns a ticket to the sprint queue deliberately; a move to Done is the merge, an L ticket
-whose last open part was dropped after the others merged ([Batch selection](#batch-selection)), or an administrative
-correction Matěj asks for.
+whose counting parts have all merged ([Batch selection](#batch-selection)), or an administrative correction Matěj asks
+for.
 
 ### In flight
 
@@ -336,9 +336,11 @@ tool that removes a link (RLM-889). These rules say when such a link still count
   change). The newest statement about that blocker wins, so a later comment can make it count again. Without such a
   line, a link counts, and so does an "after" that has no link.
 - **When an agent may write the line:** only when the ticket, its split or a decision of Matěj shows that the
-  dependency is gone, and the reason names which. Never to get around a decision ticket that is not Done, a ticket
-  [waiting on Matěj](#tickets-waiting-on-matěj), or the rule that M2 work waits for M1 (step 2 above). A line without
-  a reason, or against these limits, does not count.
+  dependency is gone, and the reason names which. The line never gets around something the blocked ticket itself
+  still needs: a decision ticket that is not Done, a ticket [waiting on Matěj](#tickets-waiting-on-matěj), or M2 work
+  that waits for M1 (step 2 above). It may name a parent or a part that waits on Matěj or belongs to M2 when the
+  blocked ticket needs only another part, which is linked, or is to be finished without the one it names. A line
+  without a reason, or against these limits, does not count.
 - **A Rejected blocker counts as met,** without a line. When the blocked ticket or the Rejected one names another
   ticket that now does the work the blocked ticket still needs, that ticket is the dependency instead. A blocked
   ticket that cannot be built without the rejected work or answer, and has no such replacement, waits on Matěj.
@@ -921,9 +923,10 @@ or up to ten small tooling or docs tickets, or a mixture of comparable size. The
 selected: create pull-request-sized part tasks (same epic, labels, priority and sprint, each with its own Done
 when), link the L ticket as blocked by each part, link the tickets it blocks to the parts they need
 ([Outdated links](#outdated-links)), and select parts. The L ticket goes to Done with the pull request of its last
-part, whose title names both keys; a part that is Rejected or switched off by a line no longer counts as one. When
-the last open part is dropped that way after the others merged, and the L ticket's "Done when" holds without it,
-whoever drops the part moves the L ticket to Done, with a comment naming the merged pull requests of its parts.
+part, whose title names both keys. A part that is Rejected or switched off by a line no longer counts as one when the
+L ticket's "Done when" holds without it; a ticket that replaces a Rejected part counts in its place. When that leaves
+an L ticket whose counting parts have all merged, the run that drops the part, or the next run that finds the ticket
+so, moves it to Done, with a comment naming the merged pull requests of its parts.
 
 After the sprint and Next rules, group by QA mode, then by similarity: the same feature package, content type,
 generators or verification path (the same GameTests, the same pytest module). Maximize the safe coherent batch
