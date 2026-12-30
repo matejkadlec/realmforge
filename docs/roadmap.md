@@ -401,7 +401,7 @@ our mobs and bosses, and boss music (RLM-126).
 **Not in M2:** professions, mounts and curios (Artifacts and Curios move to M3 or later, RLM-625). Dungeon parties: instances are solo (decision
 D8); parties come later (RLM-68). The gated ores
 (RLM-194, M4), and changes to the Nether and End apart from strongholds off
-([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)) and Nether portals that do not light (Matěj, RLM-773).
+([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)).
 
 **Order:** the realm, its mobs, the dungeons and the boss; the rest of the world; then the quests: all of it for the
 first step before the second begins.
@@ -554,11 +554,10 @@ the remaining spell schools: Holy, the healing school, with the Paladin, a warri
 spells and tanking (RLM-162; Holy and the Paladin come together, in M3 or later, Matěj, 2026-10-22); the other two
 specialization spell trees of each class, toward three per class in v1 (Matěj, 2026-10-16), and dual spec, a
 secondary specialization from a level threshold (proposed: 20; RLM-218); interrupts, dispels and crowd control on
-bosses; threat; the balance simulation in CI and a nightly client test ([ADR 0010](decisions/0010-testing-strategy.md)). Ranged
-Weapon API and More Bows and Arrows (RLM-323, RLM-324), which
-[ADR 0044](decisions/0044-third-party-mods-by-milestone.md) planned with the ranged play style, drop out for our own
-bows (Matěj, 2026-12-30, RLM-806; RLM-809 brings the ADR). Glyphs are postponed indefinitely
-(Matěj, 2026-10-16, RLM-28).
+bosses; threat; the balance simulation in CI and a nightly client test ([ADR 0010](decisions/0010-testing-strategy.md)). With the
+ranged play style, [ADR 0044](decisions/0044-third-party-mods-by-milestone.md) plans Ranged Weapon API and More Bows
+and Arrows (RLM-323, RLM-324); that plan stands until RLM-809, which makes our own bows, brings the ADR that changes
+it. Glyphs are postponed indefinitely (Matěj, 2026-10-16, RLM-28).
 
 ## M4: The world grows
 
