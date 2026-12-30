@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-import shutil
+from dataclasses import replace
 
 import pytest
 
@@ -289,11 +289,11 @@ def test_rules_without_mob_levels(repo: RepoPaths) -> None:
 
 
 def test_no_rules_still_compile(repo: RepoPaths) -> None:
-    for path in (repo.content / "dimensions").glob("*.yaml"):
-        path.unlink()
-    # A realm needs its dimension's rules.
-    shutil.rmtree(repo.content / "realms")
-    files = generate(repo)
+    # Validated content always has rules (leveling needs a chapter, a chapter its realm, a realm its dimension's
+    # rules), so the list is emptied after the validation.
+    content, _ = load_and_validate(repo)
+    generated = generate_all(replace(content, dimensions=()), repo)
+    files = {repo.rel(path): data for path, data in generated.items()}
     assert "DIMENSION_RULES = List.of();" in files[EXPECTATIONS].decode()
     assert not any(path.startswith(DATA) for path in files)
 
