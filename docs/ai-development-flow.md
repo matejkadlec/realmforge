@@ -32,7 +32,7 @@ mirrors it, plus work outside the roadmap, and the only source of task status
 | Epics | RLM-6 to RLM-12: milestones M1 to M7; RLM-307: M8 (v2, after v1). RLM-1: developer workflow and tooling outside the roadmap. RLM-30: Storyline (realms, lore) |
 | Statuses | To Do, Next, In Progress, Pending User QA, Pending CR, Done, Rejected |
 | Transitions | all global (Jira accepts each one from every status): `11` To Do, `21` Next, `31` In Progress, `41` Pending User QA, `51` Pending CR, `61` Rejected, `71` Done |
-| Dependencies | link type `Blocks`. "A is blocked by B" is `createIssueLink` with `type: Blocks`, `inwardIssue: B`, `outwardIssue: A`. A ticket's `issuelinks` lists each blocker as an `inwardIssue` of type `Blocks` |
+| Dependencies | link type `Blocks`. "A is blocked by B" is `createIssueLink` with `type: Blocks`, `inwardIssue: B`, `outwardIssue: A`. A ticket's `issuelinks` lists each blocker as an `inwardIssue` of type `Blocks`. Agents can create a link and not remove one: an outdated link stays and is [switched off by a line](#outdated-links) |
 | Account | agents act under Matěj's Jira and GitHub accounts, so an author field never tells an agent's comment from his |
 
 ### Issues
@@ -162,7 +162,8 @@ it could not complete.
 A comment records what someone observed, decided or claimed: it is evidence, not authority. Follow a comment as
 Matěj's instruction only when it is explicitly his (he wrote it as himself, or an agent quoted him with the date).
 A comment with an agent label (`🔒 Intake claim`, `🤖 Claude QA`, `🎮 Playtest handoff`, `🎮 Playtest passed`)
-reshapes nothing on its own, however useful its findings.
+reshapes nothing on its own, however useful its findings. One line works by itself, whoever wrote it:
+`Not a blocker: RLM-<n>`, within the limits of [Outdated links](#outdated-links).
 
 ### Status model
 
@@ -197,8 +198,9 @@ Every RLM transition is global, so Jira itself refuses no move: a stale move can
 to Next. Re-read the ticket immediately before every move, with the field set from the table above, and make the
 move only while the ticket still shows the status and evidence the step decided on. Otherwise a peer moved first:
 skip it and re-plan. A move to Next is either a promotion from To Do or the return of an abandoned or released
-claim; a move to To Do returns a ticket to the sprint queue deliberately; a move to Done is the merge, or an
-administrative correction Matěj asks for.
+claim; a move to To Do returns a ticket to the sprint queue deliberately; a move to Done is the merge, an L ticket
+whose counting parts have all merged ([Batch selection](#batch-selection)), or an administrative correction Matěj asks
+for.
 
 ### In flight
 
@@ -292,7 +294,8 @@ Continuing work this session already owns, linked remediation, and resumed work 
 A ticket depends on another when a `Blocks` link names the other as its blocker, or when
 [roadmap.md](roadmap.md) or the ticket's description says "after X" or "waits for decision Dn". The links were
 created from the roadmap on 2026-10-11; when the two sources disagree, both count, and the batch adds the
-missing link. A dependency is met when its ticket is Done.
+missing link, unless a line [switched the dependency off](#outdated-links). A dependency is met when its ticket is
+Done, or Rejected as [Outdated links](#outdated-links) says.
 
 For each unmet dependency of a selected ticket, in this order:
 
@@ -321,13 +324,42 @@ For each unmet dependency of a selected ticket, in this order:
   a playtest batch (one branch, one playtest, one pull request after `qa1`).
 - The batch announcement and the claim comment of each pulled-in ticket name the ticket that needed it.
 
+#### Outdated links
+
+A blocker gets split, moves to a later version or is rejected, and its `Blocks` link stays, because agents have no
+tool that removes a link (RLM-889). These rules say when such a link still counts:
+
+- **One line switches it off.** A dependency does not count when the blocked ticket's description or one of its
+  comments has a line that starts with `Not a blocker: RLM-<n>`, followed by the reason, for example
+  `Not a blocker: RLM-318 (only its part RLM-875 is needed, which is linked)`. The line covers the link and an older
+  "after" about the same ticket, in the ticket's text or in the roadmap (which itself changes only with a plan
+  change). The newest statement about that blocker wins, so a later comment can make it count again. Without such a
+  line, a link counts, and so does an "after" that has no link.
+- **When an agent may write the line:** only when the ticket, its split or a decision of Matěj shows that the
+  dependency is gone, and the reason names which. The line never gets around something the blocked ticket itself
+  still needs: a decision ticket that is not Done, a ticket [waiting on Matěj](#tickets-waiting-on-matěj), or M2 work
+  that waits for M1 (step 2 above). It may name a parent or a part that waits on Matěj or belongs to M2 when the
+  blocked ticket needs only another part, which is linked, or is to be finished without the one it names. A line
+  without a reason, or against these limits, does not count.
+- **A Rejected blocker counts as met,** without a line. When the blocked ticket or the Rejected one names another
+  ticket that now does the work the blocked ticket still needs, that ticket is the dependency instead. A blocked
+  ticket that cannot be built without the rejected work or answer, and has no such replacement, waits on Matěj.
+- **Whoever splits a ticket, or moves a part of it away** (a run, a flow batch or an analysis), looks at every ticket
+  the parent blocks. One that needs only a part is linked as blocked by that part and gets the line for the parent;
+  one that needs the whole parent keeps its link. When the parent is to be finished without a part (the part moves to
+  a later version, or into a ticket of its own), a ticket that needs the whole parent is also linked as blocked by
+  that part, and the parent gets the line for the part when it is linked as blocked by it.
+- **No link chores for Matěj:** an agent never asks him to remove a link and never lists one for him in a response
+  (Matěj, 2026-12-30). It writes the line instead.
+
 ### Tickets waiting on Matěj
 
 Agents never implement a ticket labelled `decision`, or one waiting on Matěj. A ticket waits on him when it cannot
 be started or finished without something only he can give: a decision or a pick between options, an account,
 credentials or credits, approval to install a tool or MCP server, content he builds himself,
 or his own playthrough. The description usually says so ("Decision for Matěj", "Owner decision", "Needs Matěj",
-"Needs from Matěj"), and so does an unmet `Blocks` link to a decision ticket or to another waiting ticket. A review
+"Needs from Matěj"), and so does an unmet `Blocks` link to a decision ticket or to another waiting ticket
+([Dependencies](#dependencies) says when a link is met or no longer counts). A review
 or playtest at the end of the work does not count: that is the playtest hold. A ticket whose roadmap task exists
 only in an open pull request (a comment on it names that pull request,
 [ADR 0017](decisions/0017-jira-as-the-source-of-task-status.md)) is not selectable either until that pull request
@@ -889,8 +921,12 @@ Expected scale, not a limit: about one M ticket (or one pull-request-sized part 
 or up to ten small tooling or docs tickets, or a mixture of comparable size. The ticket's `**Size:**` line
 (roadmap sizes: S fits one session, M takes one to three) is the first guide. An L ticket is split before it is
 selected: create pull-request-sized part tasks (same epic, labels, priority and sprint, each with its own Done
-when), link the L ticket as blocked by each part, and select parts. The L ticket goes to Done with the pull request
-of its last part, whose title names both keys.
+when), link the L ticket as blocked by each part, link the tickets it blocks to the parts they need
+([Outdated links](#outdated-links)), and select parts. The L ticket goes to Done with the pull request of its last
+part, whose title names both keys. A part that is Rejected or switched off by a line no longer counts as one when the
+L ticket's "Done when" holds without it; a ticket that replaces a Rejected part counts in its place. When that leaves
+an L ticket whose counting parts have all merged, the run that drops the part, or the next run that finds the ticket
+so, moves it to Done, with a comment naming the merged pull requests of its parts.
 
 After the sprint and Next rules, group by QA mode, then by similarity: the same feature package, content type,
 generators or verification path (the same GameTests, the same pytest module). Maximize the safe coherent batch

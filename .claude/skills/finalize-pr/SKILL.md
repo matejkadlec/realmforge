@@ -342,7 +342,8 @@ as a P1, then close it in one of two ways:
 
   A follow-up about code or text this pull request adds must wait for its merge: link it as blocked by each
   ticket the pull request's title names (`createIssueLink`, `type: Blocks`, `inwardIssue` that ticket,
-  `outwardIssue` the follow-up), so `flow1` defers it until they are Done. When the title names no ticket, create
+  `outwardIssue` the follow-up), so `flow1` defers it
+  ([flow, "Dependencies"](../../../docs/ai-development-flow.md#dependencies)). When the title names no ticket, create
   it in the backlog instead of the active sprint, with this pull request in its `## Task`. Group findings that
   share a file or a fix. When no Atlassian tool reaches Jira, list the follow-up in the report under "Follow-ups
   not ticketed" instead, which carries it to Matěj.

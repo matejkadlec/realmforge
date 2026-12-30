@@ -18,7 +18,8 @@ rest by normal priority.
    comments included, with the candidate field set from _Reading a ticket_.
 2. Create or update tickets in the current active sprint under _Issues_: Task type, the parent milestone epic (or
    the epic that covers work outside the roadmap), labels, priority, a description in one of the existing shapes
-   with a "Done when" section, in English, and a `Blocks` link for each dependency. A new roadmap task that a plan
+   with a "Done when" section, in English, and a `Blocks` link for each dependency (a ticket split here follows
+   _Outdated links_ for the tickets its parent blocks). A new roadmap task that a plan
    change adds is the exception: its ticket waits in the backlog, unclaimed and without `Blocks` links, until the
    plan's pull request merges (_Publication_, step 4). Preserve all explicitly
    requested work; merge only truly trivial duplicates. A comment on an existing ticket may already record the
