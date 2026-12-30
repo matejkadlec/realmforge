@@ -4,6 +4,7 @@ uv run rf validate          validate content/ (schema, ids, references)
 uv run rf gen               validate, then regenerate every generated file
 uv run rf gen --check       exit 1 if any generated file is out of date (writes nothing)
 uv run rf ids vanilla       re-extract the vanilla ID universe from the official server jar (needs Java 25)
+uv run rf ids pack          snapshot the ids of the pack's other mods that content names (pack_ids.SNAPSHOT_MODS)
 uv run rf pack-boot         boot the whole pack plus our mod jars on a server and a client (needs Java 25)
 uv run rf gametest-log      exit 1 if the last GameTest run logged a data loading error (after runGameTestServer)
 uv run rf art draw NAME     draw the pictures of the script art/draw/NAME.py into art/textures/ (--check: writes nothing)
@@ -35,7 +36,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from realmforge_tools import apotheosis, gamelog, packboot, vanilla
+from realmforge_tools import apotheosis, gamelog, pack_ids, packboot, vanilla
 from realmforge_tools.art import approved, draw, gallery
 from realmforge_tools.art.palette import DEFAULT_PALETTE, PaletteError, Rgb, load_gpl, only
 from realmforge_tools.art.texture import DEFAULT_SIZE, Image, TextureError, clean
@@ -88,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
     ids_commands.add_parser(
         "apotheosis",
         help="snapshot the data of the Apotheosis jar pack/mods/apotheosis.pw.toml names (its affixes, gems, ...)",
+    )
+    ids_commands.add_parser(
+        "pack",
+        help="snapshot the ids of the pack's other mods that content names, from the jars pack/mods/ pins",
     )
     pack_boot = commands.add_parser(
         "pack-boot",
@@ -371,6 +376,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "ids":
         if args.ids_command == "apotheosis":
             target = apotheosis.extract(paths)
+        elif args.ids_command == "pack":
+            target = pack_ids.extract(paths)
         else:
             target = vanilla.extract(args.version, paths)
         print(f"Wrote {paths.rel(target)}")

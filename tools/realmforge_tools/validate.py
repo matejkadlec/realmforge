@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from realmforge_tools.apotheosis import Snapshot, fit, load_snapshot
 from realmforge_tools.art import approved, frame_looks, mob_models, spell_models
 from realmforge_tools.content import Content, Entry, RoomEntry, SetPieceEntry, load_content
-from realmforge_tools.id_universe import NEOFORGE_ATTRIBUTES, IdUniverse, load_vanilla
+from realmforge_tools.id_universe import NEOFORGE_ATTRIBUTES, IdUniverse, load_pack, load_vanilla
 from realmforge_tools.problems import Problem, ValidationFailed
 from realmforge_tools.project import MOD_ID, RepoPaths
 from realmforge_tools.rooms.cache import universe_digest
@@ -259,6 +259,7 @@ def load_and_validate(
     seed (``_room_location``); a seed the generator cannot build is missing from the content and refused anyway."""
     content = load_content(paths, skip_broken_kept_seeds=broken_kept_seeds is not None)
     universe = universe_with_content(load_vanilla(paths), content)
+    universe.add_pack(load_pack(paths))
     _add_core_mod_worldgen(universe, paths)
     problems = (
         validate_content(content, universe, _apothic_attributes(paths))
