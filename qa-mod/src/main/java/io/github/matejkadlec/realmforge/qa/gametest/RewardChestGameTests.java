@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -100,6 +101,10 @@ public final class RewardChestGameTests {
                     DungeonLootContainerGameTests.open(helper, instances, outsider, other);
                     outsider.closeContainer();
                     helper.assertTrue(plot.state() == PlotState.ACTIVE, "a stranger completed the run");
+                    server.getCommands().performPrefixedCommand(first.createCommandSourceStack()
+                            .withPermission(PermissionSet.ALL_PERMISSIONS), "qa dungeon ending");
+                    helper.assertTrue(plot.endingRoom().orElseThrow().isInside(first.blockPosition()),
+                            "/qa dungeon ending moved to " + first.blockPosition().toShortString());
                     sneakWithAnItem(instances, first, reward);
                     helper.assertTrue(plot.state() == PlotState.ACTIVE, "a chest that did not open completed the run");
                     helper.assertFalse(manager.useContainer(first, reward.above()), "air completes no run");
