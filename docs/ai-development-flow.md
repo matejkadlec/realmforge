@@ -198,8 +198,9 @@ Every RLM transition is global, so Jira itself refuses no move: a stale move can
 to Next. Re-read the ticket immediately before every move, with the field set from the table above, and make the
 move only while the ticket still shows the status and evidence the step decided on. Otherwise a peer moved first:
 skip it and re-plan. A move to Next is either a promotion from To Do or the return of an abandoned or released
-claim; a move to To Do returns a ticket to the sprint queue deliberately; a move to Done is the merge, or an
-administrative correction Matěj asks for.
+claim; a move to To Do returns a ticket to the sprint queue deliberately; a move to Done is the merge, an L ticket
+whose last open part was dropped after the others merged ([Batch selection](#batch-selection)), or an administrative
+correction Matěj asks for.
 
 ### In flight
 
@@ -343,8 +344,9 @@ tool that removes a link (RLM-889). These rules say when such a link still count
   ticket that cannot be built without the rejected work or answer, and has no such replacement, waits on Matěj.
 - **Whoever splits a ticket, or moves a part of it away** (a run, a flow batch or an analysis), looks at every ticket
   the parent blocks. One that needs only a part is linked as blocked by that part and gets the line for the parent;
-  one that needs the whole parent keeps its link. When a part moves to a later version and its parent is to be
-  finished without it, the parent gets the line for that part.
+  one that needs the whole parent keeps its link. When the parent is to be finished without a part (the part moves to
+  a later version, or into a ticket of its own), a ticket that needs the whole parent is also linked as blocked by
+  that part, and the parent gets the line for the part when it is linked as blocked by it.
 - **No link chores for Matěj:** an agent never asks him to remove a link and never lists one for him in a response
   (Matěj, 2026-12-30). It writes the line instead.
 
@@ -919,7 +921,9 @@ or up to ten small tooling or docs tickets, or a mixture of comparable size. The
 selected: create pull-request-sized part tasks (same epic, labels, priority and sprint, each with its own Done
 when), link the L ticket as blocked by each part, link the tickets it blocks to the parts they need
 ([Outdated links](#outdated-links)), and select parts. The L ticket goes to Done with the pull request of its last
-part, whose title names both keys; a part that is Rejected or switched off by a line no longer counts as one.
+part, whose title names both keys; a part that is Rejected or switched off by a line no longer counts as one. When
+the last open part is dropped that way after the others merged, and the L ticket's "Done when" holds without it,
+whoever drops the part moves the L ticket to Done, with a comment naming the merged pull requests of its parts.
 
 After the sprint and Next rules, group by QA mode, then by similarity: the same feature package, content type,
 generators or verification path (the same GameTests, the same pytest module). Maximize the safe coherent batch
