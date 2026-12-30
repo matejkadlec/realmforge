@@ -90,10 +90,10 @@ final class QuestBook {
     }
 
     /**
-     * The book has the expected groups after FTB Quests' default one, and the expected pages in the expected order, each
-     * in its group and with its texts and quests, and each quest its dependencies, tasks and rewards, by id and type,
-     * every kill and structure task with its target, every reward's team flag and auto-claim as FTB Quests resolves
-     * them.
+     * The book has the expected groups after FTB Quests' default one, and the expected pages in the expected order,
+     * each in its group and with its texts and quests, and each quest its dependencies, tasks and rewards, by id and
+     * type, every kill and structure task with its target, every reward's team flag and auto-claim as FTB Quests
+     * resolves them.
      */
     private static void assertBook(GameTestHelper helper, BaseQuestFile file, List<GroupExpectation> groups,
             List<ChapterExpectation> pages) {
@@ -143,8 +143,9 @@ final class QuestBook {
     }
 
     /**
-     * What a kill or structure task is about, a tag after {@code #}; empty for any other task. The tasks keep it private,
-     * so this reads the data they would save: {@code KillTask} saves an entity type next to a tag, which then decides.
+     * What a kill or structure task is about, a tag after {@code #}; empty for any other task. The tasks keep it
+     * private, so this reads the data they would save: {@code KillTask} saves an entity type next to a tag, which then
+     * decides.
      */
     private static String target(Task task, HolderLookup.Provider registries) {
         Json5Object data = new Json5Object();

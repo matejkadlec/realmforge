@@ -3,8 +3,8 @@ RLM-712).
 
 FTB Quests calls every page of its book a chapter. A story chapter (``content/chapters/``) sets level caps, has an
 advancement and exactly one quest that completes it; a quest page has none of that: it only gives quests another place
-to stand, such as a tab of the quest shop, the basics, or the dungeons outside the main storyline. A quest names its page
-(``page``) and still belongs to a story chapter (``chapter``), which decides everything but where the quest stands.
+to stand, such as a tab of the quest shop, the basics, or the dungeons outside the main storyline. A quest names its
+page (``page``) and still belongs to a story chapter (``chapter``), which decides everything but where the quest stands.
 
 Pages may form a group, which the book shows as a heading its pages fold under. FTB Quests lists the pages without a
 group first, whatever their order: the story chapters, then the pages without a group, then each group with its pages.

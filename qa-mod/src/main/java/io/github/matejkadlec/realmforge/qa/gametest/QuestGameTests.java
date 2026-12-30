@@ -200,9 +200,9 @@ public final class QuestGameTests {
     }
 
     /**
-     * FTB Quests reads what the pipeline writes for a page in a group, a page without one, a repeatable quest, structure
-     * tasks (a structure, a tag, a list) and kills by entity tag (RLM-712): it loads the pipeline's sample book, since
-     * {@code content/quests/} has no quest yet.
+     * FTB Quests reads what the pipeline writes for a page in a group, a page without one, a repeatable quest,
+     * structure tasks (a structure, a tag, a list) and kills by entity tag (RLM-712): it loads the pipeline's sample
+     * book, since {@code content/quests/} has no quest yet.
      */
     @QaGameTest
     public static void ftbQuestsReadsTheSampleBook(GameTestHelper helper) {
@@ -214,7 +214,8 @@ public final class QuestGameTests {
     @QaGameTest
     public static void aStructureTasksListIsATagOfItsStructures(GameTestHelper helper) {
         Registry<Structure> structures = helper.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        helper.assertFalse(GeneratedQuestBookExpectations.SAMPLE_STRUCTURE_TAGS.isEmpty(), "no sample tag was generated");
+        helper.assertFalse(GeneratedQuestBookExpectations.SAMPLE_STRUCTURE_TAGS.isEmpty(),
+                "no sample tag was generated");
         GeneratedQuestBookExpectations.SAMPLE_STRUCTURE_TAGS.forEach((tag, expected) -> {
             List<String> loaded = structures.get(TagKey.create(Registries.STRUCTURE, Identifier.parse(tag)))
                     .stream().flatMap(holders -> holders.stream())

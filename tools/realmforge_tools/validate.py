@@ -3380,8 +3380,8 @@ def _check_quest_pages(content: Content, universe: IdUniverse) -> list[Problem]:
 
 def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
     """A quest's chapter, page, dependencies, icon, tasks and rewards exist; dependencies form no cycle and lead to no
-    repeatable quest; the quests of a page stand apart; a chapter with quests has exactly one quest that completes it; and no two objects of the quest
-    book share an id, which would cost a player's progress (architecture 16)."""
+    repeatable quest; the quests of a page stand apart; a chapter with quests has exactly one quest that completes it;
+    and no two objects of the quest book share an id, which would cost a player's progress (architecture 16)."""
     problems: list[Problem] = []
     chapters = {entry.model.id: entry.model for entry in content.chapters}
     pages = {entry.model.id: entry.model for entry in content.quest_pages}

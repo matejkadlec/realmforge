@@ -7,31 +7,31 @@ SNBT. Every file here is JSON after a comment header, which JSON5 allows, in ``p
   hand, linear progression), never ``suppress_all_autoclaiming``;
 - ``chapter_groups.json5``: the groups of the quest pages (RLM-712); FTB Quests adds its default group before them,
   which holds every chapter without one;
-- ``chapters/<page>.json5``: a page of the book, which FTB Quests calls a chapter, with its quests, their tasks and their
-  rewards: a story chapter of content/chapters/ or a quest page of content/quest_pages/ (``book_pages``);
+- ``chapters/<page>.json5``: a page of the book, which FTB Quests calls a chapter, with its quests, their tasks and
+  their rewards: a story chapter of content/chapters/ or a quest page of content/quest_pages/ (``book_pages``);
 - ``lang/en_us/``: the texts, split as FTB Quests saves them (``TranslationTable#splitAndSerialize``): the chapters'
   titles with their level range (``schema/chapter.title_with_levels``) and the quest pages' titles and subtitles in
   ``chapter.json5``, the groups' titles in ``chapter_group.json5``, the quests' titles, subtitles and descriptions and
-  the tasks' titles in ``chapters/<page>.json5``, the rewards' titles in ``reward.json5``. A key is ``<type>.<id>.<field>``
-  (``TranslationManager#makeKey``).
+  the tasks' titles in ``chapters/<page>.json5``, the rewards' titles in ``reward.json5``. A key is
+  ``<type>.<id>.<field>`` (``TranslationManager#makeKey``).
 
 A page is written once it has a quest, and nothing at all while content/quests/ is empty, so the pack keeps no quest
 book of ours until Q2 adds quests. FTB Quests rewrites the book in the instance whenever it loads it
 (``Chapter#addQuest`` marks it changed), in its own JSON5 style and with its defaults added, keeping every id and value
 written here (checked with a GameTest server, 2026-10-25); packwiz-installer brings these files back at the next
-launch. Ids come from ``schema/quest.object_id``. A character XP reward is a
-``CommandReward`` that runs ``/realmforge xp quest`` (``xp add`` for a quest without a level) for the claiming player
-(FTB Quests puts the name in ``{p}``) with permission level 2, our command's level (FTB Quests' default is 0), quietly;
-its title reads as FTB Quests' own XP reward does ("XP: +500", in FTB Quests' translation of "XP"). An advancement reward is per player
-(``team_reward: false``) and claims itself (``auto: "enabled"``), as architecture 16 explains.
+launch. Ids come from ``schema/quest.object_id``. A character XP reward is a ``CommandReward`` that runs ``/realmforge
+xp quest`` (``xp add`` for a quest without a level) for the claiming player (FTB Quests puts the name in ``{p}``) with
+permission level 2, our command's level (FTB Quests' default is 0), quietly; its title reads as FTB Quests' own XP
+reward does ("XP: +500", in FTB Quests' translation of "XP"). An advancement reward is per player (``team_reward:
+false``) and claims itself (``auto: "enabled"``), as architecture 16 explains.
 
 Our own tasks (Q1-2: a level, a dungeon, a spell) become advancements in the core mod's data,
 ``data/realmforge/advancement/quest/<quest>/<key>.json``, without a display, so no toast and no advancement screen
 entry. Each has one criterion of our triggers, and the quest's task is FTB Quests' advancement task on it, titled from
-data ("Reach level 5", "Complete Prisoner's Kingdom", "Cast Firebolt"). FTB Quests reads a title or a description line that
-is a JSON text component as one (``TextUtils#parseRawText``), so these titles and the description's generated "where,
-with what" block (Q1-3) are components that translate through our own texts (``content/texts/quest.yaml``) and the
-game's names of realms, items, biomes, dungeons and spells. A final boss quest's dependencies include its realm's
+data ("Reach level 5", "Complete Prisoner's Kingdom", "Cast Firebolt"). FTB Quests reads a title or a description line
+that is a JSON text component as one (``TextUtils#parseRawText``), so these titles and the description's generated
+"where, with what" block (Q1-3) are components that translate through our own texts (``content/texts/quest.yaml``) and
+the game's names of realms, items, biomes, dungeons and spells. A final boss quest's dependencies include its realm's
 mandatory quests (``schema/quest.quest_dependencies``, RLM-367).
 
 The generator writes the book's quests (``Content.book_quests``), not the files' one to one: a quest's character XP

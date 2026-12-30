@@ -1,19 +1,20 @@
 """Quests: ``content/quests/<id>.yaml``, the quest book that FTB Quests shows (architecture 16, ADR 0006).
 
 A quest belongs to a chapter of ``content/chapters/``, stands at a position on the chapter's page, or on a quest page
-of its own choice (``page``, ``content/quest_pages/``, RLM-712), waits for the quests it depends on, and is completed by its tasks: items to bring (detected or consumed), an advancement, a
-statistic, kills (of an entity type or of a tag of them), a structure to visit, a dimension to enter, a checkmark the
-player clicks, or one of our own (Q1-2): a character level to reach, a dungeon to complete or a spell to cast. FTB Quests has no task type of ours (ADR 0006), so each of our tasks
-becomes an advancement without a display, completed by one of our criteria triggers, that FTB Quests' advancement task
-reads. Its rewards are items and our own advancements, such as a realm's unlock ``realmforge:realm/<id>``, and its
-character XP, which nobody writes: the pipeline computes it from the quest's ``level`` and ``type`` (``quest_xp``,
-RLM-189; ``xp`` replaces it) and adds it as a ``CommandReward`` that runs our operator command ``/realmforge xp
-quest``. A quest with ``buy`` is a purchase in the quest shop (Q1-4, RLM-424): the book holds one quest per allowed
-purchase, each taking the price in coins and giving the item (``book_quests``). A ``repeatable`` quest (RLM-712) takes
-items and gives its rewards again and again, without a limit. A chapter's last quest says
-``completes_chapter: true`` and grants the chapter's advancement ``realmforge:chapter/<id>``, which raises the level cap
-(C2). Every advancement reward is per player and claims itself, so each member of an FTB Teams team gets it
-(architecture 16, RLM-73).
+of its own choice (``page``, ``content/quest_pages/``, RLM-712), waits for the quests it depends on, and is completed
+by its tasks: items to bring (detected or consumed), an advancement, a statistic, kills (of an entity type or of a tag
+of them), a structure to visit, a dimension to enter, a checkmark the player clicks, or one of our own (Q1-2): a
+character level to reach, a dungeon to complete or a spell to cast. FTB Quests has no task type of ours (ADR 0006), so
+each of our tasks becomes an advancement without a display, completed by one of our criteria triggers, that FTB Quests'
+advancement task reads. Its rewards are items and our own advancements, such as a realm's unlock
+``realmforge:realm/<id>``, and its character XP, which nobody writes: the pipeline computes it from the quest's
+``level`` and ``type`` (``quest_xp``, RLM-189; ``xp`` replaces it) and adds it as a ``CommandReward`` that runs our
+operator command ``/realmforge xp quest``. A quest with ``buy`` is a purchase in the quest shop (Q1-4, RLM-424): the
+book holds one quest per allowed purchase, each taking the price in coins and giving the item (``book_quests``). A
+``repeatable`` quest (RLM-712) takes items and gives its rewards again and again, without a limit. A chapter's last
+quest says ``completes_chapter: true`` and grants the chapter's advancement ``realmforge:chapter/<id>``, which raises
+the level cap (C2). Every advancement reward is per player and claims itself, so each member of an FTB Teams team gets
+it (architecture 16, RLM-73).
 
 Every quest says where, how and with what (Q1-3, research notes 3: "find X" quests with no location or recipe): where
 is its ``realm`` and, more precisely, its ``place`` (a structure or a biome); how is its tasks; with what is its
@@ -26,11 +27,11 @@ waits for every mandatory (non-optional) quest of its realm in its chapter (RLM-
 
 ``generate/quests.py`` writes the quest book as FTB Quests 26.1.2's JSON5 files into ``pack/config/ftbquests/quests/``.
 FTB Quests saves a player's progress under the ids of its chapters, quests, tasks and rewards: an id it cannot read, or
-one that two objects share, is replaced by a random one, and the progress is lost. Every id is therefore derived from
-a key (``object_id``): a chapter's, a page's, a page group's and a quest's from their content ids, a task's and a reward's from the quest's id and
-the task's or reward's key, which defaults to its type and target (``item:minecraft:diamond``). Reordering tasks or
-changing a count, a position or a text keeps every id; changing a target changes that task's or reward's id, unless
-its ``key`` keeps the old one.
+one that two objects share, is replaced by a random one, and the progress is lost. Every id is therefore derived from a
+key (``object_id``): a chapter's, a page's, a page group's and a quest's from their content ids, a task's and a
+reward's from the quest's id and the task's or reward's key, which defaults to its type and target
+(``item:minecraft:diamond``). Reordering tasks or changing a count, a position or a text keeps every id; changing a
+target changes that task's or reward's id, unless its ``key`` keeps the old one.
 """
 
 from __future__ import annotations
@@ -813,8 +814,9 @@ def quest_object_keys(quest: QuestDef) -> list[str]:
 
 def mandatory_quests(quest: QuestDef, quests: Iterable[QuestDef]) -> list[str]:
     """The quests a realm's final boss quest (``requires_mandatory``) also waits for (RLM-367): every mandatory
-    (non-optional) quest of its realm in its chapter, but repeatable ones, which are never done for good, itself, the quests that come after it (which depend on it,
-    directly or through others) and any other quest that waits for them. Empty for any other quest."""
+    (non-optional) quest of its realm in its chapter, but repeatable ones, which are never done for good, itself, the
+    quests that come after it (which depend on it, directly or through others) and any other quest that waits for them.
+    Empty for any other quest."""
     if not quest.requires_mandatory:
         return []
     candidates = list(quests)
