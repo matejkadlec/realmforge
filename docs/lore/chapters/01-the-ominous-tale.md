@@ -6,7 +6,9 @@
 > Skyhearth's Mirror instead of Heaven's Mirror. It was written on Confluence from the beats Matěj picked on 2026-10-23
 > and copied here for RLM-464. Where the older beats page differs, this text wins; a later decision by Matěj changes
 > this file and names its source. RLM-351's comments are the decision log, and RLM-357 holds the names. The story around
-> it is the [outline](../outline.md), and its texts follow the [style guide](../style.md).
+> it is the [outline](../outline.md), and its texts follow the [style guide](../style.md). Lines changed after the
+> approval, on Matěj's decisions of 2026-12-28 (RLM-763, RLM-767): the shut way down (Part 1), the evoker's pay (Part 2)
+> and the signets' marks (Part 4), and two recipes corrected (Parts 5 and 7).
 
 **How to read it**
 
@@ -62,16 +64,23 @@ When the last one falls, you feel it: a lift, as if you had grown an inch inside
 She tells you where it will serve you best, says goodbye to the arena, and the stones sink back into the earth.
 
 Later, when you call her again, she has time to talk properly ("The More You Know"). The Lodge, she explains, is an old
-order of the Ithari, her people: road-wardens who walk the gates and check on the keepers. Long ago the Ithari's makers,
-the Gatewrights, raised five realms around the Overworld like a sea wall against the Void, and shut each realm's first
-gate behind a seal. A keeper holds every seal, and keepers are relieved now and then, like a changing of the guard. The
-oldest of them are tiring now, and their seals are cracking.
+order of the Ithari, her people: road-wardens, whose duty is to walk the gates and check on the keepers. Long ago the
+Ithari's makers, the Gatewrights, raised five realms around the Overworld like a sea wall against the Void, and shut
+each realm's first gate behind a seal. A keeper holds every seal, and keepers should be relieved now and then, like a
+changing of the guard. The oldest of them are tiring now, and their seals are cracking.
 
 Then why ask you, a stranger from the Overworld?
 
 > "Because the road doesn't work on us. My people pass every gate, and the trials stand aside for us, so the road never
 > changes us. You grow with every trial you pass. And when one of you falls, the world pulls you home. We know every old
 > road. We lack a body that grows stronger."
+
+And why has nobody from Skyhearth come down to help the keepers?
+
+> "No gate would stop us, but none of us can reach one. After the war the council of Skyhearth shut the way down."
+
+> "Only the mirror's light gets through, and one raven, once. Why the council keeps it shut, and sends the keepers no
+> relief, I don't know."
 
 From then on the Lodge calls you a Wayfarer.
 
@@ -120,8 +129,9 @@ gathered them isn't there. Only his red banners hang on the walls.
 
 The banners lead you underground, into an illager hideout. In the room at its heart, between caged allays and one very
 confused zombie villager, you find him: an evoker. He found the open crypts before you did. He was no mastermind. He was
-paid: in Gatewright brick, pried out of the old ruins by the illagers' chief. You put an end to him, and the last thing
-he says is about the chief, and "the hall with five doors".
+paid: in Gatewright brick, pried out of the old ruins by the illagers' chief. His dead kept the villages busy while the
+chief's people stripped the ruins of their bricks. You put an end to him, and the last thing he says is about the chief,
+and "the hall with five doors".
 
 > "Someone is paying in Gatewright brick? Then someone is taking the ruins apart. I don't like that at all."
 
@@ -198,7 +208,8 @@ and doorway, iron golems back at the gates.
 
 The compass leads you there at last. The Lodge's great hall stands over the breach, where the world's edge once crumbled
 deepest. It is very old, and very quiet. Five great shut gates stand in a ring inside it, each the Overworld side of one
-seal, a glowing signet set into each of their sealstones. All five are cracked.
+seal. In each sealstone glows the mark of its signet, pressed into it when the realm was forged. All five gates are
+cracked.
 
 Behind them is the vault. Its door lies in pieces. The vault is empty. Maren's voice goes very quiet.
 
@@ -207,8 +218,8 @@ Behind them is the vault. Its door lies in pieces. The vault is empty. Maren's v
 > guards the next one. They never knew who would come, or when. They only made sure that whoever came would earn every
 > step. It has waited here since the Wall was raised. For you, I think. And someone else reached it first."
 
-Then you notice the fresh chisel marks on all five gates. The illagers tried to pry the signets out of the sealstones
-themselves. The seals held, as seals do, but every blow widened a crack.
+Then you notice the fresh chisel marks on all five gates. The illagers took the glowing marks for signets and tried to
+pry them out of the sealstones. The seals held, as seals do, but every blow widened a crack.
 
 > "Five thousand years of holding, and someone brought a chisel."
 
@@ -239,8 +250,8 @@ It stays dark. A gate needs a signet, and the signet for the stone realm is in t
 
 **In the game**
 
-- **The gate blocks:** Gatewright Bricks and the Gatewright Sealstone, crafted directly from the bricks and an ender
-  pearl (RLM-394).
+- **The gate blocks:** Gatewright Bricks, crafted from eight kinds of bricks around an ender pearl, and the
+  Gatewright Sealstone, crafted from 4 Gatewright Bricks, 4 Gold Ingots and a Compass (RLM-394).
 - **The quest chain:** gather the bricks, craft, raise the frame. The gate is dark because the chief has the signet.
 
 ## Part 6: The Ominous Chief
@@ -290,8 +301,8 @@ The bond on your strength loosens. The seals have weighed you, and they let you 
 - **The drop:** the Illusioner drops the Stone Signet Shard, his piece of the old signet, at 100 % (decided 24 October).
 - **The craft** (decided 24 October, RLM-395): the shard in the middle, 4 diamonds on the sides and 4 stone in the
   corners make the Signet of the Undervault. Every signet follows the same rule: its shard in the middle, 4 of the
-  previous realm's ore or gem on the sides, and 4 of the new realm's theme block in the corners (the Signet of the
-  Sunwastes: 4 netherite scraps and 4 sand). Maren's Image only confirms it, and nothing is handed over or sent.
+  previous realm's ore or gem on the sides, and 4 of the new realm's theme block in the corners; the twins' signets take
+  2 of each ingredient instead (below). Maren's Image only confirms it, and nothing is handed over or sent.
 
   _Later decision (Matěj, 2026-10-26, RLM-432):_ the twins' signets keep the shard in the middle but take 2 of each
   ingredient instead: the Signet of the Sunwastes 2 Rubies, 2 Netherite Scraps, 2 Sand and 2 Red Sand; the Signet of
@@ -332,7 +343,8 @@ M1 has no NPCs, illager structures or Illusioner, so its quest book tells a shor
 5.  the last quest, which gives the Signet of the Undervault as its reward, as it does today, with no story for where it
     came from.
 
-When M2 brings the rest, Parts 1 to 7 replace it.
+It leaves out Maren's line about the mirror's light and the one raven (Part 1): M1 has no mirror, and her letters keep
+coming. When M2 brings the rest, Parts 1 to 7 replace it.
 
 ## Decisions
 

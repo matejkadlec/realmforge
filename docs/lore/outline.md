@@ -9,7 +9,8 @@
 > [What the lore leaves open](#what-the-lore-leaves-open). Matěj approved the first outline, its names and the style
 > guide on 2026-10-13 (RLM-139, [Decisions](#decisions)). How texts use it: the [style guide](style.md); how to write
 > new story and quests: the [practices](practices.md). Updated on 2026-10-16 with the v1 realm layout (RLM-188) and on
-> 2026-10-20 with Asgard and Atlantis (RLM-245, RLM-265).
+> 2026-10-20 with Asgard and Atlantis (RLM-245, RLM-265). Updated on 2026-12-28 with Matěj's decisions of RLM-763: the
+> shut way down, the Lodge's story of the founder and one signet per realm (RLM-767, [Decisions](#decisions) item 12).
 >
 > **Updated on 2026-10-27 (RLM-464)** to agree with the two chapters Matěj approved,
 > [chapter 1, The Ominous Tale](chapters/01-the-ominous-tale.md) (2026-10-24) and
@@ -33,8 +34,9 @@
   long-lived people, the **Ithari**, stamped five **realms** into the Void around Overworld: stone, the twins sun and
   ice, the deep and the mire. They stand around Overworld like a sea wall against the Void: **the Wall**.
 - **Seals and keepers:** each realm's first gate was shut for good. That gate is its **seal**, and an Ithari **keeper**
-  (a Sealbound) is bound into it and holds it. Keepers are relieved now and then, like a changing of the guard. The
-  oldest are tiring, and their seals crack; Undervault's keeper has had no relief since the war, 700 years ago.
+  (a Sealbound) is bound into it and holds it. Keepers should be relieved now and then, like a changing of the guard,
+  but no relief has come since the war, 700 years ago: the council of Skyhearth shut the way down. The oldest keepers
+  are tiring, and their seals crack.
 - **The Chain of Seals,** which the Ithari call the road: the Ithari pass every gate, but the trials stand aside for
   them, so they never grow stronger. For someone who can, the Gatewrights left one **signet** in the Lodge's hall, and
   behind every seal a **guardian**, a trial that holds the **shards** of the next signets. Every signet opens only its
@@ -65,7 +67,9 @@ To protect Overworld, the Ithari's guild of makers, the **Gatewrights**, made ne
 Void, all around it (Matěj, 2026-10-22). A Gatewright raises a gate in Overworld, sets a signet into its sealstone and
 opens it onto the Void. The signet presses its pattern into the Void like a ring into wax, and a realm takes shape
 there, its people included (Matěj's idea; chapter 2 tells it on the seal chamber's murals). The first was the stone
-signet, and the realm it made is Undervault. The Gatewrights called their work, and the world it made, **Realmforge**.
+signet, and the realm it made is Undervault. Each realm has one signet, and what glows in its seal's sealstone is only
+that signet's mark, pressed into the stone when the realm was forged (Matěj, 2026-12-28, RLM-763). The Gatewrights
+called their work, and the world it made, **Realmforge**.
 
 ### The Wall, the seals and the road
 
@@ -79,7 +83,7 @@ never from distance (Matěj, 2026-10-22).
 | --- | --- |
 | A realm's **seal** opens only to its **signet**, and no signet opens more than one seal | the realm portal opens onto a realm when its signet is used on the sealstone ([realm portal](../design/realm-portal.md)); there is no master signet (RLM-395) |
 | One **gate design** for every realm, raised only in Overworld | one portal frame of Gatewright Bricks, with the Gatewright Sealstone as its keystone (RLM-394, their names in the game too); a frame inside a realm opens only back to Overworld (RLM-188) |
-| Each realm's **guardian** holds a **shard** for each seal it opens (two when twin realms follow) | the main-path boss drops, at 100% on every kill, one material per realm it opens, two for the twins (RE-9, RLM-395) |
+| Each realm's **guardian** holds a **shard** for each seal it opens (two when twin realms follow): only the first signet was left whole, and every signet after it is bound by whoever earned it (chapter 2, RLM-767) | the main-path boss drops, at 100% on every kill, one material per realm it opens, two for the twins (RE-9, RLM-395) |
 | A signet is forged around its shard, with an ore or gem of the realm before it and a little of the realm it opens | the next signet is crafted from that drop in the middle, 4 of the previous realm's ore or gem and 4 of the new realm's theme block; the twins' signets each take a different Undervault gem, 2 Rubies for the Sunwastes' and 2 Sapphires for the Everwinter's, with 2 Netherite Scraps and 4 theme blocks (RLM-395, RLM-432) |
 | A traveler keeps their signet: a seal, or anyone who checks it, only needs to see it | no quest takes, cuts or sends a signet (RLM-395) |
 | The seal knows a traveler by their deeds, not by the signet in their hand | per-player unlock through the realm's unlock quest; holding someone else's signet does not let a player through (RLM-128) |
@@ -91,9 +95,10 @@ never from distance (Matěj, 2026-10-22).
 A **keeper** is an Ithari bound into a seal, and every sealed realm has one: the Sealbound. A keeper gives his name to
 the stone, which is why keepers' names are never spoken ("Our name was given to the stone, as is the custom",
 chapter 2). In time every keeper is relieved: a new one comes from Skyhearth and takes his place, like a changing of the
-guard (chapters 1 and 2), and the cracks in his seal are his tiredness made visible. The Wayfarers walk the gates and
-check on the keepers (Matěj, 2026-10-22: keepers rotate, so no keeper "has failed"). Undervault's keeper is **the
-Stonebound**.
+guard (chapters 1 and 2), and the cracks in his seal are his tiredness made visible. It is the Wayfarers' duty to walk
+the gates and check on the keepers (Matěj, 2026-10-22: keepers rotate, so no keeper "has failed"). Since the war neither
+a relief nor a Wayfarer of the Ithari has come, because the way down from Skyhearth is shut
+([The war](#the-war-700-years-ago)). Undervault's keeper is **the Stonebound**.
 
 ### The Gatewrights and the Ithari
 
@@ -109,9 +114,9 @@ Stonebound**.
   murals, chapter 2). Every hall the Gatewrights built has his statue, a Gatewright holding a signet up to the light,
   and the keepers remember his visits: he asked what the Void looked like from their seal (chapter 2). His name is
   **Elenyor**, and in the finale he is **Elenyor, the Unforger** (Matěj, RLM-357).
-- **The Wayfarers' Lodge** is the Ithari's old order of road-wardens: they walk the gates and check on the keepers. Its
-  great hall stands in Overworld over the breach, with the five seals' Overworld sides in a ring and the stone signet's
-  vault behind them. Since the war its archive and its last Wayfarers live in Skyhearth (chapter 1).
+- **The Wayfarers' Lodge** is the Ithari's old order of road-wardens, whose duty is to walk the gates and check on the
+  keepers. Its great hall stands in Overworld over the breach, with the five seals' Overworld sides in a ring and the
+  stone signet's vault behind them. Since the war its archive and its last Wayfarers live in Skyhearth (chapter 1).
 - **Skyhearth** is the Ithari's city of white stone with gold between its bricks, the seat of their council. It floated
   above Hearthvale; since the war it floats above Overworld (Matěj, 2026-10-22), home to Hearthvale's refugees under
   their king, **Taveth** (chapter 2). Its platforms reach it from any realm (Matěj, 2026-10-22; RLM-302) ([The hub
@@ -125,19 +130,29 @@ was reshaped into **Unmade Isles** (Matěj, 2026-10-22). When the war came, the 
 behind the Overworld folk who had worked at the Lodge's hall, who were forced to stay, fight and hide: the illagers
 (chapter 1).
 
-The truth is Matěj's decision of 2026-10-22 and stays hidden until the finale: the founder listened to the Void until
-it took him over. He took Netherius, drew the Nether's fire out into an army, sent it into Hearthvale, and went to
+**The way down is shut** (Matěj, 2026-12-28, RLM-763). After the war the council of Skyhearth shut the way down, and
+since then nobody and nothing comes down: only the light of Skyhearth's Mirror gets through, and the raven that brought
+the mirror, once. Maren knows that much. She does not know why the council still keeps the way shut, or why it sends the
+keepers no relief, and she says so (chapter 1). It is the first sign that something is wrong in Skyhearth; Taveth's
+secret answers it later.
+
+**The official story** is what the Lodge tells of the founder, and Maren believes it (Matěj, 2026-12-28, RLM-763): he
+fell a hero. The Void broke through the gates of the Nether, and he was lost closing them (chapter 2, at his statue).
+She is wrong. The enemy she can name is Netherius, who burned Hearthvale (**Proposal**, RLM-767).
+
+**The truth** is Matěj's decision of 2026-10-22 and stays hidden until the finale: the founder listened to the Void
+until it took him over. He took Netherius, drew the Nether's fire out into an army, sent it into Hearthvale, and went to
 unmake the End, where he got stuck part-way and cannot leave Unmade Isles. Taveth, Skyhearth's king, is secretly the
-last of the Gatewright council; the player learns it on Unmade Isles. How the council caged the founder, and what
-Taveth hides, are the Story Outline draft's, waiting for Matěj.
+last of the Gatewright council; the player learns it on Unmade Isles. How the council caged the founder, and what Taveth
+hides, are the Story Outline draft's, waiting for Matěj.
 
 ### Why now
 
-The oldest keepers are tiring, and their seals crack, in the realms and in the Lodge's hall (chapter 1); Undervault's
-keeper has had no relief since the war (chapter 2). The cracks shake Overworld too, and old crypts split open
-(chapter 1); in the realms the tremors wake things such as the Hewn (chapter 2). Maren Vell reads it plainly: someone
-has to walk the road again, clear each realm so that reliefs can follow, and pass each guardian's trial for the next
-signet.
+The oldest keepers are tiring, and their seals crack, in the realms and in the Lodge's hall (chapter 1); no relief has
+come down since the war, and Undervault's keeper has held his seal longest (chapter 2). The cracks shake Overworld too,
+and old crypts split open (chapter 1); in the realms the tremors wake things such as the Hewn (chapter 2). Maren Vell
+reads it plainly: someone has to walk the road again, clear each realm so that reliefs can follow, and pass each
+guardian's trial for the next signet.
 
 The road's first signet, the stone signet, waited in the vault of the Lodge's hall. The Illusioner, the illagers'
 chief, stole it to reach the Gatewrights' storehouse, and when he tried to force the seal with it, it broke in his
@@ -225,9 +240,10 @@ gems, ruby, sapphire and topaz, which the Cairnfolk call the signet's marks.
 - **The keeper, the Stonebound,** is bound into the stone seal at the end of the stone arena: terse, formal, speaking
   as "we", and asking for a relief. He gives the means to call the trial to the altar.
 - **The guardian, Astone, the Unbroken,** is a colossus of living stone who rises out of the arena: a trial, not a
-  villain. She is she/her, and in the story she falls once and for all, into rubble that lies still (Matěj,
-  2026-10-27). The Gatewrights sealed inside her the shards of the next two signets, the Sun Signet Shard and the Ice
-  Signet Shard; in the rubble lies her heart, the Stone Heart, which opens the way to Skyhearth.
+  villain. She is she/her, and in the story she falls once and for all, into rubble that lies still (Matěj, 2026-10-27).
+  The Gatewrights sealed inside her the shards of the next two signets, the Sun Signet Shard and the Ice Signet Shard,
+  and not whole signets, because every signet after the first is bound by whoever earned it (RLM-767); in the rubble
+  lies her heart, the Stone Heart, which opens the way to Skyhearth.
 - **Others:** the Golem Works, a works of metal servants whose makers stay unknown in chapter 2, and Rubia, living
   rock of ruby and stone who guards the deepest ruby seams in the Cairnfolk's old hold (optional, RLM-253).
 - **Lore carriers:** inscriptions on catacomb sarcophagi (the lore riddles of the realm design), the seal chamber's
@@ -268,8 +284,8 @@ until the war and now floats above Overworld (Matěj, 2026-10-22). It has no sea
 are Hearthvale's refugees under their king, **Taveth**, the name the refugees gave him; the Lodge's archive and its last
 Wayfarers live there, Maren Vell among them. Unique NPCs live only here (Matěj, 2026-10-15): Edric, the Explorer, who
 remembers the green land and the dragon in the fire, Bonnie, the Jeweler, and, once the player opens the way, Torva
-Flintmark. Its people know the realms beyond Undervault and send Wayfarers into them from about level 15, and it is the
-centre of the game: its stories, quests, trades and friendships run through every later chapter (Matěj, 2026-10-17).
+Flintmark. Its people know the realms beyond Undervault and send the player on into them from about level 15, and it is
+the centre of the game: its stories, quests, trades and friendships run through every later chapter (Matěj, 2026-10-17).
 Nothing there can be built or broken.
 
 Skyhearth admits from below only those who carry a guardian's heart: a Wayfarer crafts the Skyhearth Medallion from
@@ -394,8 +410,8 @@ version of each, with Maren's lines as letters (each chapter's "In M1" part).
 
 | Part | Story | Main quests |
 | --- | --- | --- |
-| 1. A Letter From the Sky | a Skyhearth raven brings Maren's letter and Skyhearth's Mirror; Maren's trial; why it has to be someone from Overworld | the raven, Maren's Trial (RLM-397), "The More You Know" |
-| 2. The Open Crypts | the cracks split old crypts open; the Wayfarer's Compass; the evoker paid in Gatewright brick | the crypt quests (RLM-320), the Tower of the Undead, the Illager Hideout, the Monster Maze |
+| 1. A Letter From the Sky | a Skyhearth raven brings Maren's letter and Skyhearth's Mirror; Maren's trial; why it has to be someone from Overworld, and why nobody comes down from Skyhearth | the raven, Maren's Trial (RLM-397), "The More You Know" |
+| 2. The Open Crypts | the cracks split old crypts open; the Wayfarer's Compass; the evoker paid in Gatewright brick, whose dead kept the villages busy while the ruins were stripped | the crypt quests (RLM-320), the Tower of the Undead, the Illager Hideout, the Monster Maze |
 | 3. The Raiders | the illagers' history; raids; the Bastille freed | a pillager outpost, the raids, the Illager Fort, the Bastille (RLM-398) |
 | 4. The Hall Over the Breach | the five cracked seals; the empty vault; Maren's memory | the Lodge's hall (RLM-393, RLM-408) |
 | 5. The Gate | the first gate a Wayfarer has raised in an age, dark without a signet | gather, craft and raise the gate (RLM-394) |
@@ -416,7 +432,7 @@ version of each, with Maren's lines as letters (each chapter's "In M1" part).
 | 8 | The Golem Works | M2 | the Abandoned Factory's 7-wave trial |
 | 9 | Ore for the Cairnfolk | M1 | 16 Emeralds and 8 Ancient Debris for the catacomb key; the Keykeeper on the thief |
 | 10 | The Signet's Marks | M2 | one ore of each gem (RLM-433) |
-| 11 | The Catacombs | M1 | the treasury and the arena key; the founder's statues |
+| 11 | The Catacombs | M1 | the treasury and the arena key; the founder's statues and the Lodge's story of how he fell |
 | 12 | Halcyar's Chamber | M2 | Halcyar, the Dust-Crowned and the Plinth Knights (RLM-451) |
 | 13 | The Stonebound | M1 | the seal chamber, its murals and the keeper's request for a relief |
 | 14 | Astone, the Unbroken | M1 | the guardian's trial; the Stone Heart and the two twin shards |
@@ -458,6 +474,8 @@ The outline forces none of these; each is decided elsewhere, and the lore follow
 - **The rest of the story.** The Realmforge Story Outline doc (draft 8) holds the full story: how the council caged
   the founder, Taveth's secret and why he keeps it, chapters 3 to 8 and the finale, with the ending Matěj likes
   (Maren takes the post). It waits for his review; this outline takes in each part as he approves it.
+- **The player's way back down from Skyhearth.** The way down is shut to the Ithari since the war (RLM-763); why the
+  player can still go down is written with Skyhearth's part of the story.
 - **The Lodge's hall** is one unique structure per world in M2, which Matěj builds (RLM-393); a Lodge house in a
   village may still come with the M4 village overhaul (RLM-139).
 - **Friendly NPCs in M1.** There are none (Matěj, 2026-10-15), and the M1 versions of chapters 1 and 2 work without
@@ -552,6 +570,13 @@ Matěj's answers of 2026-10-13 and 2026-10-14 (RLM-139), and the decisions since
     raises no cap; Deepholm is chapter 5, Quagmire 6, Ashfire 7 and Unmade Isles 8. The approved texts of chapters 1
     and 2 keep their "chapter 8" unchanged, and the practices keep "the chapter 8 guard". The design documents, the
     architecture and the roadmap count the eight since RLM-568 (2026-11-03).
+12. **Three gaps in the approved chapters are closed** (Matěj, 2026-12-28, RLM-763; the lines are RLM-767's):
+    - **the way down is shut:** after the war the council of Skyhearth shut it, and Maren knows neither why it stays shut
+      nor why the keepers get no relief;
+    - **the founder's official story:** the Lodge believes he fell a hero, closing the gates of the Nether against the
+      Void;
+    - **one signet per realm:** what glows in a seal gate is the signet's mark. The later signets are shards because every
+      signet after the first is bound by whoever earned it (RLM-767).
 
 ## Open questions
 
