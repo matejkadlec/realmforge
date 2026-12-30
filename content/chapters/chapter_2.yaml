@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=../../tools/schemas/chapters.schema.json
 # The second chapter: Undervault, the stone realm, levels 6 to 18 (v1 realm layout, RLM-188). Its cap is 18, the
-# cap chapter 1 leaves, and its main questline raises it to 30 (Matěj, 2026-10-15). The advancement
+# cap chapter 1 leaves, and its main questline raises it. The cap it raises it to is 20 until chapter 3 exists (Matěj,
+# 2026-12-28, RLM-773, ADR 0089): with no content past chapter 2, levels 21 to 30 would only be a grind. The batch that
+# adds chapter 3 sets it back to 30, the layout's number (Matěj, 2026-10-15). The advancement
 # realmforge:chapter/chapter_2 marks it completed. The name is a placeholder until RLM-733 gives it its title.
 id: chapter_2
 name: {en_us: Chapter 2}
 realm: stone
 order: 2
 level_cap: 18
-completed_level_cap: 30
+completed_level_cap: 20

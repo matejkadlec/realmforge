@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.qa.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.character.CharacterAttachments;
 import io.github.matejkadlec.realmforge.character.CharacterBonuses;
 import io.github.matejkadlec.realmforge.character.CharacterCreation;
@@ -214,6 +215,51 @@ public final class LevelingGameTests {
         helper.assertValueEqual(Characters.data(player).totalXp(), capXp, "and cuts the XP to it");
         server.getPlayerList().remove(player);
         helper.succeed();
+    }
+
+    /**
+     * RLM-773's "Done when": chapter 2 raises the cap from 18 to 20 until chapter 3 exists. A character that is already
+     * above it, from a world where the cap was 30, keeps its level and its XP and gains none, also across a login; only
+     * a revoked chapter or set XP takes the level away.
+     */
+    @QaGameTest
+    public static void chapterTwoRaisesTheCapTo20AndALevelAboveItStays(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "qa-lvl-above");
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, profile);
+        createCharacter(helper, player);
+        Curve curve = curve(helper, GeneratedCurves.XP_TO_NEXT_LEVEL);
+        award(helper, player, "chapter_1");
+        helper.assertValueEqual(Characters.data(player).levelCap().orElse(0), 18, "the cap after chapter 1");
+        AdvancementHolder second = award(helper, player, "chapter_2");
+        helper.assertValueEqual(Characters.data(player).levelCap().orElse(0), 20, "the cap after chapter 2");
+        Characters.rewardXp(player, XpTable.toReach(curve, 30));
+        helper.assertValueEqual(Characters.level(player), 20, "XP stops at the new cap");
+
+        long held = XpTable.toReach(curve, 25) + 1000;
+        player.setData(CharacterAttachments.CHARACTER, Characters.data(player).withTotalXp(held));
+        player.setData(StatsAttachments.LEVEL, new EntityLevel(25));
+        server.getPlayerList().remove(player);
+        ServerPlayer again = QaPlayers.login(server, profile);
+        helper.assertValueEqual(Characters.level(again), 25, "a level above the cap survives the login");
+        helper.assertValueEqual(Characters.data(again).totalXp(), held, "with its XP");
+        helper.assertValueEqual(Characters.rewardXp(again, 1_000_000), 0L, "but it gains none");
+        helper.assertValueEqual(Characters.data(again).totalXp(), held, "the XP after the reward");
+        helper.assertValueEqual(Characters.level(again), 25, "the level after the reward");
+
+        helper.assertTrue(again.getAdvancements().revoke(second, "completed"), "chapter 2 revoked");
+        helper.assertValueEqual(Characters.level(again), 18, "a revoked chapter brings the level down to its cap");
+        helper.assertValueEqual(Characters.data(again).totalXp(), XpTable.toReach(curve, 18), "and the XP");
+        server.getPlayerList().remove(again);
+        helper.succeed();
+    }
+
+    /** Completes the chapter {@code id} for the player, as its last quest does. */
+    private static AdvancementHolder award(GameTestHelper helper, ServerPlayer player, String id) {
+        AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements()
+                .get(Realmforge.id("chapter/" + id));
+        helper.assertTrue(player.getAdvancements().award(advancement, "completed"), "completing " + id);
+        return advancement;
     }
 
     @QaGameTest

@@ -162,13 +162,20 @@ and 4 under one cap, 30, so chapter 3's end raises no cap and chapter 4's raises
 | Chapter | Cap while current | Cap once completed |
 | --- | --- | --- |
 | 1, Overworld | 10 | 18 |
-| 2, Undervault | 18 | 30 |
+| 2, Undervault | 18 | 30 (20 until chapter 3 exists) |
 | 3, Sunwastes | 30 | 30 (no raise) |
 | 4, Everwinter | 30 | 40 |
 | 5, Deepholm | 40 | 44 |
 | 6, Quagmire | 44 | 52 |
 | 7, Ashfire | 52 | 60 |
 | 8, Unmade Isles | 60 | - |
+
+**20 until chapter 3 exists** (Matěj, 2026-12-28, RLM-773,
+[ADR 0089](../decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)): with no content past
+chapter 2, levels 21 to 30 would only be a grind. The batch that adds chapter 3 sets chapter 2's cap back to 30.
+
+**A character above the cap keeps its level and gains no XP** (RLM-773): one from a world where chapter 2 still gave
+30. Only a revoked chapter or a command that sets the XP takes the level away.
 
 **XP stops at the cap,** as in WotLK (Matěj's `qa2 B` on RLM-23, 2026-10-15): a player holds at most the XP of the
 cap's level, a gain past it is lost, and completing a chapter raises the cap but brings no level by itself. The next

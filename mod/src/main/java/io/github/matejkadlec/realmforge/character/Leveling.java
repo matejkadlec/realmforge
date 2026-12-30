@@ -39,6 +39,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementProgressEvent.ProgressType;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
@@ -51,7 +52,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  *   {@code realmforge:level} attachment that every system reads.</li>
  *   <li>XP stops at the cap (Matěj, 2026-10-15): the total never exceeds the XP of the cap's level
  *   ({@link XpTable#capped}). A gain that crosses it counts only up to it, a player at the cap gains nothing, and a
- *   raised cap starts them at 0 XP toward the next level. A lowered cap (a revoked chapter) cuts the total too.</li>
+ *   raised cap starts them at 0 XP toward the next level. A revoked chapter lowers the cap and cuts the total
+ *   too.</li>
+ *   <li>A character above its cap keeps its level and gains no XP (Matěj, 2026-12-28, RLM-773): a new version lowered
+ *   the cap of a chapter it completed, as chapter 2's from 30 to 20. Only setting its XP or revoking a chapter takes
+ *   such a level away.</li>
  *   <li>The level cap comes from the chapters the player completed ({@link Chapters#levelCap}), cached in the
  *   {@code character} attachment: recomputed when they log in and whenever a chapter's advancement is granted or
  *   revoked ({@code AdvancementProgressEvent}: a chapter's advancement has no display, and NeoForge posts
@@ -127,7 +132,7 @@ public final class Leveling {
             return false;
         }
         player.setData(CharacterAttachments.CHARACTER, data.withTotalXp(Math.max(0, totalXp)));
-        update(player, false);
+        update(player, false, false, true);
         return true;
     }
 
@@ -138,22 +143,23 @@ public final class Leveling {
 
     /**
      * Brings the player's level cap, XP and level up to date with their chapters: the XP is cut to the cap
-     * ({@link XpTable#capped}), which also cleans a save from before XP stopped at the cap. With {@code announce}, a
-     * level-up shows its effects and a raised cap its message; commands update silently. Either way a changed level
+     * ({@link XpTable#capped}), which also cleans a save from before XP stopped at the cap, unless the character's
+     * level is already above the cap: then it keeps both (RLM-773). With {@code announce}, a level-up shows its effects and a raised cap its message; commands update silently. Either way a changed level
      * returns the spent stat points it no longer earns ({@link StatPoints#fit}), recomputes the stats at once and fires
      * {@code realmforge:level_reached}. A player without a character is left alone: they gain no XP, and creating the
      * character updates them ({@link CharacterCreation}).
      */
     public static Change update(ServerPlayer player, boolean announce) {
-        return update(player, announce, false);
+        return update(player, announce, false, false);
     }
 
     /**
      * {@link #update}, and on {@code login} silently, leaving the stat recompute to the player's first tick: the gear's
      * modifiers come back only then, and a recompute without them would rebuild the stat modifiers from lower primary
-     * stats and clamp the health (architecture 8.2, RLM-202).
+     * stats and clamp the health (architecture 8.2, RLM-202). With {@code toCap}, a level above the cap comes down
+     * to it: the XP was set, or a chapter was revoked.
      */
-    private static Change update(ServerPlayer player, boolean announce, boolean login) {
+    private static Change update(ServerPlayer player, boolean announce, boolean login, boolean toCap) {
         CharacterData data = Characters.data(player);
         if (!data.exists()) {
             int level = Characters.level(player);
@@ -163,8 +169,10 @@ public final class Leveling {
         int oldCap = data.levelCap().orElse(cap);
         int oldLevel = Characters.level(player);
         Optional<Curve> curve = curve(player.registryAccess(), GeneratedCurves.XP_TO_NEXT_LEVEL);
-        long totalXp = curve.map(xp -> XpTable.capped(xp, data.totalXp(), cap)).orElse(data.totalXp());
-        int level = curve.map(xp -> XpTable.levelFor(xp, totalXp, cap)).orElse(oldLevel);
+        boolean above = oldLevel > cap && !toCap;
+        long totalXp = above ? data.totalXp()
+                : curve.map(xp -> XpTable.capped(xp, data.totalXp(), cap)).orElse(data.totalXp());
+        int level = curve.map(xp -> XpTable.levelFor(xp, totalXp, above ? oldLevel : cap)).orElse(oldLevel);
         if (data.levelCap().orElse(-1) != cap || totalXp != data.totalXp()) {
             player.setData(CharacterAttachments.CHARACTER, data.withLevelCap(cap).withTotalXp(totalXp));
         }
@@ -210,11 +218,11 @@ public final class Leveling {
 
     /**
      * Adds XP as it is, without the multiplier, and levels the player up. Returns the XP gained, which {@link #update}
-     * cuts at the cap: 0 for a player without a character or at the cap.
+     * cuts at the cap: 0 for a player without a character, at the cap or above it.
      */
     private static long add(ServerPlayer player, long xp) {
         CharacterData data = Characters.data(player);
-        if (!data.exists() || xp <= 0) {
+        if (!data.exists() || xp <= 0 || Characters.level(player) > Chapters.levelCap(player)) {
             return 0;
         }
         long before = data.totalXp();
@@ -252,7 +260,7 @@ public final class Leveling {
      */
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            update(player, false, true);
+            update(player, false, true, false);
             ProgressionTriggers.LEVEL_REACHED.get().trigger(player, Characters.level(player));
         }
     }
@@ -276,7 +284,7 @@ public final class Leveling {
                             GeneratedTexts.MESSAGE_LEVEL_CAP_RAISED, chapterName(entry.value()), cap)
                             .withStyle(ChatFormatting.GOLD)));
         }
-        Change change = update(player, true);
+        Change change = update(player, true, false, event.getProgressType() == ProgressType.REVOKE);
         Realmforge.LOGGER.debug("{}'s chapter {} changed: level {} -> {}, cap {} -> {}", player.getPlainTextName(),
                 chapter.get().identifier(), change.oldLevel(), change.level(), change.oldCap(), change.cap());
     }

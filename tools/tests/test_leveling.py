@@ -38,7 +38,7 @@ CHAPTER_3 = """id: chapter_3
 name: {en_us: Chapter 3}
 realm: stone
 order: 3
-level_cap: 30
+level_cap: 20
 completed_level_cap: 40
 """
 MULTIPLIER = """id: zombie
@@ -97,12 +97,13 @@ def generate(repo: RepoPaths) -> dict[str, bytes]:
 
 
 def test_repository_chapters_cap_at_their_last_levels() -> None:
-    # Matěj, 2026-10-15 (RLM-52's note, v1 layout RLM-188): 10 in chapter 1, 18 after it, 30 after chapter 2.
+    # Matěj, 2026-10-15 (RLM-52's note, v1 layout RLM-188): 10 in chapter 1, 18 after it. After chapter 2 it is 20 until
+    # chapter 3 exists, then the layout's 30 (Matěj, 2026-12-28, RLM-773).
     content, _ = load_and_validate(RepoPaths())
     chapters = [entry.model for entry in content.chapters]
     assert level_cap(chapters, set()) == 10
     assert level_cap(chapters, {"chapter_1"}) == 18
-    assert level_cap(chapters, {"chapter_1", "chapter_2"}) == 30
+    assert level_cap(chapters, {"chapter_1", "chapter_2"}) == 20
 
 
 def test_repository_xp_curve_follows_the_ke_model() -> None:
@@ -253,7 +254,7 @@ def test_a_chapters_realm_stays_out_of_the_games_data(repo: RepoPaths) -> None:
 
 
 def test_a_chapter_starts_at_the_cap_the_one_before_ends_with(repo: RepoPaths) -> None:
-    write(repo.content / "chapters/chapter_3.yaml", CHAPTER_3.replace("level_cap: 30", "level_cap: 35"))
+    write(repo.content / "chapters/chapter_3.yaml", CHAPTER_3.replace("level_cap: 20", "level_cap: 35"))
     assert_problem(repo, "must equal the completed_level_cap of the chapter before it")
 
 
@@ -305,7 +306,7 @@ def test_generated_chapter_data_advancement_and_lang(repo: RepoPaths) -> None:
     assert json.loads(files[f"{DATA}/realmforge/chapter/chapter_3.json"]) == {
         "name": "chapter.realmforge.chapter_3.name",
         "order": 3,
-        "level_cap": 30,
+        "level_cap": 20,
         "completed_level_cap": 40,
     }
     assert json.loads(files[f"{DATA}/advancement/chapter/chapter_3.json"]) == {
@@ -329,12 +330,12 @@ def test_leveling_expectations_match_the_reference_rules() -> None:
     assert f"new LevelXp(1, {xp_to_next(xp, 1)}L, 0L, 0)" in source
     # One stat point a level from level 2 on (Matěj, 2026-10-15, RLM-196).
     assert f"new LevelXp(10, {xp_to_next(xp, 10)}L, {xp_to_reach(xp, 10)}L, 9)" in source
-    assert f"new LevelXp(31, {xp_to_next(xp, 31)}L, {xp_to_reach(xp, 31)}L, 30)" in source
-    for total, cap, level, held in level_samples(xp, [10, 18, 30]):
+    assert f"new LevelXp(21, {xp_to_next(xp, 21)}L, {xp_to_reach(xp, 21)}L, 20)" in source
+    for total, cap, level, held in level_samples(xp, [10, 18, 20]):
         assert f"new LevelSample({total}L, {cap}, {level}, {held}L)" in source
     assert "new KillSample(1, 1, 1.0, 1.0, 50L)" in source
     beyond = xp_to_reach(xp, 35)
-    assert [level_for(xp, beyond, cap) for cap in (10, 18, 30)] == [10, 18, 30]
+    assert [level_for(xp, beyond, cap) for cap in (10, 18, 20)] == [10, 18, 20]
     # Matěj's report (2026-10-15): 60,000 XP at cap 10 is held as level 10's 25,960, and chapter 1 keeps level 10.
     assert [capped_xp(xp, 60_000, 10), capped_xp(xp, beyond, 18)] == [25_960, 85_890]
     assert level_for(xp, capped_xp(xp, 60_000, 10), 18) == 10
