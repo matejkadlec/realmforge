@@ -6,7 +6,9 @@
 > 7 of the text page), and copied here for RLM-464. Where the older beats page (version 16) differs, this text wins; a
 > later decision by Matěj changes this file and names its source. RLM-351's comments are the decision log, and RLM-357
 > holds the names. The story around it is the [outline](../outline.md), its texts follow the [style guide](../style.md),
-> and it comes after [chapter 1](01-the-ominous-tale.md).
+> and it comes after [chapter 1](01-the-ominous-tale.md). Lines changed after the approval, on Matěj's decisions of
+> 2026-12-28 (RLM-763, RLM-767): the relief that cannot come (Part 1), the founder's end and Netherius (Part 7), and the
+> signet's mark and the shards (Part 9).
 
 **How to read it**
 
@@ -40,7 +42,7 @@ You call Maren's Image. For once she says nothing at first. She only looks aroun
 Then she tells you why she sent you. Every seal on the chain has a keeper, and in time every keeper is relieved: a new
 one comes from Skyhearth and takes his place. The Undervault's keeper has held his seal longer than any of them, and no
 relief has reached him since the war, seven hundred years ago. Now the Hewn, the Gatewrights' stone servants, block
-every way to his chamber, so even if the Lodge had someone to send, they couldn't get through.
+every way to his chamber, so no relief could get through even if the council sent one.
 
 > "Three things, then. Clear the Hewn out of his halls, so that the keeper who relieves him can get through one day.
 > Reach him. And pass the trial in his chamber: it guards the shards of the next two signets. Take what it gives. It's
@@ -289,6 +291,11 @@ You call Maren's Image in front of one of them.
 > "The First Gatewright," she says. "The founder. Every hall they built has one. I suppose they liked to remember who
 > started all this."
 
+> "He fell in the war. The Void broke through the gates of the Nether, and he was lost closing them. We still thank him."
+
+> "Netherius had come through them first: the Nether's dragon, who burned Hearthvale, the green world Skyhearth
+> once floated above."
+
 You fight your way through the catacombs to the treasury at their end. Among the old grave goods lies a heavy key: the
 key to the stone arena, where the keeper waits.
 
@@ -302,7 +309,10 @@ key to the stone arena, where the keeper waits.
 - **The riddles and light beams** come with the dungeon puzzle work, so M1's catacombs may have none yet.
 - **The founder's statues** (beat 17): a set piece in the catacombs' rooms (RLM-280); Maren's line is a mirror scene in
   M2. What it means is lore: it is the face the player will recognize much later (chapter 8). Nothing near it shows
-  cells, bars or cages.
+  cells, bars or cages. How he fell is the story the Lodge tells: Maren believes it, and it is wrong
+  ([outline](../outline.md#the-war-700-years-ago)).
+- **Proposal, Netherius:** the enemy Maren can name, in her last line here (RLM-767). Without that line the scene still
+  works.
 
 ## Part 8: Halcyar's Chamber
 
@@ -369,8 +379,8 @@ people included. It is the same signet that waited in the Lodge's hall, until th
 Gatewrights kept their forge-stock in the new realm, and buried their dead in it, and called it their vault, with stone
 above and below: Undervault.
 
-At the far end of the chamber stands the cracked seal gate, set into the wall, with a signet glowing at its heart. In
-the stone of its frame is a face.
+At the far end of the chamber stands the cracked seal gate, set into the wall, with the stone signet's mark glowing at
+its heart. In the stone of its frame is a face.
 
 It opens its eyes.
 
@@ -383,6 +393,8 @@ keeper is bound into his.
 
 He explains the trial in few words. Beyond the altar waits a guardian of living stone. The Gatewrights sealed the shards
 of the next signets inside her, so that only someone strong enough to defeat her could carry them on.
+
+> "The first signet was left whole, to begin the road. Each signet after it is bound by whoever earned it."
 
 You ask him about the statue in the catacombs, the one with the polished boots.
 
@@ -549,6 +561,8 @@ Matěj approved the text with these proposals in it; each can still change in it
 - **New lines of 27 October**, written for Matěj's comments: the keeper's relief (Part 1), the Miners' picks cracking
   armor (Part 4), the Keykeeper on the thief (Part 6), the hall of welcome (Part 8) and the shards sealed inside Astone
   (Parts 9 and 10).
+- **New lines of 28 December** (RLM-767): Netherius, the enemy Maren names at the founder's statue (Part 7), is the
+  proposal among them.
 - **The mirror scenes:** five in M2, where the story turns: the arrival with "Why the Wayfarer Goes Down" (Part 1), the
   Forge-Stock (Part 2), the founder's statue (Part 7), Halcyar's Chamber (Part 8) and "Home With the Shards" (Part 11).
   Maren's other lines are quest journal text in her voice, and she is never in the seal chamber: the Stonebound's
