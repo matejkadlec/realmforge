@@ -14,7 +14,7 @@
 > RLM-133 closed three gaps that the review of the first version found, and RLM-157 the ones the review of the
 > second found: the realm-side build radius allows for rounding, frames a trip builds drop nothing, Overworld
 > has an arrival height, and shoulder parrots stay out of realms. Roadmap tasks W2a (the realm, RLM-32) and
-> W2b (the portal, RLM-154) build it ([What M1 takes from this](#what-m1-takes-from-this)). Matěj's playtest of
+> W2b (the portal, RLM-154) build it ([What M2 builds from this](#what-m2-builds-from-this)). Matěj's playtest of
 > W2b (2026-10-20) named the frame's blocks Realmforge Bricks and the Realmforge Sealstone and the realms' keys
 > signets (the first version's Portal Stone, realm selector and sigils), changed their recipes, let every entity
 > travel and set trip-built frames into the floor, with Realmforge Bricks in their corners ([Decisions](#decisions),
@@ -26,16 +26,15 @@
 > ([Decisions](#decisions), 22 to 24). RLM-394 (Matěj, 2026-10-23, built on 2026-11-11) renamed the frame's blocks
 > Gatewright Bricks and the Gatewright Sealstone and dropped Realmforge Stone, RLM-306 added the realm's entry level
 > to its access, and RLM-337 gave a realm its name's in-sentence form ([Decisions](#decisions), 25 to 27). Other
-> block and item names
-> are working names; realm names are the approved ones of the [lore outline](../lore/outline.md#the-realms)
-> (RLM-139, RLM-188), without an article. The v1 realm layout (RLM-188, 2026-10-16) moved the stone realm to
-> chapter 2 (levels 6–18) and its unlock to the end of chapter 1's main questline. APIs named here were checked
-> against Minecraft 26.1.2 and NeoForge 26.1.2.116 on 2026-10-13 and 2026-10-14, except where marked *verify*.
+> block and item names are working names; realm names are the approved ones of the
+> [lore outline](../lore/outline.md#the-realms) (RLM-139, RLM-188), without an article as a name and with "the" in a
+> sentence, the Overworld too. The v1 realm layout (RLM-188, 2026-10-16) moved the stone realm to chapter 2 (levels
+> 6–18) and its unlock to the end of chapter 1's main questline. APIs named here were checked against Minecraft 26.1.2
+> and NeoForge 26.1.2.116 on 2026-10-13 and 2026-10-14, except where marked *verify*.
 >
-> **Milestones since 2026-10-29** (RLM-504,
-> [ADR 0058](../decisions/0058-player-systems-before-world-content.md)): M1 is the character to level 18
-> and M2 the world of chapters 1 and 2. Where this document stages world content as M1 and then M2, its M1 is M2's
-> first stage and its M2 the rest of M2.
+> **Stages:** the portal belongs to M2's first step, v0.1.0, where chapters 1 and 2 can be played from start to end;
+> v0.2.0 adds the Lodge's hall with its five seal gates ([roadmap](../roadmap.md#m2-in-two-steps),
+> [ADR 0086](../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)).
 
 ## At a glance
 
@@ -65,7 +64,7 @@
 | Realm | Signet (working name) | How a player gets the signet | What unlocks the realm | Portal colour |
 | --- | --- | --- | --- | --- |
 | Overworld | none | - | always open | green `#5DBB63` |
-| Stone realm (Undervault) | Signet of the Undervault | in M1 the reward of chapter 1's last main quest, the realm's unlock quest; from M2 crafted from the Illusioner's Stone Signet Shard, 4 diamonds and 4 stone (RLM-395); the quest shop sells a lost one, up to 3 times | that quest, at about level 6 | slate blue `#7A8FB0` |
+| Stone realm (Undervault) | Signet of the Undervault | crafted from the Illusioner's Stone Signet Shard, 4 diamonds and 4 stone (RLM-395); the quest shop sells a lost one, up to 3 times | that quest, at about level 6 | slate blue `#7A8FB0` |
 | Desert realm (Sunwastes) | Signet of the Sunwastes | crafted around the Sun Signet Shard, which the stone realm's boss drops at 100%, with 2 Rubies, 2 Netherite Scraps, 2 Sand and 2 Red Sand (RE-9, RLM-395; the twins' recipe, Matěj, 2026-10-26, RLM-432) | its main-chain quest after the stone realm boss | gold `#E8B84A` |
 | Tundra realm (Everwinter) | Signet of the Everwinter | the same, around the Ice Signet Shard, with a different stone realm gem: 2 Sapphires, 2 Netherite Scraps, 2 Snow Blocks and 2 Ice | its own quest after the same boss | ice white `#BFF4FF` |
 | Fire realm (Ashfire) | Fire Signet | from the realm before it, by the same rule | the quest after that realm's boss | red `#E0502C` |
@@ -102,7 +101,7 @@ gets its own portal of Holy Stone bricks (RLM-302). Colours are proposals and li
   checks the player's unlock first, then the frame:
   - **complete,** with the opening empty (air, or blocks such as grass that are replaced when something is placed
     there) or already filled with this frame's own portal blocks (a switch): the opening fills with portal blocks of
-    that realm, and the action bar says "The portal opens onto Undervault";
+    that realm, and the action bar says "The portal opens onto the Undervault";
   - **incomplete:** nothing lights, the action bar says "The frame is incomplete", and particles mark every missing
     or wrong block for a few seconds, so the player sees what is left (the visible-progress rule of the
     [realm design](realms.md#puzzles-and-traps)).
@@ -128,10 +127,10 @@ hoppers have nothing to take.
 | Action on the sealstone | Result |
 | --- | --- |
 | right-click with a signet of a realm the player has unlocked | opens the portal onto the signet's realm, or switches it there at once; the signet stays in the hand |
-| right-click with the signet of the realm a lit portal already shows | nothing changes; "The portal already opens onto Undervault" |
+| right-click with the signet of the realm a lit portal already shows | nothing changes; "The portal already opens onto the Undervault" |
 | right-click with a signet of a realm the player has not unlocked | refused, with the realm's hint: "You are not eligible to open a portal to the stone realm. Unlocked by completing The Ominous Chief quest." (Matěj, 2026-10-20) |
 | right-click with the realm's own signet on a frame inside that realm | opens it onto return, or keeps it there, as the sneak gesture does (Matěj, 2026-10-28: "the portal in the Undervault would get activated by the same signet") |
-| right-click with another realm's signet on a frame inside a realm | refused: "This portal leads only back to Overworld", because no portal links two realms (Matěj, RLM-188) |
+| right-click with another realm's signet on a frame inside a realm | refused: "This portal leads only back to the Overworld", because no portal links two realms (Matěj, RLM-188) |
 | right-click with an empty hand | the action bar shows where the portal opens onto, or "The portal is closed" for a dark one |
 | sneak and right-click with an empty main hand, whatever the off hand holds | in Overworld, closes the portal (setting none); inside a realm, opens it onto return, or switches it back to return |
 | break the sealstone | the portal closes, and the sealstone drops as an item without its setting; one a trip built drops nothing ([Building a portal](#building-a-portal)) |
@@ -191,19 +190,17 @@ hoppers have nothing to take.
     chain. Beating the boss is what "completing" a realm means; the realm itself has no completion flag
     ([realm design](realms.md#opening-the-next-realm));
   - **the Signet of the Undervault** is crafted around the **Stone Signet Shard**, the Illusioner's piece of the old
-    signet: Overworld's final boss (M2, RLM-321) drops it. In M1 there is no Illusioner, so the signet stays a reward
-    of the stone realm's unlock quest, the last quest of chapter 1's main questline, The Ominous Chief (the roadmap's
-    "locked until chapter 1's main questline unlocks it"; Undervault opens at about level 6, and since RLM-306 its
-    entry level, 6, is required too, [Access and unlocks](#access-and-unlocks)). The same quest grants the unlock in
-    both milestones;
+    signet: Overworld's final boss (RLM-321) drops it. No quest hands the signet out: the quest against him, The
+    Ominous Chief, grants the realm's unlock (the roadmap's "locked until chapter 1's main questline unlocks it";
+    Undervault opens at about level 6, and since RLM-306 its entry level, 6, is required too,
+    [Access and unlocks](#access-and-unlocks)), and the next one asks for the crafted signet;
   - **a lost signet comes back from the quest shop** or from its boss. After a realm's final boss quest, a shop in the
-    quest journal (the Lodge Merchant tab, RLM-407, M2) sells the signet of the realm that boss unlocks, as a whole
+    quest journal (the Lodge Merchant tab, RLM-407) sells the signet of the realm that boss unlocks, as a whole
     item, not its shard: repeatable up to 3 times, for a price relative to the signet's level that does not rise
     with purchases. The Signet of the Undervault costs 50 copper coins, the lowest of RLM-284's coins (Matěj,
     2026-10-24), and its quest stays locked until the Illusioner quest is done. After 3 purchases only the boss is
     left; with keep inventory, losing a signet 4 times should be rare. This replaces the first version's repeatable
-    quest that gave a new Signet of the Undervault for a few copper ingots. M1's case is
-    [open question 4](#open-questions);
+    quest that gave a new Signet of the Undervault for a few copper ingots;
   - **when the next two chapters are the twins** (chapters 3 and 4: Sunwastes and Everwinter), the boss before them
     drops one shard per realm it opens: Undervault's final boss, Astone, the Unbroken, drops the Sun Signet Shard and
     the Ice Signet Shard, with the Stone Heart for the Skyhearth Medallion, all three at 100% on every kill (Matěj,
@@ -216,12 +213,11 @@ hoppers have nothing to take.
   - **an optional side realm's signet** comes from wherever its design puts it: a chest at 100% in an instanced
     dungeon, which is rebuilt for every run, or a trade that restocks; never a random drop, and never a chest found
     only once (PR-15).
-- **Nothing depends on luck, and from M2 every signet can be replaced** (M1's lost Signet of the Undervault is
-  [open question 4](#open-questions)): each source is a quest reward, a guaranteed drop, a recipe or the quest shop. A
-  lost signet is bought back, up to 3 times, or crafted again from a boss the player can always replay: another
-  Illusioner kill gives another Stone Signet Shard, and every later boss waits in its dungeon, since an NPC sells the
-  keys of dungeons already done (LE-2). A lost signet never locks the realm again, because the unlock belongs to the
-  player.
+- **Nothing depends on luck, and every signet can be replaced:** each source is a quest reward, a guaranteed drop, a
+  recipe or the quest shop. A lost signet is bought back, up to 3 times, or crafted again from a boss the player can
+  always replay: another Illusioner kill gives another Stone Signet Shard, and every later boss waits in its dungeon,
+  since an NPC sells the keys of dungeons already done (LE-2). A lost signet never locks the realm again, because the
+  unlock belongs to the player.
 
 ## Access and unlocks
 
@@ -239,8 +235,8 @@ hoppers have nothing to take.
   core mod sets FTB Teams' `setPartyCreationFromAPIOnly(true)`, so nobody joins a party and gets its realm unlocks and
   chapter advancements. The unlock is per player. Its tasks are the player's own progress, never "have the signet",
   which a trade could complete:
-  - **the stone realm's:** the last quest of chapter 1's main questline; in M1 it also rewards the Signet of the
-    Undervault, which the player crafts from M2 on ([Realm signets](#realm-signets)). Q2 writes it;
+  - **the stone realm's:** chapter 1's final boss quest, The Ominous Chief, against the Illusioner; the player then
+    crafts the signet from his shard ([Realm signets](#realm-signets)). Q2 writes it;
   - **a later main-path realm's:** the main-chain step after the boss or bosses whose drops its signet takes, with a
     task such as defeating that boss (`realmforge:boss_defeated`). The chapter that adds the realm writes it.
 - **The access requirement:** the realm dimension's entry in `realmforge:dimension_rules` holds it
@@ -286,7 +282,7 @@ hoppers have nothing to take.
 - **What a locked realm shows elsewhere:** a portal someone else opened onto it looks the same as for anyone (its
   colour, particles and sound), so a player sees where a friend went. The realm's hint says how to unlock it. A
   realm map with locked realms and their hints (RE-7) is a later view, in the guide (RLM-102, approved for M4 in
-  RLM-116) or a screen of its own; M1 needs none.
+  RLM-116) or a screen of its own; M2 needs none.
 - **No operator bypass:** a creative player needs the unlock and the entry level like anyone else, so tests and
   playtests see the real rule. `/advancement grant @s only realmforge:realm/stone`, or a QA command, unlocks a realm
   for testing, and `/qa level 6` gives the level.
@@ -461,7 +457,7 @@ without one; never in a realm. This answers the realm design's
 
 - **Beds in a realm do nothing,** and they do not explode either, so a bed is no trap there. The realm's dimension
   type sets vanilla's `minecraft:gameplay/bed_rule` to `can_sleep: never`, `can_set_spawn: never`,
-  `explodes: false` and an `error_message` such as "Beds only work in Overworld".
+  `explodes: false` and an `error_message` such as "Beds only work in the Overworld".
   `ServerPlayer#startSleepInBed` then refuses with that message and sets no spawn point. The Nether's rule explodes
   instead.
 - **Respawn anchors do not work there** (`minecraft:gameplay/respawn_anchor_works: false`): as in Overworld, a
@@ -805,7 +801,23 @@ dimension rules and access:
     sets no spawn point and does not explode; a spawn point set in a realm by command still respawns the player in
     Overworld.
 
-## What M1 takes from this
+## The first gate without the hall
+
+The Lodge's hall over the breach, where five seal gates stand in a ring ([chapter 1, Part
+4](../lore/chapters/01-the-ominous-tale.md#part-4-the-hall-over-the-breach)), comes in v0.2.0 (RLM-726). In v0.1.0 the
+quest book tells it in one quest, so nothing in the game may count on the player having seen a gate:
+
+- **The first gate a player sees is the one they build.** The quests after the told hall teach the Gatewright Bricks,
+  the sealstone and the frame, one step each.
+- **It stays dark, and the quest says why:** a gate needs a signet, and the chief has it. A player who tries the
+  sealstone early reads "The portal is closed", so quest and block agree.
+- **It lights at the chapter's end,** with the signet the player crafts from the Illusioner's shard.
+- **The hall changes no rule of this document.** Its five gates are cracked and shut, blocks of the structure and not
+  portals; the player's own frame stays the only way into a realm.
+
+How the quest book tells the hall itself is the [realm design](realms.md#overworld)'s.
+
+## What M2 builds from this
 
 W2 is split in two (Matěj, RLM-128; the roadmap holds the plan):
 
@@ -818,11 +830,13 @@ W2 is split in two (Matěj, RLM-128; the roadmap holds the plan):
   Undervault, the portal's fields in `content/realms/` (the Overworld entry's included) and the synced registry, the
   linking and building (trip-built frames drop nothing), the sealstone's gestures, the look and the sounds. It uses
   vanilla particles and sounds; textures are placeholders until the art pipeline makes them.
-- **Q2** (chapters 1 and 2) adds the stone realm's unlock quest, which rewards the unlock and the Signet of the
-  Undervault, and the quests that walk through the frame. Until then `/give`, `/advancement grant` and the QA mod
+- **Q2** (chapters 1 and 2) adds the stone realm's unlock quest, which rewards the unlock, the quest that asks for the
+  crafted signet, and the quests that walk through the frame. Until then `/give`, `/advancement grant` and the QA mod
   stand in.
-- **M2** brings the Illusioner and his Stone Signet Shard (RLM-321), the signet's recipe, and the quest shop that
-  sells a lost signet (the Lodge Merchant tab, RLM-407), whose buy quests the quest pipeline generates (Q1, RLM-37).
+- **With the rest of v0.1.0** come the Illusioner and his Stone Signet Shard (RLM-321), the signet's recipe, and the
+  quest shop that sells a lost signet (the Lodge Merchant tab, RLM-407), whose buy quests the quest pipeline generates
+  (Q1, RLM-37).
+- **v0.2.0** brings the Lodge's hall with its five seal gates (RLM-726).
 - **Later:** the "Return to last death" scroll (RLM-155); the desert and tundra signets with M4's realms; a tinted
   overlay; our own sounds (A3); a realm map; shared quests in a party (RLM-156).
 
@@ -874,7 +888,7 @@ His decisions of 2026-10-23 and 2026-10-24 on signets (RLM-395, from RLM-351's s
     master signet, and no quest takes, cuts or sends a signet ([Realm signets](#realm-signets)).
 16. **Final bosses drop shards, never signets:** at 100%, every kill, the shard the next signet's recipe takes in its
     middle, with 4 of the previous realm's ore or gem and 4 of the new realm's theme block. The Illusioner's is the
-    Stone Signet Shard (M2); in M1 the last quest of chapter 1 still gives the Signet of the Undervault.
+    Stone Signet Shard.
 17. **A quest shop sells a lost signet,** up to 3 times, after the boss quest: the Signet of the Undervault for 50
     copper coins, locked until the Illusioner quest is done. It replaces the repeatable quest of the first version.
 
@@ -950,9 +964,7 @@ and W2b. Two questions are open (3 and 4); questions 1 and 2 are decided:
 3. **The signet after the twins** needs the guaranteed drop of both twin bosses
    ([Realm signets](#realm-signets)), but the recipe rule has one shard in the middle. Proposal: each twin boss drops
    one half of the next realm's shard, and the two halves craft into the shard. It matters with M4's twin realms.
-4. **A lost Signet of the Undervault in M1.** M1 has neither the Illusioner (M2, RLM-321) nor the Lodge Merchant
-   (M2, in RLM-407's own description), so its signet has only the one quest reward, and the signet source check
-   ([Data](#data-contentrealms)) asks for a renewable source. Proposal: M1 already gets the shop's one signet quest
-   (50 copper, up to 3 times, unlocked by The Ominous Chief), since coins (RLM-284, labelled `m1`) and the quest
-   pipeline (Q1) are M1 work; the rest of the tab stays M2. The pipeline can write that quest since Q1-4 (RLM-424),
-   and its check refuses chapter 1's quests (Q2) if they hand the signet out without such a source.
+4. **A lost Signet of the Undervault without the Illusioner.** **Closed with M2's plan (RLM-688):** v0.1.0 has both the
+   Illusioner (RLM-321), who drops the shard on every kill, and the Lodge Merchant's signet quest (RLM-407; 50 copper,
+   up to 3 times, unlocked by The Ominous Chief), so no stage of the game hands the signet out as a reward without a
+   renewable source. The signet source check ([Data](#data-contentrealms)) stays.

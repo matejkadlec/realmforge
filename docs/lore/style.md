@@ -7,7 +7,9 @@
 > limited names became recommendations. Updated on 2026-10-20 (RLM-245, RLM-265): Asgard and Atlantis, and when a
 > sentence puts "the" before a realm. Updated on 2026-10-27 (RLM-464) for the approved chapters 1 and 2
 > ([chapters](chapters/01-the-ominous-tale.md), RLM-351) and the names of RLM-357: their fixed terms, the Nether in
-> the lore, and "Name, the Title". How to write new story and quests: the [practices](practices.md) (RLM-413).
+> the lore, and "Name, the Title". Updated on 2026-12-30: how a
+> chapter's title reads (RLM-334), and Overworld takes "the" in a sentence like every realm (RLM-337, RLM-555). How to
+> write new story and quests: the [practices](practices.md) (RLM-413).
 
 ## Voice
 
@@ -38,10 +40,11 @@
 | Type | Form | Length | Example |
 | --- | --- | --- | --- |
 | Quest title | Title Case, like vanilla advancements; no end punctuation | 1–5 words | Raise the Gate |
+| Chapter title (quest book, guide) | the chapter's title with its realm's level range, which comes from data and is never typed into the title; no chapter number and never the word "chapter" (Matěj, 2026-10-20, RLM-334). Where the guide needs a word for it, "arc". Our documents, code and ids keep "chapter N" | title 1–5 words | The Ominous Tale (Lv. 1 - 10); The Weight of Stone (Lv. 6 - 18) |
 | Quest description | the giver's voice, then what to do; the task list comes from data | 1–3 sentences, at most 50 words | "The plan shows a frame of plain stone around one keystone. Stand it up somewhere you can find again." Maren |
 | Item, block or mob type name | Title Case, like vanilla; no flavour in the name | 1–3 words | Gatewright Bricks |
 | Character name (a unique NPC or boss) | a name, a title, or both, written "Name, the Title" with no article before the name ("Fight Illusioner, the Ominous Chief"; without the title, "the Illusioner") ([Names](#names)) | 1–6 words | Maren Vell; Halcyar, the Dust-Crowned; the Stonebound |
-| Realm name | the realm's name from the [outline](outline.md#the-realms), never with an article as a name, label or title (Matěj, RLM-188); a sentence that refers to the realm takes "the" where it reads naturally, as with the Nether ("Enter the Nether", "I was at the Nether"), and every realm's entry quest is titled "Enter the {realm}" (Matěj, 2026-10-19, RLM-265); where a player first meets it (the guide, the arrival title), a plain subtitle with its element follows (Matěj, RLM-139) | name 1–3 words, subtitle 2 words | Undervault — Stone Realm |
+| Realm name | the realm's name from the [outline](outline.md#the-realms), never with an article as a name, label or title (Matěj, RLM-188); a sentence that refers to the realm takes "the" almost everywhere, as with the Nether ("Enter the Nether", "I was at the Nether"), the Overworld too ("the Overworld's roads", "back to the Overworld"; Matěj, 2026-10-31, RLM-337), and every realm's entry quest is titled "Enter the {realm}" (Matěj, 2026-10-19, RLM-265); where a player first meets it (the guide, the arrival title), a plain subtitle with its element follows (Matěj, RLM-139) | name 1–3 words, subtitle 2 words | Undervault — Stone Realm |
 | Flavour line (item tooltip lore) | one sentence, no mechanics | at most 12 words | "Warm to the touch, though nothing near it burns." |
 | Mechanics in a tooltip | generated from data, never written in prose | - | - |
 | Realm arrival line | what the player sees, hears or smells | one sentence, at most 15 words | "Cold air rises from below, smelling of dust and old stone." |
@@ -58,8 +61,8 @@
 | Use | For | Not |
 | --- | --- | --- |
 | Realmforge | the whole world | Minecraft, the server, this world |
-| realm (lower case); a realm's name in Title Case, without an article except where a sentence reads naturally with one ("Enter the Deepholm") | a custom dimension | dimension, world, plane |
-| Overworld, without an article | the starting world, where every gate opens | the surface, home world |
+| realm (lower case); a realm's name in Title Case, without an article as a name, a label or a title, with "the" almost everywhere in a sentence ("Enter the Deepholm", "back to the Overworld") | a custom dimension | dimension, world, plane |
+| Overworld | the starting world, where every gate opens | the surface, home world |
 | the Wall | the five forged realms around Overworld | the barrier, the ring |
 | Ithari | the long-lived people of the Gatewrights, the Wayfarers and Skyhearth | elves, gods, the old race |
 | signet; each realm's is the "Signet of the {Realm}" | the item that opens a realm (Matěj, 2026-10-20) | key, rune, stone (keys are dungeon keys), sigil (the old name), master signet (there is none, RLM-395) |
@@ -115,7 +118,7 @@ for the story around it.
 - **Pronounceable on first read.** One to three syllables per part, no accents in `en_us` names, and no
   apostrophes inside invented words (a plain English possessive, as in the Wayfarers' Lodge, is fine).
 - **One name per thing,** the same in every text. A name that changes is a bug.
-- **Places:** a realm's name has no article (Undervault, Unmade Isles), though a sentence may put one before it
+- **Places:** a realm's name has no article (Undervault, Unmade Isles), though a sentence puts "the" before it
   ([Text types](#text-types)); other places are one English compound or
   `the <adjective or noun> <noun>` (the Void Cathedral).
 

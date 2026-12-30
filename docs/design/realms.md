@@ -18,10 +18,9 @@
 > [leveling.md](leveling.md); the Nether and End: [ADR 0025](../decisions/0025-remove-the-nether-and-end.md), amended
 > by [ADR 0032](../decisions/0032-v1-realm-layout-amends-the-nether-and-end-removal.md).
 >
-> **Milestones since 2026-10-29** (RLM-504,
-> [ADR 0058](../decisions/0058-player-systems-before-world-content.md)): M1 is the character to level 18
-> and M2 the world of chapters 1 and 2. Where this document stages world content as M1 and then M2, its M1 is M2's
-> first stage and its M2 the rest of M2.
+> **Stages:** the world of chapters 1 and 2 is M2, in two steps: v0.1.0, where both chapters can be played from start to
+> end, and v0.2.0, which adds the parts the quest book only tells until then
+> ([roadmap](../roadmap.md#m2-in-two-steps), [ADR 0086](../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)).
 
 ## At a glance
 
@@ -42,20 +41,20 @@ optional dungeon.
 | [Fire realm](#the-fire-realm) | Ashfire | 40–52 | 7 | later | fire | black and red plains, burnt trees, lava lakes, volcanoes, grounded dragons |
 | [Void realm](#the-void-realm) | Unmade Isles | 48–60 | 8, the last of v1 | later | void | islands joined by bridges and chains, guard towers, the Void Cathedral and the finale, malachite gear |
 
-**Names** (Matěj, RLM-139 and RLM-188): the names players read, from the [lore outline](../lore/outline.md#the-realms).
-**A realm's name has no article** (Matěj, 2026-10-15 and 2026-10-16): Overworld, Undervault, Sunwastes,
-Everwinter, Skyhearth, Deepholm, Quagmire, Ashfire, Unmade Isles, in every text and every document, as a name, a label
-or a title. **A sentence that refers to the realm takes "the" where it reads naturally,** as with the Nether ("Enter
-the Nether", "I was at the Nether"), and **every realm's entry quest is titled "Enter the {realm}"** (Matěj,
-2026-10-19, RLM-265, refining RLM-188's "never 'the', anywhere"; [style guide](../lore/style.md#text-types)). Where a
-player first meets one (the guide, the arrival title), it carries a plain subtitle with its element, such as
-"Undervault — Stone Realm". This document keeps "stone realm", "desert realm" and so on as plain descriptions, and
-so does the refusal at the realm portal's sealstone: "You are not eligible to open a portal to the stone realm."
-(Matěj, 2026-10-20). Renamed on 2026-10-15: the Rimefields became Everwinter, the Forgefire Ashfire, and the Brink
-Unmade Isles (RLM-188). Renamed later: Olympus became Asgard (2026-10-17, RLM-245), and the prehistoric Prestoria
-became the water realm Atlantis (2026-10-19, RLM-265); on 2026-10-22 Asgard became Skyhearth and Atlantis Deepholm,
-to drop borrowed mythology (RLM-357,
-[ADR 0054](../decisions/0054-skyhearth-and-deepholm-amend-asgard-and-atlantis.md)).
+**Names** (Matěj, RLM-139 and RLM-188): the names players read, from the
+[lore outline](../lore/outline.md#the-realms). **A realm's name has no article** (Matěj, 2026-10-15 and 2026-10-16):
+Overworld, Undervault, Sunwastes, Everwinter, Skyhearth, Deepholm, Quagmire, Ashfire, Unmade Isles, in every text and
+every document, as a name, a label or a title. **A sentence that refers to the realm takes "the" almost everywhere,**
+as with the Nether ("Enter the Nether", "I was at the Nether"), the Overworld too ("back to the Overworld"; Matěj,
+2026-10-31, RLM-337), and **every realm's entry quest is titled "Enter the {realm}"** (Matěj, 2026-10-19, RLM-265,
+refining RLM-188's "never 'the', anywhere"; [style guide](../lore/style.md#text-types)). Where a player first meets
+one (the guide, the arrival title), it carries a plain subtitle with its element, such as "Undervault — Stone Realm".
+This document keeps "stone realm", "desert realm" and so on as plain descriptions, and so does the refusal at the
+realm portal's sealstone: "You are not eligible to open a portal to the stone realm." (Matěj, 2026-10-20). Renamed on
+2026-10-15: the Rimefields became Everwinter, the Forgefire Ashfire, and the Brink Unmade Isles (RLM-188). Renamed
+later: Olympus became Asgard (2026-10-17, RLM-245), and the prehistoric Prestoria became the water realm Atlantis
+(2026-10-19, RLM-265); on 2026-10-22 Asgard became Skyhearth and Atlantis Deepholm, to drop borrowed mythology
+(RLM-357, [ADR 0054](../decisions/0054-skyhearth-and-deepholm-amend-asgard-and-atlantis.md)).
 
 ## Progression rules
 
@@ -104,16 +103,15 @@ to drop borrowed mythology (RLM-357,
   shards). Not every dungeon or boss is. Levels can also come from repeatable instanced dungeons.
 - **A main questline ends at about two thirds of its band,** so the next realm opens at the start of its own band,
   and the top of a band holds harder optional content a player comes back for.
-- **Levels 1–10 are Overworld's, and Undervault opens at about level 6.** The old "levels 1–5 in Overworld" is gone. Mob
-  levels follow the player, never below a realm's entry level (Matěj, 2026-10-16, RLM-240;
+- **Levels 1–10 are Overworld's, and Undervault opens at about level 6.** The old "levels 1–5 in Overworld" is gone.
+  Mob levels follow the player, never below a realm's entry level (Matěj, 2026-10-16, RLM-240;
   [apotheosis.md](apotheosis.md#mob-levels-and-loot)). A realm is entered from its entry level on, beside its unlock
   (RLM-306, [ADR 0076](../decisions/0076-a-realm-is-entered-from-its-entry-level-on.md), which replaces the earlier
-  "no hard level lock"). Undervault opens through
-  chapter 1's main questline, whose last step is the realm's unlock quest and also gives the Signet of the Undervault
-  ([realm portal spec](realm-portal.md#access-and-unlocks)). Overworld's own final boss gates Undervault once it exists
-  (Matěj, 2026-10-16; [Overworld](#overworld)). The item rule of [Opening the next realm](#opening-the-next-realm)
-  (RE-9) covers Undervault too once that boss exists (M2): the Illusioner drops the Stone Signet Shard, crafted with
-  diamonds, Overworld's most precious gem, and stone into the Signet of the Undervault (RLM-395).
+  "no hard level lock"). Undervault opens through chapter 1's main questline, whose final boss quest, against the
+  Illusioner, is the realm's unlock quest ([realm portal spec](realm-portal.md#access-and-unlocks); Matěj, 2026-10-16;
+  [Overworld](#overworld)). The item rule of [Opening the next realm](#opening-the-next-realm) (RE-9) covers
+  Undervault too, since that boss comes in v0.1.0: the Illusioner drops the Stone Signet Shard, crafted with diamonds,
+  Overworld's most precious gem, and stone into the Signet of the Undervault (RLM-395).
 - 1 stat point (Matěj, 2026-10-15, RLM-196) and about 1 skill point per level; spell limits per chapter as in D4
   (RLM-54), only a rough guide for active spells since 2026-11-04 (RLM-624): the real guide is the tree's shape, 2–3
   spells a row, a row for every 5 points spent in the tree (RLM-631; it was a row every 6 levels), about 5–6 spells
@@ -145,7 +143,7 @@ What stays (RLM-194, M4, where the first pickaxe above netherite comes):
   Ascent on, each needing that tier's pickaxe; they spawn from the start, so a first visitor sees ores they cannot
   mine yet, and they are probably curio materials, not gear. The recipes of the pickaxes above netherite are open
   ([open question 13](#open-questions)).
-- **In M1** nothing is gated: no pickaxe above netherite exists yet. M1 keeps Undervault's harder blocks (RLM-450), its
+- **In M2** nothing is gated: no pickaxe above netherite exists yet. M2 keeps Undervault's harder blocks (RLM-450), its
   ancient debris (W2a) and the netherite templates in its dungeon loot (W6).
 
 ### Gear archetypes
@@ -274,7 +272,7 @@ Puzzles are welcome under these rules (Matěj, 2026-10-12, replacing the earlier
   drops, at 100% and on every kill, the unique material the next signet's recipe needs, so the boss is always a
   source. Every signet takes its realm's shard in the middle, 4 of the previous realm's ore or gem on the sides and 4
   of the new realm's theme block in the corners: the Signet of the Undervault the Illusioner's Stone Signet Shard, 4
-  diamonds and 4 stone (M2; in M1 chapter 1's last quest still gives it).
+  diamonds and 4 stone.
 - **The twins' signets** (Matěj, 2026-10-26, RLM-432) keep the shard in the middle and take two of each ingredient:
   the Signet of the Sunwastes 2 Rubies at the top and bottom, 2 Netherite Scraps left and right, 2 Sand in the top left
   and bottom right corners and 2 Red Sand in the other two; the Signet of the Everwinter 2 Sapphires, 2 Netherite
@@ -304,30 +302,41 @@ The layout of every realm assumes cheap travel; nobody walks 1,000–10,000 bloc
 
 ### Overworld
 
-Chapter 1 (levels 1–10), the realm of M2. Identity: home.
+Chapter 1, The Ominous Tale (levels 1–10), the realm of M2. Identity: home.
 
 - **The first story realm** (Matěj, 2026-10-16), kept close to vanilla plus the pack's world mods. The Nether and End
   are removed ([ADR 0025](../decisions/0025-remove-the-nether-and-end.md)).
-- **Its own dungeons, bosses and loot** come with a later milestone, and its final boss is what a player must kill to
-  enter Undervault from then on (Matěj, 2026-10-16). Until then chapter 1's main questline, ending with the Stone
-  Signet, is the gate, and RLM-224's "Prepare" quest stands before the quest that enters Undervault. M1 has no Overworld
-  dungeon or boss (Matěj chose option b on RLM-188, 2026-10-16).
-- **M2 brings them** (Matěj, 2026-10-19, RLM-264): a main questline of 2–3 zombie, skeleton or spider dungeons, then
-  pillagers, illagers and evokers to the chapter's end, with raid quests on the way (RLM-320). The final boss is an
-  elite Illusioner at level 8 in an Illusioner tower, a world structure, with the tower's other mobs at about level 6
-  and no Blindness (RLM-321). The other world dungeons come from mods ([Structures from other
-  mods](#structures-from-other-mods)).
+- **Its own dungeons, final boss and loot** come in M2's first step, v0.1.0 (Matěj, 2026-10-19, RLM-264): a main
+  questline of 2–3 zombie, skeleton or spider dungeons, then pillagers, illagers and evokers to the chapter's end, with
+  raid quests on the way (RLM-320). The final boss is an elite Illusioner at level 8 in an Illusioner tower, a world
+  structure, with the tower's other mobs at about level 6 and no Blindness (RLM-321). His death is what opens
+  Undervault (Matěj, 2026-10-16), and he drops the Stone Signet Shard the player crafts the signet from. RLM-224's
+  "Prepare" quest stands before the quest that enters Undervault. The other world dungeons come from mods
+  ([Structures from other mods](#structures-from-other-mods)).
+- **What v0.2.0 adds** (Matěj, 2026-12-27, RLM-688): the arena of Maren's Trial (RLM-745), the Lodge's great hall over
+  the breach with Maren's memory (RLM-408, RLM-726), Maren's Image (RLM-738), and the Bastille with its quest
+  (RLM-398).
+- **The Lodge's hall and the first gate without the hall** (v0.1.0, RLM-688). The Lodge is a voice in the quest book,
+  and so is the hall. After the illager quests one quest, "The Hall Over the Breach", tells it as something that has
+  happened, and the player only checks it off: the great hall in the mountains, the breach under it, the five cracked
+  gates, the empty vault, the stolen signet, and the chisel marks on the oldest gate, as chapter 1's Part 4 has them.
+  Nothing sends the player to look for a hall that is not there. The first gate a player sees is their own: the quests
+  after it teach the Gatewright Bricks and the sealstone, and the player raises a realm portal, which stays dark,
+  because the Ominous Chief still has the signet. Once he is dead and the signet is forged, it lights. When the hall
+  exists, the same quest sends the player to it, and nothing else in the questline changes
+  ([realm portal spec](realm-portal.md#the-first-gate-without-the-hall),
+  [chapter 1](../lore/chapters/01-the-ominous-tale.md#in-v010)).
 - **The hub.** Every realm's way back leads to Overworld. [Realm portals](realm-portal.md) link like the
   Nether's (Matěj, RLM-128), so players build as many as they like, anywhere, and waystones they place make
   Overworld the node between realms (TR-7). With cheap waystones the hub costs no walking. As a place, the hub
-  waits (Matěj, RLM-139): in M1 the Wayfarers' Lodge is a voice in the quest book, and a Lodge house in a village,
+  waits (Matěj, RLM-139): in v0.1.0 the Wayfarers' Lodge is a voice in the quest book, and a Lodge house in a village,
   with NPCs and services that grow each chapter (WF-8), may come with the M4 village overhaul
   ([lore outline](../lore/outline.md#decisions)). Skyhearth, from about level 15, is the second hub: the place of
   quests, not of portals ([The hub realm](#the-hub-realm)).
 
 ### The stone realm
 
-Name: **Undervault**. Chapter 2 (levels 6–18), the realm of M2. Identity: earth and stone. Mining is its main
+Name: **Undervault**. Chapter 2, The Weight of Stone (levels 6–18), the realm of M2. Identity: earth and stone. Mining is its main
 profession: it is the mine of the whole game, in the spirit of Stoneblock (Matěj, RLM-188). As the first sealed realm
 it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-the-nether-and-end.md)).
 
@@ -390,7 +399,7 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
 - **Mobs:** stone-looking mobs and animated statues, each variant with one clear role (BM-11); a rock mob that climbs
   and a timid critter that flees into the rock; animals too, such as a "Stoneshroom" stone cow; shulkers with grey as
   their default colour (the source of shulker shells).
-- **Natural structures:** the **Hewn's Mine** (M2, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
+- **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a
   profession. The two look nothing alike (Matěj, 2026-10-25, RLM-432: Cairnfolk houses replace the mines with friendly
@@ -403,7 +412,7 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   | --- | --- | --- | --- |
   | Catacombs, an open catacomb like the interior part of Mine Cells | instanced, procedural | a treasury | none, or minibosses |
   | Stone arena with an altar, a procedural run whose end room is the altar arena | instanced, procedural | the boss, summoned at the altar | 1 |
-  | Dwarf-like fortress in the rock, the Cairnfolk's old hold (RLM-317) | open-world structure | none (no completion) | 0–2 minibosses: one is **Rubia**, an optional boss of living ruby and stone, who drops the Living Ruby (M3 or later, RLM-253; the fortress itself can come in M2) |
+  | Dwarf-like fortress in the rock, the Cairnfolk's old hold (RLM-317) | open-world structure | none (no completion) | 0–2 minibosses: one is **Rubia**, an optional boss of living ruby and stone, who drops the Living Ruby (M3 or later, RLM-253; the fortress itself is v0.2.0) |
 
   The netherite upgrade smithing template is a fairly common item in every Undervault dungeon's loot (Matěj,
   2026-10-15).
@@ -415,12 +424,13 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   and finishes the chapter's main chain. The Keykeepers sell the keys again for repeat runs (LE-2). The catacombs are
   a dungeon type of their own (W6), separate from Prisoner's Kingdom, a real Overworld dungeon (Matěj, 2026-10-25 and
   2026-10-27, RLM-456).
-- **What M1 takes from this** (a proposal for the M1 tasks, not a plan change): W2a's dimension is this realm's
-  worldgen (the one-floor cave, the stone types and their hardness, the ancient debris, the sub-regions); W3's 1–2
-  custom mobs (D11) are two animated statues (a melee and a caster archetype); W6's type A (ends in the boss's lair)
-  is the stone arena and type B (ends in a treasury) the catacombs, both with netherite templates in their loot;
-  W5's boss fights in the arena. The fortress waits for M2's world-structure dungeons (RLM-317), the Cairnfolk houses
-  for M4 (RLM-448), and the gems and the full material set grow as later tasks need them.
+- **What v0.1.0 takes from this:** W2a's dimension is this realm's worldgen (the one-floor cave, the stone types and
+  their hardness, the ancient debris, the sub-regions); W3's 1–2 custom mobs (D11) are two animated statues (a melee
+  and a caster archetype); W6's type A (ends in the boss's lair) is the stone arena and type B (ends in a treasury)
+  the catacombs, both with netherite templates in their loot; W5's boss fights in the arena. The Hewn's Mine
+  (RLM-429), Halcyar's Chamber (RLM-451), the fortress (RLM-317) and the catacombs' vault, traps and riddles (RLM-752)
+  come in v0.2.0, the Cairnfolk houses in M4 (RLM-448), and the gems and the full material set grow as later tasks
+  need them.
 
 ### The desert realm
 
@@ -498,7 +508,7 @@ level 15, no chapter. Identity: the heavens. Matěj's rules (2026-10-15, RLM-188
 - **Everywhere else** (RLM-147): NPCs generated in structures, with random names and simple quests ("do a task, get
   a reward"). A few important campaign NPCs keep one title-like name in every structure, as bosses do (for example
   "The Wanderer"), like Twilight Forest's Questing Ram, who sets a task the campaign needs.
-- **No custom NPCs in M1.**
+- **No custom NPCs in v0.1.0.** The first is Maren's Image, in v0.2.0 (RLM-738).
 
 ### The water realm
 
@@ -702,10 +712,14 @@ RLM-188):
 
 ## Milestones
 
-- **M1:** Overworld (chapter 1, levels 1–10) and Undervault (chapter 2, levels 6–18), with no Overworld dungeon or
-  boss.
-- **M2:** Overworld's dungeons, questline and final boss, and the first world structures in Overworld and Undervault
+- **M2, first step (v0.1.0):** Overworld (chapter 1, levels 1–10) and Undervault (chapter 2, levels 6–18), playable
+  from start to end: Overworld's dungeons, questline and final boss, Undervault with its two instanced dungeons and
+  Astone, and other mods' world structures in both
   (RLM-264, [ADR 0044](../decisions/0044-third-party-mods-by-milestone.md)).
+- **M2, second step (v0.2.0):** the arena of Maren's Trial, the Lodge's hall, Maren's Image and the Bastille in
+  Overworld; the Hewn's Mine, Halcyar's Chamber, the fortress and the catacombs' vault, traps and riddles in Undervault
+  (RLM-688, [ADR 0086](../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). v0.1.0 is no release:
+  the [first published version](../roadmap.md#the-first-published-version) has both realms in full.
 - **M4:** Sunwastes and Everwinter (dimensions 2 and 3, chapters 3 and 4), with their world structures, the gated ores
   (RLM-194), and the removal of the Nether and End.
 - **Later:** Skyhearth, Deepholm, Quagmire, Ashfire, and the Void realm as the

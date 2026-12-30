@@ -15,11 +15,13 @@
 - Each part is the story first, then **In the game**: the quests, structures and tickets behind it.
 - Maren's lines in quotes are drafts for her dialogue and the quest journal.
 - **Proposal** marked something new that Matěj's picks needed; every one is decided now ([Decisions](#decisions)).
-- The whole chapter is M2's: the Overworld questline (RLM-320), Maren's Trial (RLM-397), the Bastille (RLM-398) and the
-  Illusioner (RLM-321). M1's quest book tells a short version ([In M1](#in-m1)).
-- **Milestones since 2026-10-29** (RLM-504,
-  [ADR 0058](../../decisions/0058-player-systems-before-world-content.md)): M1 is the character to level 18 and M2
-  the world of chapters 1 and 2. This chapter's M1 (the short version) is M2's first stage, and its M2 the rest of M2.
+- Players read the chapter's title as "The Ominous Tale (Lv. 1 - 10)", never with a number or the word "chapter"
+  (RLM-334).
+- The whole chapter is M2's, in two steps ([roadmap](../../roadmap.md#m2-in-two-steps),
+  [ADR 0086](../../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). In v0.1.0 it can
+  be played from start to end, and the quest book tells a short version, with the parts that are not in the game yet
+  ([In v0.1.0](#in-v010)); v0.2.0 adds those parts. This full text goes into the in-game guide, much later (Matěj,
+  2026-11-04).
 
 ## Part 1: A Letter From the Sky
 
@@ -230,11 +232,11 @@ At the stone gate, the one the chisels hit hardest, she lays her hand on the sto
 
 **In the game**
 
-- **The hall:** a unique custom structure, one per world, found with the Wayfarer's Compass. Matěj builds it with
-  WorldEdit (RLM-393), and it is imported, with the five cracked seal gates as our own blocks.
+- **The hall** (v0.2.0, RLM-726): a unique custom structure, one per world, found with the Wayfarer's Compass. Matěj
+  builds it with WorldEdit (RLM-393), and it is imported, with the five cracked seal gates as our own blocks.
 - **A mirror call** for the scene: the vault and the chisel marks.
-- **Maren's memory** is a walk-and-talk scene (M2, RLM-408): her younger self walks a path through the hall with timed
-  lines, while the camera stays with the player. A camera can come later with RLM-396.
+- **Maren's memory** is a walk-and-talk scene (v0.2.0, RLM-408): her younger self walks a path through the hall with
+  timed lines, while the camera stays with the player. A camera can come later with RLM-396.
 
 ## Part 5: The Gate
 
@@ -332,19 +334,26 @@ Not part of the main story, loosely tied to it, and not every structure needs on
   - Dungeons and Taverns' Illager Manor, a huge manor with several evokers (decided 24 October).
 - **Kept out:** the Ancient City and other higher-level structures, which wait for their own decision.
 
-## In M1
+## In v0.1.0
 
-M1 has no NPCs, illager structures or Illusioner, so its quest book tells a short version with Maren's lines as letters:
+v0.1.0 has the whole questline, its structures and the Illusioner, but not everything the parts above show. Maren
+speaks only in the quest book, whose short texts carry her lines (Matěj, 2026-12-28, RLM-746). Part by part (RLM-320):
 
-1.  her letter;
-2.  "Why It Has to Be You";
-3.  the first levels and spells;
-4.  the gate (Part 5);
-5.  the last quest, which gives the Signet of the Undervault as its reward, as it does today, with no story for where it
-    came from.
+1.  **Part 1:** the letter gives Skyhearth's Mirror as an item (RLM-718), without Maren's Image. A quest of the first
+    levels and spells stands in for Maren's Trial, then her talk about why it has to be the player is told.
+2.  **Part 2:** as written.
+3.  **Part 3:** as written, without the Bastille: the Illager Fort leads straight to the hall.
+4.  **Part 4:** told, not seen. One quest tells the hall over the breach as something that has happened: the five cracked
+    gates, the empty vault, the stolen signet and the chisel marks (RLM-728). Maren's memory is left out.
+5.  **Part 5:** as written: the bricks, the sealstone and the frame, which stays dark.
+6.  **Part 6:** as written: the Illusioner in Illager Invasion's tower. His quest opens Undervault and ends the
+    chapter, so the level cap rises to 18.
+7.  **Part 7:** as written, with Maren's words in the quest book: the player crafts the signet from the shard. No quest
+    hands it out.
 
-It leaves out Maren's line about the mirror's light and the one raven (Part 1): M1 has no mirror, and her letters keep
-coming. When M2 brings the rest, Parts 1 to 7 replace it.
+**v0.2.0 adds** Maren's Trial with its arena (RLM-397, RLM-745), Maren's Image (RLM-738), the Bastille (RLM-398), the
+Lodge's hall (RLM-726) and Maren's memory in it (RLM-408). Which of them the
+[first published version](../../roadmap.md#the-first-published-version) needs is open.
 
 ## Decisions
 

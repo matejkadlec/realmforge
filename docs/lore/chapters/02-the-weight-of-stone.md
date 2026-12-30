@@ -17,13 +17,14 @@
 - Maren's lines in quotes are drafts for her dialogue and the quest journal. The Keykeeper's and the Stonebound's lines
   are drafts for their quest text.
 - **Proposal** marks something new that the beats needed, all listed again at the end ([Proposals](#proposals)).
-- **Milestones:** M1 has the realm, the netherite quests, the Hewn Sentinels and Chanters, the catacombs, the stone
-  arena and Astone, with the quest book as the only voice. M2 brings the Hewn's Mine, the Golem Works, Halcyar's
-  Chamber, the gem ores and the mirror scenes; Rubia's quest and Skyhearth come in M3 or later. The part [In M1](#in-m1)
-  shows M1's short version.
-- **Milestones since 2026-10-29** (RLM-504,
-  [ADR 0058](../../decisions/0058-player-systems-before-world-content.md)): M1 is the character to level 18 and M2
-  the world of chapters 1 and 2. This chapter's M1 (the short version) is M2's first stage, and its M2 the rest of M2.
+- Players read the chapter's title as "The Weight of Stone (Lv. 6 - 18)", never with a number or the word "chapter"
+  (RLM-334).
+- **Milestones:** the chapter is M2's, in two steps ([roadmap](../../roadmap.md#m2-in-two-steps),
+  [ADR 0086](../../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). In v0.1.0 it can
+  be played from start to end, with 12 main quests and the quest book as the only voice ([In v0.1.0](#in-v010)). v0.2.0
+  adds the Hewn's Mine, Halcyar's Chamber, the riddles and light beams, and the mirror scenes with Maren's Image.
+  Rubia's quest and Skyhearth come in M3 or later. This full text goes into the in-game guide, much later (Matěj,
+  2026-11-04).
 
 ## Part 1: Under the World
 
@@ -54,12 +55,12 @@ She hesitates, which she rarely does.
 
 **In the game**
 
-- **Quest 1, "Enter the Undervault"** (beat 2; M1; the entry quest's title rule, RLM-265): step through the gate. The
+- **Quest 1, "Enter the Undervault"** (beat 2; v0.1.0; the entry quest's title rule, RLM-265): step through the gate. The
   arrival title is "Undervault — Stone Realm", and the arrival line is "Cold air rises from below, smelling of dust and
   old stone."
-- **Quest 2, "Why the Wayfarer Goes Down"** (beat 3): a mirror scene in M2 (with the arrival); in M1 the same lines are
-  quest book text. In M2 her Image looks around and up before she speaks, played by the scene runner that Maren's
-  walk-and-talk scene brings (RLM-408).
+- **Quest 2, "Why the Wayfarer Goes Down"** (beat 3): a mirror scene in v0.2.0 (with the arrival); in v0.1.0 the same
+  lines are quest book text. In v0.2.0 her Image looks around and up before she speaks, played by the scene runner
+  that Maren's walk-and-talk scene brings (RLM-408).
 - **Levels:** about 6 to 10 near the arrival, 10 to 14 farther out and 14 to 18 in the deepest parts (the realm design).
   Mobs take the nearest player's level, never below the realm's floor (W1, RLM-303).
 - **The glowstone** is already in Undervault's worldgen (`content/worldgen/`).
@@ -94,11 +95,11 @@ pickaxe will get through it, slowly. Netherite is better: it lasts longer, digs 
 
 **In the game**
 
-- **Quest 3, "The Gatewrights' Forge-Stock"** (beats 4 and 5; M1): dig up 4 Ancient Debris. The reward is one Netherite
-  Upgrade Smithing Template. The number is confirmed in a test world. The errand's opening is a mirror scene in M2.
-  Ancient debris generates only below the walkable floor, at a medium rate, never exposed to air (RLM-449). The Nether's
-  story is the quest's text.
-- **Quest 4, "Tools of the Undervault"** (beat 6; M1; "The Right Tool" until Matěj renamed it on 4 November,
+- **Quest 3, "The Gatewrights' Forge-Stock"** (beats 4 and 5; v0.1.0): dig up 4 Ancient Debris. The reward is one
+  Netherite Upgrade Smithing Template. The number is confirmed in a test world. The errand's opening is a mirror scene
+  in v0.2.0. Ancient debris generates only below the walkable floor, at a medium rate, never exposed to air (RLM-449).
+  The Nether's story is the quest's text.
+- **Quest 4, "Tools of the Undervault"** (beat 6; v0.1.0; "The Right Tool" until Matěj renamed it on 4 November,
   RLM-624): craft a Netherite Pickaxe. Its text (decided 27 October; "Hella" is a nod to the Nether): "Hella tough.
   Lasts longer, digs faster and doesn't burn on top of that. You may want to make some copies of the smithing template
   first." "Digs faster" still holds: netherite mines faster than diamond, if by less than first planned, as diamond
@@ -140,11 +141,11 @@ mine caves in. The tremors come from below, from the seal chamber nobody has rea
 
 **In the game**
 
-- **The Cairnfolk** (beat 7): quest text in M1 and M2. Their houses and Keykeepers come in M4 (RLM-448).
-- **Quest 5, "Overcome the Obedient"** (beat 8; M1; renamed 27 October): defeat 10 Hewn Sentinels and 10 Hewn Chanters.
-  Both are in the game now (W3) and stay Undervault's most common mobs. More Undervault mobs come later: the Hewn Hound,
-  the Stone Snail and the Stone Bat (RLM-430, M4).
-- **The tremors** (beat 9): story only in M1. The real ambient tremor (a short camera shake and dust from the ceiling,
+- **The Cairnfolk** (beat 7): quest text in v0.1.0 and v0.2.0. Their houses and Keykeepers come in M4 (RLM-448).
+- **Quest 5, "Overcome the Obedient"** (beat 8; v0.1.0; renamed 27 October): defeat 10 Hewn Sentinels and 10 Hewn
+  Chanters. Both are in the game now (W3) and stay Undervault's most common mobs. More Undervault mobs come later: the
+  Hewn Hound, the Stone Snail and the Stone Bat (RLM-430, M4).
+- **The tremors** (beat 9): story only in M2. The real ambient tremor (a short camera shake and dust from the ceiling,
   no blocks broken) comes later (RLM-431, M4).
 
 ## Part 4: The Hewn's Mine
@@ -169,9 +170,9 @@ You have to find the Overseers, one after another, and defeat them.
 
 **In the game**
 
-- **Quest 6, "Find the Hewn's Mine"** (beat 10; M2, RLM-429): visit it.
-- **Quest 7, "The Overseers' Watch"** (beat 10; M2; the title is a Proposal): defeat 3 Hewn Overseers. They live only in
-  the mine, so the quest doesn't check where they fall (decided 27 October).
+- **Quest 6, "Find the Hewn's Mine"** (beat 10; v0.2.0, RLM-429): visit it.
+- **Quest 7, "The Overseers' Watch"** (beat 10; v0.2.0; the title is a Proposal): defeat 3 Hewn Overseers. They live
+  only in the mine, so the quest doesn't check where they fall (decided 27 October).
 - **The mine** (RLM-429, Matěj's design): an open-world structure in Undervault with 5×5 shafts of the Vaultwood set,
   rails, empty minecarts and minecarts with Vaultwood Chests, loot in Vaultwood Chests, ancient debris exposed in the
   rock (an exception to the realm design's rule), and no boss.
@@ -207,7 +208,7 @@ When the seventh wave falls, the spawner goes quiet, and so do the works, for th
 
 **In the game**
 
-- **Quest 8, "The Golem Works"** (beat 11; M2; main story, decided 26 October): finish all 7 waves of the Abandoned
+- **Quest 8, "The Golem Works"** (beat 11; v0.1.0; main story, decided 26 October): finish all 7 waves of the Abandoned
   Factory's golem trial, "Factory Remnant", which the mod marks with its own advancement ("Mechanical Warfare"). Nothing
   is added to the trial or replaced, and there is no boss (decided 27 October). Its place after the Hewn's Mine is
   decided too (27 October).
@@ -257,9 +258,9 @@ shows through the cracks in its shell. The gem keeps it moving.
 
 **In the game**
 
-- **Quest 9, "Ore for the Cairnfolk"** (beat 12; M1 as a quest): hand in 16 Emeralds and 8 Ancient Debris, and get the
-  catacomb key (decided 27 October; it was 10 Raw Gold and 10 Emeralds). In M1 and M2 it is a quest in the quest book,
-  with the Keykeeper's lines as its text and no NPC.
+- **Quest 9, "Ore for the Cairnfolk"** (beat 12; v0.1.0 as a quest): hand in 16 Emeralds and 8 Ancient Debris, and get
+  the catacomb key (decided 27 October; it was 10 Raw Gold and 10 Emeralds). In v0.1.0 and v0.2.0 it is a quest in the
+  quest book, with the Keykeeper's lines as its text and no NPC.
 - **The Cairnfolk house and its Keykeeper** (beat 12; M4, RLM-448): a generated Cairnfolk with a random name in every
   house, like a villager with a profession, who trades the same and sells the key again for repeat runs. The house's
   look is a Proposal (RLM-448), sometimes with 2–3 houses together as a hamlet. Until M4 this part is quest text, and
@@ -269,7 +270,7 @@ shows through the cracks in its shell. The gem keeps it moving.
 - **The ores** (RLM-449): iron, gold and emerald anywhere, below the floor too; ruby, sapphire and topaz anywhere, less
   often (RLM-433); ancient debris only below the floor; coal and diamond stay Overworld's. Gravel and tuff will generate
   in Undervault too.
-- **Quest 10, "The Signet's Marks"** (beat 14; M2, with the gem ores, RLM-433): mine one ore of each gem. Only mining
+- **Quest 10, "The Signet's Marks"** (beat 14; v0.1.0, with the gem ores, RLM-433): mine one ore of each gem. Only mining
   counts, not gems from Sentinels or chests. The dull veins are story only: the world doesn't change, the Cairnfolk say
   it does.
 - **The gem hearts** (beat 15; in the game since W3): Sentinels come in Sapphire, Ruby and Topaz variants, and each
@@ -301,14 +302,16 @@ key to the stone arena, where the keeper waits.
 
 **In the game**
 
-- **Quest 11, "The Catacombs"** (beat 16; M1): clear them to the treasury. The treasury holds the arena key, every time.
+- **Quest 11, "The Catacombs"** (beat 16; v0.1.0): clear them to the treasury. The treasury holds the arena key, every
+  time.
 - **The dungeon** (W6, RLM-36): an instanced dungeon behind a Dungeon Portal Base, opened with the catacomb key, and a
   dungeon type of its own, separate from Prisoner's Kingdom (decided 25 October), which is a real dungeon in
   Overworld, not only a test dungeon (decided 27 October, RLM-456). Each run is built for the player who opens it, so
   the story never gives it a fixed place.
-- **The riddles and light beams** come with the dungeon puzzle work, so M1's catacombs may have none yet.
+- **The riddles and light beams** come in v0.2.0, with the treasury's vault and traps (RLM-752); v0.1.0's catacombs
+  have none.
 - **The founder's statues** (beat 17): a set piece in the catacombs' rooms (RLM-280); Maren's line is a mirror scene in
-  M2. What it means is lore: it is the face the player will recognize much later (chapter 8). Nothing near it shows
+  v0.2.0. What it means is lore: it is the face the player will recognize much later (chapter 8). Nothing near it shows
   cells, bars or cages. How he fell is the story the Lodge tells: Maren believes it, and it is wrong
   ([outline](../outline.md#the-war-700-years-ago)).
 - **Proposal, Netherius:** the enemy Maren can name, in her last line here (RLM-767). Without that line the scene still
@@ -347,7 +350,7 @@ charge he stands still for a few breaths, as if trying to remember what he was d
 
 **In the game**
 
-- **Quest 12, "Halcyar's Chamber"** (beat 19; M2 as a Proposal; main story, the last boss quest before Astone; RLM-451):
+- **Quest 12, "Halcyar's Chamber"** (beat 19; v0.2.0; main story, the last boss quest before Astone; RLM-451):
   defeat Halcyar, the Dust-Crowned.
 - **The structure** (decided 26 October): generated in Undervault, an open-world structure like the Hewn's Mine, with
   its Plinth Knights and Halcyar placed when it generates. It needs no key. It can be one of our dungeon types placed as
@@ -411,8 +414,8 @@ visible.
 **In the game**
 
 - **The First Forging** (beat 1): lore only, on the seal chamber's murals and in a guide entry.
-- **Quest 13, "The Stonebound"** (beat 20; M1, the stone arena's end room): reach the seal chamber. The keeper gives the
-  item that calls the trial to the altar; in M1 the quest book gives it.
+- **Quest 13, "The Stonebound"** (beat 20; v0.1.0, the stone arena's end room): reach the seal chamber. The keeper
+  gives the item that calls the trial to the altar; in v0.1.0 the quest book gives it.
 - **The stone arena** (W6, RLM-36): an instanced dungeon behind a Dungeon Portal Base, opened with the arena key, ending
   in the seal chamber.
 - **The Stonebound** (renamed 25 October; he was the Scribe in the Stone in the lore outline): Undervault's Sealbound.
@@ -441,11 +444,11 @@ Only by defeating the guardian could anyone take them. That is why she had to fa
 
 **In the game**
 
-- **Quest 14, "Astone, the Unbroken"** (beat 22; M1, W5's boss with three phases): call her to the altar and defeat her.
-  Astone is she/her (decided 27 October). In the story she falls once and for all (decided 27 October). In the game
-  every run of the stone arena is a new instance with its own Astone, so the fight repeats like any dungeon boss's, with
-  no story reason. The fight comes in the same run as quest 13, right after it, since the seal chamber is the arena's
-  end room; if the run closes first, the summoning item stays with the player for a later run.
+- **Quest 14, "Astone, the Unbroken"** (beat 22; v0.1.0, W5's boss with three phases): call her to the altar and
+  defeat her. Astone is she/her (decided 27 October). In the story she falls once and for all (decided 27 October). In
+  the game every run of the stone arena is a new instance with its own Astone, so the fight repeats like any dungeon
+  boss's, with no story reason. The fight comes in the same run as quest 13, right after it, since the seal chamber is
+  the arena's end room; if the run closes first, the summoning item stays with the player for a later run.
 - **Her drops** (beat 23; decided 25 October): the Stone Heart, the Sun Signet Shard and the Ice Signet Shard, all three
   on every kill (confirmed 27 October).
 - **The twins' signets** (decided 26 October, RLM-432): each shard in the middle of its recipe.
@@ -476,9 +479,9 @@ The bond on your strength loosens again. The seals have weighed you twice now, a
 
 **In the game**
 
-- **Quest 15, "Home With the Shards"** (beat 24; M1, the chapter's last quest): show the shards to Maren's Image (a
-  mirror scene in M2, quest book text in M1). The quest grants chapter 2's advancement, and the level cap rises to 30.
-  Chapter 3 begins there.
+- **Quest 15, "Home With the Shards"** (beat 24; v0.1.0, the chapter's last main quest): show the shards to Maren's
+  Image (a mirror scene in v0.2.0, quest book text in v0.1.0). The quest grants chapter 2's advancement, and the level
+  cap rises to 30, where chapter 3 begins; until chapter 3 exists it rises to 20 (Matěj, 2026-12-28, RLM-773).
 - **Maren's invitation** (decided 27 October) leads into "Rise to Skyhearth" (below).
 
 ## Later (M3 or later): Rise to Skyhearth
@@ -511,12 +514,13 @@ sky.
 
 Not part of the main story, each with "visit" plus one goal, rewarding XP, a few items and some coins:
 
-- **"Rubia in the Ruby Seams"** (beat 18; M3 or later, RLM-253; decided 27 October: the fortress can come in M2, but her
-  quest works only from M3 on): where the tremors split the deepest ruby seams, the stone itself woke. Rubia is living
-  rock of ruby and stone, no servant and no villain: she guards the seams as a beast guards its den. She lives in the
-  dwarf-like fortress in the rock, the Cairnfolk's old hold, which they left to her (RLM-317). She drops the Living
-  Ruby, which Bonnie, the Jeweler wants in Skyhearth. She stays optional (decided 26 October).
-- **"The Crypt Under the Stone"** (beat 27; M2, RLM-316): Dungeons Enhanced's Deep Crypt, moved from chapter 1. An
+- **"Rubia in the Ruby Seams"** (beat 18; M3 or later, RLM-253; decided 27 October: the fortress can come in M2, since
+  2026-12-27 in v0.2.0, but her quest works only from M3 on): where the tremors split the deepest ruby seams, the
+  stone itself woke. Rubia is living rock of ruby and stone, no servant and no villain: she guards the seams as a
+  beast guards its den. She lives in the dwarf-like fortress in the rock, the Cairnfolk's old hold, which they left to
+  her (RLM-317). She drops the Living Ruby, which Bonnie, the Jeweler wants in Skyhearth. She stays optional (decided
+  26 October).
+- **"The Crypt Under the Stone"** (beat 27; v0.1.0, RLM-316): Dungeons Enhanced's Deep Crypt, moved from chapter 1. An
   underground crypt of tombs, tunnels and a treasure room, built from about ten kinds of rooms; most tombs and tunnels
   hold one or two skeleton spawners. The goal: break 2 of its spawners.
 - **"An Axe to Align" and "A Shovel to Suit"** (beat 6): the netherite side quests of Part 2.
@@ -528,22 +532,32 @@ Not part of the main story, each with "visit" plus one goal, rewarding XP, a few
 the Cairnfolk houses (RLM-448), the catacombs and the stone arena (W6), Halcyar's Chamber (RLM-451), the dwarf-like
 fortress (RLM-317), Dungeons Enhanced's Deep Crypt and Dungeon Variant (RLM-316).
 
-## In M1
+## In v0.1.0
 
-M1 has the realm, the Sentinels and Chanters, the catacombs, the stone arena and Astone, and no NPCs or mirror scenes.
-Its quest book tells chapter 2 with Maren's lines as letters and the Keykeeper's and the Stonebound's as quest text:
+v0.1.0 has the realm with its gem ores, the Sentinels and Chanters, the Golem Works, the catacombs, the stone arena and
+Astone, and no NPCs or mirror scenes. Its quest book tells the chapter in 12 main quests, with Maren's lines, the
+Keykeeper's and the Stonebound's as quest text:
 
-1.  "Enter the Undervault", with Maren's letter on why you go down;
-2.  "The Gatewrights' Forge-Stock", then "Tools of the Undervault" and its two side quests;
-3.  "Overcome the Obedient";
-4.  "Ore for the Cairnfolk", which gives the catacomb key;
-5.  "The Catacombs", whose treasury gives the arena key;
-6.  "The Stonebound", where the quest book gives the item that calls the trial;
-7.  "Astone, the Unbroken";
-8.  "Home With the Shards", which raises the level cap to 30.
+1.  "Enter the Undervault";
+2.  "Why the Wayfarer Goes Down";
+3.  "The Gatewrights' Forge-Stock";
+4.  "Tools of the Undervault", with its two side quests;
+5.  "Overcome the Obedient";
+6.  "The Golem Works";
+7.  "Ore for the Cairnfolk", which gives the catacomb key;
+8.  "The Signet's Marks";
+9.  "The Catacombs", whose treasury gives the arena key;
+10. "The Stonebound", where the quest book gives the item that calls the trial;
+11. "Astone, the Unbroken";
+12. "Home With the Shards", which raises the level cap to 20 until chapter 3 exists (RLM-773). Maren's invitation to
+    Skyhearth is left out until there is a way up.
 
-When M2 brings the rest (the Hewn's Mine, the Golem Works, the gem ores, Halcyar's Chamber and the mirror scenes), Parts
-1 to 11 replace it. Rubia's quest and Skyhearth follow in M3 or later.
+"The Crypt Under the Stone" is there as an optional quest.
+
+**v0.2.0 adds** the Hewn's Mine with its two quests (RLM-429, RLM-428), Halcyar's Chamber (RLM-451), the catacombs'
+vault, traps and riddles (RLM-752), the dwarf-like fortress (RLM-317) and the mirror scenes with Maren's Image
+(RLM-738). Which of them the [first published version](../../roadmap.md#the-first-published-version) needs is open.
+Rubia's quest and Skyhearth follow in M3 or later.
 
 ## Proposals
 
@@ -555,7 +569,7 @@ Matěj approved the text with these proposals in it; each can still change in it
 - **The quest order** around Matěj's quests: "The Signet's Marks" with the Keykeeper (Part 6).
 - **"The Overseers' Watch"**, the title of the mine's second quest (Part 4).
 - **The Cairnfolk house's look** (Part 6, RLM-448).
-- **Halcyar's Chamber:** M2, the repeat after a while, the hall-of-welcome lore (rewritten 27 October) and Maren's line
+- **Halcyar's Chamber:** the repeat after a while, the hall-of-welcome lore (rewritten 27 October) and Maren's line
   about Skyhearth's stone (Part 8, RLM-451).
 - **The summoning item's name,** "the Weighing Stone" (Part 9).
 - **New lines of 27 October**, written for Matěj's comments: the keeper's relief (Part 1), the Miners' picks cracking
@@ -563,7 +577,7 @@ Matěj approved the text with these proposals in it; each can still change in it
   (Parts 9 and 10).
 - **Added after the approval** (RLM-767), a proposal of its own: Netherius, the enemy Maren names at the founder's statue
   (Part 7).
-- **The mirror scenes:** five in M2, where the story turns: the arrival with "Why the Wayfarer Goes Down" (Part 1), the
-  Forge-Stock (Part 2), the founder's statue (Part 7), Halcyar's Chamber (Part 8) and "Home With the Shards" (Part 11).
-  Maren's other lines are quest journal text in her voice, and she is never in the seal chamber: the Stonebound's
-  message has to be carried.
+- **The mirror scenes:** five in v0.2.0, where the story turns: the arrival with "Why the Wayfarer Goes Down" (Part
+  1), the Forge-Stock (Part 2), the founder's statue (Part 7), Halcyar's Chamber (Part 8) and "Home With the Shards"
+  (Part 11). Maren's other lines are quest journal text in her voice, and she is never in the seal chamber: the
+  Stonebound's message has to be carried.

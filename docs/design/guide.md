@@ -77,14 +77,16 @@ The Character tab opens its sub-tabs as a second row:
   notable loot, a boss's loot table); items have no entries of their own. A Spells sub-tab would repeat these
   lists; searching a spell's name finds the entry that lists it.
 - **Left:** the tabs, then the entries of the selected tab grouped by chapter, newest chapter last. A chapter the
-  player has not reached is one line ("Chapter 3: locked") without titles, so nothing is spoiled. Character and Basics
-  entries mostly belong to chapter 1 and are readable from the start; a system that arrives with a later chapter
-  names that chapter.
+  player has not reached is one line ("Locked arc") without a number or a title, so nothing is spoiled. Character and
+  Basics entries mostly belong to chapter 1 and are readable from the start; a system that arrives with a later
+  chapter names that chapter.
 - **Right:** the selected entry: title, chapter, a one-line summary, the text, a facts block and related entries.
   Item and spell icons in the facts block show their tooltip on hover; a related entry opens on click. Back returns
   to the previous entry; the guide reopens where the player left it.
 - **Search** (top right) replaces the left list with the matching entries of all tabs while it holds text.
-- Names in the sketches are examples, not content.
+- Names in the sketches are examples, not content. Where they say "Chapter 1" for short, the player reads the chapter's
+  title with its level range, "The Ominous Tale (Lv. 1 - 10)": no text in the guide has a chapter number or the word
+  "chapter", and where it needs a word, it says "arc" ([style guide](../lore/style.md#text-types), RLM-334).
 
 Rewards are not a separate list: each realm, dungeon and boss entry lists what it gives, and searching an item's
 name finds the entries that list it ("where does this drop?").
@@ -210,10 +212,13 @@ entries with its content.
 
 **M4** (The world grows; Matěj, 2026-10-13), which brings chapters 3 and 4 with their twin realms (Sunwastes and
 Everwinter) and more dungeons and bosses, so the unlock rule matters and there is content to look up. The entries
-for the content of chapters 1 and 2 (Overworld and Undervault, M1) are written in the same milestone. M1 (v0.1.0) has
+for the content of chapters 1 and 2 (Overworld and Undervault, M2) are written in the same milestone. v0.1.0 has
 one sealed realm, its dungeons and one boss, which the quest book describes; the guide there would widen the
-vertical slice. Q1 (the quest pipeline, M1) keeps quest descriptions as data, so a quest
+vertical slice. Q1 (the quest pipeline) keeps quest descriptions as data, so a quest
 can later point to a guide entry without rewriting it.
+
+**The full chapter texts** ([chapters](../lore/chapters/01-the-ominous-tale.md)) go into the guide too, much later than
+its first version (Matěj, 2026-11-04, RLM-514); the quest book tells the short versions.
 
 ## Decisions
 
@@ -226,7 +231,8 @@ Matěj's answers of 2026-10-13 (RLM-116); none is open.
 2. **Milestone:** M4.
 3. **Default key:** `J`, unless a mod in the pack already uses it (checked when it is built; RLM-42's Night Vision key
    takes `N`).
-4. **Locked chapters:** one "Chapter N: locked" line.
+4. **Locked chapters:** one line that says the chapter is locked ("Chapter N: locked" until RLM-334 took the number and
+   the word "chapter" out of what players read; "Locked arc" is the working text).
 5. **Basics:** the systems too, not only the world.
 6. **Loot and ores**, replacing EMI Loot and EMI Ores: realms list their ores, dungeons their notable loot, bosses
    their full loot table with drop chances ([Loot and ores](#loot-and-ores)).
