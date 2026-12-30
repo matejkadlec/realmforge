@@ -7,7 +7,9 @@ Set in the world of Realmforge.
 
 **Status:** early development. Milestone M0 (bootstrap) provides the build, CI, the content pipeline and a single
 test item. M1, under way, builds the character to level 18 (stats, spells, gear); M2 builds the world of chapters 1
-and 2 and ends in the first release, v0.1.0. Goals: [docs/vision.md](docs/vision.md); plan:
+and 2 in two steps, v0.1.0 and v0.2.0. Nothing is published yet, and v0.1.0 will not be either: the first
+published version needs the full Overworld and Undervault and three classes
+([roadmap](docs/roadmap.md#the-first-published-version)). Goals: [docs/vision.md](docs/vision.md); plan:
 [docs/roadmap.md](docs/roadmap.md).
 
 ## How it is built
@@ -142,7 +144,8 @@ tests\test_git_clean_worktrees_windows.ps1 -Edition Desktop` runs it in the Wind
 
 ## Distribution
 
-Releases will be published on GitHub Releases, CurseForge later. Not on Modrinth.
+Nothing is published yet. From the [first published version](docs/roadmap.md#the-first-published-version) on, releases go
+to GitHub Releases, CurseForge later. Not on Modrinth.
 
 ## License
 

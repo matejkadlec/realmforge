@@ -6,7 +6,9 @@ Status: Accepted (amends [0044](0044-third-party-mods-by-milestone.md),
 [0038](0038-apotheosis-carries-gear-rarity-affixes-gems-and-enchanting.md) and
 [0041](0041-dungeon-containers-hold-loot-through-lootr.md) in their milestones, and the roadmap's decision D7);
 amended by [0066](0066-the-curio-rule-ends-artifacts-joins-and-immersive-armors-stays-out.md) (Artifacts placed item by item,
-Immersive Armors rejected), 2026-10-31; curios and Artifacts moved to M3 or later, noted 2026-11-04 (RLM-624)
+Immersive Armors rejected), 2026-10-31; curios and Artifacts moved to M3 or later, noted 2026-11-04 (RLM-624);
+amended by [0086](0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md) (v0.1.0 is not released, M2 comes in
+two steps, and the reading aid for older documents ends), 2026-12-30
 
 ## Context
 

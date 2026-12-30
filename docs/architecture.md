@@ -11,7 +11,9 @@
 > everything below is planned; today the item pipeline and the empty feature skeleton (M1 task F1: the packages of
 > [4.2](#42-packages-of-the-core-mod), `network/`, `client/` and the import check) exist. M1 and M2 build most of it;
 > parts that come later are marked with their milestone (M3, M4, ...). Since 2026-10-29 M1 is the character to level
-> 18 and M2 the world of chapters 1 and 2 ([ADR 0058](decisions/0058-player-systems-before-world-content.md)).
+> 18 and M2 the world of chapters 1 and 2 ([ADR 0058](decisions/0058-player-systems-before-world-content.md)), in
+> two steps, v0.1.0 and v0.2.0, neither of them a release by itself
+> ([ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)).
 >
 > **Living document.** When code and this document disagree, fix one of them in the same PR. Changing one of the
 > decisions recorded in [ADR 0014](decisions/0014-core-mod-architecture.md) needs a new ADR
@@ -561,10 +563,11 @@ Player and entity data lives in NeoForge data attachments, one per rate of chang
     What clients show about other players (levels, cast bars) comes from attachments synced to every tracker or
     from payloads ([17.2](#172-what-syncs-how)).
 - **Saved shapes stay readable.** NeoForge logs an attachment that fails to decode and skips it
-  (`AttachmentHolder#deserializeAttachments`), so the next save drops that player's data. From the first release
-  (v0.1.0) on, a saved `Codec` therefore changes only compatibly: a new field is `optionalFieldOf` with a default,
+  (`AttachmentHolder#deserializeAttachments`), so the next save drops that player's data. From the first
+  published version on (not v0.1.0, which is no release,
+  [ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)), a saved `Codec` therefore changes only compatibly: a new field is `optionalFieldOf` with a default,
   and a change that cannot be expressed that way adds a version field and a migration. JUnit keeps a saved sample
-  of every released shape and decodes it.
+  of every published shape and decodes it.
 - Computed values (attribute modifiers, spell modifiers) are derived from these attachments and the registries,
   never treated as a source of truth ([8.2](#82-where-modifiers-come-from)).
 - **In code (F3):** each owner package declares its attachments in a `<Feature>Attachments` class
@@ -3736,7 +3739,7 @@ opened with the Prisoner's Kingdom Key, and W6 brings the real types. What later
 
 ```yaml
 # planned fields (names are examples)
-placement: instance                  # world_structure later (M2, 15.6)
+placement: instance                  # world_structure later (v0.2.0, 15.6)
 theme: realmforge:crypt              # block palette: a processor list (see below)
 ending: {type: realmforge:boss_lair, boss: realmforge:hollow_warden}   # or realmforge:treasury, ... (W5, W6)
 encounters: {budget_per_room: [2, 4], mobs: realmforge:crypt}           # W6
@@ -4127,7 +4130,7 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   room's own blocks are remapped, and a container's loot table must exist), and `LICENSE` and `NOTICE` next to
   third-party rooms, except the two sources that carry none (`COPYING` next to a new LGPL-3.0 source's). `rooms/check.py` checks the size, the data version, the
   ids, the loot tables, the connectors, each jigsaw's pool, which must be a vanilla template pool or a room
-  pool some sidecar lists (it becomes a template pool for world structures, M2), and the data markers: every
+  pool some sidecar lists (it becomes a template pool for world structures, v0.2.0), and the data markers: every
   structure block is one, in data mode, naming a marker of [15.3](#153-generation-pure-first-then-minecraft), with one
   entrance marker at most. A room in a dungeon type's pool also holds no fluid (water, lava, a waterlogged block,
   kelp or seagrass) that can reach its sides or floor: a fluid flows down and sideways, and from there out of the
@@ -4432,9 +4435,11 @@ Spike 3 built this and measured it; the numbers and the reasons are in
 
 ### 15.6 World structures (M2)
 
-Moved from M4 to M2 on 2026-10-19, starting with Undervault's dwarf-like fortress (RLM-317,
-[ADR 0044](decisions/0044-third-party-mods-by-milestone.md)); other mods' world structures are placed by realm through
-our data pack, Structurify and Lithostitched processors (RLM-315, RLM-316). The same dungeon type format with
+Moved from M4 to M2 on 2026-10-19 ([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)). Other mods' world
+structures come in M2's first step, v0.1.0: they are placed by realm through our data pack, Structurify and
+Lithostitched processors (RLM-315, RLM-316). Our own dungeon types as world structures come in its second step, v0.2.0,
+starting with Undervault's dwarf-like fortress (RLM-317,
+[ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). The same dungeon type format with
 `placement: world_structure`: the pipeline emits jigsaw `worldgen/structure`,
 `structure_set`, `template_pool` and `processor_list` files. Vanilla 26.1.2 limits jigsaw to depth 20
 (`JigsawStructure.MAX_DEPTH`) and 128 blocks from the start (`MAX_TOTAL_STRUCTURE_RANGE`); Lithostitched lifts the
@@ -5299,9 +5304,11 @@ of 2026-10-29), the same everywhere, the dev client included.
 
 - **The version** is the mod's own, from its metadata (`IModInfo#getVersion`), without the jar's `+mc<minecraft>`
   suffix. Its source is `mod_version` in `gradle.properties`; the pack's version in `pack/pack.toml` names the same
-  release, and `tools/tests/test_versions.py` keeps the two equal. The mod's version, not the pack's, because the
-  server sends the line and only the mod's metadata is in the game. It changes only with a release: 0.0.1 until the
-  first release (v0.1.0), each later milestone a minor version, the complete v1 1.0.0.
+  version, and `tools/tests/test_versions.py` keeps the two equal. The mod's version, not the pack's, because the
+  server sends the line and only the mod's metadata is in the game. It changes only when the roadmap's
+  next version is reached: 0.0.1 until v0.1.0, which is a step and not a release
+  ([ADR 0086](decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)), each later milestone a
+  minor version, the complete v1 1.0.0.
 - **The phase** is `mod_phase` next to it: Alpha until the game is feature-complete, then Beta, then empty from v1.0.0,
   which leaves out the parentheses (`message.realmforge.welcome` instead of `welcome_phase`). `neoforge.mods.toml`
   hands it to the mod as the property `phase` (`[modproperties.realmforge]`, `IModInfo#getModProperties`).
