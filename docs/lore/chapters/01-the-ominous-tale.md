@@ -8,7 +8,7 @@
 > this file and names its source. RLM-351's comments are the decision log, and RLM-357 holds the names. The story around
 > it is the [outline](../outline.md), and its texts follow the [style guide](../style.md). Lines changed after the
 > approval, on Matěj's decisions of 2026-12-28 (RLM-763, RLM-767): the shut way down (Part 1), the evoker's pay (Part 2)
-> and the signets' marks (Part 4).
+> and the signets' marks (Part 4), and two recipes corrected (Parts 5 and 7).
 
 **How to read it**
 
@@ -343,7 +343,8 @@ M1 has no NPCs, illager structures or Illusioner, so its quest book tells a shor
 5.  the last quest, which gives the Signet of the Undervault as its reward, as it does today, with no story for where it
     came from.
 
-When M2 brings the rest, Parts 1 to 7 replace it.
+It leaves out Maren's line about the mirror's light and the one raven (Part 1): M1 has no mirror, and her letters keep
+coming. When M2 brings the rest, Parts 1 to 7 replace it.
 
 ## Decisions
 

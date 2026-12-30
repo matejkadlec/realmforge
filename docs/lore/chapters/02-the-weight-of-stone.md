@@ -7,8 +7,8 @@
 > later decision by Matěj changes this file and names its source. RLM-351's comments are the decision log, and RLM-357
 > holds the names. The story around it is the [outline](../outline.md), its texts follow the [style guide](../style.md),
 > and it comes after [chapter 1](01-the-ominous-tale.md). Lines changed after the approval, on Matěj's decisions of
-> 2026-12-28 (RLM-763, RLM-767): the relief that cannot come (Part 1), the founder's end and Netherius (Part 7), and the
-> signet's mark and the shards (Part 9).
+> 2026-12-28 (RLM-763, RLM-767): the relief that cannot come (Part 1), the founder's end (Part 7), and the signet's
+> mark and the shards (Part 9). Netherius (Part 7) is a proposal, not one of those decisions.
 
 **How to read it**
 
@@ -561,8 +561,8 @@ Matěj approved the text with these proposals in it; each can still change in it
 - **New lines of 27 October**, written for Matěj's comments: the keeper's relief (Part 1), the Miners' picks cracking
   armor (Part 4), the Keykeeper on the thief (Part 6), the hall of welcome (Part 8) and the shards sealed inside Astone
   (Parts 9 and 10).
-- **New lines of 28 December** (RLM-767): Netherius, the enemy Maren names at the founder's statue (Part 7), is the
-  proposal among them.
+- **Added after the approval** (RLM-767), a proposal of its own: Netherius, the enemy Maren names at the founder's statue
+  (Part 7).
 - **The mirror scenes:** five in M2, where the story turns: the arrival with "Why the Wayfarer Goes Down" (Part 1), the
   Forge-Stock (Part 2), the founder's statue (Part 7), Halcyar's Chamber (Part 8) and "Home With the Shards" (Part 11).
   Maren's other lines are quest journal text in her voice, and she is never in the seal chamber: the Stonebound's

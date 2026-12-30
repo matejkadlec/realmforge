@@ -284,8 +284,8 @@ until the war and now floats above Overworld (Matěj, 2026-10-22). It has no sea
 are Hearthvale's refugees under their king, **Taveth**, the name the refugees gave him; the Lodge's archive and its last
 Wayfarers live there, Maren Vell among them. Unique NPCs live only here (Matěj, 2026-10-15): Edric, the Explorer, who
 remembers the green land and the dragon in the fire, Bonnie, the Jeweler, and, once the player opens the way, Torva
-Flintmark. Its people know the realms beyond Undervault and send Wayfarers into them from about level 15, and it is the
-centre of the game: its stories, quests, trades and friendships run through every later chapter (Matěj, 2026-10-17).
+Flintmark. Its people know the realms beyond Undervault and send the player on into them from about level 15, and it is
+the centre of the game: its stories, quests, trades and friendships run through every later chapter (Matěj, 2026-10-17).
 Nothing there can be built or broken.
 
 Skyhearth admits from below only those who carry a guardian's heart: a Wayfarer crafts the Skyhearth Medallion from
@@ -474,6 +474,8 @@ The outline forces none of these; each is decided elsewhere, and the lore follow
 - **The rest of the story.** The Realmforge Story Outline doc (draft 8) holds the full story: how the council caged
   the founder, Taveth's secret and why he keeps it, chapters 3 to 8 and the finale, with the ending Matěj likes
   (Maren takes the post). It waits for his review; this outline takes in each part as he approves it.
+- **The player's way back down from Skyhearth.** The way down is shut to the Ithari since the war (RLM-763); why the
+  player can still go down is written with Skyhearth's part of the story.
 - **The Lodge's hall** is one unique structure per world in M2, which Matěj builds (RLM-393); a Lodge house in a
   village may still come with the M4 village overhaul (RLM-139).
 - **Friendly NPCs in M1.** There are none (Matěj, 2026-10-15), and the M1 versions of chapters 1 and 2 work without
