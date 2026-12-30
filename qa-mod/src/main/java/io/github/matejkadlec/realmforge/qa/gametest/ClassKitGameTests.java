@@ -375,8 +375,8 @@ public final class ClassKitGameTests {
     public static void iceBarrierFillsTheMagicShieldAtOnce(GameTestHelper helper) {
         ServerPlayer player = character(helper, "qa-kit-barrier", "mage");
         StatsCommands.setBase(player, GeneratedStats.MAGIC_SHIELD, 7);
-        // A caster's Vitality adds its percents to the stat's flat points, the barrier's included (RLM-170).
-        double scale = player.getAttributeValue(GeneratedStats.MAGIC_SHIELD) / 7;
+        // A caster's Vitality adds a flat point each (RLM-529).
+        double own = player.getAttributeValue(GeneratedStats.MAGIC_SHIELD);
         StatsCommands.setBase(player, GeneratedStats.MAX_MANA, 100);
         Resources.set(player, ResourceTypes.MANA, 100);
         learn(helper, player, GeneratedSpells.ICE_BARRIER, 1);
@@ -385,14 +385,14 @@ public final class ClassKitGameTests {
         helper.assertTrue(close(Resources.amount(player, ResourceTypes.MANA), 75), "for 25 mana");
         helper.assertValueEqual(player.getEffect(GeneratedEffects.ICE_BARRIER).getDuration(), 200, "for 10 s");
         player.doTick();
-        helper.assertTrue(close(player.getAttributeValue(GeneratedStats.MAGIC_SHIELD), 17 * scale),
+        helper.assertTrue(close(player.getAttributeValue(GeneratedStats.MAGIC_SHIELD), own + 10),
                 "the stat raised by 10: " + player.getAttributeValue(GeneratedStats.MAGIC_SHIELD));
         helper.assertTrue(close(player.getData(CombatAttachments.MAGIC_SHIELD).points(), 12),
                 "the pool waiting for its refill got the 10 at once: "
                         + player.getData(CombatAttachments.MAGIC_SHIELD).points());
         player.removeEffect(GeneratedEffects.ICE_BARRIER);
         player.doTick();
-        helper.assertTrue(close(player.getData(CombatAttachments.MAGIC_SHIELD).points(), 7 * scale),
+        helper.assertTrue(close(player.getData(CombatAttachments.MAGIC_SHIELD).points(), own),
                 "the barrier's points go with it");
 
         learn(helper, player, GeneratedSpells.ICE_BARRIER, 3);
@@ -404,9 +404,9 @@ public final class ClassKitGameTests {
         }
         helper.assertValueEqual(player.getEffect(GeneratedEffects.ICE_BARRIER).getDuration(), 599,
                 "rank 3 lasts 30 s");
-        helper.assertTrue(close(player.getAttributeValue(GeneratedStats.MAGIC_SHIELD), 37 * scale),
+        helper.assertTrue(close(player.getAttributeValue(GeneratedStats.MAGIC_SHIELD), own + 30),
                 "and raises it by 30");
-        helper.assertTrue(close(player.getData(CombatAttachments.MAGIC_SHIELD).points(), 37 * scale),
+        helper.assertTrue(close(player.getData(CombatAttachments.MAGIC_SHIELD).points(), own + 30),
                 "a second cast refreshes the barrier, never stacking past the raised stat: "
                         + player.getData(CombatAttachments.MAGIC_SHIELD).points());
         logout(player);

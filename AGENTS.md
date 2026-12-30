@@ -64,7 +64,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   project moved from Minecraft 1.21.1 to 26.1.2 (RLM-65, RLM-123, RLM-124). The core mod has its feature skeleton
   (F1), datapack registries (F2), player state (F3), stats (F4) with their names, a character sheet (F4b; its tabs
   Character, Offense and Defense, a tooltip on every stat and values with one decimal since RLM-509, RLM-235 and
-  RLM-530, laid out with our flexbox-style helper, RLM-560) and raised attribute caps (F4c), Matěj's second stat numbers with bonuses by class role (melee, caster, ranged) and
+  RLM-530, laid out with our flexbox-style helper, RLM-560, one "?" whose tooltip tells race and class, RLM-626) and raised attribute caps (F4c), Matěj's second stat numbers with bonuses by class role (melee, caster, ranged) and
   Stamina, which slows the hunger drain (RLM-170, RLM-171), Physical, Projectile, Explosion and Fall Resistance
   by damage type tag, which Apotheosis's reduction affixes give (RLM-233), and the combat core (F5: spell schools, crit, dodge, resistances, our armor formula, combat text, the QA training dummy), and
   hostile mobs get levels near the nearest player's, floored per realm (W1, RLM-303), scaled by curves. The first
@@ -360,7 +360,8 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
    directory (table above). Fix the content or the generator and regenerate. CI regenerates and fails on any diff.
 3. **Every id is validated.** References use full ids (`minecraft:stick`) and must exist in the ID universe
    (vanilla snapshot + NeoForge's attributes, [ADR 0064](docs/decisions/0064-neoforges-attributes-join-the-id-universe.md),
-   + our content). Referencing ids from other mods needs the full-pack registry dump (TODO:
+   + our content); a stat rule may also name Apothic Attributes' stats
+   ([ADR 0085](docs/decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)). Referencing other ids from other mods needs the full-pack registry dump (TODO:
    Registry Dump mod, [ADR 0005](docs/decisions/0005-content-pipeline-yaml-single-source-of-truth.md)).
 4. **English everywhere in the repo**: code, comments, docs, commits, PRs, issues. The game is English only
    too: player-facing text is `LocalizedText` with `en_us` alone, and a community translation would ship as a

@@ -80,11 +80,13 @@ class GuiSprite:
 
 
 # The pictures of our windows by their file's name: the open book with its ribbon (RLM-700) and the icons on the
-# spellbook's tabs (RLM-694).
+# spellbook's tabs (RLM-694), then the character sheet's round "?" button and the same under the mouse (RLM-626).
 GUI_SPRITES: dict[str, GuiSprite] = {
     "spellbook_book": GuiSprite(452, 262, "spellbook/book"),
     "tab_spell_tree": GuiSprite(22, 16, "tab/spell_tree"),
     "tab_spell_bar": GuiSprite(22, 16, "tab/spell_bar"),
+    "help": GuiSprite(11, 11, "icon/help"),
+    "help_hover": GuiSprite(11, 11, "icon/help_hover"),
 }
 # The sizes a kind's texture may have; a GUI picture's come from GUI_SPRITES.
 _SIZES: dict[str, tuple[tuple[int, int], ...]] = {

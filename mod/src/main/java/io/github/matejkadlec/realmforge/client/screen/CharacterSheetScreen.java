@@ -1,9 +1,9 @@
 package io.github.matejkadlec.realmforge.client.screen;
 
+import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView.CharacterTab;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView.Column;
-import io.github.matejkadlec.realmforge.character.CharacterSheetView.Part;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView.PrimaryStat;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView.Row;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView.Section;
@@ -17,6 +17,7 @@ import io.github.matejkadlec.realmforge.client.screen.layout.Flex;
 import io.github.matejkadlec.realmforge.client.screen.layout.Flex.Align;
 import io.github.matejkadlec.realmforge.client.screen.layout.Flex.Insets;
 import io.github.matejkadlec.realmforge.client.screen.layout.Flex.Rect;
+import io.github.matejkadlec.realmforge.client.screen.layout.TooltipWidth;
 import io.github.matejkadlec.realmforge.client.tooltip.RightAlignedLines;
 import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import java.util.ArrayList;
@@ -30,8 +31,10 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -47,8 +50,8 @@ import org.lwjgl.glfw.GLFW;
  * marks only the column headings (Matěj, 2026-10-14). The panel is opaque, so the HUD never shows through it
  * (RLM-560), as big as its largest tab, so it keeps its size when the tab changes, and drawn smaller when it does not
  * fit the screen. The values follow the player's attributes every tick while the sheet is open. Hovering a stat shows
- * what it does; a primary stat's tooltip adds what its points give, the race's and the class's on the identity line
- * what they are and give.
+ * what it does; a primary stat's tooltip adds what its points give, and the round {@code ?} after the identity line
+ * says what the race and the class are and give, in one tooltip (RLM-626).
  *
  * <p>The Character tab: the player's model on the left, turning toward the mouse as in the inventory; on the right the
  * identity line, the XP bar with the XP toward the next level, and the primary stats, one compact row each with a mark
@@ -77,6 +80,16 @@ public final class CharacterSheetScreen extends Screen {
     private static final int MARK_SIZE = 5;
     private static final int MARK_GAP = 2;
     private static final int TOOLTIP_WIDTH = 220;
+    /** The race and class tooltip's widest wrap, and what vanilla draws round a tooltip's text on both sides. */
+    private static final int HELP_TOOLTIP_WIDTH = 320;
+    private static final int TOOLTIP_FRAME = 24;
+    /** A tooltip's line, as vanilla's {@code ClientTextTooltip} counts it. */
+    private static final int TOOLTIP_LINE = 10;
+    /** The round {@code ?} after the identity line, drawn by {@code art/draw/sheet_icons.py}. */
+    private static final Identifier HELP = Realmforge.id("icon/help");
+    private static final Identifier HELP_HOVER = Realmforge.id("icon/help_hover");
+    private static final int HELP_SIZE = 11;
+    private static final int HELP_GAP = 4;
     /** The panel, opaque so the HUD does not show through (RLM-560), its border, and the inner panels in it. */
     private static final int PANEL = 0xFF141414;
     private static final int PANEL_BORDER = 0xFF4A4A4A;
@@ -103,7 +116,7 @@ public final class CharacterSheetScreen extends Screen {
     private CharacterSheetView view;
 
     /** What a node of the layout draws. */
-    private sealed interface Paint permits Fill, Text, Tab, Hover, Model, XpBar, Mark, SpendButton {
+    private sealed interface Paint permits Fill, Text, Tab, Hover, Help, Model, XpBar, Mark, SpendButton {
     }
 
     /** A rectangle in a colour, with a 1-pixel border unless {@code border} is 0. */
@@ -120,6 +133,10 @@ public final class CharacterSheetScreen extends Screen {
 
     /** A hover area: its tooltip's title and the lines under it, each in its colour. */
     private record Hover(Component title, List<Component> lines) implements Paint {
+    }
+
+    /** The round {@code ?} whose tooltip says what the race and the class are and give; an empty line is blank. */
+    private record Help(List<Component> lines) implements Paint {
     }
 
     /** The player's model. */
@@ -241,16 +258,19 @@ public final class CharacterSheetScreen extends Screen {
         }
         if (hovered instanceof Hover hover) {
             tooltip(graphics, hover, mouseX, mouseY);
+        } else if (hovered instanceof Help help) {
+            helpTooltip(graphics, help, mouseX, mouseY);
         } else if (hovered instanceof SpendButton spend) {
             spendTooltip(graphics, spend, mouseX, mouseY);
         }
     }
 
-    /** The tab, {@code +} or hover area under the screen position, or null. */
+    /** The tab, {@code +}, {@code ?} or hover area under the screen position, or null. */
     @Nullable
     private static Paint interactiveAt(Layout layout, double screenX, double screenY) {
         return layout.root().payloadAt(layout.panelX(screenX), layout.panelY(screenY),
-                paint -> paint instanceof Tab || paint instanceof SpendButton || paint instanceof Hover).orElse(null);
+                paint -> paint instanceof Tab || paint instanceof SpendButton || paint instanceof Help
+                        || paint instanceof Hover).orElse(null);
     }
 
     private void refresh() {
@@ -308,13 +328,9 @@ public final class CharacterSheetScreen extends Screen {
     private Flex<Paint> characterBody(CharacterTab tab) {
         Flex<Paint> right = Flex.<Paint>column().gap(4).grow(1).align(Align.STRETCH);
         if (!tab.identity().parts().isEmpty()) {
-            Flex<Paint> line = Flex.<Paint>row().gap(font.width(" "));
-            for (Part part : tab.identity().parts()) {
-                Flex<Paint> name = text(part.name(), CharacterSheetView.TITLE, HEADING_ROW);
-                line.add(part.tooltip().isEmpty() ? name
-                        : Flex.<Paint>row().payload(new Hover(part.name(), part.tooltip())).add(name));
-            }
-            right.add(line);
+            right.add(Flex.<Paint>row().gap(HELP_GAP).align(Align.CENTER)
+                    .add(text(tab.identity().line(), CharacterSheetView.TITLE, HEADING_ROW),
+                            Flex.leaf(HELP_SIZE, HELP_SIZE, new Help(tab.identity().tooltip()))));
         }
         tab.xp().ifPresent(xp -> right.add(Flex.<Paint>column().gap(2).align(Align.STRETCH)
                 .add(Flex.leaf(0, XP_BAR_HEIGHT, new XpBar(xp)),
@@ -412,6 +428,8 @@ public final class CharacterSheetScreen extends Screen {
                     graphics.fill(rect.x() - 2, rect.y(), rect.right() + 2, rect.bottom(), ROW_HOVER);
                 }
             }
+            case Help help -> graphics.blitSprite(RenderPipelines.GUI_TEXTURED, hovered ? HELP_HOVER : HELP, rect.x(),
+                    rect.y(), rect.width(), rect.height());
             case Model model -> graphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), INNER_PANEL);
             case XpBar bar -> XpBarHud.drawBar(graphics, rect.x(), rect.y(), rect.width(), rect.height(), bar.xp());
             case Mark mark -> {
@@ -445,7 +463,7 @@ public final class CharacterSheetScreen extends Screen {
         pose.popMatrix();
     }
 
-    /** A stat's, the race's or the class's tooltip: the name, then its lines wrapped, each in its colour. */
+    /** A stat's tooltip: the name, then its lines wrapped, each in its colour. */
     private void tooltip(GuiGraphicsExtractor graphics, Hover hover, int mouseX, int mouseY) {
         if (hover.lines().isEmpty()) {
             return;
@@ -454,6 +472,30 @@ public final class CharacterSheetScreen extends Screen {
         lines.add(hover.title().getVisualOrderText());
         hover.lines().forEach(line -> lines.addAll(font.split(line, TOOLTIP_WIDTH)));
         graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+    }
+
+    /** The race and class tooltip, wrapped so the whole of it is about 4 wide to 3 high (Matěj, RLM-626). */
+    private void helpTooltip(GuiGraphicsExtractor graphics, Help help, int mouseX, int mouseY) {
+        int widest = Math.max(1, Math.min(HELP_TOOLTIP_WIDTH, width - TOOLTIP_FRAME));
+        int wrap = TooltipWidth.closest(TooltipWidth.FOUR_TO_THREE, Math.min(TOOLTIP_WIDTH / 2, widest), widest, at -> {
+            List<FormattedCharSequence> lines = wrapped(help.lines(), at);
+            return new TooltipWidth.Size(lines.stream().mapToInt(font::width).max().orElse(0),
+                    lines.size() * TOOLTIP_LINE);
+        });
+        graphics.setTooltipForNextFrame(font, wrapped(help.lines(), wrap), mouseX, mouseY);
+    }
+
+    /** Lines wrapped at {@code width}; an empty one stays as a blank line, which {@code Font#split} would drop. */
+    private List<FormattedCharSequence> wrapped(List<Component> lines, int width) {
+        List<FormattedCharSequence> wrapped = new ArrayList<>();
+        for (Component line : lines) {
+            if (line.getString().isEmpty()) {
+                wrapped.add(FormattedCharSequence.EMPTY);
+            } else {
+                wrapped.addAll(font.split(line, width));
+            }
+        }
+        return wrapped;
     }
 
     /**

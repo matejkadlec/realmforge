@@ -393,8 +393,11 @@ Rules:
   [architecture 9.1](../docs/architecture.md#91-damage-pipeline)). `stat_rules/` says what one primary stat gives, per point (with an
   optional cap, `max` or `max_percent` in the amount's unit) and at milestones
   ([8.3](../docs/architecture.md#83-derived-stats-and-milestones)). A rule reads a primary stat no other rule reads
-  and writes only secondary stats, vanilla attributes (`minecraft:attack_damage`) and NeoForge's
-  (`neoforge:swim_speed`). An `add_value` amount on one of our stats takes its unit (`amount_percent` for a share,
+  and writes only secondary stats, vanilla attributes (`minecraft:attack_damage`), NeoForge's
+  (`neoforge:swim_speed`) and those of Apothic Attributes that Apotheosis's snapshot names and none of ours replaces
+  (`apothic_attributes:healing_received`,
+  [ADR 0085](../docs/decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)), a bonus the game leaves out when
+  that mod is not loaded. An `add_value` amount on one of our stats takes its unit (`amount_percent` for a share,
   `amount` for points); on a vanilla attribute, whichever fits it (`minecraft:knockback_resistance` is a fraction, so
   `amount_percent: 5` adds 5 %). Multiplied operations always take `amount_percent`. A percent bonus adds to the
   base, `add_multiplied_base`: every value is `(default + flat) × (1 + sum of percents)`, so validation refuses

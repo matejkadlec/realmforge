@@ -23,6 +23,7 @@ import io.github.matejkadlec.realmforge.qa.generated.GeneratedRaceExpectations.R
 import io.github.matejkadlec.realmforge.stats.CharacterStats;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import io.github.matejkadlec.realmforge.stats.StatsAttachments;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -188,9 +189,10 @@ public final class CharacterGameTests {
     }
 
     /**
-     * The character sheet's Character tab names race and class in one line (RLM-509): hovering the race shows its
-     * description, what it gives and its racials, the class its description, as the Origin tab did; with no
-     * specialization points yet the line is "Human Warrior". The heading stays name and level (Matěj, 2026-10-14).
+     * The character sheet's Character tab names race and class in one line (RLM-509), and one icon after it shows both
+     * in one tooltip (RLM-626): the race's description, what it gives and its racials, then the class's description.
+     * With no specialization points yet the line is "Human Warrior". The heading stays name and level (Matěj,
+     * 2026-10-14).
      */
     @QaGameTest
     public static void identityLineShowsRaceAndClass(GameTestHelper helper) {
@@ -204,37 +206,39 @@ public final class CharacterGameTests {
         create(player, race.id(), playerClass.id());
         CharacterSheetView view = CharacterSheetView.of(player);
         helper.assertValueEqual(view.title().getString(), "qa-char-sheet · Lv. 1", "the heading is name and level");
-        List<CharacterSheetView.Part> parts = view.character().identity().parts();
+        CharacterSheetView.Identity identity = view.character().identity();
         String raceName = Component.translatable(race.nameKey()).getString();
         String className = Component.translatable(playerClass.nameKey()).getString();
-        helper.assertValueEqual(view.character().identity().line().getString(), raceName + " " + className,
+        helper.assertValueEqual(identity.line().getString(), raceName + " " + className,
                 "race and class: no specialization points before C5");
-        helper.assertValueEqual(parts.size(), 2, "two parts, each with its tooltip");
-        List<Component> raceTooltip = parts.getFirst().tooltip();
-        helper.assertValueEqual(raceTooltip.getFirst().getString(),
-                Component.translatable(race.descriptionKey()).getString(), "the race's description");
+
         Race raceEntry = server.registryAccess().lookupOrThrow(CharacterRegistries.RACE).getValue(
                 Identifier.parse(race.id()));
-        helper.assertValueEqual(raceTooltip.size(), 1 + raceEntry.modifiers().size()
-                + (raceEntry.racialSpell().isPresent() ? 2 : 0) + (raceEntry.racialPassive().isPresent() ? 2 : 0),
-                "the description, a line for each modifier of the race, then its racial ability and passive (C4)");
-        if (raceEntry.racialSpell().isPresent() && raceEntry.racialPassive().isPresent()) {
-            List<Component> racial = raceTooltip.subList(raceTooltip.size() - 4, raceTooltip.size());
-            helper.assertValueEqual(racial.stream().map(Component::getString).toList(), List.of(
-                    "Racial Ability", Component.translatable(raceEntry.racialSpell().get().value().name()).getString(),
-                    Component.translatable(raceEntry.racialPassive().get().name()).getString(),
-                    RacialPassives.description(raceEntry.racialPassive().get())),
-                    "each racial on two lines: its heading or name, then what it is (Matěj, 2026-10-30)");
-            if (race.id().equals("realmforge:human")) {
-                helper.assertValueEqual(racial.getLast().getString(), "+10% Damage With Sword-like Weapons",
-                        "the sheet names the weapons, capitalized on purpose (Matěj, 2026-11-04, RLM-563)");
-            }
-            helper.assertValueEqual(racial.stream().map(line -> 0xFF000000 | line.getStyle().getColor().getValue())
-                    .toList(), List.of(CharacterSheetView.RACIAL_NAME, CharacterSheetView.RACIAL_DETAIL,
-                    CharacterSheetView.RACIAL_NAME, CharacterSheetView.RACIAL_DETAIL), "gold over yellow");
+        List<String> expected = new ArrayList<>(List.of(raceName,
+                Component.translatable(race.descriptionKey()).getString()));
+        CharacterCreationView.of(server.registryAccess()).races().stream()
+                .filter(option -> option.key().identifier().toString().equals(race.id()))
+                .flatMap(option -> option.bonuses().stream())
+                .forEach(line -> expected.add(" " + line.getString()));
+        raceEntry.racialSpell().ifPresent(spell -> expected.addAll(List.of("", "Racial Ability",
+                " " + Component.translatable(spell.value().name()).getString())));
+        raceEntry.racialPassive().ifPresent(passive -> expected.addAll(List.of("",
+                Component.translatable(passive.name()).getString(), " " + RacialPassives.description(passive))));
+        expected.addAll(List.of("", className, Component.translatable(playerClass.descriptionKey()).getString()));
+        List<Component> tooltip = identity.tooltip();
+        helper.assertValueEqual(tooltip.stream().map(Component::getString).toList(), expected,
+                "one tooltip: the race with its bonuses and racials one space in, a blank line above each heading and "
+                        + "the class");
+        if (race.id().equals("realmforge:human")) {
+            helper.assertValueEqual(expected.subList(2, 14), List.of(" +1 Strength", " +1 Dexterity", " +1 Vitality",
+                    " +1 Intellect", "", "Racial Ability", " Will To Survive", "", "Sword Specialization",
+                    " +10% Damage With Sword-like Weapons", "", className), "the Human's lines as Matěj wrote them "
+                    + "(RLM-626; the weapons capitalized on purpose, 2026-11-04, RLM-563)");
+            helper.assertValueEqual(tooltip.subList(7, 12).stream().filter(line -> !line.getString().isEmpty())
+                    .map(line -> 0xFF000000 | line.getStyle().getColor().getValue()).toList(),
+                    List.of(CharacterSheetView.RACIAL_NAME, CharacterSheetView.RACIAL_DETAIL,
+                            CharacterSheetView.RACIAL_NAME, CharacterSheetView.RACIAL_DETAIL), "gold over yellow");
         }
-        helper.assertValueEqual(parts.get(1).tooltip().stream().map(Component::getString).toList(),
-                List.of(Component.translatable(playerClass.descriptionKey()).getString()), "the class's description");
         helper.assertTrue(view.character().xp().isPresent(), "a character has its XP bar");
         server.getPlayerList().remove(player);
         helper.succeed();

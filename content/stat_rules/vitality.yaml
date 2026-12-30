@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../tools/schemas/stat_rules.schema.json
 # What Vitality gives (Matěj, RLM-170; the next numbers after F4's, not the final ones): health and its regeneration
-# (healed every 5 s) for everyone, and a defense by class role: armor for melee classes, magic shield for casters,
-# dodge for ranged ones (assassins count as ranged). Stamina and more regeneration at 10 points, more health and spell
-# resistance at 25.
+# (health per 5 s) for everyone, and a defense by class role: armor for melee classes, magic shield for casters, dodge
+# for ranged ones (assassins count as ranged), a flat point each, so it counts without gear too (Matěj, RLM-529).
+# Stamina and more regeneration at 10 points, more health and healing received at 25. Players get no Spell Resistance.
 id: vitality
 stat: realmforge:vitality
 per_point:
@@ -13,12 +13,12 @@ per_point:
     operation: add_value
     amount: 0.2
   - attribute: minecraft:armor
-    operation: add_multiplied_base
-    amount_percent: 1
+    operation: add_value
+    amount: 1
     roles: [melee]
   - attribute: realmforge:magic_shield
-    operation: add_multiplied_base
-    amount_percent: 1
+    operation: add_value
+    amount: 1
     roles: [caster]
   - attribute: realmforge:dodge_chance
     operation: add_value
@@ -32,4 +32,5 @@ milestones:
   - points: 25
     modifiers:
       - {attribute: minecraft:max_health, operation: add_multiplied_base, amount_percent: 10}
-      - {attribute: realmforge:spell_resistance, operation: add_value, amount_percent: 20}
+      # Apothic Attributes' stat, 100 % by default; without that mod the game skips this line (architecture 8.3).
+      - {attribute: apothic_attributes:healing_received, operation: add_multiplied_base, amount_percent: 50}
