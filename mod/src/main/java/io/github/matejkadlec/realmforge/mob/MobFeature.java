@@ -2,13 +2,23 @@ package io.github.matejkadlec.realmforge.mob;
 
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.mob.custom.CasterMob;
+import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.merchant.Merchants;
 import io.github.matejkadlec.realmforge.spell.CastEndedEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -25,6 +35,7 @@ public final class MobFeature {
         // Custom mobs generated from content/mobs/ (mod/src/generated, never edit by hand), architecture 14.2.
         GeneratedMobs.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, GeneratedMobs::createAttributes);
+        modBus.addListener(RegisterSpawnPlacementsEvent.class, MobFeature::registerSpawnPlacements);
         NeoForge.EVENT_BUS.addListener(CastEndedEvent.class, CasterMob::onCastEnded);
         // Merchants generated from content/merchants/: villager professions with fixed trades (architecture 14.4).
         Merchants.register(modBus);
@@ -38,5 +49,28 @@ public final class MobFeature {
         // above all) see the hit the level scaled; every other step of the pipeline scales with the amount.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, LivingIncomingDamageEvent.class,
                 MobLevels::onIncomingDamage);
+    }
+
+    /**
+     * Custom mobs spawn where vanilla's Zombies do (RLM-618): on the ground, in the dark, never on Peaceful. Without a
+     * placement of their own, a biome that lists them would spawn them in mid-air. Which biomes do is data: a biome's
+     * {@code spawners} ({@code content/worldgen/biome/}).
+     */
+    private static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        GeneratedMobs.ALL.forEach(mob -> registerSpawnPlacement(event, mob.get()));
+    }
+
+    private static <T extends CustomMob> void registerSpawnPlacement(RegisterSpawnPlacementsEvent event,
+            EntityType<T> type) {
+        event.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                MobFeature::canSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    /** As vanilla's monsters, but light does not hold back a spawner of ours: it works in a torchlit dungeon room. */
+    private static boolean canSpawn(EntityType<? extends CustomMob> type, ServerLevelAccessor level,
+            EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+        return EntitySpawnReason.isSpawner(reason)
+                ? Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random)
+                : Monster.checkMonsterSpawnRules(type, level, reason, pos, random);
     }
 }
