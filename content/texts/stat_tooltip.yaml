@@ -80,7 +80,7 @@ texts:
   health_regeneration:
     en_us: Amount of health you regenerate per 5 seconds in addition to natural health regeneration.
   healing_received:
-    en_us: Multiplies all healing you receive. 100% is normal.
+    en_us: Multiplies the healing you receive, except your Health Regeneration. 100% is normal.
   magic_shield:
     en_us: A shield of points that takes damage before your health. It refills 10 seconds after you last took damage.
   dodge_chance:

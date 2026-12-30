@@ -4,6 +4,7 @@ import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.character.CharacterCreation;
 import io.github.matejkadlec.realmforge.character.CharacterRegistries;
 import io.github.matejkadlec.realmforge.character.CharacterSheetView;
+import io.github.matejkadlec.realmforge.combat.HealthRegeneration;
 import io.github.matejkadlec.realmforge.generated.GeneratedStats;
 import io.github.matejkadlec.realmforge.qa.command.StatsCommands;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedStatExpectations;
@@ -137,6 +138,16 @@ public final class ClassRoleGameTests {
         player.setHealth(10);
         player.heal(10);
         assertClose(helper, player.getHealth(), 25, "25 Vitality: a heal of 10 heals 15");
+
+        // Matěj, 2026-12-30: Healing Received leaves Health Regeneration alone. Food heals only above 17 food.
+        player.getFoodData().setFoodLevel(17);
+        player.getFoodData().setSaturation(0);
+        player.setHealth(10);
+        for (int tick = 0; tick < HealthRegeneration.PERIOD_TICKS; tick++) {
+            player.tickCount++;
+            player.doTick();
+        }
+        assertClose(helper, player.getHealth(), 15.5, "25 Vitality's 5.5 Health Regeneration heals 5.5 in 5 seconds");
         assertClose(helper, player.getAttributeValue(GeneratedStats.SPELL_RESISTANCE), 0, "no Spell Resistance");
         List<String> lines = CharacterSheetView.of(player).character().primary().stream()
                 .flatMap(primary -> primary.row().tooltip().stream()).map(Component::getString).toList();

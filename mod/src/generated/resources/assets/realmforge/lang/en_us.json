@@ -652,7 +652,7 @@
   "stat_tooltip.realmforge.fall_resistance": "Lowers the damage you take from falls and ender pearls by this share, up to 75%.",
   "stat_tooltip.realmforge.fire_power": "More damage and healing for your Fire spells, on top of spell power.",
   "stat_tooltip.realmforge.frost_power": "More damage and healing for your Frost spells, on top of spell power.",
-  "stat_tooltip.realmforge.healing_received": "Multiplies all healing you receive. 100% is normal.",
+  "stat_tooltip.realmforge.healing_received": "Multiplies the healing you receive, except your Health Regeneration. 100% is normal.",
   "stat_tooltip.realmforge.health_regeneration": "Amount of health you regenerate per 5 seconds in addition to natural health regeneration.",
   "stat_tooltip.realmforge.intellect": "Magical aptitude. Raises your spell power, mana regeneration and cast speed.",
   "stat_tooltip.realmforge.knockback_resistance": "How much less hits knock you back. 100% means they never do.",

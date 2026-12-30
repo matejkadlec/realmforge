@@ -794,7 +794,7 @@ public final class GeneratedTexts {
     /** {@code stat_tooltip.realmforge.frost_power} from {@code content/texts/stat_tooltip.yaml}: "More damage and healing for your Frost spells, on top of spell power." */
     public static final String STAT_TOOLTIP_FROST_POWER = "stat_tooltip.realmforge.frost_power";
 
-    /** {@code stat_tooltip.realmforge.healing_received} from {@code content/texts/stat_tooltip.yaml}: "Multiplies all healing you receive. 100% is normal." */
+    /** {@code stat_tooltip.realmforge.healing_received} from {@code content/texts/stat_tooltip.yaml}: "Multiplies the healing you receive, except your Health Regeneration. 100% is normal." */
     public static final String STAT_TOOLTIP_HEALING_RECEIVED = "stat_tooltip.realmforge.healing_received";
 
     /** {@code stat_tooltip.realmforge.health_regeneration} from {@code content/texts/stat_tooltip.yaml}: "Amount of health you regenerate per 5 seconds in addition to natural health regeneration." */

@@ -1010,9 +1010,10 @@ modifier is not saved. Passive health regeneration never overheals.
 seconds (X/2 hearts), WotLK's "health per 5" (Matěj, 2026-10-15, RLM-170: every second, his first rule of
 2026-10-14, was too strong), on top of vanilla's food regeneration, never beyond max health. It runs on the player's
 tick and spreads the points evenly: a tenth of them every 10 ticks (half a second) of its tick count, so 10 health
-regeneration heals 1 every half second (RLM-531). As a steady trickle it shows no combat text, and it never overheals,
-even when Healing Received raises its last step past max health. Mana regeneration is per second instead
-([11.5](#115-resources-cooldowns-modifiers)).
+regeneration heals 1 every half second (RLM-531). It is no heal: it sets the health itself, without `LivingHealEvent`,
+so Healing Received, which Vitality raises too, never multiplies it (Matěj, 2026-12-30: both together would be too
+strong), and it shows no combat text. Food regeneration is a heal and takes Healing Received. Mana regeneration is per
+second instead ([11.5](#115-resources-cooldowns-modifiers)).
 
 **Magic shield** (`combat/MagicShields`; Matěj, 2026-10-13: "a secondary healthbar, that is hit first, and only
 when empty the player begin to lose health; mainly for casters"): a pool of up to the magic shield stat's points in
