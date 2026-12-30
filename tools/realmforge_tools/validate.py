@@ -3262,8 +3262,15 @@ def _realm_dimension_type_problems(source: str, data: dict) -> list[Problem]:
 
 def _check_chapters(content: Content) -> list[Problem]:
     """There is a chapter, chapters are numbered 1, 2, 3 without gaps, and each one starts at the cap the one before
-    it ends with, so no level band is skipped or played twice (research PR-16; architecture 10.2)."""
+    it ends with, so no level band is skipped or played twice (research PR-16; architecture 10.2). Each names a realm
+    that exists."""
     problems: list[Problem] = []
+    realms = {entry.model.id for entry in content.realms}
+    for entry in content.chapters:
+        if entry.model.realm not in realms:
+            problems.append(
+                Problem(entry.source, "realm", f"unknown realm {entry.model.realm!r} (content/realms/)")
+            )
     if not content.chapters:
         problems.append(
             Problem(

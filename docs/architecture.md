@@ -465,8 +465,8 @@ book with the rest of `pack/config/` (`seedPackConfig`), which deletes each run'
   (`key.realmforge.night_vision`); Java names them through the generated `GeneratedTexts` constants
   (`GeneratedTexts.KEY_NIGHT_VISION`), which belong to `core`, so every feature and `client` may use them.
 - One generator writes every datapack type (`tools/realmforge_tools/generate/datapack.py`): the `id` becomes the
-  file name, texts become keys, units are converted, unset optional fields are left out, and everything else keeps
-  its YAML name and value. A type that needs a different JSON shape converts in its own generator instead.
+  file name, texts become keys, units are converted, unset optional fields are left out, as are fields declared with
+  `exclude=True`, which only the pipeline reads (a chapter's `realm`), and everything else keeps its YAML name and value. A type that needs a different JSON shape converts in its own generator instead.
 - Numbers shown to players come from data, never typed into prose. Spell tooltips fill placeholders such as
   `{damage}` at runtime from the current values, passive spells included; quest texts are generated from the same
   YAML as the game (boss level, location, recipe).
@@ -4492,7 +4492,8 @@ depth limit.
     `data.json5` (the book's settings: file version 13, rewards per player and claimed by hand by default, linear
     progression), `chapter_groups.json5` (no groups), `chapters/<chapter>.json5` (a chapter with its quests, their
     tasks and rewards, placed by the chapter's `order`) and `lang/en_us/` (every text, split as FTB Quests
-    saves it: chapter titles in `chapter.json5`, quest titles, subtitles, descriptions and task titles in
+    saves it: chapter titles with their level range, "The Ominous Tale (Lv. 1 - 10)", from the band of the chapter's
+    `realm` (RLM-334), in `chapter.json5`, quest titles, subtitles, descriptions and task titles in
     `chapters/<chapter>.json5`, reward titles in `reward.json5`, under the keys `<type>.<id>.<field>`). The generator
     writes JSON after a comment header, which JSON5 allows. A chapter is written once it has a quest, and nothing
     while `content/quests/` is empty. A GameTest server loaded a generated book of three quests without a problem

@@ -45,7 +45,7 @@
     },
     "name": {
       "$ref": "#/$defs/LocalizedText",
-      "description": "The chapter's name, shown when a player completes it."
+      "description": "The chapter's title alone, shown when a player completes it: no number and no level range, which the quest book's title adds from the realm (RLM-334)."
     },
     "order": {
       "description": "Position in the story: 1 for the first chapter, then 2, 3.",
@@ -53,11 +53,19 @@
       "minimum": 1,
       "title": "Order",
       "type": "integer"
+    },
+    "realm": {
+      "description": "The realm the chapter plays in (content/realms/): its level band is the chapter's level range.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Realm",
+      "type": "string"
     }
   },
   "required": [
     "id",
     "name",
+    "realm",
     "order",
     "level_cap",
     "completed_level_cap"

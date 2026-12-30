@@ -505,7 +505,8 @@ Rules:
   label (Title Case); its `description` is one or two sentences in the lore style guide's voice, which never assume
   the player's race or class.
 - `chapters/` holds the story's chapters, which set the level cap
-  ([architecture 10.2](../docs/architecture.md#102-leveling)). A chapter has a `name` (a label), an `order` (1, 2,
+  ([architecture 10.2](../docs/architecture.md#102-leveling)). A chapter has a `name` (its title alone, a label without
+  a number or a level range), the `realm` it plays in (of `realms/`; only the pipeline reads it), an `order` (1, 2,
   3 without gaps), a `level_cap`, the cap while it is the player's current chapter (the first chapter's is a new
   player's cap), and a `completed_level_cap` above it, the cap once the player completes it; each chapter's
   `level_cap` equals the `completed_level_cap` of the one before it, so no level band is skipped (research PR-16).
@@ -521,6 +522,10 @@ Rules:
   goes below 0), `quest_xp_below_player` (the share of a quest's XP a player gets, by how many levels the quest is
   below them: all of it up to 4, then 75, 50 and 25 %, and 10 % from 8; RLM-189), and `stat_points_per_level` (the primary stat points reaching a level gives, rounded half up, never
   below 0; level 1 gives none: 1 a level, Matěj, 2026-10-15, RLM-196).
+  The quest book shows a chapter's title with its level range, `The Ominous Tale (Lv. 1 - 10)` (Matěj, 2026-10-20,
+  RLM-334): the generator adds the `levels` band of its realm, or level 1 to the chapter's `level_cap` for Overworld,
+  which has no band. So never write a range, a number or the word "chapter" into the name
+  (`chapter_2`'s is a placeholder until RLM-733 gives it its title).
 - `quests/` holds the quest book ([architecture 16](../docs/architecture.md#16-progression-and-quests), ADR 0006),
   which `rf gen` writes as FTB Quests' JSON5 files into `pack/config/ftbquests/quests/` and then runs
   `packwiz refresh`. A quest names its `chapter` (of `chapters/`), a `title` (Title Case, [lore style

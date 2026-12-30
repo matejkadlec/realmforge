@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from realmforge_tools.generate import generate_all
+from realmforge_tools.generate.datapack import entry_data
 from realmforge_tools.generate.leveling import cap_samples, level_samples
 from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
@@ -35,6 +36,7 @@ LANG = "mod/src/generated/resources/assets/realmforge/lang/en_us.json"
 
 CHAPTER_3 = """id: chapter_3
 name: {en_us: Chapter 3}
+realm: stone
 order: 3
 level_cap: 30
 completed_level_cap: 40
@@ -67,6 +69,7 @@ def chapter(chapter_id: str, order: int, cap: int, completed: int) -> ChapterDef
         {
             "id": chapter_id,
             "name": {"en_us": chapter_id},
+            "realm": "stone",
             "order": order,
             "level_cap": cap,
             "completed_level_cap": completed,
@@ -229,12 +232,24 @@ def test_completing_a_chapter_must_raise_the_cap() -> None:
 def test_chapter_numbers_are_positive(field: str) -> None:
     fields = {"order": 1, "level_cap": 10, "completed_level_cap": 20, field: 0}
     with pytest.raises(ValidationError):
-        ChapterDef.model_validate({"id": "one", "name": {"en_us": "One"}, **fields})
+        ChapterDef.model_validate({"id": "one", "name": {"en_us": "One"}, "realm": "stone", **fields})
 
 
 def test_chapters_are_numbered_without_gaps(repo: RepoPaths) -> None:
     write(repo.content / "chapters/chapter_3.yaml", CHAPTER_3.replace("order: 3", "order: 4"))
     assert_problem(repo, "expected 3, found 4")
+
+
+def test_a_chapter_names_a_realm_that_exists(repo: RepoPaths) -> None:
+    write(repo.content / "chapters/chapter_3.yaml", CHAPTER_3.replace("realm: stone", "realm: atlantis"))
+    assert_problem(repo, "unknown realm 'atlantis' (content/realms/)")
+
+
+def test_a_chapters_realm_stays_out_of_the_games_data(repo: RepoPaths) -> None:
+    content, _ = load_and_validate(repo)
+    entry = next(entry.model for entry in content.chapters if entry.model.id == "chapter_2")
+    assert entry.realm == "stone"
+    assert set(entry_data(entry, "chapter")[0]) == {"name", "order", "level_cap", "completed_level_cap"}
 
 
 def test_a_chapter_starts_at_the_cap_the_one_before_ends_with(repo: RepoPaths) -> None:
