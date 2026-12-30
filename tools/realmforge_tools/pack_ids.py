@@ -1,4 +1,4 @@
-"""Snapshot the ids of the pack's other mods from their jars (``rf ids pack``, ADR 0087).
+"""Snapshot the ids of the pack's other mods from their jars (``rf ids pack``, ADR 0088).
 
 For every mod of ``SNAPSHOT_MODS`` it downloads the jar that ``pack/mods/<stem>.pw.toml`` pins (hash-verified, cached
 in ``.cache/pack_ids/``) and writes ``tools/id_universe/pack.json`` (committed; ``id_universe.load_pack`` reads only

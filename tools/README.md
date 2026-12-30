@@ -9,6 +9,7 @@ uv run rf gen             # validate, then regenerate every generated file
 uv run rf gen --check     # exit 1 if any generated file is out of date
 uv run rf ids vanilla     # re-extract the vanilla ID universe (downloads the server jar, needs Java 25)
 uv run rf ids apotheosis  # re-snapshot Apotheosis's data from the jar pack/mods/apotheosis.pw.toml pins
+uv run rf ids pack        # re-snapshot the ids of SNAPSHOT_MODS from the jars pack/mods/ pins
 uv run rf pack-boot       # boot the whole pack plus mod/build/libs' jar on a server and a client (needs Java 25)
 uv run rf gametest-log    # after ./gradlew runGameTestServer: exit 1 on data loading errors in its log
 uv run rf art draw NAME       # draw the pictures of art/draw/NAME.py into art/textures/ (--check: write nothing, exit 1 if one is out of date)
@@ -38,7 +39,8 @@ uv run ruff check && uv run ruff format --check
 | `realmforge_tools/schema/` | pydantic models, one per content type (`CONTENT_TYPES` maps `content/<dir>` to a model) |
 | `realmforge_tools/content.py` | loads `content/` (step 1: schema) |
 | `realmforge_tools/validate.py` | own ids and references against the ID universe (steps 2-3) |
-| `realmforge_tools/id_universe.py`, `vanilla.py` | the ID universe (vanilla's ids, NeoForge's attributes, ours) and the vanilla extractor |
+| `realmforge_tools/id_universe.py`, `vanilla.py` | the ID universe (vanilla's ids, NeoForge's attributes, other pack mods' ids, ours) and the vanilla extractor |
+| `realmforge_tools/pack_ids.py` | other pack mods' ids ([ADR 0088](../docs/decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)): `rf ids pack` reads the items, blocks, entity types, structures, structure templates, advancements and tags of the mods in `SNAPSHOT_MODS` from their jars and writes `id_universe/pack.json`. To name ids of another mod, add its `pack/mods/` file name (without `.pw.toml`) to `SNAPSHOT_MODS` and run it |
 | `realmforge_tools/apotheosis.py` | Apotheosis's data ([ADR 0063](../docs/decisions/0063-apotheosis-data-is-fitted-from-a-pinned-snapshot.md)): `rf ids apotheosis` writes its snapshot (with its license's text, from the release's commit `SOURCE_COMMIT`), and `fit` applies `content/`'s entry changes, stat remaps and rarity overrides to it, for `validate.py` and `generate/apotheosis.py` |
 | `realmforge_tools/generate/` | generators; `generate_all` + `sync` own the generated directories; `datapack.py` writes every type in `DATAPACK_TYPES` as datapack registry entries (translation keys, unit conversion); `blocks.py` writes the blocks' registrations, blockstates, models, loot tables, mining tags and textures (a block's approved tile or a placeholder; for the realm portal, the frame's looks through `portal_frame.py`, made from the Gatewright Bricks' tile by `art/frame_looks.py`, and the portal block's animated textures, strips of frames with their `.png.mcmeta`, drawn by `portal_textures.py`); `spell_schools.py` writes the spell schools with their damage types, damage type tag entries and icons (drawn as pixel rows in `school_icons.py`, a placeholder for a school without one); `spells.py` writes the spells' `GeneratedSpells` keys, their icons from the approved art with `GeneratedSpellIcons` (the spells that have one), and QA expectations (their data comes from `datapack.py`); `spell_visuals.py` writes the spell visuals kit's assets (each look's placeholder material, each `cubes` model's GeckoLib model from its source in `art/models/spell/`, each particle's `GeneratedParticles` registration, sprite set and frames) and QA expectations (the looks, models and trajectories themselves come from `datapack.py`); `gui_sprites.py` writes our windows' approved pictures (the spellbook's book, the tabs' icons) as GUI sprites; `effects.py` writes the status effects' `GeneratedEffects` registrations, placeholder icons and QA expectations; `mobs.py` writes the custom mobs' `GeneratedMobs` registrations, loot tables (one per variant too), entity type tags, GeckoLib models and textures (one per variant; a mob's own from `art/models/entity/`, or placeholders), animations, where each mob's raised hands are (a forming projectile grows there), and QA expectations (a boss's body, archetype `boss`, made through `mob/custom/Archetypes` and in `c:bosses`); `bosses.py` writes the bosses' QA expectations (their data and phase names come from `datapack.py`); `sounds.py` writes our sound events' `sounds.json`, `GeneratedSounds` registrations and subtitles; `texts.py` writes the `GeneratedTexts` key constants and `lang.py` every locale's lang file; `apotheosis.py` writes every Apotheosis affix, gem, tier augment, rarity and rarity override that `content/` changes to Apotheosis's own paths, every removed recipe as a file NeoForge skips, and Apotheosis's `LICENSE` with our `NOTICE` to `META-INF/third_party/apotheosis/`; `fonts.py` writes our symbols font (`realmforge:symbols`, the mob level's skull) and its texture from the pixel rows it holds, and our windows' typeface Philosopher, a font per text size and screen pixels per GUI pixel, with `GeneratedTypeface` ([ADR 0084](../docs/decisions/0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md)); `gui_icons.py` writes our GUI icons (`realmforge:icon/<name>` sprites, the spellbook's gear) from the pixel rows it holds |
 | `realmforge_tools/formats/` | deterministic PNG, NBT, gzip/zlib and JSON writers; a PNG reader for generator output; an NBT reader (every tag type, the arrays included) |
@@ -48,17 +50,18 @@ uv run ruff check && uv run ruff format --check
 | `realmforge_tools/packboot.py` | `rf pack-boot`: installs and boots the pack with NeoForge's self tests ([below](#pack-boot)) |
 | `realmforge_tools/gamelog.py` | NeoForge log parsing shared by `rf pack-boot` and `rf gametest-log` ([below](#gametest-log)) |
 | `realmforge_tools/client_isolation.py` | the import check that keeps client classes under `client/` (architecture 18) |
-| `id_universe/` | generated snapshots (committed): vanilla's ids, and Apotheosis's data (`apotheosis-<version>.json`, MIT, its affixes, gems, tier augments, rarities, rarity overrides, recipe ids and license text) |
+| `id_universe/` | generated snapshots (committed): vanilla's ids, other pack mods' ids (`pack.json`), and Apotheosis's data (`apotheosis-<version>.json`, MIT, its affixes, gems, tier augments, rarities, rarity overrides, recipe ids and license text) |
 | `schemas/` | generated JSON Schemas for editor completion (committed) |
 | `tests/` | pytest |
 
 Generated directories (owned by `rf gen`, never edit by hand): `mod/src/generated/`, `qa-mod/src/generated/`,
 `tools/schemas/`, and FTB Quests' quest book `pack/config/ftbquests/quests/` (`generate/quests.py`, JSON5, written once
 `content/quests/` has a quest). When `rf gen` changes files in `pack/`, it runs `packwiz refresh` in `pack/`; without
-`packwiz` on the `PATH` it exits with 1 and asks for it. `tools/id_universe/` is written by `rf ids vanilla` and `rf ids apotheosis`, never by hand: after an Apotheosis update
+`packwiz` on the `PATH` it exits with 1 and asks for it. `tools/id_universe/` is written by `rf ids vanilla`, `rf ids apotheosis` and `rf ids pack`, never by hand: after an Apotheosis update
 in the pack, set `SOURCE_COMMIT` in `realmforge_tools/apotheosis.py` to the release's commit and run
-`rf ids apotheosis` (a pytest fails while the snapshot names another jar). CI re-extracts both snapshots and fails on
-any difference, so a hand edit to either fails its "Vanilla ID universe is reproducible" job.
+`rf ids apotheosis` (a pytest fails while the snapshot names another jar); after an update of a mod in `SNAPSHOT_MODS`,
+run `rf ids pack` (a pytest checks that too). CI re-extracts every snapshot and fails on
+any difference, so a hand edit to one fails its "Vanilla ID universe is reproducible" job.
 
 ## Pack boot
 
@@ -387,7 +390,7 @@ generated rooms' paths. All masks over the 164 rooms take about 5 seconds (about
 **The workshop:** in the dev client, `/qa setpiece jig <mask> [<wall block>]` builds the frame for a mask north of you
 and turns you to face it, with a structure block in Save mode whose box is the piece's cells, three blocks high, named
 `realmforge_qa:set_piece/<mask>_<token>`, six random letters and digits that no other jig takes, in this world or
-another. Build the piece in the box, press Save, then import the save. Build with vanilla blocks only: the import and `rf gen` refuse other mods' blocks (Macaw's included) until the full-pack registry dump exists (CLAUDE.md rule 3).
+another. Build the piece in the box, press Save, then import the save. Build with vanilla blocks only: the import and `rf gen` refuse other mods' blocks (Macaw's included, AGENTS.md rule 3).
 
 ```bash
 uv run rf set-pieces import run/client/saves/<world>/generated/realmforge_qa/structure/set_piece/wall_3x1_k3j9z1.nbt --id barrel_shelf

@@ -3,7 +3,9 @@
 Date: 2026-10-11
 
 Status: Accepted; amended by [0014](0014-core-mod-architecture.md) (dungeon rooms are NBT in `content/rooms/`) and
-[0050](0050-set-pieces-hand-built-nbt-placed-at-dungeon-generation.md) (set pieces are NBT in `content/set_pieces/`)
+[0050](0050-set-pieces-hand-built-nbt-placed-at-dungeon-generation.md) (set pieces are NBT in `content/set_pieces/`), and by
+[0088](0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md) (other mods' ids come from a snapshot
+of the pack's jars, not from the Registry Dump mod)
 
 ## Context
 

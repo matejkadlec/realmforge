@@ -379,8 +379,9 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 
 1. **Schema:** one pydantic model per content type (`tools/realmforge_tools/schema/`).
 2. **Ids and references** against the ID universe: the vanilla snapshot, NeoForge's own attributes
-   (`id_universe.NEOFORGE_ATTRIBUTES`, [ADR 0064](decisions/0064-neoforges-attributes-join-the-id-universe.md)) plus
-   our content; the full-pack registry dump is still a TODO ([ADR 0005](decisions/0005-content-pipeline-yaml-single-source-of-truth.md)).
+   (`id_universe.NEOFORGE_ATTRIBUTES`, [ADR 0064](decisions/0064-neoforges-attributes-join-the-id-universe.md)) , our
+   content, and the ids of other pack mods from the snapshot of their jars (`SNAPSHOT_MODS`, `rf ids pack`,
+   [ADR 0088](decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)), except their blocks.
 3. **Semantic rules:** the ADR 0005 rules (every item obtainable, rewards usable and repairable in their chapter,
    quest texts match the data, no orphaned lang keys or textures), structural rules per type (spell trees have
    no cycles and no unreachable spells, boss phase thresholds decrease, dungeon rules are satisfiable) and the
@@ -3106,7 +3107,7 @@ and open-world dungeons (RLM-305) come later, and the party lock with the party 
   `EntityJoinLevelEvent`, which can fire while that chunk is still loading, where loading another one can deadlock
   (NeoForge's warning on the event). The read misses nothing there: a chunk on its way to full status holds the chunks
   within 8 at `STRUCTURE_STARTS` or later (`ChunkLevel`), and a reference never points farther. A structure that a
-  mod adds is named by its id or tag the same way, once the ID universe knows the pack's other mods
+  mod adds is named by its id or tag the same way, once that mod is in the ID universe's snapshot of the pack
   ([6.1](#61-stages)); in the game, an id that no loaded mod registers matches nothing.
 - **Whose level:** the nearest player in the mob's dimension who is not a spectator, at any distance, read from
   their `realmforge:level` (`MobLevels#levelAt`): vanilla spawns hostiles only near players, and a spawner needs one
@@ -3785,7 +3786,7 @@ half and shape, and a slab loses its type. Two ways keep them:
   another can tell the roles apart ([15.4](#154-rooms)).
 - **Lithostitched's `lithostitched:block_swap`** (in the pack), which copies the properties
   (`Block#withPropertiesOf`, checked in its 1.8.0 build for 26.1). It ties the themes to Lithostitched and names an
-  id outside the ID universe until the full-pack registry dump exists, so it is only the fallback.
+  id outside the ID universe (Lithostitched is not in the snapshot of [6.1](#61-stages)), so it is only the fallback.
 
 ### 15.3 Generation: pure first, then Minecraft
 

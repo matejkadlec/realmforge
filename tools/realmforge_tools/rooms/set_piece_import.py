@@ -39,7 +39,7 @@ from realmforge_tools.yamlio import YamlLoadError, load_yaml
 JIG_NAMESPACE = "realmforge_qa"
 JIG_FOLDER = Path("generated") / JIG_NAMESPACE / "structure" / "set_piece"
 _SAVE_NAME = re.compile(r"^(?P<mask>[a-z0-9_]+?)_(?P<token>[a-z0-9]+)$")
-# Namespaces whose blocks a piece may hold: the rest wait for the full-pack registry dump (CLAUDE.md rule 3).
+# Namespaces whose blocks a piece may hold: other mods' stay out (AGENTS.md rule 3, ADR 0088).
 _KNOWN_NAMESPACES = ("minecraft", "realmforge")
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -119,7 +119,7 @@ def import_piece(source: Path, piece_id: str, target: Path, universe: IdUniverse
     if other_mods:
         result.problems.append(
             f"blocks of other mods ({', '.join(other_mods)}): build with vanilla blocks only; the import and rf gen "
-            "refuse other mods' blocks until the full-pack registry dump exists (CLAUDE.md rule 3)"
+            "refuse other mods' blocks (AGENTS.md rule 3)"
         )
     rule = target / f"{piece_id}.yaml"
     taken_by = _source_of(rule)

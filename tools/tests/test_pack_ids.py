@@ -1,4 +1,4 @@
-"""``rf ids pack`` (RLM-711, ADR 0087): the ids of the pack's other mods, read from their jars, and what content may
+"""``rf ids pack`` (RLM-711, ADR 0088): the ids of the pack's other mods, read from their jars, and what content may
 name with them."""
 
 from __future__ import annotations
