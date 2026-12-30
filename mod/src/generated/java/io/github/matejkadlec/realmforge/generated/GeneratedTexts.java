@@ -509,6 +509,9 @@ public final class GeneratedTexts {
     /** {@code message.realmforge.level_up_subtitle} from {@code content/texts/message.yaml}: "You are now level %1$s" */
     public static final String MESSAGE_LEVEL_UP_SUBTITLE = "message.realmforge.level_up_subtitle";
 
+    /** {@code message.realmforge.nether_gone} from {@code content/texts/message.yaml}: "The Nether is gone. Nothing answers." */
+    public static final String MESSAGE_NETHER_GONE = "message.realmforge.nether_gone";
+
     /** {@code message.realmforge.night_vision_off} from {@code content/texts/message.yaml}: "Night Vision Off" */
     public static final String MESSAGE_NIGHT_VISION_OFF = "message.realmforge.night_vision_off";
 

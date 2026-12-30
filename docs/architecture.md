@@ -1374,17 +1374,22 @@ the playtest covers it.
   the next chapter's levels cannot be farmed in advance. A raised cap therefore brings no level by itself: the
   player starts at 0 XP toward the next level. Every update cuts the total (a lowered cap after a revoked chapter,
   a save from before this rule at login).
+- **A level above the cap stays** (RLM-773): when a new version lowers the cap of a chapter a character completed, as
+  chapter 2's from 30 to 20, the character keeps its level and XP and gains none (`Leveling#update`: the synced level
+  is above the cap). A revoked chapter and the commands that set XP still bring it down to the cap.
 - **Level cap:** the highest cap among completed chapters (a base cap before any), cached in the `character`
   attachment and recomputed when a chapter's advancement is granted or revoked and on login
   ([16](#16-progression-and-quests)). A chapter's cap is its last level, and its main questline raises it (Matěj,
   2026-10-15, superseding D2's 10 then 20; v1 realm layout RLM-188; the story's eight chapters, RLM-466): chapter 1
-  (Overworld, levels 1-10) 10 → 18, chapter 2 (Undervault, levels 6-18) 18 → 30, chapter 3 (Sunwastes) none, since
-  the twins share cap 30 (RLM-367), chapter 4 (Everwinter) 30 → 40, chapter 5 (Deepholm) 40 → 44, chapter 6
+  (Overworld, levels 1-10) 10 → 18, chapter 2 (Undervault, levels 6-18) 18 → 30
+  (20 until chapter 3 exists: Matěj, 2026-12-28, RLM-773,
+  [ADR 0089](decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)), chapter 3 (Sunwastes) none,
+  since the twins share cap 30 (RLM-367), chapter 4 (Everwinter) 30 → 40, chapter 5 (Deepholm) 40 → 44, chapter 6
   (Quagmire) 44 → 52, chapter 7 (Ashfire) 52 → 60, and chapter 8 (Unmade Isles) 60, the highest level.
-  `content/chapters/` holds chapters 1 and 2 so far. Chapter 3 and the last chapter raise no cap, but `ChapterDef`
-  wants `completed_level_cap` above `level_cap`, so the batch that adds chapter 3 makes it optional (the pytest
-  fixture `CHAPTER_3` in `tools/tests/test_leveling.py`, 30 → 40, is a synthetic third chapter that exercises the
-  rules, not the layout).
+  `content/chapters/` holds chapters 1 and 2 so far. Chapter 3 and the last chapter raise no cap, but `ChapterDef` wants
+  `completed_level_cap` above `level_cap`, so the batch that adds chapter 3 makes it optional (the pytest fixture
+  `CHAPTER_3` in `tools/tests/test_leveling.py`, 20 → 40, is a synthetic third chapter that exercises the rules, not the
+  layout).
 - **The XP model** (Matěj, 2026-10-15; [design/leveling.md](design/leveling.md), RLM-192) counts in kill-equivalents
   (KE): one kill of a normal mob of the player's level, `45 + 5 × level` XP (50 at level 1, 345 at 60). A level
   takes `KE(L) × (45 + 5L)` XP, with `KE(1) = 30` (about 5 minutes of farming at 6 kills a minute) and each level
@@ -3553,10 +3558,10 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
     hint of what they lack below it, at most once every 3 seconds. The first requirement they do not meet, in the
     rules' order, decides the hint (`RealmAccess#refusalHint`): what it says of itself (`Requirement#unmetHint`, a
     level's "Requires level 6."), otherwise the realm's hint, how to unlock it; a realm's rules name the unlock first,
-    so a player with neither reads the unlock hint. `RealmRefusedPayload` carries the hint as a text component, and
-    `client/hud/RealmRefusalHud` draws both like vanilla's title and subtitle, at 2x and 1x instead of vanilla's 4x
-    and 2x (which run the sentence into a 1080p screen's edges, Matěj, 2026-10-19 and 2026-10-20), the title never
-    wider than 80 % of the screen. A move within one level is left alone. There is no operator bypass;
+    so a player with neither reads the unlock hint. `RealmRefusedPayload` carries the title and the hint as text
+    components, and `client/hud/RealmRefusalHud` draws both like vanilla's title and subtitle, at 2x and 1x instead of
+    vanilla's 4x and 2x (which run the sentence into a 1080p screen's edges, Matěj, 2026-10-19 and 2026-10-20), the
+    title never wider than 80 % of the screen. A move within one level is left alone. There is no operator bypass;
   - **other entities only through a realm portal:** every other entity is refused a move into or out of a realm,
     except on a realm portal trip: the portal lets the entity that stepped in and its passengers through for that
     tick (`RealmAccess.allowPortalTrip`), and refuses a vehicle or mount that carries a player without access;
@@ -3673,6 +3678,13 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
 - The Nether and End are removed in M4 ([ADR 0025](decisions/0025-remove-the-nether-and-end.md)); M1 touches them
   only by switching vanilla strongholds off (PK3), which leaves the End without a portal
   ([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)).
+- **Nether portals are dead** from v0.1.0 on (RLM-773,
+  [ADR 0089](decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)). `world/NetherPortals`
+  cancels every `BlockEvent.PortalSpawnEvent`, which `BaseFireBlock#onPlace` posts before any fire lights a frame,
+  whatever made the fire, and tells the players within 8 blocks. `NetherPortalBlockMixin`
+  ([19.3](#193-mixins-and-access-transformers)) keeps a portal that already stands from starting a trip for any entity.
+  The line is `RealmRefusedPayload` with the title "The Nether is gone. Nothing answers." and no hint, under the realm
+  refusal's limit of once every 3 seconds. Tested by `NetherPortalGameTests`.
 
 ### 15.2 Dungeon types
 
@@ -4704,7 +4716,7 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   circle while the Highlight Spell Target is on, drawn by `client/spell/TargetCircle`), `CombatText` (exists:
   `combat/net/CombatTextPayload`, shown by `client/hud/CombatTextHud`), `HitDirection` (exists:
   `combat/net/HitDirectionPayload`, shown by `client/hud/HitDirectionHud`), `RealmRefused` (exists:
-  `world/net/RealmRefusedPayload`, the hint of what the player lacks, shown by `client/hud/RealmRefusalHud`,
+  `world/net/RealmRefusedPayload`, a title and the hint of what the player lacks, shown by `client/hud/RealmRefusalHud`,
   [15.1](#151-dimensions)),
   `DungeonStatus`.
 
@@ -4946,7 +4958,7 @@ content.
 
 Last resort, only where no event or API exists. Each one sits in `mixin/` (or the access transformer file) with a
 comment saying why, and gets a test. A mod lists its mixins in `<modid>.mixins.json`, which `neoforge.mods.toml`
-names under `[[mixins]]`. The core mod has eleven: `RangedAttributeAccessor`, which raises attribute caps
+names under `[[mixins]]`. The core mod has twelve: `RangedAttributeAccessor`, which raises attribute caps
 ([8.4](#84-caps)) and caps two of Apothic Attributes' down ([19.4](#194-optional-integrations)),
 `PlayerBlockActionMixin`, which lets Adventure mode break the allowlist inside instances ([15.5](#155-instances)),
 `PlayerExhaustionMixin`, which lowers a player's food exhaustion by their Stamina ([8.1](#81-the-attribute-set);
@@ -4955,7 +4967,10 @@ replace with an identical copy, so an open backpack stays open ([19.4](#194-opti
 `InventorySortingGameTests`). It targets another mod's class by name and is `@Pseudo`, so the core mod loads without
 Inventory Sorting; with it, its injector is required, so a changed target fails at load. `MobStunMixin` skips a
 stunned mob's AI step, as vanilla skips an immobile one's, so goals without control flags and brains wait too
-([11.4](#114-status-effects), RLM-532; `StunGameTests`). Three keep at most two protection enchantments in a roll
+([11.4](#114-status-effects), RLM-532; `StunGameTests`). `NetherPortalBlockMixin` makes a standing Nether portal do
+nothing with what stands in it ([15.1](#151-dimensions), RLM-773; `NetherPortalGameTests`): NeoForge's
+`EntityTravelToDimensionEvent` comes only after vanilla built the exit portal on the other side.
+Three keep at most two protection enchantments in a roll
 ([13](#13-items-gear-and-loot), RLM-537; `MagicProtectionGameTests`): `EnchantmentSelectionMixin` after vanilla's
 `EnchantmentHelper#filterCompatibleEnchantments`, and `ApothicTableSelectionMixin` after Apothic Enchanting's
 `ApothEnchantmentHelper#pickEnchantment` with `ArcanaEnchantmentDataAccessor` for its candidates' package-private

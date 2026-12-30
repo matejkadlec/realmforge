@@ -81,6 +81,10 @@ texts:
   # would take them into a realm they have not unlocked (Matěj's wording, RLM-128); the realm's hint is the subtitle.
   realm_not_eligible:
     en_us: You are not eligible to pass through the portal.
+  # A vanilla Nether portal (RLM-773; Matěj, 2026-12-28): a frame that fire would light, and a portal that already
+  # stands in an old world. Shown as the refusal above, without a hint.
+  nether_gone:
+    en_us: The Nether is gone. Nothing answers.
   # What a player below a level requirement reads (RLM-306: a realm's entry level): the hint under the refusal above,
   # and the sealstone's refusal below, instead of the realm's unlock hint. %1$s is the level.
   requires_level:

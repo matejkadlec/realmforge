@@ -176,7 +176,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   keeps a quarter of the time, and half the barrels of the corridors and of the import dressing lie on their side, lid
   towards the room (RLM-410).
   Characters level up (C2): character XP from kills (by the victim's level and rank) and `/realmforge xp`, an XP
-  bar, and a level cap from chapter advancements (10, then 18 after chapter 1 and 30 after chapter 2). The spell
+  bar, and a level cap from chapter advancements (10, then 18 after chapter 1 and 20 after chapter 2, 30 once
+  chapter 3 exists, RLM-773, ADR 0089; a character above its cap keeps its level and gains no XP). The spell
   engine is done (C3a): spells as data in `content/spells/`, cast by players and mobs through one `SpellCaster` (from
   the spell bar or `/qa spell`), with mana pools, cooldowns and spell crits, the cost paid when a cast begins (a
   channel's again every second, RLM-403), instantly, with a cast time or as a channel, halving the caster's speed while
@@ -209,7 +210,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
   RLM-619: vanilla's Stone Bricks blocks and recipes), sealed until the player's own unlock advancement `realmforge:realm/stone`
   (`content/realms/`, access requirements in the dimension rules), with no mob crossing into or out of it but through a
-  realm portal, and every respawn in Overworld. It is entered through the
+  realm portal, and every respawn in Overworld. Vanilla's Nether portals are dead (RLM-773, ADR 0089,
+  `world/NetherPortals`): none lights, a standing one lets nothing through, and the player reads why. Undervault is
+  entered through the
   realm portal (W2b): a frame of Gatewright Bricks around a Gatewright Sealstone (RLM-394: eight Overworld bricks
   round an ender pearl make 8 bricks, no Realmforge Stone), which the Signet of the Undervault
   opens onto Undervault for a player with the unlock at the realm's entry level, 6 (RLM-306, ADR 0076: a refusal says

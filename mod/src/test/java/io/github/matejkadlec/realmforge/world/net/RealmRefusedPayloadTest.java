@@ -7,10 +7,12 @@ import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 class RealmRefusedPayloadTest {
+    private static final Component TITLE = Component.translatable("message.realmforge.realm_not_eligible");
+
     @Test
-    void streamCodecRoundTripsTheHint() {
+    void streamCodecRoundTripsTheTitleAndTheHint() {
         RealmRefusedPayload payload =
-                new RealmRefusedPayload(Component.translatable("realm.realmforge.stone.locked_hint"));
+                new RealmRefusedPayload(TITLE, Component.translatable("realm.realmforge.stone.locked_hint"));
         assertEquals(payload, RoundTrip.stream(RealmRefusedPayload.STREAM_CODEC, payload));
     }
 
@@ -18,13 +20,13 @@ class RealmRefusedPayloadTest {
     @Test
     void streamCodecRoundTripsAHintWithItsLevel() {
         RealmRefusedPayload payload =
-                new RealmRefusedPayload(Component.translatable("message.realmforge.requires_level", 6));
+                new RealmRefusedPayload(TITLE, Component.translatable("message.realmforge.requires_level", 6));
         assertEquals(payload, RoundTrip.stream(RealmRefusedPayload.STREAM_CODEC, payload));
     }
 
     @Test
     void aDimensionThatIsNoRealmSendsNoHint() {
-        RealmRefusedPayload payload = new RealmRefusedPayload(Component.empty());
+        RealmRefusedPayload payload = new RealmRefusedPayload(TITLE, Component.empty());
         assertEquals(payload, RoundTrip.stream(RealmRefusedPayload.STREAM_CODEC, payload));
     }
 }
