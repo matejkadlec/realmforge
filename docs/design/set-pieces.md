@@ -215,8 +215,8 @@ other realms.
 | Unmade Isles (void) | obsidian, purpur and end stone blocks (the End itself stays removed) | chains, crying obsidian, amethyst clusters, candles, end rods |
 
 **Pack mods.** Regions Unexplored adds woods and plants worth using for Quagmire. Sophisticated
-Storage's barrels and chests are working storage, so they stay out of pieces. A modded block in a piece needs the
-full-pack registry dump first, since every id must be in the ID universe (`CLAUDE.md`, rule 3).
+Storage's barrels and chests are working storage, so they stay out of pieces. Pieces hold only vanilla's blocks
+and ours for now (`AGENTS.md`, rule 3); whether other mods' blocks may join is Matěj's decision (RLM-863).
 
 ## Cheap variety
 
@@ -248,7 +248,7 @@ Two or three builds per piece kind are therefore enough, instead of five.
    own walls (`builds_walls`) the jig leaves the `W` cells inside the bounds, empty, for him to build, and builds a flat
    wall behind them.
 2. **Building:** he builds the piece inside the bounds (blocks outside them are not saved) and presses Save in the
-   structure block. Build with vanilla blocks only: the import and `rf gen` refuse other mods' blocks (Macaw's included) until the full-pack registry dump exists (CLAUDE.md rule 3). The save keeps entities for item frames, paintings, armor stands and displays,
+   structure block. Build with vanilla blocks only: the import and `rf gen` refuse other mods' blocks (Macaw's included, AGENTS.md rule 3). The save keeps entities for item frames, paintings, armor stands and displays,
    the only entities a piece may hold; a mob that wandered in or a dropped item makes the import refuse it. Minecraft writes the file to
    `run/client/saves/<world>/generated/realmforge_qa/structure/set_piece/<name>.nbt`.
 3. **Import:** `uv run rf set-pieces import <file> --id hay_niche` normalizes the template into

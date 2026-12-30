@@ -53,7 +53,7 @@ from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.generate import blocks, items
 from realmforge_tools.generate.datapack import data_dir, translation_key
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
-from realmforge_tools.id_universe import IdUniverse, load_vanilla
+from realmforge_tools.id_universe import load_pack, load_vanilla
 from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
 from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
 from realmforge_tools.schema.quest import (
@@ -245,20 +245,23 @@ class _Names:
         self._items = {entry.model.id for entry in content.items}
         self._blocks = {entry.model.id for entry in content.blocks}
         self._paths = paths
-        self._vanilla: IdUniverse | None = None
+        self._block_items: set[str] | None = None
 
     def item(self, item: str) -> dict[str, Any]:
         """An item's name: ours from content, vanilla's under ``block.minecraft.<path>`` for a block item (its id is a
-        block's too) and ``item.minecraft.<path>`` for the rest (Item.Properties#useBlockDescriptionPrefix)."""
+        block's too) and ``item.minecraft.<path>`` for the rest (Item.Properties#useBlockDescriptionPrefix), and
+        another mod's the same way: the pack snapshot knows a block by that very lang key (``pack_ids.py``)."""
         namespace, path = item.split(":", 1)
         if namespace == MOD_ID:
             return _translate(
                 items.translation_key(path) if path in self._items else blocks.translation_key(path)
             )
-        if self._vanilla is None:
-            self._vanilla = load_vanilla(self._paths)
-        block_item = self._vanilla.contains(BLOCK_REGISTRY, item) and item not in VANILLA_ITEMS_NAMED_AS_ITEMS
-        return _translate(f"{'block' if block_item else 'item'}.{namespace}.{path}")
+        if self._block_items is None:
+            universes = (load_vanilla(self._paths), load_pack(self._paths))
+            blocks_known = set().union(*(known.registries[BLOCK_REGISTRY] for known in universes))
+            self._block_items = blocks_known - VANILLA_ITEMS_NAMED_AS_ITEMS
+        prefix = "block" if item in self._block_items else "item"
+        return _translate(f"{prefix}.{namespace}.{path.replace('/', '.')}")
 
 
 def _translate(key: str, *args: Any) -> dict[str, Any]:

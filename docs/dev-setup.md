@@ -323,7 +323,7 @@ Windows (3.2), where mouse look works:
 3. Build the piece inside the box (what stands outside it is not saved; a piece lower than three blocks needs no
    change to the box), open the structure block and press **Save**. The game writes
    `$HOME\projects\realmforge-win\run\client\saves\<world>\generated\realmforge_qa\structure\set_piece\<mask>_<token>.nbt`,
-   the token six random letters and digits that no other jig takes, in this world or another. Build with vanilla blocks only: the import and `rf gen` refuse other mods' blocks (Macaw's included) until the full-pack registry dump exists (CLAUDE.md rule 3). A
+   the token six random letters and digits that no other jig takes, in this world or another. Build with vanilla blocks only: the import and `rf gen` refuse other mods' blocks (Macaw's included, AGENTS.md rule 3). A
    piece keeps only decorative entities (item frames, paintings, armor stands, displays): a mob or a dropped item
    inside the box makes the import refuse it.
 4. Import in WSL, in your checkout (the Windows clone has no Python): every new save of the world at once, each under

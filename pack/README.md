@@ -30,6 +30,9 @@ on the default packwiz picks, and check the dependencies its jar declares
 (`META-INF/neoforge.mods.toml`, embedded jars included): packwiz misses some
 ([ADR 0013](../docs/decisions/0013-modpack-composition.md)).
 
+After updating a mod that is in `SNAPSHOT_MODS` (`tools/realmforge_tools/pack_ids.py`), run `uv run rf ids pack`
+from the repository root, so the ids our content may name match the new version.
+
 ## Pinned mods
 
 These are pinned (`pin = true`), so `packwiz update --all` skips them:

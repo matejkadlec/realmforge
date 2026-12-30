@@ -287,6 +287,7 @@ uv run pytest                             # Python tests
 uv run ruff check && uv run ruff format   # lint + format Python
 uv run rf ids vanilla                     # re-extract the vanilla ID universe (only when the MC version changes)
 uv run rf ids apotheosis                  # re-snapshot Apotheosis's data (only when the pack updates Apotheosis)
+uv run rf ids pack                        # re-snapshot other mods' ids (SNAPSHOT_MODS changed or updated in the pack)
 uv run rf pack-boot                       # boot the whole pack + our jars (build/libs) on a server and a client
 uv run rf art draw NAME                   # draw the pictures of art/draw/NAME.py into art/textures/ (--check)
 uv run rf art gallery NAME                # those pictures beside today's (origin/master) -> .cache/art/
@@ -335,7 +336,7 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 | --- | --- | --- |
 | `content/` | YAML game content, the single source of truth ([content/README.md](content/README.md)) | yes |
 | `tools/` | Python pipeline `realmforge_tools`, CLI `rf`, tests ([tools/README.md](tools/README.md)) | yes |
-| `tools/id_universe/` | vanilla ID snapshot and Apotheosis's data snapshot, written by `rf ids vanilla` and `rf ids apotheosis` | **no** |
+| `tools/id_universe/` | snapshots of vanilla's ids, Apotheosis's data and other pack mods' ids, written by `rf ids vanilla`, `rf ids apotheosis` and `rf ids pack` | **no** |
 | `tools/schemas/` | JSON Schemas for YAML editor completion, written by `rf gen` | **no** |
 | `mod/` | core mod `realmforge` (package `io.github.matejkadlec.realmforge`) | `src/main`, `src/test` |
 | `mod/src/generated/` | Java registrations, models, lang, textures from `rf gen` | **no** |
@@ -367,8 +368,11 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 3. **Every id is validated.** References use full ids (`minecraft:stick`) and must exist in the ID universe
    (vanilla snapshot + NeoForge's attributes, [ADR 0064](docs/decisions/0064-neoforges-attributes-join-the-id-universe.md),
    + our content); a stat rule may also name Apothic Attributes' stats
-   ([ADR 0085](docs/decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)). Referencing other ids from other mods needs the full-pack registry dump (TODO:
-   Registry Dump mod, [ADR 0005](docs/decisions/0005-content-pipeline-yaml-single-source-of-truth.md)).
+   ([ADR 0085](docs/decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)). Other mods' items, entity types,
+   structures, advancements and tags come from the snapshot of the pack's jars: add the mod to `SNAPSHOT_MODS` in
+   `tools/realmforge_tools/pack_ids.py` and run `uv run rf ids pack`
+   ([ADR 0088](docs/decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)). Their blocks stay out of
+   rooms and set pieces.
 4. **English everywhere in the repo**: code, comments, docs, commits, PRs, issues. The game is English only
    too: player-facing text is `LocalizedText` with `en_us` alone, and a community translation would ship as a
    resource pack keyed by the same translation keys ([content/README.md](content/README.md)).
@@ -657,7 +661,7 @@ Refines [ADR 0011](docs/decisions/0011-repository-layout-and-workflow.md).
    playtest opens no PR before his `qa1`: push the branch and hand it off instead
    ([flow: Playtest handoff](docs/ai-development-flow.md#playtest-handoff)). CI (`.github/workflows/ci.yml`)
    runs: content pipeline + generated-files check + the worktree cleanup and Gradle queue suites, Gradle build +
-   JUnit + GameTests, reproducibility of the vanilla and Apotheosis snapshots, packwiz index, the full pack boot on a
+   JUnit + GameTests, reproducibility of the ID universe's snapshots, packwiz index, the full pack boot on a
    dedicated server and on a client (these six are the required checks on `master`;
    [ADR 0018](docs/decisions/0018-pack-boot-tests.md), the pack boots since 2026-11-04,
    [ADR 0071](docs/decisions/0071-the-pack-boots-are-required-checks.md)), and the worktree cleanup port's smoke test
