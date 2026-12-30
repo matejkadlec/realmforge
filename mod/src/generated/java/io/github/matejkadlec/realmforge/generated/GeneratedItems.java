@@ -130,7 +130,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/head/0", 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/head/1", 0.7, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/head/2", 25.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/head/3", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/head/3", 0.01, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .build()));
 
     /** {@code realmforge:arcane_silk_pants} from {@code content/items/arcane_silk_pants.yaml}. */
@@ -148,7 +148,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/legs/0", 6.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/legs/1", 1.3, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/legs/2", 25.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/legs/3", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/legs/3", 0.01, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .build()));
 
     /** {@code realmforge:arcane_silk_robes} from {@code content/items/arcane_silk_robes.yaml}. */
@@ -166,7 +166,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/chest/0", 8.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/chest/1", 1.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/chest/2", 25.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/chest/3", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/chest/3", 0.01, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
                             .build()));
 
     /** {@code realmforge:arcane_silk_sandals} from {@code content/items/arcane_silk_sandals.yaml}. */
@@ -184,7 +184,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/feet/0", 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/feet/1", 0.7, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/feet/2", 25.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/feet/3", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/feet/3", 0.01, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .build()));
 
     /** {@code realmforge:copper_coin} from {@code content/items/copper_coin.yaml}. */
@@ -262,8 +262,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.02, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.02, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:diamond_hammer} from {@code content/items/diamond_hammer.yaml}. */
@@ -331,8 +331,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 4.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.04, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.04, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:gold_coin} from {@code content/items/gold_coin.yaml}. */
@@ -413,8 +413,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.08, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.08, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:ice_signet_shard} from {@code content/items/ice_signet_shard.yaml}. */
@@ -488,8 +488,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.08, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.08, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:magic_stone_dust} from {@code content/items/magic_stone_dust.yaml}. */
@@ -511,7 +511,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/head/0", 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/head/1", 0.9, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/head/2", 40.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/head/3", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/head/3", 0.015, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
                             .build()));
 
     /** {@code realmforge:netherite_hammer} from {@code content/items/netherite_hammer.yaml}. */
@@ -563,7 +563,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/legs/0", 6.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/legs/1", 1.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/legs/2", 40.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/legs/3", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/legs/3", 0.015, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.LEGS)
                             .build()));
 
     /** {@code realmforge:netherite_rapier} from {@code content/items/netherite_rapier.yaml}. */
@@ -600,7 +600,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/chest/0", 8.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/chest/1", 2.4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/chest/2", 40.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/chest/3", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/chest/3", 0.015, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST)
                             .build()));
 
     /** {@code realmforge:netherite_sandals} from {@code content/items/netherite_sandals.yaml}. */
@@ -618,7 +618,7 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:magic_shield"), modifier("realmforge:gear/feet/0", 3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/feet/1", 0.9, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .add(attribute(context, "realmforge:max_mana"), modifier("realmforge:gear/feet/2", 40.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/feet/3", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/feet/3", 0.015, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.FEET)
                             .build()));
 
     /** {@code realmforge:netherite_wand} from {@code content/items/netherite_wand.yaml}. */
@@ -633,8 +633,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 4.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 5.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.15, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.15, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:oblivion_scroll} from {@code content/items/oblivion_scroll.yaml}. */
@@ -826,8 +826,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 2.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.05, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.02, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.02, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     /** {@code realmforge:sun_signet_shard} from {@code content/items/sun_signet_shard.yaml}. */
@@ -924,8 +924,8 @@ public final class GeneratedItems {
                             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .add(attribute(context, "realmforge:spell_power"), modifier("realmforge:gear/mainhand/0", 1.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.03, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cast_time_reduction"), modifier("realmforge:gear/mainhand/1", 0.01, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                            .add(attribute(context, "realmforge:cooldown_reduction"), modifier("realmforge:gear/mainhand/2", 0.01, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
     private GeneratedItems() {

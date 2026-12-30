@@ -4,6 +4,7 @@
 # Power and Max Mana and, from diamond on, Cooldown Reduction (Matěj, 2026-10-15). Durability and enchantability
 # as vanilla's diamond armor. The generated placeholder textures until A1's art.
 # The set's Spell Power is flat points (Matěj, 2026-10-30, RLM-534), split over its pieces like its Magic Shield.
+# Cooldown Reduction was 3 % a piece before RLM-769 (ADR 0086).
 id: arcane_silk_robes
 name:
   en_us: Arcane Silk Robes
@@ -20,7 +21,7 @@ gear:
     - {attribute: realmforge:magic_shield, operation: add_value, amount: 8}
     - {attribute: realmforge:spell_power, operation: add_value, amount: 1.8}
     - {attribute: realmforge:max_mana, operation: add_value, amount: 25}
-    - {attribute: realmforge:cooldown_reduction, operation: add_value, amount_percent: 3}
+    - {attribute: realmforge:cooldown_reduction, operation: add_value, amount_percent: 1}
 recipe:
   pattern: ['X X', 'XXX', 'XXX']
   key:

@@ -216,8 +216,8 @@ public final class GearGameTests {
 
     /**
      * RLM-197: a full caster set adds up as Matěj's table of 2026-10-15 says (magic shield, spell power, max mana,
-     * cooldown reduction), with the flat Spell Power of RLM-534 (2026-10-30), written here on its own so a typo in one
-     * piece's YAML shows.
+     * cooldown reduction), with the flat Spell Power of RLM-534 (2026-10-30) and the lower
+     * Cooldown Reduction of RLM-769, written here on its own so a typo in one piece's YAML shows.
      */
     @QaGameTest
     public static void fullCasterSetsAddUpAsTheTableSays(GameTestHelper helper) {
@@ -233,10 +233,10 @@ public final class GearGameTests {
                         GeneratedItems.SPELLWEAVE_SANDALS.get()), 15, 3.5, 60, 0),
                 new CasterSet("Arcane Silk", List.of(GeneratedItems.ARCANE_SILK_CAP.get(),
                         GeneratedItems.ARCANE_SILK_ROBES.get(), GeneratedItems.ARCANE_SILK_PANTS.get(),
-                        GeneratedItems.ARCANE_SILK_SANDALS.get()), 20, 4.5, 100, 0.12),
+                        GeneratedItems.ARCANE_SILK_SANDALS.get()), 20, 4.5, 100, 0.04),
                 new CasterSet("Netherite", List.of(GeneratedItems.NETHERITE_CAP.get(),
                         GeneratedItems.NETHERITE_ROBES.get(), GeneratedItems.NETHERITE_PANTS.get(),
-                        GeneratedItems.NETHERITE_SANDALS.get()), 20, 6, 160, 0.20));
+                        GeneratedItems.NETHERITE_SANDALS.get()), 20, 6, 160, 0.06));
         List<EquipmentSlot> slots = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
                 EquipmentSlot.FEET);
         ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-gear-sets");

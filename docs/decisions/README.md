@@ -98,6 +98,7 @@ Background: [vision](../vision.md) (the owner's goals) and [research notes](../r
 | [0084](0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md) | Our windows write in Philosopher, an approved window picture keeps its own colours, and tabs hang below the window as icons or names | Accepted (amends 0007 and 0081: one project palette) |
 | [0085](0085-stat-rules-may-name-apothic-attributes-stats.md) | Stat rules may name Apothic Attributes' stats | Accepted (amends 0005 and 0064) |
 | [0086](0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md) | v0.1.0 is a step, not a release, and M2 comes in two steps | Accepted (amends 0008 and 0058) |
+| [0087](0087-cast-time-and-cooldown-reduction-last-until-level-60.md) | Cast Time and Cooldown Reduction last until level 60 | Accepted |
 
 ## Open questions (not decided)
 

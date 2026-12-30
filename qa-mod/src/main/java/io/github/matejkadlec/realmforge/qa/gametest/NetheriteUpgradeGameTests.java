@@ -103,7 +103,8 @@ public final class NetheriteUpgradeGameTests {
 
     /**
      * Done when of RLM-566: a caster piece takes the caster bonus. Each upgrade on a caster and on a melee piece, in
-     * the piece's own slot: Matěj's values of 2026-10-30.
+     * the piece's own slot: Matěj's values of 2026-10-30, the Topaz's
+     * Cooldown Reduction since RLM-769.
      */
     @QaGameTest
     public static void eachUpgradeGivesItsArchetypesBonus(GameTestHelper helper) {
@@ -114,7 +115,7 @@ public final class NetheriteUpgradeGameTests {
                 EquipmentSlot.HEAD, List.of(bonus(GeneratedStats.MAGIC_SHIELD, 3,
                         AttributeModifier.Operation.ADD_VALUE)));
         assertBonus(helper, GeneratedItems.NETHERITE_SANDALS.toStack(), GeneratedItems.TOPAZ_UPGRADE.toStack(),
-                EquipmentSlot.FEET, List.of(bonus(GeneratedStats.COOLDOWN_REDUCTION, 0.05,
+                EquipmentSlot.FEET, List.of(bonus(GeneratedStats.COOLDOWN_REDUCTION, 0.015,
                         AttributeModifier.Operation.ADD_VALUE)));
         assertBonus(helper, new ItemStack(Items.NETHERITE_LEGGINGS), GeneratedItems.SAPPHIRE_UPGRADE.toStack(),
                 EquipmentSlot.LEGS, List.of(

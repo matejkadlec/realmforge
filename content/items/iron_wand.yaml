@@ -6,7 +6,8 @@
 # takes both hands: no shield with it, and every shield stays locked for 3 minutes after (Matěj, 2026-10-26).
 # Recipe (Matěj, 2026-10-26): an amethyst shard over the material over a stick.
 # The generated placeholder texture until A1's art.
-# Spell Power is flat points since RLM-534 (Matěj, 2026-10-30).
+# Spell Power is flat points since RLM-534 (Matěj, 2026-10-30). Both reductions are lower since RLM-769, so that they
+# last until level 60 (ADR 0086).
 id: iron_wand
 name:
   en_us: Iron Wand
@@ -23,8 +24,8 @@ gear:
   two_handed: true
   modifiers:
     - {attribute: realmforge:spell_power, operation: add_value, amount: 3}
-    - {attribute: realmforge:cast_time_reduction, operation: add_value, amount_percent: 8}
-    - {attribute: realmforge:cooldown_reduction, operation: add_value, amount_percent: 8}
+    - {attribute: realmforge:cast_time_reduction, operation: add_value, amount_percent: 3}
+    - {attribute: realmforge:cooldown_reduction, operation: add_value, amount_percent: 3}
 recipe:
   pattern: [A, M, S]
   key:

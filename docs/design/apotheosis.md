@@ -123,6 +123,8 @@ Matěj reviewed all 99 affixes of Apotheosis 9.1.0 on 2026-10-16 (RLM-232) and c
 - **Opened to Rare:** Giant Slaying (5–10 %, and no longer Pinnacle-only) and Acidic (2–4 s, Epic 3–6 s, no longer
   Pinnacle-only), Thunderstruck (2–4), Blighted (Wither I–II for 8–10 s; Epic becomes I–III), Spectral (10–30 %),
   Catalyzing (5–15 s), Psychic (40–60 %) and Retreating.
+- **Timekeeping is smaller** (RLM-769): Rare 0.5–1, Epic 1–2, Legendary 2–4 % Cooldown Reduction instead of 1–5 / 5–7.5
+  / 5–10 %, so that the stat lasts until level 60 ([design](cast-and-cooldown-reduction.md)).
 - **Rare's chanced ability slot:** Apotheosis rolls abilities on Epic and Legendary only; Rare gets a 25 % chance of one
   (Matěj, 2026-10-29), so the 4 % of Rare drops in Haven and 10 % in Frontier can carry an ability early. Magical
   stays Epic and Legendary.

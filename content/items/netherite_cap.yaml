@@ -5,6 +5,7 @@
 # as vanilla's netherite armor. The generated placeholder textures until A1's art.
 # Upgraded from the Arcane Silk piece at the smithing table, as vanilla's netherite armor (Matěj, 2026-10-15).
 # The set's Spell Power is flat points (Matěj, 2026-10-30, RLM-534), split over its pieces like its Magic Shield.
+# Cooldown Reduction was 5 % a piece before RLM-769 (ADR 0086).
 id: netherite_cap
 name:
   en_us: Netherite Cap
@@ -24,7 +25,7 @@ gear:
     - {attribute: realmforge:magic_shield, operation: add_value, amount: 3}
     - {attribute: realmforge:spell_power, operation: add_value, amount: 0.9}
     - {attribute: realmforge:max_mana, operation: add_value, amount: 40}
-    - {attribute: realmforge:cooldown_reduction, operation: add_value, amount_percent: 5}
+    - {attribute: realmforge:cooldown_reduction, operation: add_value, amount_percent: 1.5}
 recipe:
   template: minecraft:netherite_upgrade_smithing_template
   base: realmforge:arcane_silk_cap

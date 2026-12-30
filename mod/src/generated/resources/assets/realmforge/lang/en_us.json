@@ -640,7 +640,7 @@
   "stat_tooltip.realmforge.attack_speed": "How many full-strength melee attacks you can make per second.",
   "stat_tooltip.realmforge.block_break_speed": "The speed at which you mine blocks.",
   "stat_tooltip.realmforge.block_interaction_range": "How far away, in blocks, you can break and place blocks.",
-  "stat_tooltip.realmforge.cast_time_reduction": "Shortens your spells' cast times. 50% halves a cast. At most 75%.",
+  "stat_tooltip.realmforge.cast_time_reduction": "Shortens your spells' cast times. 50% halves a cast. At most 50%.",
   "stat_tooltip.realmforge.cooldown_reduction": "Shortens your spells' cooldowns. 50% halves a cooldown. At most 75%.",
   "stat_tooltip.realmforge.crit_chance": "The chance that your melee hits, fully drawn shots and spells are critical. Chance above 100% becomes extra crit damage.",
   "stat_tooltip.realmforge.crit_damage": "How much more a critical hit deals than a normal one, for melee hits, fully drawn shots and spells alike. 50% means a crit deals 150%.",

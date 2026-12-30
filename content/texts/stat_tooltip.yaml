@@ -65,7 +65,7 @@ texts:
   spell_penetration:
     en_us: Your magic spells ignore this share of the resistances of mobs and bosses. At most 50%.
   cast_time_reduction:
-    en_us: Shortens your spells' cast times. 50% halves a cast. At most 75%.
+    en_us: Shortens your spells' cast times. 50% halves a cast. At most 50%.
   cooldown_reduction:
     en_us: Shortens your spells' cooldowns. 50% halves a cooldown. At most 75%.
   arcane_power:

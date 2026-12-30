@@ -53,7 +53,7 @@ public final class GeneratedStats {
     /** {@code realmforge:cast_time_reduction} from {@code content/stats/cast_time_reduction.yaml}: secondary, "Cast Time Reduction". */
     public static final DeferredHolder<Attribute, Attribute> CAST_TIME_REDUCTION =
             ATTRIBUTES.register("cast_time_reduction",
-                    () -> new PercentageAttribute("attribute.realmforge.cast_time_reduction", 0.0, 0.0, 0.75).setSyncable(true));
+                    () -> new PercentageAttribute("attribute.realmforge.cast_time_reduction", 0.0, 0.0, 0.5).setSyncable(true));
 
     /** {@code realmforge:cooldown_reduction} from {@code content/stats/cooldown_reduction.yaml}: secondary, "Cooldown Reduction". */
     public static final DeferredHolder<Attribute, Attribute> COOLDOWN_REDUCTION =

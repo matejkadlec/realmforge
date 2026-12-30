@@ -14,7 +14,7 @@
     {
       "attribute": "realmforge:cooldown_reduction",
       "operation": "add_value",
-      "amount": 0.05
+      "amount": 0.015
     }
   ]
 }

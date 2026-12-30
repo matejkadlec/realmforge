@@ -201,7 +201,7 @@ Netherite robe piece gives 0.9–2.4 Spell Power and 40 mana (6 Spell Power for 
 | Deep | max mana | 5–10 / 8–12 / 10–18 / 15–25 / 20–35 |
 | Flowing | mana regeneration | 0.2–0.4 / 0.3–0.5 / 0.4–0.8 / 0.6–1.0 / 0.8–1.5 per s |
 | Warded | magic shield | 1 / 1–2 / 1–3 / 2–4 / 3–5 |
-| Timekeeping (Apotheosis's, remapped by RLM-272) | cooldown reduction | from Rare: 1–5 / 5–7.5 / 5–10 %, on the robe head and chest categories |
+| Timekeeping (Apotheosis's, remapped by RLM-272) | cooldown reduction | from Rare: 0.5–1 / 1–2 / 2–4 % (RLM-769; Apotheosis's 1–5 / 5–7.5 / 5–10 % before), on the robe head and chest categories |
 | Fiery, Frozen, Arcane-Touched | fire, frost or arcane power | from Uncommon: 3–5 / 4–7 / 6–10 / 8–14 % |
 | Apotheosis's kept armor affixes that give no armor | as Apotheosis's | the robe categories join their lists, slot by slot: stat Aquatic, Blessed, Fortunate, Gravitational, Lucky, Spiritual, Stalwart, Unbound, Windswept; basic effect Blast-Forged, Bolstering, Bursting, Deflective, Feathery, Nimble, Revitalizing; ability Blockading |
 
@@ -219,7 +219,9 @@ Netherite robe piece gives 0.9–2.4 Spell Power and 40 mana (6 Spell Power for 
   chance), Devastating (crit damage), Flowing (mana regeneration) and Fiery, Frozen and Arcane-Touched; then effects on
   spell hit (Enfeebling, Chilling, Illuminating, Blighting, Uplifting, Hexing, Far-Reaching) and abilities (Explosive,
   Echoing, Siphoning, Warding, Staggering) through a spell-hit hook in our spell engine, since Apotheosis's own effect
-  and ability affixes fire on melee hits, arrows and being hurt, never on a spell. RLM-562 holds the values. This
+  and ability affixes fire on melee hits, arrows and being hurt, never on a spell. RLM-562 holds the values; Hastened's
+  and Timeless's get smaller ones on the scale of [cast and cooldown reduction](cast-and-cooldown-reduction.md)
+  (RLM-769). This
   supersedes the first answer to question 3 (2026-10-30: stats only on wands now, spell-hit effects later). Effects on
   robes work as on any armor (Bolstering, Revitalizing: on being hurt).
 - **Sockets:** robes and wands take sockets as Apotheosis's armor and weapons do; the gems' bonuses for them are in
@@ -253,6 +255,8 @@ four slots add up to a fifth and sixth armor piece:
 | Necklace | the school of a build: fire, frost or arcane power, crit damage, lifesteal, max mana | fire power 2–4 → 6–10 %; crit damage 5–8 → 12–20 % |
 | Bracelet | utility: movement speed, cooldown reduction, cast time reduction, mana regeneration, knockback resistance | cooldown reduction 1 → 3–4 %; movement speed 2–4 → 6–10 % |
 
+- **The bracelet's cooldown and cast time reduction** were sized before RLM-769 made both stats last until level 60;
+  RLM-556 picks smaller ones ([cast and cooldown reduction](cast-and-cooldown-reduction.md)).
 - **No toughness affix on curios.** Toughness stays scarce (Matěj, 2026-10-16): the crafted Diamond Band's fixed
   +1 toughness is the only toughness from curios, two rings give +2 at most.
 - **Sockets:** one socket from Rare, as `rarity_override` files per curio category (RLM-273).
@@ -343,7 +347,7 @@ builds them):
 | --- | --- | --- | --- |
 | Ruby (offense) | +5 % Attack Damage | +5 % Spell Power | +5 % Arrow Damage |
 | Sapphire (defense) | +2 armor, +1 armor toughness | +3 Magic Shield | +1 armor, +2 % Dodge Chance |
-| Topaz (utility) | +5 % movement speed | +5 % Cooldown Reduction | +5 % Draw Speed |
+| Topaz (utility) | +5 % movement speed | +1.5 % Cooldown Reduction (RLM-769, it was 5 %) | +5 % Draw Speed |
 
 - Four Rubies give +20 % Attack Damage, or +20 % Spell Power on the caster's flat points (system C: a percent
   modifier multiplies the flat total).
@@ -372,10 +376,10 @@ builds them):
   | Gem | Wand bonus |
   | --- | --- |
   | Ballast | Spell Power +1 / 2 / 3.5 / 5 / 7 / 10 (flat, as a sword's Attack Damage) |
-  | Brawler's | Cast Time Reduction +5 / 7.5 / 10 / 12.5 / 15 / 20 % |
+  | Brawler's | Cast Time Reduction +2 / 3 / 4 / 5 / 6 / 8 % (RLM-769) |
   | Breach | Spell Penetration +5 / 10 / 15 / 20 / 25 / 30 % |
   | Combatant | Spell Power +5 / 10 / 15 / 20 / 25 / 30 % (of its points) |
-  | Lightning | Cooldown Reduction +5 / 7.5 / 10 / 12.5 / 15 / 20 % |
+  | Lightning | Cooldown Reduction +2 / 3 / 4 / 5 / 6 / 8 % (RLM-769) |
   | Lunar, Solar, Tyrannical | Frost, Fire and Arcane Power +5 / 10 / 15 / 22.5 / 30 / 40 % |
   | Samurai, Warlord, Splendor | as on its weapons: Crit Chance +5 / 15 / 25 / 35 / 40 / 50 %, Crit Damage +15 / 30 / 52.5 / 67.5 / 82.5 / 105 %, Experience Gained +7.5 / 15 / 22.5 / 30 / 40 / 60 % (of base) |
   | Slipstream | Mana Regeneration +1 / 1.5 / 2 / 2.5 / 3.5 / 5 per second |

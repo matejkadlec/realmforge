@@ -19,18 +19,18 @@
   "operation": "add_value",
   "values": {
     "apotheosis:rare": {
-      "min": 0.01,
-      "max": 0.05,
-      "step": 0.005
+      "min": 0.005,
+      "max": 0.01,
+      "step": 0.0025
     },
     "apotheosis:epic": {
-      "min": 0.05,
-      "max": 0.075,
-      "step": 0.005
+      "min": 0.01,
+      "max": 0.02,
+      "step": 0.0025
     },
     "apotheosis:mythic": {
-      "min": 0.05,
-      "max": 0.1,
+      "min": 0.02,
+      "max": 0.04,
       "step": 0.005
     }
   }

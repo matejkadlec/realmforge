@@ -1069,9 +1069,9 @@ def test_timekeeping_rolls_on_the_robe_head_and_chest_from_rare(files: dict[str,
         "realmforge:robe_chest",
     ]
     assert timekeeping["values"] == {
-        "apotheosis:rare": {"min": 0.01, "max": 0.05, "step": 0.005},
-        "apotheosis:epic": {"min": 0.05, "max": 0.075, "step": 0.005},
-        "apotheosis:mythic": {"min": 0.05, "max": 0.1, "step": 0.005},
+        "apotheosis:rare": {"min": 0.005, "max": 0.01, "step": 0.0025},
+        "apotheosis:epic": {"min": 0.01, "max": 0.02, "step": 0.0025},
+        "apotheosis:mythic": {"min": 0.02, "max": 0.04, "step": 0.005},
     }
 
 
@@ -1305,10 +1305,10 @@ def test_exactly_matej_s_wand_gems_fit_a_wand(files: dict[str, bytes]) -> None:
 @pytest.mark.parametrize(
     ("gem", "attribute", "operation", "perfect"),
     [
-        ("brawlers", "realmforge:cast_time_reduction", "add_value", 0.2),
+        ("brawlers", "realmforge:cast_time_reduction", "add_value", 0.08),
         ("breach", "realmforge:spell_penetration", "add_value", 0.3),
         ("combatant", "realmforge:spell_power", "add_multiplied_base", 0.3),
-        ("lightning", "realmforge:cooldown_reduction", "add_value", 0.2),
+        ("lightning", "realmforge:cooldown_reduction", "add_value", 0.08),
         ("lunar", "realmforge:frost_power", "add_value", 0.4),
         ("slipstream", "realmforge:mana_regeneration", "add_value", 5.0),
         ("solar", "realmforge:fire_power", "add_value", 0.4),
