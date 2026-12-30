@@ -135,19 +135,21 @@ class SpellCastTest {
                 + "\"adds_ticks\"}").isError());
     }
 
-    /** RLM-641: a cast may name the player animation a casting player's arms play instead of its cast type's own. */
+    /**
+     * RLM-641: a cast may name the player animation a casting player's arms play instead of its cast type's own; a
+     * swing's is its weapon move (RLM-444).
+     */
     @Test
-    void aCastNamesAPlayerAnimationOfItsOwnButASwingNever() {
+    void aCastNamesAPlayerAnimationOfItsOwn() {
         Identifier gesture = Identifier.parse("realmforge:gesture");
         assertEquals(Optional.empty(), SpellCast.INSTANT.playerAnimation(), "none unless the data names one");
-        for (String cast : new String[] {"{\"type\": \"instant\"", "{\"type\": \"cast_time\", \"duration_ticks\": 30",
+        for (String cast : new String[] {"{\"type\": \"instant\"",
+                "{\"type\": \"instant\", \"animation_ticks\": 10", "{\"type\": \"cast_time\", \"duration_ticks\": 30",
                 "{\"type\": \"channel\", \"duration_ticks\": 60, \"interval_ticks\": 20"}) {
             SpellCast read = parse(cast + ", \"player_animation\": \"realmforge:gesture\"}").getOrThrow();
             assertEquals(Optional.of(gesture), read.playerAnimation(), cast);
             assertEquals(read, RoundTrip.json(SpellCast.CODEC, read), "it round-trips");
         }
-        assertTrue(parse("{\"type\": \"instant\", \"animation_ticks\": 10, "
-                + "\"player_animation\": \"realmforge:gesture\"}").isError(), "a swing's weapon move is its own");
         assertEquals(10, SpellCast.PUSH_TICKS, "half a second, the global cooldown's default length");
         assertEquals(Spell.DEFAULT_GLOBAL_COOLDOWN_TICKS, SpellCast.PUSH_TICKS);
     }

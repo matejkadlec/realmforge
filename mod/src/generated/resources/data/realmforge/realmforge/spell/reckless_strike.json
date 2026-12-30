@@ -10,7 +10,8 @@
     "type": "instant",
     "animation_ticks": 10,
     "hit_at": 0.25,
-    "sound": "realmforge:spell.reckless_strike.swing"
+    "sound": "realmforge:spell.reckless_strike.swing",
+    "player_animation": "realmforge:stab"
   },
   "cost": {
     "amount": 20.0,
@@ -30,6 +31,9 @@
     "melee_weapon"
   ],
   "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:physical"
+  },
   "effects": [
     {
       "type": "realmforge:melee",

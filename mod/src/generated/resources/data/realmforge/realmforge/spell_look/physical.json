@@ -1,0 +1,25 @@
+{
+  "colors": [
+    "#E0935A",
+    "#CB7230",
+    "#B2560D",
+    "#8C430A",
+    "#6B3307"
+  ],
+  "trail": [],
+  "burst": [],
+  "swirl": [],
+  "swing": [
+    {
+      "particle": "realmforge:streak",
+      "colors": [
+        "#E2E2E2",
+        "#D2D2D2",
+        "#C2C2C2",
+        "#B2B2B2"
+      ],
+      "per_tick": 6.0
+    }
+  ],
+  "light": "world"
+}

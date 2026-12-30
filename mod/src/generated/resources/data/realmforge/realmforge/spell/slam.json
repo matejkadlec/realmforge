@@ -10,7 +10,8 @@
     "type": "instant",
     "animation_ticks": 10,
     "hit_at": 0.5,
-    "sound": "realmforge:spell.slam.swing"
+    "sound": "realmforge:spell.slam.swing",
+    "player_animation": "realmforge:slam"
   },
   "cost": {
     "amount": 30.0,
@@ -29,6 +30,9 @@
     "melee_weapon"
   ],
   "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:physical"
+  },
   "effects": [
     {
       "type": "realmforge:melee",

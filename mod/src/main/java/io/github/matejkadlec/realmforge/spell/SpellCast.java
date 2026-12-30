@@ -44,7 +44,8 @@ import net.minecraft.util.StringRepresentable;
  * @param playerAnimation     the player animation a casting player's arms play instead of the cast type's own
  *                            (RLM-641: {@code realmforge:cast} for a cast time, {@code realmforge:channel} for a
  *                            channel, {@code realmforge:instant} for an instant spell), by the id Player Animation
- *                            Library gives it; never for a swing, whose weapon move is its own
+ *                            Library gives it; for a swing its weapon move (RLM-444), as long as
+ *                            {@code animationTicks}, and none raises no hands
  */
 public record SpellCast(Type type, int durationTicks, int intervalTicks, boolean castableWhileMoving,
         boolean lockOn, boolean keepSight, Optional<Double> keepRange, Optional<Identifier> sound,
@@ -169,9 +170,6 @@ public record SpellCast(Type type, int durationTicks, int intervalTicks, boolean
         }
         if (cast.tickSound.isPresent() && cast.type != Type.CHANNEL) {
             return DataResult.error(() -> "Only a channel ticks, so only a channel has a tick sound: " + cast);
-        }
-        if (cast.animationTicks > 0 && cast.playerAnimation.isPresent()) {
-            return DataResult.error(() -> "A swing's weapon move is its own: it names no player animation: " + cast);
         }
         return switch (cast.type) {
             case INSTANT -> cast.durationTicks == 0 && cast.intervalTicks == 0 && !cast.castableWhileMoving

@@ -23,50 +23,55 @@ public final class GeneratedParticles {
     /** {@code realmforge:ember} from {@code content/particles/ember.yaml}. */
     public static final TintedParticles.Entry EMBER =
             register("ember",
-                    new TintedParticles.Motion(8, 16, 0.09F, -0.1F, 0.92F, true));
+                    new TintedParticles.Motion(8, 16, 0.09F, -0.1F, 0.92F, true, false));
 
     /** {@code realmforge:flake} from {@code content/particles/flake.yaml}. */
     public static final TintedParticles.Entry FLAKE =
             register("flake",
-                    new TintedParticles.Motion(10, 18, 0.06F, 0.08F, 0.9F, true));
+                    new TintedParticles.Motion(10, 18, 0.06F, 0.08F, 0.9F, true, false));
 
     /** {@code realmforge:flame} from {@code content/particles/flame.yaml}. */
     public static final TintedParticles.Entry FLAME =
             register("flame",
-                    new TintedParticles.Motion(6, 11, 0.11F, -0.2F, 0.9F, true));
+                    new TintedParticles.Motion(6, 11, 0.11F, -0.2F, 0.9F, true, false));
 
     /** {@code realmforge:fleck} from {@code content/particles/fleck.yaml}. */
     public static final TintedParticles.Entry FLECK =
             register("fleck",
-                    new TintedParticles.Motion(5, 9, 0.035F, 0.0F, 0.92F, true));
+                    new TintedParticles.Motion(5, 9, 0.035F, 0.0F, 0.92F, true, false));
 
     /** {@code realmforge:mote} from {@code content/particles/mote.yaml}. */
     public static final TintedParticles.Entry MOTE =
             register("mote",
-                    new TintedParticles.Motion(6, 12, 0.07F, 0.0F, 0.9F, true));
+                    new TintedParticles.Motion(6, 12, 0.07F, 0.0F, 0.9F, true, false));
 
     /** {@code realmforge:ring} from {@code content/particles/ring.yaml}. */
     public static final TintedParticles.Entry RING =
             register("ring",
-                    new TintedParticles.Motion(6, 8, 0.25F, 0.0F, 1.0F, true));
+                    new TintedParticles.Motion(6, 8, 0.25F, 0.0F, 1.0F, true, false));
 
     /** {@code realmforge:shard} from {@code content/particles/shard.yaml}. */
     public static final TintedParticles.Entry SHARD =
             register("shard",
-                    new TintedParticles.Motion(8, 14, 0.1F, 0.6F, 0.96F, false));
+                    new TintedParticles.Motion(8, 14, 0.1F, 0.6F, 0.96F, false, false));
 
     /** {@code realmforge:smoke} from {@code content/particles/smoke.yaml}. */
     public static final TintedParticles.Entry SMOKE =
             register("smoke",
-                    new TintedParticles.Motion(12, 22, 0.13F, -0.06F, 0.9F, false));
+                    new TintedParticles.Motion(12, 22, 0.13F, -0.06F, 0.9F, false, false));
 
     /** {@code realmforge:sparkle} from {@code content/particles/sparkle.yaml}. */
     public static final TintedParticles.Entry SPARKLE =
             register("sparkle",
-                    new TintedParticles.Motion(6, 10, 0.08F, 0.0F, 0.9F, true));
+                    new TintedParticles.Motion(6, 10, 0.08F, 0.0F, 0.9F, true, false));
+
+    /** {@code realmforge:streak} from {@code content/particles/streak.yaml}. */
+    public static final TintedParticles.Entry STREAK =
+            register("streak",
+                    new TintedParticles.Motion(3, 5, 0.18F, 0.0F, 0.8F, true, true));
 
     /** Every particle above, in id order. */
-    public static final List<TintedParticles.Entry> ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARKLE);
+    public static final List<TintedParticles.Entry> ALL = List.of(EMBER, FLAKE, FLAME, FLECK, MOTE, RING, SHARD, SMOKE, SPARKLE, STREAK);
 
     private GeneratedParticles() {
     }

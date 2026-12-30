@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.client.animation;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -69,6 +70,17 @@ final class CastArms {
                 shoulder.x() + offset.x, shoulder.y() - offset.y - eyeY, shoulder.z() + offset.z);
         lookRotation(look).transform(fromEye);
         offset.set(fromEye.x - shoulder.x(), -(fromEye.y + eyeY - shoulder.y()), fromEye.z - shoulder.z());
+    }
+
+    /**
+     * Where the point {@code model} of model space is in the world, for a player whose feet are at {@code feet}, their
+     * body turned to {@code bodyYaw} degrees, of {@code scale}: {@code LivingEntityRenderer#submit}'s transform.
+     */
+    static Vec3 inWorld(Vector3f model, Vec3 feet, float bodyYaw, float scale) {
+        Vector3f point = new Vector3f(-model.x, MODEL_ORIGIN_HEIGHT * PIXELS_PER_BLOCK - model.y, model.z)
+                .mul(PLAYER_MODEL_SCALE * scale / PIXELS_PER_BLOCK)
+                .rotateY((180.0F - bodyYaw) * Mth.DEG_TO_RAD);
+        return feet.add(point.x, point.y, point.z);
     }
 
     /**

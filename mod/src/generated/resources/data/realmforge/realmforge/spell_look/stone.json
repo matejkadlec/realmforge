@@ -21,6 +21,7 @@
       "per_tick": 3.0
     }
   ],
+  "swing": [],
   "light": "world",
   "impact_sound": "realmforge:spell.stoneform.impact"
 }

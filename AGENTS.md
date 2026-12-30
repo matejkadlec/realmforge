@@ -180,7 +180,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   heals, projectiles, areas, status effects, teleports, dashes and knockback; rage that hits fill and that drops 5 a
   second once out of combat (RLM-594), procs that never trigger procs, and mobs choosing their target (their current
   target, a random or the farthest player). A spell's look comes from the spell visuals kit (RLM-439: RLM-639,
-  RLM-640, RLM-641, ADR 0073, ADR 0075, ADR 0077, ADR 0080): looks (frost, fire, arcane, stone), models, trajectories and particles are
+  RLM-640, RLM-641, ADR 0073, ADR 0075, ADR 0077, ADR 0080): looks (frost, fire, arcane, stone, physical), models, trajectories and particles are
   content of their own (`content/spell_looks/`, `spell_models/`, `spell_trajectories/`, `particles/`), which a spell
   names in its `visuals` and on its projectile; a projectile is drawn with its look's material, as the orb or as a
   GeckoLib model of cubes from `art/models/spell/` (RLM-440 to RLM-442: Frostbolt's ice chunk, Fireball's round fire
@@ -192,7 +192,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   and leaves the hands when it ends. A casting player's arms play one of four animations (RLM-641): `cast` for a cast
   time, `channel` for a channel, the short `release` as a formed projectile leaves, and `instant`, a half-second push
   of both hands for every instant spell (no cast bar, nothing interrupts it), during which the player cannot melee,
-  as during a cast; a spell may name another animation (`cast.player_animation`). Players cast from the spell bar (C3b): eight slots on R, T, F, G, C, Y, Ů
+  as during a cast; a spell may name another animation (`cast.player_animation`), as the Warrior's three swings do
+  (RLM-444): `slam`, `stab` and `shield_bash` move the weapon or the shield itself, the blow lands on the spell's hit
+  moment, and the physical look's light grey streaks trail behind it. Players cast from the spell bar (C3b): eight slots on R, T, F, G, C, Y, Ů
   and §, the racial slot on X, the
   class resource's bar (mana, rage) under it (RLM-400), the two in one place on the screen, a WoW-style cast bar, a
   cooldown sweep, a spellbook (P) whose tooltips fill a spell's numbers from data, a 0.5 s global cooldown that every

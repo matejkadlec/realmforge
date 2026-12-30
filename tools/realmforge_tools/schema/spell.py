@@ -803,8 +803,8 @@ TargetingDef = Annotated[
 class InstantCastDef(StrictModel):
     """The spell's effects run when it is cast, and a player's arms play its animation for half a second, the push of
     both hands, during which the player cannot melee (RLM-641, ADR 0073 decision 8). With ``animation_seconds``, it
-    starts at once but plays out over its animation (RLM-399: a Warrior's swing), and its effects run at its hit
-    moment. The caster may move but not swing a weapon meanwhile; another spell cuts it, and a stun or death before the
+    starts at once but plays out over its animation (RLM-399: a Warrior's swing), whose weapon move is its
+    ``player_animation`` (RLM-444), and its effects run at its hit moment. The caster may move but not swing a weapon meanwhile; another spell cuts it, and a stun or death before the
     hit moment gives half its cost and half its cooldown back."""
 
     type: Literal["instant"]
@@ -829,7 +829,8 @@ class InstantCastDef(StrictModel):
         description="A player animation of ours (assets/realmforge/player_animations/, by its name: "
         "realmforge:<name>) that a casting player's arms play instead of realmforge:instant, the push of both hands "
         "every instant spell plays for half a second (RLM-641). It plays once and is over within 10 ticks, the time "
-        "the spell keeps its caster from melee. Never with animation_seconds: a swing's weapon move is its own.",
+        "the spell keeps its caster from melee. With animation_seconds it is the swing's weapon move (RLM-444), which "
+        "plays once and lasts exactly as long; a swing without one raises no hands.",
     )
 
     @model_validator(mode="after")
@@ -838,11 +839,6 @@ class InstantCastDef(StrictModel):
             raise ValueError("animation_seconds is more than 0: leave it out for a spell that lands at once")
         if self.hit_at_percent is not None and self.animation_seconds is None:
             raise ValueError("hit_at_percent is a moment of the animation: name animation_seconds too")
-        if self.player_animation is not None and self.animation_seconds is not None:
-            raise ValueError(
-                "player_animation: a spell that plays out over animation_seconds is a swing, whose weapon move is "
-                "its own"
-            )
         return self
 
 

@@ -1,8 +1,8 @@
 """The spell visuals kit (RLM-439, ADR 0073, architecture 11.3): the reusable parts a spell's look is combined from.
 
-- ``content/spell_looks/<id>.yaml``: an element's look (frost, fire, arcane, stone): its colours, the particles its
-  projectiles trail and burst into and that swirl round a forming one (each a few emitters, RLM-440), its light and
-  its impact sound. Its material, the one tileable 16 x 16 texture every model of the look is drawn with, is
+- ``content/spell_looks/<id>.yaml``: an element's look (frost, fire, arcane, stone, physical): its colours, the
+  particles its projectiles trail and burst into, that swirl round a forming one and that streak behind a swung weapon
+  (each a few emitters, RLM-440, RLM-444), its light and its impact sound. Its material, the one tileable 16 x 16 texture every model of the look is drawn with, is
   ``textures/spell/material/<id>.png``: the art in ``art/textures/material/<id>.png``, or a placeholder until then.
 - ``content/spell_models/<id>.yaml``: a projectile's shape: the ``orb``, the placeholder, or ``cubes``, a GeckoLib
   model whose source is ``art/models/spell/<id>.geo.json`` (RLM-640, ``art/spell_models.py``).
@@ -36,6 +36,9 @@ MAX_BURST_COUNT = 24
 # of each emitter's particle times its rate, summed, stays within that.
 MAX_SWIRL_PER_TICK = 8
 MAX_SWIRL_ALIVE = 80
+# The same budget: a swing's trail spawns at most 6 a tick for the swing's length and keeps at most 30 alive (RLM-444).
+MAX_SWING_PER_TICK = 6
+MAX_SWING_ALIVE = 30
 # A particle's frames are 8 x 8 pixels, as vanilla's are.
 PARTICLE_SIZE = 8
 MAX_PARTICLE_FRAMES = 8
@@ -110,6 +113,18 @@ class SwirlDef(EmitterDef):
     )
 
 
+class SwingDef(EmitterDef):
+    """Particles a weapon or shield leaves behind while a spell's swing moves it (RLM-444), spawned by the clients."""
+
+    per_tick: float = Field(
+        gt=0,
+        le=MAX_SWING_PER_TICK,
+        allow_inf_nan=False,
+        description="How many a tick while the swing's animation runs; a swing's emitters together at most 6, and "
+        "each one's rate times its particle's longest life, summed, at most 30.",
+    )
+
+
 class SpellLookDef(StrictModel):
     """An element's look, shared by every spell of it: frost reads as frost on Frostbolt and on Ice Lance."""
 
@@ -136,6 +151,12 @@ class SpellLookDef(StrictModel):
         description="What swirls in toward its projectile while it forms in a caster's hands (the storm of a grow or "
         "storm forming, and all a hands forming shows): at most 3 emitters. The first one's particle also sparks at "
         "the growing edge of a model that forms cube by cube.",
+    )
+    swing: list[SwingDef] = Field(
+        default_factory=list,
+        max_length=MAX_EMITTERS,
+        description="What streaks behind the weapon or the shield while a spell of the look that plays out over "
+        "animation_seconds swings it (a Warrior's light grey trail): at most 3 emitters.",
     )
     light: Literal["world", "glow", "emit"] = Field(
         default="world",
@@ -169,6 +190,11 @@ class SpellLookDef(StrictModel):
         if per_tick > MAX_SWIRL_PER_TICK:
             raise ValueError(
                 f"swirl: {per_tick:g} a tick; its emitters together at most {MAX_SWIRL_PER_TICK}"
+            )
+        per_tick = sum(emitter.per_tick for emitter in self.swing)
+        if per_tick > MAX_SWING_PER_TICK:
+            raise ValueError(
+                f"swing: {per_tick:g} a tick; its emitters together at most {MAX_SWING_PER_TICK}"
             )
         return self
 
@@ -257,6 +283,11 @@ class ParticleDef(StrictModel):
     glows: bool = Field(
         default=True,
         description="Whether it is drawn at full brightness, as a spark is, instead of in the light where it is.",
+    )
+    along_flight: bool = Field(
+        default=False,
+        description="Whether a frame's rows lie along the way it was sent off, as a streak's do, instead of level on "
+        "the screen; seen from the front or behind it is drawn shorter.",
     )
 
     @model_validator(mode="after")

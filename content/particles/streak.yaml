@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../tools/schemas/particles.schema.json
+# A streak (RLM-444): a thin dash along the way it was sent off, which stands where a moving weapon left it and thins
+# out within a quarter of a second. The swing trail of the Warrior's spells is two lines of them, end to end:
+# short-lived, so a swing keeps at most 30 alive, and bright enough to read in a dark cave.
+id: streak
+frames:
+  - - "........"
+    - "........"
+    - "........"
+    - "dffffffd"
+    - ".dffffd."
+    - "........"
+    - "........"
+    - "........"
+  - - "........"
+    - "........"
+    - "........"
+    - "dffffffd"
+    - "........"
+    - "........"
+    - "........"
+    - "........"
+  - - "........"
+    - "........"
+    - "........"
+    - ".dffffd."
+    - "........"
+    - "........"
+    - "........"
+    - "........"
+lifetime_ticks: [3, 5]
+size: 0.18
+friction: 0.8
+along_flight: true

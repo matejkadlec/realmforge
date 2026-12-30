@@ -84,9 +84,10 @@ def _float(value: float) -> str:
 def _motion(particle: ParticleDef) -> str:
     shortest, longest = particle.lifetime_ticks
     glows = "true" if particle.glows else "false"
+    along_flight = "true" if particle.along_flight else "false"
     return (
         f"new TintedParticles.Motion({shortest}, {longest}, {_float(particle.size)}, {_float(particle.gravity)}, "
-        f"{_float(particle.friction)}, {glows})"
+        f"{_float(particle.friction)}, {glows}, {along_flight})"
     )
 
 
@@ -157,6 +158,7 @@ def _look(look: SpellLookDef) -> str:
     trail = [(emitter.particle, emitter.per_block, 1.0, emitter.colors) for emitter in look.trail]
     burst = [(emitter.particle, emitter.count, emitter.spread, emitter.colors) for emitter in look.burst]
     swirl = [(emitter.particle, emitter.per_tick, 1.0, emitter.colors) for emitter in look.swirl]
+    swing = [(emitter.particle, emitter.per_tick, 1.0, emitter.colors) for emitter in look.swing]
     return (
         "            new LookExpectation(\n"
         f"                    {string_literal(f'{MOD_ID}:{look.id}')},\n"
@@ -164,6 +166,7 @@ def _look(look: SpellLookDef) -> str:
         f"                    {_emitters(trail)},\n"
         f"                    {_emitters(burst)},\n"
         f"                    {_emitters(swirl)},\n"
+        f"                    {_emitters(swing)},\n"
         f"                    {string_literal(look.light)},\n"
         f"                    {_optional_string(look.impact_sound)})"
     )
@@ -203,20 +206,20 @@ def _expectations(content: Content) -> bytes:
         " */\n"
         "public final class GeneratedSpellVisualsExpectations {\n"
         "    /**\n"
-        "     * An emitter of a look: its particle; its rate (a trail's a block flown, a burst's count, a swirl's a\n"
-        '     * tick); a burst\'s spread (1 for the others); its own colours as {@code "#RRGGBB"}, empty when its\n'
-        "     * particles take the look's.\n"
+        "     * An emitter of a look: its particle; its rate (a trail's a block flown, a burst's count, a swirl's and a\n"
+        "     * swing's a tick); a burst's spread (1 for the others); its own colours as {@code \"#RRGGBB\"}, empty when\n"
+        "     * its particles take the look's.\n"
         "     */\n"
         "    public record EmitterExpectation(String particle, double rate, double spread, List<String> colors) {\n"
         "    }\n"
         "\n"
         "    /**\n"
-        '     * A look: its colours as {@code "#RRGGBB"}, lightest first; the emitters of its trail, its burst and its\n'
-        "     * swirl; how its models are lit; its impact sound.\n"
+        '     * A look: its colours as {@code "#RRGGBB"}, lightest first; the emitters of its trail, its burst, its\n'
+        "     * swirl and its swing; how its models are lit; its impact sound.\n"
         "     */\n"
         "    public record LookExpectation(String id, List<String> colors, List<EmitterExpectation> trail,\n"
-        "            List<EmitterExpectation> burst, List<EmitterExpectation> swirl, String light,\n"
-        "            Optional<String> impactSound) {\n"
+        "            List<EmitterExpectation> burst, List<EmitterExpectation> swirl, List<EmitterExpectation> swing,\n"
+        "            String light, Optional<String> impactSound) {\n"
         "    }\n"
         "\n"
         "    /** A model: its shape, its scale, how it turns in flight and its spin in degrees per second. */\n"

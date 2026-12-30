@@ -1,0 +1,35 @@
+{
+    "name": "slam",
+    "author": "Realmforge",
+    "description": "Slam's swing (RLM-444; Matěj, 2026-10-29: from left to right): the weapon arm winds up across the body by tick 2, sweeps through the middle on tick 5, when the blow lands, and follows through to the right by tick 7, the blade held out along the arm; from there to the stop tick (10) it eases back to rest. An easing leads from its keyframe to the next one. Every channel of the arm and its item is keyed, so no other mod's pose (Better Combat's grip of a two-handed weapon) shows through. Exactly as long as the spell's animation_seconds. Keyed for the right arm; a left-handed player's is mirrored.",
+    "emote": {
+        "isLoop": false,
+        "beginTick": 0,
+        "endTick": 7,
+        "stopTick": 10,
+        "degrees": false,
+        "moves": [
+            {
+                "tick": 2,
+                "easing": "EASEINQUAD",
+                "turn": 0,
+                "rightArm": {"x": -5, "y": 2, "z": 0, "pitch": -1.60, "yaw": -1.10, "roll": 0},
+                "rightItem": {"x": 0, "y": 0, "z": 0, "pitch": -1.15, "yaw": 0, "roll": 0}
+            },
+            {
+                "tick": 5,
+                "easing": "EASEOUTQUAD",
+                "turn": 0,
+                "rightArm": {"x": -5, "y": 2, "z": 0, "pitch": -1.45, "yaw": -0.05, "roll": 0},
+                "rightItem": {"x": 0, "y": 0, "z": 0, "pitch": -1.25, "yaw": 0, "roll": 0}
+            },
+            {
+                "tick": 7,
+                "easing": "LINEAR",
+                "turn": 0,
+                "rightArm": {"x": -5, "y": 2, "z": 0, "pitch": -1.30, "yaw": 0.95, "roll": 0},
+                "rightItem": {"x": 0, "y": 0, "z": 0, "pitch": -1.20, "yaw": 0, "roll": 0}
+            }
+        ]
+    }
+}

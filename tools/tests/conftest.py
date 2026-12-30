@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from realmforge_tools.project import REPO_ROOT, RepoPaths
+from realmforge_tools.project import MOD_ID, REPO_ROOT, RepoPaths
+from realmforge_tools.validate import PLAYER_ANIMATIONS_DIR
+
+PLAYER_ANIMATIONS = f"mod/src/main/resources/assets/{MOD_ID}/{PLAYER_ANIMATIONS_DIR}"
 
 
 @pytest.fixture
@@ -16,12 +19,14 @@ def repo(tmp_path: Path) -> RepoPaths:
     into rooms, content/dungeons/, whose pools need those rooms, and content/set_pieces/, templates too: a test that
     needs rooms, room specs, dungeon types or set pieces adds its own (the room themes stay). The spell models'
     sources come along (art/models/), which the content's models of cubes are read from, and so do our sound files
-    (art/sounds/), which the content's sound events play."""
+    (art/sounds/), which the content's sound events play, and the core mod's player animations, which the Warrior's
+    swings name."""
     shutil.copytree(REPO_ROOT / "content", tmp_path / "content", ignore=_rooms_and_dungeons)
     shutil.copytree(REPO_ROOT / "tools/id_universe", tmp_path / "tools/id_universe")
     shutil.copytree(REPO_ROOT / "art/models", tmp_path / "art/models")
     if (REPO_ROOT / "art/sounds").is_dir():
         shutil.copytree(REPO_ROOT / "art/sounds", tmp_path / "art/sounds")
+    shutil.copytree(REPO_ROOT / PLAYER_ANIMATIONS, tmp_path / PLAYER_ANIMATIONS)
     return RepoPaths(tmp_path)
 
 
