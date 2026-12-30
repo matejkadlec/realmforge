@@ -29,11 +29,12 @@ Matěj changed this plan in three steps (RLM-7, RLM-688, RLM-746):
     Lodge's great hall with Maren's memory (RLM-408, RLM-726) and Maren's Image (RLM-738); the Bastille (RLM-398) and
     Undervault's dwarf-like fortress (part of RLM-317); Halcyar's Chamber (RLM-451) and the Hewn's Mine with its two
     mobs (RLM-429, RLM-428); the catacombs' vault, traps and riddles (RLM-752) and the re-skinned imported rooms
-    (RLM-753); paintings (RLM-322), mimics (RLM-366), creature types (RLM-353) and the autowalk key (RLM-355). The label holds the current list; tickets that join it later need no new ADR.
+    (RLM-753); paintings (RLM-322), mimics (RLM-366), creature types (RLM-353) and the autowalk key (RLM-355).
+    The label holds the current list; tickets that join it later need no new ADR.
 - **The first published version is defined by its content.** It holds:
   - the full Overworld and the full Undervault, somewhat playable;
-  - three classes, the Warrior, the Mage and the Hunter, each with one specialization tree. The Hunter is new here; he
-    was a candidate for a later class.
+  - three classes, the Warrior, the Mage and the Hunter, each with one specialization tree. The Hunter is new
+    here; it was a candidate for a later class.
 
   Every other class and specialization must wait for a later version. Maren's Image and other systems of chapter 1 that
   are not core can wait.
