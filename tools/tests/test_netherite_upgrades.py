@@ -57,7 +57,7 @@ def test_the_three_upgrades_hold_the_values_of_2026_10_30() -> None:
         },
         "topaz": {
             "melee": [("minecraft:movement_speed", "add_multiplied_base", 0.05)],
-            "caster": [("realmforge:cooldown_reduction", "add_value", 0.05)],
+            "caster": [("realmforge:cooldown_reduction", "add_value", 0.015)],
         },
     }
 
@@ -178,7 +178,7 @@ def test_a_bonus_never_gives_max_health(repo: RepoPaths) -> None:
 
 
 def test_a_bonus_on_a_share_takes_its_unit(repo: RepoPaths) -> None:
-    edit(repo, "topaz", "operation: add_value, amount_percent: 5", "operation: add_value, amount: 0.05")
+    edit(repo, "topaz", "operation: add_value, amount_percent: 1.5", "operation: add_value, amount: 0.015")
     assert any("caster.0.amount" in p and "share" in p for p in problems_for(repo))
 
 

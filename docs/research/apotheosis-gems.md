@@ -40,6 +40,9 @@ He reviewed the proposal gem by gem and answered four follow-up questions in cha
 
 ### Wand bonuses (cracked → perfect)
 
+Matěj's picks of 2026-10-30; the Brawler's and Lightning's are 2 to 8 % since RLM-769
+([ADR 0087](../decisions/0087-cast-time-and-cooldown-reduction-last-until-level-60.md)).
+
 | Gem | Wand bonus |
 | --- | --- |
 | Ballast | Spell Power +1 / 2 / 3.5 / 5 / 7 / 10 (as a sword's Attack Damage) |

@@ -121,7 +121,7 @@ class SpellCastTest {
         assertEquals(10, blizzard.tickCountFor(0.2), "9.6 rounds to 10");
         assertEquals(10, blizzard.tickCountFor(0.1875), "9.5, a half, rounds up");
         assertEquals(9, blizzard.tickCountFor(0.18625), "9.49 rounds down");
-        assertEquals(14, blizzard.tickCountFor(0.75), "Cast Time Reduction's cap");
+        assertEquals(12, blizzard.tickCountFor(0.5), "Cast Time Reduction's cap");
         assertEquals(160, blizzard.durationFor(0.25), "its 8 s stay");
 
         SpellCast missiles = SpellCast.channel(30, 10, false, false);

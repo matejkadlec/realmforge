@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/apotheosis_affixes.schema.json
-# Timekeeping (cooldown reduction, our stat since RLM-272) rolls on the robe head and chest too, at Apotheosis's values:
-# from Rare, 1-5 / 5-7.5 / 5-10 % (gear design, Matěj, 2026-10-30, RLM-511).
+# Timekeeping (cooldown reduction, our stat since RLM-272) rolls on the robe head and chest too
+# (gear design, Matěj, 2026-10-30, RLM-511), from Rare: 0.5-1 / 1-2 / 2-4 %. Apotheosis's own values, 1-5 / 5-7.5 /
+# 5-10 %, are too much for a stat that lasts until level 60 (RLM-769, ADR 0087).
 id: timekeeping
 affix: apotheosis:armor/attribute/timekeeping
 replace:
@@ -10,3 +11,7 @@ replace:
     - apotheosis:shield
     - realmforge:robe_head
     - realmforge:robe_chest
+  values:
+    apotheosis:rare: {min: 0.005, max: 0.01, step: 0.0025}
+    apotheosis:epic: {min: 0.01, max: 0.02, step: 0.0025}
+    apotheosis:mythic: {min: 0.02, max: 0.04, step: 0.005}

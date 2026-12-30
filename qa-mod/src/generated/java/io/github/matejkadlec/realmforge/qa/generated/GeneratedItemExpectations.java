@@ -131,7 +131,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/head/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/head/1", "realmforge:spell_power", "add_value", 0.7),
                                     new GearModifier("realmforge:gear/head/2", "realmforge:max_mana", "add_value", 25.0),
-                                    new GearModifier("realmforge:gear/head/3", "realmforge:cooldown_reduction", "add_value", 0.03)))),
+                                    new GearModifier("realmforge:gear/head/3", "realmforge:cooldown_reduction", "add_value", 0.01)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:arcane_silk_pants",
@@ -146,7 +146,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/legs/0", "realmforge:magic_shield", "add_value", 6.0),
                                     new GearModifier("realmforge:gear/legs/1", "realmforge:spell_power", "add_value", 1.3),
                                     new GearModifier("realmforge:gear/legs/2", "realmforge:max_mana", "add_value", 25.0),
-                                    new GearModifier("realmforge:gear/legs/3", "realmforge:cooldown_reduction", "add_value", 0.03)))),
+                                    new GearModifier("realmforge:gear/legs/3", "realmforge:cooldown_reduction", "add_value", 0.01)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:arcane_silk_robes",
@@ -161,7 +161,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/chest/0", "realmforge:magic_shield", "add_value", 8.0),
                                     new GearModifier("realmforge:gear/chest/1", "realmforge:spell_power", "add_value", 1.8),
                                     new GearModifier("realmforge:gear/chest/2", "realmforge:max_mana", "add_value", 25.0),
-                                    new GearModifier("realmforge:gear/chest/3", "realmforge:cooldown_reduction", "add_value", 0.03)))),
+                                    new GearModifier("realmforge:gear/chest/3", "realmforge:cooldown_reduction", "add_value", 0.01)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:arcane_silk_sandals",
@@ -176,7 +176,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/feet/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/feet/1", "realmforge:spell_power", "add_value", 0.7),
                                     new GearModifier("realmforge:gear/feet/2", "realmforge:max_mana", "add_value", 25.0),
-                                    new GearModifier("realmforge:gear/feet/3", "realmforge:cooldown_reduction", "add_value", 0.03)))),
+                                    new GearModifier("realmforge:gear/feet/3", "realmforge:cooldown_reduction", "add_value", 0.01)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:copper_coin",
@@ -233,8 +233,8 @@ public final class GeneratedItemExpectations {
                             2.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 2.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.05),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.02),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.02)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:diamond_hammer",
@@ -283,8 +283,8 @@ public final class GeneratedItemExpectations {
                             4.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 4.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.1),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.1)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.04),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.04)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:gold_coin",
@@ -341,8 +341,8 @@ public final class GeneratedItemExpectations {
                             3.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 3.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.08),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.08)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.03),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.03)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:ice_signet_shard",
@@ -399,8 +399,8 @@ public final class GeneratedItemExpectations {
                             3.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 3.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.08),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.08)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.03),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.03)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:magic_stone_dust",
@@ -423,7 +423,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/head/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/head/1", "realmforge:spell_power", "add_value", 0.9),
                                     new GearModifier("realmforge:gear/head/2", "realmforge:max_mana", "add_value", 40.0),
-                                    new GearModifier("realmforge:gear/head/3", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                                    new GearModifier("realmforge:gear/head/3", "realmforge:cooldown_reduction", "add_value", 0.015)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:netherite_hammer",
@@ -462,7 +462,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/legs/0", "realmforge:magic_shield", "add_value", 6.0),
                                     new GearModifier("realmforge:gear/legs/1", "realmforge:spell_power", "add_value", 1.8),
                                     new GearModifier("realmforge:gear/legs/2", "realmforge:max_mana", "add_value", 40.0),
-                                    new GearModifier("realmforge:gear/legs/3", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                                    new GearModifier("realmforge:gear/legs/3", "realmforge:cooldown_reduction", "add_value", 0.015)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:netherite_rapier",
@@ -489,7 +489,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/chest/0", "realmforge:magic_shield", "add_value", 8.0),
                                     new GearModifier("realmforge:gear/chest/1", "realmforge:spell_power", "add_value", 2.4),
                                     new GearModifier("realmforge:gear/chest/2", "realmforge:max_mana", "add_value", 40.0),
-                                    new GearModifier("realmforge:gear/chest/3", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                                    new GearModifier("realmforge:gear/chest/3", "realmforge:cooldown_reduction", "add_value", 0.015)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:netherite_sandals",
@@ -504,7 +504,7 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/feet/0", "realmforge:magic_shield", "add_value", 3.0),
                                     new GearModifier("realmforge:gear/feet/1", "realmforge:spell_power", "add_value", 0.9),
                                     new GearModifier("realmforge:gear/feet/2", "realmforge:max_mana", "add_value", 40.0),
-                                    new GearModifier("realmforge:gear/feet/3", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                                    new GearModifier("realmforge:gear/feet/3", "realmforge:cooldown_reduction", "add_value", 0.015)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:netherite_wand",
@@ -517,8 +517,8 @@ public final class GeneratedItemExpectations {
                             5.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 5.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.15),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.15)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.05),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.05)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:oblivion_scroll",
@@ -695,8 +695,8 @@ public final class GeneratedItemExpectations {
                             2.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 2.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.05),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.05)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.02),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.02)))),
                     List.of()),
             new ItemExpectation(
                     "realmforge:sun_signet_shard",
@@ -793,8 +793,8 @@ public final class GeneratedItemExpectations {
                             1.0, 1.0, "", true, "",
                             List.of(
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:spell_power", "add_value", 1.0),
-                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.03),
-                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.03)))),
+                                    new GearModifier("realmforge:gear/mainhand/1", "realmforge:cast_time_reduction", "add_value", 0.01),
+                                    new GearModifier("realmforge:gear/mainhand/2", "realmforge:cooldown_reduction", "add_value", 0.01)))),
                     List.of()));
 
     private GeneratedItemExpectations() {

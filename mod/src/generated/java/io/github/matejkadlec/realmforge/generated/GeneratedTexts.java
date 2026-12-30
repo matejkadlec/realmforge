@@ -758,7 +758,7 @@ public final class GeneratedTexts {
     /** {@code stat_tooltip.realmforge.block_interaction_range} from {@code content/texts/stat_tooltip.yaml}: "How far away, in blocks, you can break and place blocks." */
     public static final String STAT_TOOLTIP_BLOCK_INTERACTION_RANGE = "stat_tooltip.realmforge.block_interaction_range";
 
-    /** {@code stat_tooltip.realmforge.cast_time_reduction} from {@code content/texts/stat_tooltip.yaml}: "Shortens your spells' cast times. 50% halves a cast. At most 75%." */
+    /** {@code stat_tooltip.realmforge.cast_time_reduction} from {@code content/texts/stat_tooltip.yaml}: "Shortens your spells' cast times. 50% halves a cast. At most 50%." */
     public static final String STAT_TOOLTIP_CAST_TIME_REDUCTION = "stat_tooltip.realmforge.cast_time_reduction";
 
     /** {@code stat_tooltip.realmforge.cooldown_reduction} from {@code content/texts/stat_tooltip.yaml}: "Shortens your spells' cooldowns. 50% halves a cooldown. At most 75%." */

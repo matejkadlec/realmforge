@@ -70,11 +70,11 @@ class SpellScalingTest {
     @Test
     void castTimeReductionShortensCastTimesToTheNearestTick() {
         assertEquals(40, SpellScaling.castTicks(40, 0));
-        assertEquals(20, SpellScaling.castTicks(40, 0.5));
-        assertEquals(10, SpellScaling.castTicks(40, 0.75), "the stat's cap");
+        assertEquals(20, SpellScaling.castTicks(40, 0.5), "the stat's cap");
+        assertEquals(15, SpellScaling.castTicks(30, 0.5), "Frostbolt's 1.5 s never drops below 0.75 s (RLM-769)");
         assertEquals(11, SpellScaling.castTicks(21, 0.5), "rounded to the nearest tick");
         assertEquals(1, SpellScaling.castTicks(40, 1), "a cast time never drops below a tick");
-        assertEquals(1, SpellScaling.castTicks(1, 0.75), "nor does a one-tick cast");
+        assertEquals(1, SpellScaling.castTicks(1, 0.5), "nor does a one-tick cast");
         assertEquals(40, SpellScaling.castTicks(40, -1), "a negative reduction lengthens nothing");
         assertThrows(IllegalArgumentException.class, () -> SpellScaling.castTicks(0, 0.5), "an instant cast");
     }
@@ -106,7 +106,7 @@ class SpellScalingTest {
         assertEquals(10, SpellScaling.moreTicks(8, 0.25));
         assertEquals(10, SpellScaling.moreTicks(8, 0.2));
         assertEquals(9, SpellScaling.moreTicks(8, 0.1));
-        assertEquals(14, SpellScaling.moreTicks(8, 0.75), "at Cast Time Reduction's cap");
+        assertEquals(12, SpellScaling.moreTicks(8, 0.5), "at Cast Time Reduction's cap");
         assertEquals(16, SpellScaling.moreTicks(8, 2), "a reduction counts at most 100 %");
         assertEquals(1, SpellScaling.moreTicks(0, 0.5), "at least one");
         assertEquals(20, SpellScaling.channelTickAt(1, 8, 160));

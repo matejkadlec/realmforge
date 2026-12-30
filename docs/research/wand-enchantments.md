@@ -6,7 +6,9 @@
 > RLM-547) and the wand affixes (RLM-562). Matěj's wish (2026-10-30): wands need enchantments too; Looting on a wand
 > counts for mobs killed by spells, Unbreaking and Mending are obvious; together with gems they help bring a realm
 > guardian from the 60–80 casts modelled to about 40 in game (RLM-503). Nothing here is decided: the
-> [questions](#questions-for-matěj) at the end are for his pick.
+> [questions](#questions-for-matěj) at the end are for his pick. Its Cast Time and Cooldown Reduction numbers are from
+> before RLM-769, which made both stats much smaller
+> ([ADR 0087](../decisions/0087-cast-time-and-cooldown-reduction-last-until-level-60.md)).
 
 ## Summary
 

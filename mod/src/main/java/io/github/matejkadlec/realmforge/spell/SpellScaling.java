@@ -63,7 +63,7 @@ public final class SpellScaling {
 
     /**
      * A cast time or a channel's interval after Cast Time Reduction, in whole ticks: {@code ticks} × (1 − reduction),
-     * rounded to the nearest tick and at least one. The reduction counts between 0 and 1; its stat caps it at 75 %
+     * rounded to the nearest tick and at least one. The reduction counts between 0 and 1; its stat caps it at 50 %
      * ({@code content/stats/}). A channel's duration is its shortened interval times its tick count.
      */
     public static int castTicks(int ticks, double castTimeReduction) {

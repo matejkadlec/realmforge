@@ -747,17 +747,21 @@ A GameTest player (`QaPlayers#loginOnPlatform`) is never ticked by its connectio
   not the final ones; he tunes them in playtests):
   - **Strength:** +0.5 attack damage and +0.5 % lifesteal per point; at 10 +10 % crit chance and +10 % crit damage;
     at 25 +25 % attack damage and +5 armor pierce.
-  - **Dexterity:** +0.5 % crit chance per point, and +1.5 % attack speed (melee, ranged) or +1.5 % cooldown reduction
+  - **Dexterity:** +0.5 % crit chance per point, and +1.5 % attack speed (melee, ranged) or +0.5 % cooldown reduction
     (casters); at 10 +20 % movement and swimming speed; at 25 +10 % crit chance and +20 % attack speed (melee,
-    ranged) or +20 % cooldown reduction (casters).
+    ranged) or +10 % cooldown reduction (casters).
   - **Vitality:** +1 max health and +0.2 health regeneration per point (Matěj, 2026-10-15), and +1 armor (melee), +1
     magic shield (casters) or +1 % dodge chance (ranged), flat, so it counts without gear too (RLM-529: a percent of a
     Mage's magic shield was nothing without a robe); at 10 +10 Stamina and +10 % health regeneration; at 25 +10 % max
     health and +50 % healing received (Apothic Attributes' `healing_received`; it was +20 % spell resistance, now a
     mob's stat alone).
-  - **Intellect:** +0.5 Spell Power (points since RLM-534; it was +2 %), +2 % cast time reduction and +1 mana
+  - **Intellect:** +0.5 Spell Power (points since RLM-534; it was +2 %), +0.4 % cast time reduction and +1 mana
     regeneration per point; at 10 +100 max mana
-    and +5 mana regeneration; at 25 +25 % cooldown reduction.
+    and +5 mana regeneration; at 25 +10 % cooldown reduction.
+  - **Cast time and cooldown reduction last until level 60** (RLM-769,
+    [ADR 0087](decisions/0087-cast-time-and-cooldown-reduction-last-until-level-60.md)): caps of 50 and 75 %, with every
+    source sized by their sum over the levels ([design](design/cast-and-cooldown-reduction.md)), which
+    `tools/tests/test_cast_and_cooldown_reduction.py` adds up from `content/`.
 - `stats/StatRules` is the pure part: the modifiers a stat value gives a role. The pipeline computes the same
   (`StatRuleDef.bonuses_at`), and a GameTest compares the two at sample values, for a player without a character
   and, for a rule with role-bound entries, for every role (`ContentStatGameTests`); `ClassRoleGameTests` gives a
@@ -1712,7 +1716,7 @@ duration that is a whole number of intervals), and the two timed types may set `
 other check a timed spell starts the global cooldown at once, as in WoW, so it runs during the cast, and pays its
 cost (RLM-403, Matěj 2026-10-24); a channel also starts its own cooldown then, a cast time only when it completes.
 `spell/Casting` keeps the casts in progress and ends them from the server tick (`ServerTickEvent.Post`): Cast Time
-Reduction (at most 75 %, its stat's cap) shortens a cast time, and a channel's interval and its seconds, so a channel
+Reduction (at most 50 %, its stat's cap) shortens a cast time, and a channel's interval and its seconds, so a channel
 keeps its tick count and its number of payments (`SpellScaling#castTicks`, whole ticks, at least one): one for every
 second its data lasts, begun or whole, the first when it begins (with the cost up front, if any) and each later one as
 its second begins, after the ticks due then; a pool short of the cost ends it as `not_enough_resource`. **A channel
@@ -2588,8 +2592,9 @@ to a single target. Damage labels (Low, Medium, High) compare a spell with the o
 | Frost | Frostbolt | Medium | 1.5 s cast at every rank, no cooldown | Slowness I / I / I / I / II (RLM-572: I / I / II / II / III, 4 s) |
 | Arcane | Arcane Missiles | High | a 1.5 s channel of 3 missiles, one every 0.5 s, at every rank (RLM-518), no cooldown; costs more mana than Fireball or Frostbolt | spell penetration 5 / 10 / 15 / 20 / 25 % |
 
-- Only the cast time limits Fireball and Frostbolt. Cast Time Reduction later brings them to about 0.5 s: in the
-  early and mid game they are the main damage, and later the player casts many other spells around them.
+- Only the cast time limits Fireball and Frostbolt. Cast Time Reduction later brings them down to 0.75 s, never
+  below (RLM-769): in the early and mid game they are the main damage, and later the player
+  casts many other spells around them.
 - **Arcane Missiles fires its 3 missiles in 1.5 s** (Matěj, 2026-10-29, RLM-518; it was 3 s): one at 0.5 s, 1 s and
   1.5 s, as every player channel ticks every 0.5 s, so it matches Fireball's and Frostbolt's 1.5 s cast. Its damage
   per second is now above theirs, which the playtest rebalances.

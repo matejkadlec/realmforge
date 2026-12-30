@@ -9,7 +9,7 @@
     {
       "attribute": "realmforge:cast_time_reduction",
       "operation": "add_value",
-      "amount": 0.02
+      "amount": 0.004
     },
     {
       "attribute": "realmforge:mana_regeneration",
@@ -39,7 +39,7 @@
         {
           "attribute": "realmforge:cooldown_reduction",
           "operation": "add_value",
-          "amount": 0.25
+          "amount": 0.1
         }
       ]
     }
