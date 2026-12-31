@@ -4,18 +4,33 @@ Two things live here: the rooms we design, and the import rules of the third-par
 
 ## Designed rooms
 
-`<realm>/<room>.py` builds a room of one of our own dungeons with the room kit, and `uv run rf rooms build` writes
+`<dungeon>/<room>.py` builds a room of one of our own dungeons with the room kit, and `uv run rf rooms build` writes
 `<room>.nbt` (the template) and `<room>.json` (its cameras) beside it: never edit those two by hand
 ([tools/README](../../tools/README.md#the-room-kit),
 [ADR 0082](../../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md)). A script marked `RETIRED` no
 longer builds its room: Matěj changed it in the game, and the `.nbt` counts. The rooms are not in the game yet; a dungeon's
 task takes them into `content/rooms/`.
 
+`templates/` holds the shapes all dungeons share, shown in quartz with a stand-in on every spot. A dungeon's `_look.py`
+says what the shapes are made of there, and its rooms add things of their own
+([ADR 0091](../../docs/decisions/0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md),
+[tools/README](../../tools/README.md#the-room-kit), "Templates and looks").
+
+| Template | Size | Doorways | What |
+| --- | --- | --- | --- |
+| `corridor_vaulted` | 7 x 7 x 13, `length` 9, 13, 17, ... | 2 | a barrel vault on ribs, with a shallow bay between two of them |
+| `crossing_dome` | 15 x 10 x 15 | 4 | a dome over a round kerb with a stone in its middle, niches in the corners |
+| `hall_pillars` | 21 x 10 x 21 | `doors` 2, 3 or 4 | nine piers under groin vaults, one of them fallen (`ruin`) |
+| `treasure_strongroom` | 15 x 9 x 15 | 1 | a guardroom, a barred screen with an open gate, and the hoard on a step behind it |
+
 | Room | What |
 | --- | --- |
 | `samples/kit_sample` | a small hall that uses most of the kit; no dungeon has it |
 | `undervault/boss_seal_chamber` | the catacombs' seal chamber, where Astone is called (RLM-750) |
 | `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
+| `templates/corridor_vaulted_3x3` | the corridor with 3 x 3 doorways, to compare (RLM-814, question 3) |
+| `prisoners_kingdom/pk_*` | the four templates in Prisoner's Kingdom's look A, "The Old Gaol" (`_look.py`); `pk_corridor_vaulted_b` and `_c` are the corridor in looks B and C, to compare (RLM-814, question 2) |
+| `catacombs/cat_*` | the four templates in the stones of Undervault |
 
 `pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads
 them, and a room built again does not renew them (`REALMFORGE_QA_ROOM_SHOTS`,
