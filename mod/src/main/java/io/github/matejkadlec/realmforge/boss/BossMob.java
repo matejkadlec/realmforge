@@ -7,6 +7,7 @@ import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
+import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
 import io.github.matejkadlec.realmforge.spell.AreaEffect;
 import io.github.matejkadlec.realmforge.spell.CombatState;
 import io.github.matejkadlec.realmforge.spell.FarthestPlayerTargeting;
@@ -22,12 +23,17 @@ import io.github.matejkadlec.realmforge.spell.SpellTargeting;
 import io.github.matejkadlec.realmforge.spell.Spells;
 import io.github.matejkadlec.realmforge.spell.Summons;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -44,6 +50,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
@@ -81,6 +88,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li><b>Boss bar:</b> its {@link BossBar} in the definition's colour, titled with its name and its phase's, and each
  *   immunity it has with its time left.</li>
  *   <li><b>Level:</b> its definition's, unless a dungeon run gives it the run's ({@link MobLevels.FixedLevel}).</li>
+ *   <li><b>Its defeat</b> (RLM-713): its death fires {@code realmforge:boss_defeated} for every player online who
+ *   damaged it since its last reset ({@link #attackers}) and every player inside its arena at that moment.</li>
  *   <li><b>Persistence:</b> it never despawns, as vanilla's bosses do not, however far the players are, and it never
  *   goes through a portal, as the Wither does not: its arena and home belong to the dimension it stands in.</li>
  * </ul>
@@ -90,6 +99,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
     private static final String PHASE_TICKS = "realmforge:boss_phase_ticks";
     private static final String PHASE_CHANGE = "realmforge:boss_phase_change";
     private static final String ENGAGED = "realmforge:boss_engaged";
+    private static final String ATTACKERS = "realmforge:boss_attackers";
     /** The proc origin of a phase's {@code on_enter} spells: their hits trigger no proc (architecture 12). */
     private static final Identifier PHASE_SPELLS = Realmforge.id("boss_phase");
     /** How often, in ticks, a boss that is not casting tries its abilities. */
@@ -118,6 +128,8 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
      */
     private boolean engaged;
     private int castDelay;
+    /** The players who damaged it since its last reset, themselves or through their summon or pet. */
+    private final Set<UUID> attackers = new HashSet<>();
 
     public BossMob(EntityType<? extends BossMob> type, Level level, CustomMobSpec spec) {
         super(type, level, spec);
@@ -166,6 +178,11 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
     /** Whether it is changing phase: it stands, casts nothing and takes no hurt. */
     public boolean changingPhase() {
         return phaseChangeLeft > 0;
+    }
+
+    /** The players, online or not, who damaged it since its last reset, themselves or through their summon or pet. */
+    public Set<UUID> attackers() {
+        return Set.copyOf(attackers);
     }
 
     /** Its boss bar. */
@@ -348,7 +365,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
 
     /**
      * Puts it back as it was before the fight: home, full health, the first phase, without effects, a cast, cooldowns,
-     * a target or summons.
+     * a target, attackers or summons.
      */
     public void reset() {
         Spells.cancelCast(this);
@@ -363,6 +380,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
         setDeltaMovement(Vec3.ZERO);
         setHealth(getMaxHealth());
         engaged = false;
+        attackers.clear();
         phase = 0;
         phaseTicks = 0;
         phaseChangeLeft = 0;
@@ -391,15 +409,38 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
         return landed;
     }
 
-    /** Its death gives back the flight its arena took (RLM-559) and takes its summons with it (RLM-818). */
+    /**
+     * Its death gives back the flight its arena took (RLM-559), takes its summons with it (RLM-818) and counts as
+     * defeated for the players who fought it (RLM-713).
+     */
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (level() instanceof ServerLevel) {
+        if (level() instanceof ServerLevel level) {
             ArenaFlight.releaseAll(this);
             // Not when something cancelled the death.
             if (dead) {
                 Summons.removeAll(this);
+                defeated(level);
+            }
+        }
+    }
+
+    /**
+     * Fires {@code realmforge:boss_defeated} for every player online who damaged it since its last reset, wherever they
+     * are, and every player inside its arena, spectators aside.
+     */
+    private void defeated(ServerLevel level) {
+        Optional<Holder.Reference<Boss>> boss = definition();
+        if (boss.isEmpty()) {
+            return;
+        }
+        // Without a home it has no arena, and inArena holds for the whole level.
+        boolean hasArena = home().isPresent();
+        for (ServerPlayer player : List.copyOf(level.getServer().getPlayerList().getPlayers())) {
+            if (attackers.contains(player.getUUID())
+                    || (hasArena && player.level() == level && !player.isSpectator() && inArena(player))) {
+                ProgressionTriggers.BOSS_DEFEATED.get().trigger(player, boss.get().key().identifier());
             }
         }
     }
@@ -487,6 +528,25 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
         return super.hurtServer(level, source, damage);
     }
 
+    /** Remembers who damaged it, before a deadly hit kills it: {@code hurtServer} calls {@link #die} after this. */
+    @Override
+    protected void actuallyHurt(ServerLevel level, DamageSource source, float damage) {
+        float before = getHealth() + getAbsorptionAmount();
+        super.actuallyHurt(level, source, damage);
+        if (getHealth() + getAbsorptionAmount() < before && source.getEntity() != null) {
+            attackingPlayer(source.getEntity()).ifPresent(player -> attackers.add(player.getUUID()));
+        }
+    }
+
+    /** The player behind a hit by {@code attacker}: itself, or whom the summon or pet belongs to. */
+    private static Optional<Player> attackingPlayer(Entity attacker) {
+        Entity owner = Summons.owner(attacker).orElse(null);
+        if (owner == null && attacker instanceof OwnableEntity pet) {
+            owner = pet.getOwner();
+        }
+        return (owner != null ? owner : attacker) instanceof Player player ? Optional.of(player) : Optional.empty();
+    }
+
     private void updateTitle() {
         Optional<BossPhase> current = Optional.ofNullable(definition).map(boss -> boss.value().phases().get(phase));
         bossBar.setTitle(current.<Component>map(entered -> BossControl.withImmunities(this, Component.translatable(
@@ -529,6 +589,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
         output.putInt(PHASE_TICKS, phaseTicks);
         output.putInt(PHASE_CHANGE, phaseChangeLeft);
         output.putBoolean(ENGAGED, engaged);
+        output.store(ATTACKERS, UUIDUtil.CODEC_SET, attackers);
     }
 
     @Override
@@ -538,6 +599,8 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
         phaseTicks = Math.max(0, input.getIntOr(PHASE_TICKS, 0));
         phaseChangeLeft = Math.max(0, input.getIntOr(PHASE_CHANGE, 0));
         engaged = input.getBooleanOr(ENGAGED, false);
+        attackers.clear();
+        input.read(ATTACKERS, UUIDUtil.CODEC_SET).ifPresent(attackers::addAll);
         if (definition != null) {
             phase = Math.min(phase, definition.value().phases().size() - 1);
             updateTitle();

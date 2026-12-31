@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -72,6 +73,15 @@ public final class SealstoneBlock extends BaseEntityBlock {
         return level.isClientSide()
                 ? createTickerHelper(type, RealmPortalBlocks.SEALSTONE_ENTITY.get(), SealstoneBlockEntity::clientTick)
                 : createTickerHelper(type, RealmPortalBlocks.SEALSTONE_ENTITY.get(), RealmPortals::tickSealstone);
+    }
+
+    /** The player whose block completes a frame raised it (RLM-713). */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, by, stack);
+        if (level instanceof ServerLevel server && by instanceof ServerPlayer player) {
+            RealmPortals.placed(player, server, pos);
+        }
     }
 
     /** A sealstone that is gone leaves no lit frame: the bricks round it wash out again (RLM-301). */

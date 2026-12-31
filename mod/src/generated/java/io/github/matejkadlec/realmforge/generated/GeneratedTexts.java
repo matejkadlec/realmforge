@@ -653,14 +653,41 @@ public final class GeneratedTexts {
     /** {@code quest.realmforge.purchase} from {@code content/texts/quest.yaml}: "Purchase %1$s of %2$s" */
     public static final String QUEST_PURCHASE = "quest.realmforge.purchase";
 
+    /** {@code quest.realmforge.room_boss} from {@code content/texts/quest.yaml}: "lair" */
+    public static final String QUEST_ROOM_BOSS = "quest.realmforge.room_boss";
+
+    /** {@code quest.realmforge.room_combat} from {@code content/texts/quest.yaml}: "guardroom" */
+    public static final String QUEST_ROOM_COMBAT = "quest.realmforge.room_combat";
+
+    /** {@code quest.realmforge.room_entrance} from {@code content/texts/quest.yaml}: "entrance" */
+    public static final String QUEST_ROOM_ENTRANCE = "quest.realmforge.room_entrance";
+
+    /** {@code quest.realmforge.room_hallway} from {@code content/texts/quest.yaml}: "hallway" */
+    public static final String QUEST_ROOM_HALLWAY = "quest.realmforge.room_hallway";
+
+    /** {@code quest.realmforge.room_stairs} from {@code content/texts/quest.yaml}: "stairs" */
+    public static final String QUEST_ROOM_STAIRS = "quest.realmforge.room_stairs";
+
+    /** {@code quest.realmforge.room_treasure} from {@code content/texts/quest.yaml}: "treasury" */
+    public static final String QUEST_ROOM_TREASURE = "quest.realmforge.room_treasure";
+
     /** {@code quest.realmforge.task_any_dungeon} from {@code content/texts/quest.yaml}: "Complete a dungeon" */
     public static final String QUEST_TASK_ANY_DUNGEON = "quest.realmforge.task_any_dungeon";
 
     /** {@code quest.realmforge.task_any_spell} from {@code content/texts/quest.yaml}: "Cast a Spell" */
     public static final String QUEST_TASK_ANY_SPELL = "quest.realmforge.task_any_spell";
 
+    /** {@code quest.realmforge.task_boss} from {@code content/texts/quest.yaml}: "Defeat %1$s" */
+    public static final String QUEST_TASK_BOSS = "quest.realmforge.task_boss";
+
     /** {@code quest.realmforge.task_dungeon} from {@code content/texts/quest.yaml}: "Complete %1$s" */
     public static final String QUEST_TASK_DUNGEON = "quest.realmforge.task_dungeon";
+
+    /** {@code quest.realmforge.task_dungeon_room} from {@code content/texts/quest.yaml}: "Reach the %1$s of %2$s" */
+    public static final String QUEST_TASK_DUNGEON_ROOM = "quest.realmforge.task_dungeon_room";
+
+    /** {@code quest.realmforge.task_frame} from {@code content/texts/quest.yaml}: "Raise a Gatewright frame" */
+    public static final String QUEST_TASK_FRAME = "quest.realmforge.task_frame";
 
     /** {@code quest.realmforge.task_level} from {@code content/texts/quest.yaml}: "Reach level %1$s" */
     public static final String QUEST_TASK_LEVEL = "quest.realmforge.task_level";

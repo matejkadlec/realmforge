@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.dungeon.instance;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -156,6 +157,19 @@ public final class Plot {
             }
         }
         return false;
+    }
+
+    /** The role of the room {@code pos} lies in; empty outside the rooms and for a room without one. */
+    public Optional<RoomRole> roleAt(BlockPos pos) {
+        if (layout == null) {
+            return Optional.empty();
+        }
+        for (int index = 0; index < rooms.size(); index++) {
+            if (rooms.get(index).isInside(pos)) {
+                return layout.rooms().get(index).role();
+            }
+        }
+        return Optional.empty();
     }
 
     /** Where players arrive, relative to the origin; known once the rooms stand. */

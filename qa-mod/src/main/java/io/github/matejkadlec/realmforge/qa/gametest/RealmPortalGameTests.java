@@ -7,9 +7,9 @@ import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedRealmExpectations.RealmExpectation;
 import io.github.matejkadlec.realmforge.world.WorldRegistries;
 import io.github.matejkadlec.realmforge.world.realm.FrameLook;
+import io.github.matejkadlec.realmforge.world.realm.GatewrightBricksBlock;
 import io.github.matejkadlec.realmforge.world.realm.PortalAnimation;
 import io.github.matejkadlec.realmforge.world.realm.PortalFrame;
-import io.github.matejkadlec.realmforge.world.realm.GatewrightBricksBlock;
 import io.github.matejkadlec.realmforge.world.realm.Realm;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortalBlock;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortalBlocks;
@@ -25,6 +25,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Stream;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -162,6 +163,64 @@ public final class RealmPortalGameTests {
             level.getServer().getPlayerList().remove(player);
         }
         helper.succeed();
+    }
+
+    /**
+     * RLM-713: the player who places the block that completes a frame raised it: a side brick, or the sealstone. Not a
+     * brick of an unfinished frame, a corner, which no frame needs, or the last brick round a blocked opening; whoever
+     * then lights that frame gets it all the same.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_9X9)
+    public static void theBlockThatCompletesAFrameRaisesIt(GameTestHelper helper) {
+        RealmExpectation stone = RealmGameTests.stone();
+        ServerLevel level = helper.getLevel();
+        AdvancementHolder task = QuestGameTests.advancement(helper, QuestGameTests.sample(helper, "frame", false));
+        PortalFrame.Frame frame = new PortalFrame.Frame(helper.absolutePos(SEALSTONE), Direction.Axis.X);
+        ServerPlayer mason = QaPlayers.loginOnPlatform(helper, "qa-frame-mason", new Vec3(4.5, 1, 7.5));
+        ServerPlayer sealer = QaPlayers.loginOnPlatform(helper, "qa-frame-sealer", new Vec3(4.5, 1, 7.5));
+        ServerPlayer opener = QaPlayers.loginOnPlatform(helper, "qa-frame-opener", new Vec3(4.5, 1, 7.5));
+        try {
+            BlockPos side = frame.at(3, 2);
+            BlockPos otherSide = frame.at(-1, 2);
+            buildFrame(level, frame);
+            level.setBlockAndUpdate(side, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(otherSide, Blocks.AIR.defaultBlockState());
+            placeOn(helper, mason, RealmPortalBlocks.bricks(), otherSide.below(), Direction.UP);
+            helper.assertFalse(QuestGameTests.isDone(mason, task), "a frame that misses a brick is not raised");
+            placeOn(helper, mason, RealmPortalBlocks.bricks(), side.below(), Direction.UP);
+            helper.assertTrue(QuestGameTests.isDone(mason, task), "the last brick raises the frame");
+            helper.assertTrue(dark(level, frame), "the raised frame is dark");
+
+            placeOn(helper, sealer, RealmPortalBlocks.bricks(), frame.at(PortalFrame.WIDTH, PortalFrame.HEIGHT - 1), Direction.NORTH);
+            helper.assertFalse(QuestGameTests.isDone(sealer, task), "a brick beside a complete frame raises nothing");
+            level.setBlockAndUpdate(frame.sealstone(), Blocks.AIR.defaultBlockState());
+            placeOn(helper, sealer, RealmPortalBlocks.sealstone(), frame.at(0, -1), Direction.EAST);
+            helper.assertTrue(QuestGameTests.isDone(sealer, task), "the sealstone as the last block raises it too");
+
+            level.setBlockAndUpdate(side, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(frame.at(1, 2), Blocks.STONE.defaultBlockState());
+            placeOn(helper, opener, RealmPortalBlocks.bricks(), side.below(), Direction.UP);
+            helper.assertFalse(QuestGameTests.isDone(opener, task), "a blocked opening is no frame yet");
+            level.setBlockAndUpdate(frame.at(1, 2), Blocks.AIR.defaultBlockState());
+            RealmGameTests.unlock(helper, opener, stone);
+            use(opener, level, frame.sealstone(), signet(stone), ItemStack.EMPTY, false);
+            helper.assertTrue(lit(level, frame), "the signet lights the frame");
+            helper.assertTrue(QuestGameTests.isDone(opener, task), "a player who lights a portal raised its frame");
+        } finally {
+            List.of(mason, sealer, opener).forEach(level.getServer().getPlayerList()::remove);
+        }
+        helper.succeed();
+    }
+
+    /** The player uses {@code block}'s item on the {@code face} of {@code against}, which must place it there. */
+    private static void placeOn(GameTestHelper helper, ServerPlayer player, Block block, BlockPos against,
+            Direction face) {
+        ItemStack stack = new ItemStack(block);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(against).relative(face, 0.5), face, against, false));
+        helper.assertTrue(helper.getLevel().getBlockState(against.relative(face)).is(block),
+                block + " was not placed at " + against.relative(face));
     }
 
     /** A frame with a missing side block, or with a block in its opening, stays dark. */

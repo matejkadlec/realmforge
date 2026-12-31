@@ -3473,9 +3473,12 @@ phases:
   attacks only what stands within the arena's radius of home (`BossMob#canAttack`, which vanilla's target goals and
   `Mob#getTarget` ask, so a target that leaves the arena is let go and forgotten), and takes no hurt from an attacker
   outside it. Pulled out of its arena, it resets (`BossMob#reset`): back home, at full health, in its first
-  phase, its effects, cast, cooldowns and target gone. A fight that is over resets it the same way, as in WoW: it had a
+  phase, its effects, cast, cooldowns, target and attackers gone. A fight that is over resets it the same way, as in WoW: it had a
   target since its last reset, has none now, and is out of combat ([9.4](#94-in-combat)), so a player who died or left
   finds it whole again.
+- **Its attackers** (RLM-713): it remembers the players who damaged it since its last reset (`BossMob#attackers`), by
+  UUID and saved with it: whoever took health or absorption from it, themselves or through their summon or pet. Its
+  death fires `realmforge:boss_defeated` for them ([16](#16-progression-and-quests)).
 - **Its summons** (RLM-818, [11.3](#113-spell-entities)): what a boss summons appears only inside its arena, has its
   level and fights its target, and is gone when the boss resets or dies (`Summons#removeAll`).
 - **Level:** the definition's fixed `level`, through `MobLevels.FixedLevel` ([14.1](#141-mob-levels)): the sources
@@ -4050,7 +4053,8 @@ room marks five chests, one of them the reward chest, but no such room is in a p
 **What the plan hands the builder** (`DungeonPlan#toInstanceLayout`): besides each room's template, offset and turn,
 everything a run draws, each kind from a stream of its own off the layout's seed, in room order, so a seed always
 gives the same dungeon on any plot: the containers a room drops (RLM-365, [15.5](#155-instances)), the side it opens
-(RLM-412), and its set pieces (RLM-282, [15.4](#154-rooms)). The layout is saved with its plot, so a build that
+(RLM-412), and its set pieces (RLM-282, [15.4](#154-rooms)). It also carries each room's role (RLM-713), which
+`realmforge:dungeon_room_reached` reads ([16](#16-progression-and-quests)); a layout saved before that has none. The layout is saved with its plot, so a build that
 resumes after a restart places what it had drawn.
 
 ### 15.4 Rooms
@@ -4653,8 +4657,17 @@ tickets that add the structure mods add theirs.
     - `realmforge:spell_cast` (Q1-2, `SpellCastTrigger`): fired by `SpellCaster` for a player's cast that goes off, an
       instant spell when it is cast and a cast time or channel when it ends `COMPLETED` (`Casting#end`), never an
       interrupted cast or a proc's spell; a criterion names `"spell"`, any when left out;
-    - `boss_defeated` comes with the boss (W5, RLM-35), `talent_learned` only if talents come (none as of v1.0.0,
-      [12](#12-talents)).
+    - `realmforge:boss_defeated` (RLM-713, `BossDefeatedTrigger`): fired by a boss's death (`BossMob#die`) for every
+      player online who damaged it since its last reset, wherever they are ([14.3](#143-bosses)), and every player
+      inside its arena at that moment, spectators aside; a criterion names `"boss"`, any when left out;
+    - `realmforge:portal_frame_built` (RLM-713, `PortalFrameBuiltTrigger`): fired for the player who places the block
+      that completes a realm portal's frame with a free opening (`setPlacedBy` of the two frame blocks,
+      `PortalFrame#with`), and for a player who lights a portal, so a frame raised before counts once they open it;
+      the frames a trip builds fire nothing;
+    - `realmforge:dungeon_room_reached` (RLM-713, `DungeonRoomReachedTrigger`): fired once a second by
+      `InstanceManager#tick` for every party member who stands in a room of their run, with the run's dungeon type and
+      the room's role; a criterion names `"dungeon"` and `"role"`, any when left out;
+    - `talent_learned` only if talents come (none as of v1.0.0, [12](#12-talents)).
 
     Custom statistics (`Registries.CUSTOM_STAT`, `progression/ProgressionStats`) count repeatable things:
     `realmforge:dungeons_completed` (Q1-2), awarded with `dungeon_completed`. `Stats.CUSTOM` keeps a statistic by
@@ -4773,8 +4786,8 @@ tickets that add the structure mods add theirs.
     reward with its FTB Quests id and type, a kill or structure task's target, each reward's team flag and auto-claim as FTB Quests resolves them, an item
     reward's item and count, and our custom statistics) and, from sample tasks, advancements in the QA mod's data
     (`realmforge_qa:quest_task/<name>`; the spell sample is the first spell a bare caster casts at once: a player's,
-    instant without a swing, on themselves, without a weapon or a window, free or for mana, RLM-472). `QuestGameTests` completes the samples through a level-up, a dungeon run and
-    casts, counts the statistic, and compares the book FTB Quests loaded in the GameTest server (which gets the pack's
+    instant without a swing, on themselves, without a weapon or a window, free or for mana, RLM-472). `QuestGameTests` completes the samples through a level-up, a dungeon run, a
+    room of one and casts (`BossGameTests` and `RealmPortalGameTests` complete the boss's and the frame's), counts the statistic, and compares the book FTB Quests loaded in the GameTest server (which gets the pack's
     config, `seedPackConfig`) with the expectations. A small sample
     book (`generate/quests.sample_book`: a grouped page, a repeatable quest, structure tasks and kills by tag, which no
     quest of ours uses yet), written by the same code into the QA mod's data, is read into a quest file of its own and

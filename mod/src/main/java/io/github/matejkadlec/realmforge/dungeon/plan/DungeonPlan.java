@@ -103,7 +103,7 @@ public record DungeonPlan(long seed, int attempt, List<PlannedRoom> rooms, List<
             List<PiecePlacement> pieces = setPieces.draw(room, rooms.get(i).offset(), rooms.get(i).rotation(),
                     dressing);
             placements.add(new RoomPlacement(room.template(), rooms.get(i).offset(), rooms.get(i).rotation(),
-                    room.explosionBreaks(), swaps, room.containerLoot(), pieces));
+                    room.explosionBreaks(), swaps, room.containerLoot(), pieces, Optional.of(room.role())));
         }
         Optional<BlockPos> wayOn = links.stream()
                 .filter(link -> link.room() == 0 && link.otherRoom() == 1 || link.room() == 1 && link.otherRoom() == 0)

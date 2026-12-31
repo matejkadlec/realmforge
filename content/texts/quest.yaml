@@ -29,3 +29,24 @@ texts:
     en_us: Cast %1$s
   task_any_spell:
     en_us: Cast a Spell
+  # RLM-713. %1$s the boss's name.
+  task_boss:
+    en_us: Defeat %1$s
+  task_frame:
+    en_us: Raise a Gatewright frame
+  # %1$s what the room is, one of the room_ texts below, %2$s the dungeon's name.
+  task_dungeon_room:
+    en_us: Reach the %1$s of %2$s
+  # A dungeon room by its role, as "Reach the ... of ..." names it.
+  room_entrance:
+    en_us: entrance
+  room_hallway:
+    en_us: hallway
+  room_combat:
+    en_us: guardroom
+  room_stairs:
+    en_us: stairs
+  room_treasure:
+    en_us: treasury
+  room_boss:
+    en_us: lair

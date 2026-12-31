@@ -84,6 +84,8 @@ public final class InstanceManager extends SavedData {
      * tick even past it, and some unit always runs.
      */
     public static final long TICK_BUDGET_NANOS = 5_000_000L;
+    /** How often, in ticks, the rooms the players stand in are checked for quests (RLM-713): once a second. */
+    private static final int ROOM_CHECK_INTERVAL = 20;
     /** Holds every chunk of a plot that is building, playable or closing, also across restarts. */
     public static final TicketController TICKETS =
             new TicketController(Realmforge.id("instance_plots"), InstanceManager::validateTickets);
@@ -336,6 +338,9 @@ public final class InstanceManager extends SavedData {
             return;
         }
         boolean changed = runTimers(level);
+        if (level.getGameTime() % ROOM_CHECK_INTERVAL == 0) {
+            tellRoomsReached(level);
+        }
         List<Plot> busy = new ArrayList<>();
         List<Plot> later = new ArrayList<>();
         for (Plot plot : plots.values()) {
@@ -747,6 +752,27 @@ public final class InstanceManager extends SavedData {
             }
         }
         return closed;
+    }
+
+    /**
+     * Fires {@code realmforge:dungeon_room_reached} for every party member who stands in a room of their run, with the
+     * run's dungeon type and the room's role (architecture 16, RLM-713). A run of no type, a layout without roles and a
+     * spectator fire nothing.
+     */
+    private void tellRoomsReached(ServerLevel level) {
+        for (Plot plot : plots.values()) {
+            Optional<Identifier> type = plot.dungeonType();
+            if (type.isEmpty() || !plot.state().isPlayable()) {
+                continue;
+            }
+            for (UUID member : plot.party()) {
+                ServerPlayer player = level.getServer().getPlayerList().getPlayer(member);
+                if (player != null && player.level() == level && !player.isSpectator()) {
+                    plot.roleAt(player.blockPosition()).ifPresent(role -> ProgressionTriggers.DUNGEON_ROOM_REACHED
+                            .get().trigger(player, type.get(), role.getSerializedName()));
+                }
+            }
+        }
     }
 
     /**

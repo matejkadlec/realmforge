@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.dungeon.instance;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -18,10 +19,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * leaves behind (RLM-365, RLM-736),
  * and the blocks of the side it opens, swapped for air (RLM-412); the loot table its chests and barrels get, each
  * becoming a loot container (RLM-290, {@link LootContainerProcessor}); and the set pieces a run places in it
- * (RLM-282). The planner (W4) produces these; spike 3 uses a fixed three-room layout from the QA mod.
+ * (RLM-282); and its role in the dungeon, which quests ask for (RLM-713): empty in a layout no plan made and in one
+ * saved before roles were. The planner (W4) produces these; spike 3 uses a fixed three-room layout from the QA mod.
  */
 public record RoomPlacement(Identifier template, BlockPos offset, Rotation rotation, List<Identifier> explosionBreaks,
-        List<Swap> swaps, Optional<ResourceKey<LootTable>> containerLoot, List<PiecePlacement> pieces) {
+        List<Swap> swaps, Optional<ResourceKey<LootTable>> containerLoot, List<PiecePlacement> pieces,
+        Optional<RoomRole> role) {
     public static final Codec<RoomPlacement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Identifier.CODEC.fieldOf("template").forGetter(RoomPlacement::template),
             BlockPos.CODEC.fieldOf("offset").forGetter(RoomPlacement::offset),
@@ -30,7 +33,8 @@ public record RoomPlacement(Identifier template, BlockPos offset, Rotation rotat
                     .forGetter(RoomPlacement::explosionBreaks),
             Swap.CODEC.listOf().optionalFieldOf("swaps", List.of()).forGetter(RoomPlacement::swaps),
             LootTable.KEY_CODEC.optionalFieldOf("container_loot").forGetter(RoomPlacement::containerLoot),
-            PiecePlacement.CODEC.listOf().optionalFieldOf("set_pieces", List.of()).forGetter(RoomPlacement::pieces)
+            PiecePlacement.CODEC.listOf().optionalFieldOf("set_pieces", List.of()).forGetter(RoomPlacement::pieces),
+            RoomRole.CODEC.optionalFieldOf("role").forGetter(RoomPlacement::role)
     ).apply(instance, RoomPlacement::new));
 
     public RoomPlacement {
@@ -52,7 +56,13 @@ public record RoomPlacement(Identifier template, BlockPos offset, Rotation rotat
     /** A room whose containers stay as its template has them, and without set pieces. */
     public RoomPlacement(Identifier template, BlockPos offset, Rotation rotation, List<Identifier> explosionBreaks,
             List<Swap> swaps) {
-        this(template, offset, rotation, explosionBreaks, swaps, Optional.empty(), List.of());
+        this(template, offset, rotation, explosionBreaks, swaps, Optional.empty(), List.of(), Optional.empty());
+    }
+
+    /** This room with {@code role}. */
+    public RoomPlacement withRole(RoomRole role) {
+        return new RoomPlacement(template, offset, rotation, explosionBreaks, swaps, containerLoot, pieces,
+                Optional.of(role));
     }
 
     /**

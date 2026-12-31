@@ -72,7 +72,8 @@ public final class DungeonLootContainerGameTests {
         helper.assertTrue(jail != null, TEST_DUNGEON + " has no room " + JAIL);
         helper.assertValueEqual(jail.containerLoot(), Optional.of(NORMAL), "the jail's container loot table");
         InstanceLayout layout = new InstanceLayout(List.of(new RoomPlacement(JAIL, BlockPos.ZERO,
-                Rotation.CLOCKWISE_90, List.of(), List.of(), jail.containerLoot(), List.of())), Optional.empty());
+                Rotation.CLOCKWISE_90, List.of(), List.of(), jail.containerLoot(), List.of(), Optional.empty())),
+                Optional.empty());
         InstanceManager manager = manager(helper);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel instances = InstanceDimension.level(server);

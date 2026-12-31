@@ -4,11 +4,15 @@ import io.github.matejkadlec.realmforge.boss.BossMob;
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.qa.boss.QaBosses;
+import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations.TaskSample;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Set;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -17,6 +21,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -33,6 +40,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BossGameTests {
     private static final Vec3 MIDDLE = new Vec3(8.5, 1, 8.5);
+    /** Above the platform, outside the titan's arena of 12 blocks. */
+    private static final Vec3 OUTSIDE = MIDDLE.add(0, 14, 0);
     private static final String NAME = "Test Titan";
 
     private BossGameTests() {
@@ -294,6 +303,79 @@ public final class BossGameTests {
         helper.succeed();
     }
 
+    /**
+     * RLM-713: the titan's death completes its quest task for the player who hit it and left the arena, for the one who
+     * dealt the deadly blow and for one who only stood inside, never for a player outside who did nothing.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
+    public static void aDefeatedBossCountsForWhoeverHitItOrStoodInItsArena(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TaskSample sample = QuestGameTests.sample(helper, "boss", true);
+        AdvancementHolder task = QuestGameTests.advancement(helper, sample);
+        BossMob titan = titan(helper);
+        titan.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer hitter = fighter(helper, "qa-boss-hitter");
+        ServerPlayer killer = fighter(helper, "qa-boss-killer");
+        ServerPlayer bystander = fighter(helper, "qa-boss-bystander");
+        ServerPlayer outsider = fighter(helper, "qa-boss-outsider");
+        moveTo(helper, outsider, OUTSIDE);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(titan.home().isPresent(), "the titan took its home"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(titan.definition().orElseThrow().key().identifier().toString(),
+                            sample.target(), "the sample task names the titan");
+                    titan.hurtServer(level, level.damageSources().playerAttack(outsider), 1);
+                    helper.assertValueEqual(titan.attackers(), Set.of(), "a hit from outside the arena is none");
+                    titan.hurtServer(level, level.damageSources().playerAttack(hitter), 1);
+                    helper.assertValueEqual(titan.attackers(), Set.of(hitter.getUUID()), "who damaged it");
+                    moveTo(helper, hitter, OUTSIDE);
+                })
+                .thenExecuteAfter(15, () -> {
+                    helper.assertFalse(QuestGameTests.isDone(hitter, task), "not done while the titan lives");
+                    titan.hurtServer(level, level.damageSources().playerAttack(killer), 1_000_000);
+                    helper.assertTrue(titan.isDeadOrDying(), "the titan is dead");
+                    helper.assertValueEqual(titan.attackers(), Set.of(hitter.getUUID(), killer.getUUID()),
+                            "the deadly blow counts as damage too");
+                    helper.assertTrue(QuestGameTests.isDone(hitter, task), "done for who hit it and left");
+                    helper.assertTrue(QuestGameTests.isDone(killer, task), "done for who killed it");
+                    helper.assertTrue(QuestGameTests.isDone(bystander, task), "done for who stood in the arena");
+                    helper.assertFalse(QuestGameTests.isDone(outsider, task), "not done for who stood outside");
+                    List.of(hitter, killer, bystander, outsider).forEach(CastGameTests::logout);
+                })
+                .thenSucceed();
+    }
+
+    /** RLM-713: the attackers are saved with the boss, and its reset forgets them, so an old fight never counts. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
+    public static void aBossRemembersItsAttackersUntilItResets(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AdvancementHolder task = QuestGameTests.advancement(helper, QuestGameTests.sample(helper, "boss", true));
+        BossMob titan = titan(helper);
+        titan.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer hitter = fighter(helper, "qa-boss-reset");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(titan.home().isPresent(), "the titan took its home"))
+                .thenExecute(() -> {
+                    titan.hurtServer(level, level.damageSources().playerAttack(hitter), 1);
+                    TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+                            level.registryAccess());
+                    titan.saveWithoutId(saved);
+                    BossMob loaded = (BossMob) GeneratedMobs.TEST_TITAN.get().create(level, EntitySpawnReason.LOAD);
+                    loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(),
+                            saved.buildResult()));
+                    helper.assertValueEqual(loaded.attackers(), Set.of(hitter.getUUID()), "a loaded boss's attackers");
+
+                    titan.reset();
+                    helper.assertValueEqual(titan.attackers(), Set.of(), "a reset forgets them");
+                    moveTo(helper, hitter, OUTSIDE);
+                    titan.kill(level);
+                    helper.assertTrue(titan.isDeadOrDying(), "the titan is dead");
+                    helper.assertFalse(QuestGameTests.isDone(hitter, task), "a hit before the reset does not count");
+                    CastGameTests.logout(hitter);
+                })
+                .thenSucceed();
+    }
+
     /** The titan in the middle of the platform, which no player of another test draws into a fight. */
     private static BossMob titan(GameTestHelper helper) {
         BossMob titan = (BossMob) helper.spawn(GeneratedMobs.TEST_TITAN.get(), MIDDLE);
@@ -306,6 +388,17 @@ public final class BossGameTests {
         Husk husk = helper.spawn(EntityType.HUSK, where);
         husk.setNoAi(true);
         return husk;
+    }
+
+    private static ServerPlayer fighter(GameTestHelper helper, String name) {
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, name, new Vec3(8.5, 1, 4.5));
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    private static void moveTo(GameTestHelper helper, ServerPlayer player, Vec3 relative) {
+        Vec3 at = helper.absoluteVec(relative);
+        player.teleportTo(at.x, at.y, at.z);
     }
 
     private static void assertPhase(GameTestHelper helper, BossMob boss, int index, String name) {

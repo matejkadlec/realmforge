@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -132,6 +133,11 @@ class RoomContainersTest {
         RoomPlacement read = RoomPlacement.CODEC.parse(JsonOps.INSTANCE,
                 RoomPlacement.CODEC.encodeStart(JsonOps.INSTANCE, room).getOrThrow()).getOrThrow();
         assertEquals(room, read);
+        // RLM-713: a layout saved before rooms kept their role loads without one.
+        assertEquals(Optional.empty(), read.role());
+        RoomPlacement lair = room.withRole(RoomRole.BOSS);
+        assertEquals(lair, RoomPlacement.CODEC.parse(JsonOps.INSTANCE,
+                RoomPlacement.CODEC.encodeStart(JsonOps.INSTANCE, lair).getOrThrow()).getOrThrow());
     }
 
     /** {@code chests} chests in a row at y 1, each leaving air, and {@code barrels} at y 2, leaving stone bricks. */

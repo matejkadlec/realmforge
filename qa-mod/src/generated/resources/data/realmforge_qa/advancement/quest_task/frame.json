@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "realmforge:portal_frame_built"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}
