@@ -401,7 +401,8 @@ our mobs and bosses, and boss music (RLM-126).
 **Not in M2:** professions, mounts and curios (Artifacts and Curios move to M3 or later, RLM-625). Dungeon parties: instances are solo (decision
 D8); parties come later (RLM-68). The gated ores
 (RLM-194, M4), and changes to the Nether and End apart from strongholds off
-([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)).
+([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)) and Nether portals that stay dark from v0.1.0 on
+([ADR 0089](decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md), RLM-773).
 
 **Order:** the realm, its mobs, the dungeons and the boss; the rest of the world; then the quests: all of it for the
 first step before the second begins.

@@ -418,6 +418,7 @@
   "message.realmforge.level_cap_reached": "Level %1$s is the cap for now, so you gain no XP until you complete %2$s.",
   "message.realmforge.level_up": "Level Up!",
   "message.realmforge.level_up_subtitle": "You are now level %1$s",
+  "message.realmforge.nether_gone": "The Nether is gone. Nothing answers.",
   "message.realmforge.night_vision_off": "Night Vision Off",
   "message.realmforge.night_vision_on": "Night Vision On",
   "message.realmforge.not_in_dungeon": "You are not in a dungeon.",

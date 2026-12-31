@@ -12,7 +12,8 @@ boss, superseded by [0068](0068-elytra-are-bought-in-skyhearth.md): elytra, End 
 Egg are bought from an NPC in Skyhearth); amended by [0044](0044-third-party-mods-by-milestone.md) (strongholds are off
 from M1, so the End is unreachable from M1); amended by
 [0066](0066-the-curio-rule-ends-artifacts-joins-and-immersive-armors-stays-out.md) (the curio rule ends: other mods'
-curio items may join the pack, never the elytra slot), 2026-10-31
+curio items may join the pack, never the elytra slot), 2026-10-31; amended by
+[0089](0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md) (Nether portals stay dark from v0.1.0 on)
 
 ## Context
 
