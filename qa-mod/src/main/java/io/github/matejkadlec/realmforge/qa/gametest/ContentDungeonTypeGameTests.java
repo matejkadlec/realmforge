@@ -76,6 +76,8 @@ public final class ContentDungeonTypeGameTests {
                     expected.setPieces(), expected.id() + " set pieces");
             helper.assertValueEqual(type.setPieces().containerLoot().map(table -> table.identifier().toString())
                     .orElse(""), expected.setPieceLoot(), expected.id() + " set pieces' container loot");
+            helper.assertValueEqual(type.reward().map(table -> table.identifier().toString()).orElse(""),
+                    expected.reward(), expected.id() + " reward chest's loot table");
             helper.assertValueEqual(type.rooms().stream().map(ContentDungeonTypeGameTests::asWritten).toList(),
                     expected.rooms(), expected.id() + " rooms");
         }

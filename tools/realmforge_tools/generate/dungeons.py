@@ -36,6 +36,11 @@ mirrored, and the blocks that vary, ``generate/set_pieces.py``), how many patter
 weights by count (``density``: the type's chance table, else the default of ``rooms/set_pieces.py``), and the loot
 table of the pieces' containers (``container_loot``, the type's default), so the game picks and places pieces
 without reading a fit rule (RLM-282, ADR 0078).
+
+A type with a ``reward`` (RLM-744) gets the loot table of its reward chest, ``data/realmforge/loot_table/dungeon/<id>/
+reward.json``: a pool per reward item with its count, then the pools of the container loot table its ending rooms have
+(``generate/container_loot.py``). Its entry's ``reward`` is that table's id. No container loot table holds a dungeon's
+key or a realm's signet (``validate.py``): the reward is not drawn, so it may.
 """
 
 from __future__ import annotations
@@ -47,6 +52,7 @@ from typing import Any
 
 from realmforge_tools.content import Content, RoomEntry, SetPieceEntry
 from realmforge_tools.formats.jsonfmt import dump_json
+from realmforge_tools.generate.container_loot import loot_table
 from realmforge_tools.generate.datapack import data_dir, entry_data
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
 from realmforge_tools.generate.set_pieces import template_id, variants
@@ -66,8 +72,9 @@ from realmforge_tools.rooms.structure import (
     count_spawners,
     write_structure,
 )
+from realmforge_tools.schema.coin import COIN_DROP
 from realmforge_tools.schema.common import LocalizedText
-from realmforge_tools.schema.container_loot import loot_table_id
+from realmforge_tools.schema.container_loot import loot_table_id, reward_table_id, reward_table_path
 from realmforge_tools.schema.dungeon import (
     DEFAULT_CONTAINERS,
     ROOM_ROLES,
@@ -100,6 +107,10 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         if walls is not None:
             files[data_dir(paths) / "structure" / WALLS_DIR / f"{entry.model.id}.nbt"] = write_structure(
                 wall_structure(walls)
+            )
+        if entry.model.reward:
+            files[data_dir(paths) / "loot_table" / f"{reward_table_path(entry.model.id)}.json"] = dump_json(
+                reward_table(entry.model, content)
             )
     keys = sorted({entry.model.key for entry in content.dungeons})
     if keys:
@@ -147,8 +158,10 @@ def dungeon_data(dungeon: DungeonTypeDef, content: Content) -> dict[str, Any]:
             entry["set_piece_spots"] = spots
             used |= {piece for pattern in spots for piece in pattern["pieces"]}
         rooms.append(entry)
-    for key in ("containers", "container_loot", "set_pieces"):
+    for key in ("containers", "container_loot", "set_pieces", "reward"):
         data.pop(key, None)
+    if dungeon.reward:
+        data["reward"] = reward_table_id(dungeon.id)
     walls = dungeon.layout.walls
     if walls is not None:
         del data["layout"]["walls"]
@@ -193,6 +206,29 @@ def container_loot(dungeon: DungeonTypeDef, role: str | None) -> str | None:
     return None
 
 
+def reward_table(dungeon: DungeonTypeDef, content: Content) -> dict[str, Any]:
+    """The loot table of the type's reward chest (RLM-744): each reward item with its count, every time, and what
+    another container of the room that ends its runs would hold."""
+    pools: list[dict[str, Any]] = []
+    for reward in dungeon.reward:
+        item: dict[str, Any] = {"type": "minecraft:item", "name": reward.item}
+        if reward.count > 1:
+            item["functions"] = [
+                {"function": "minecraft:set_count", "count": float(reward.count), "add": False}
+            ]
+        pools.append({"rolls": 1.0, "bonus_rolls": 0.0, "entries": [item]})
+    treasure = container_loot(dungeon, dungeon.layout.ending)
+    coin_drop = next((entry.model for entry in content.curves if entry.model.id == COIN_DROP), None)
+    for entry in content.container_loot:
+        if loot_table_id(entry.model.id) == treasure:
+            pools += loot_table(entry.model, coin_drop)["pools"]
+    return {
+        "type": "minecraft:chest",
+        "pools": pools,
+        "random_sequence": reward_table_id(dungeon.id),
+    }
+
+
 def container_table(room: RoomEntry, dungeon: DungeonTypeDef, kind: Kind) -> dict[int, int] | None:
     """The chance table of the room's ``kind`` of containers: its sidecar's, else the dungeon type's for its role, else
     the type's default; None keeps them all (RLM-365)."""
@@ -225,6 +261,7 @@ def container_data(room: RoomEntry, dungeon: DungeonTypeDef) -> dict[str, Any] |
                 "kind": candidate.kind,
                 "instead": block_state_data(candidate.instead),
             }
+            | ({"reward": True} if candidate.reward else {})
             for candidate in found
             if candidate.kind in tables
         ]
@@ -449,7 +486,7 @@ def spawners(room: RoomEntry) -> int:
 
 
 def chests(room: RoomEntry) -> int:
-    """The chests, trapped ones included, and ``chest`` markers in the room's template."""
+    """The chests, trapped ones included, and the ``chest`` and ``reward`` markers in the room's template."""
     return room.derived("chests", room_chests)
 
 
@@ -503,6 +540,7 @@ def _expectations(content: Content) -> bytes:
             f"                    {string_literal(layout.ending)}, {rhythm},\n"
             f"                    {string_literal(dungeon.key)}, {dungeon.open_minutes}, {dungeon.level},\n"
             f"                    List.of({pieces}), {string_literal(placed.get('container_loot', ''))},\n"
+            f"                    {string_literal(data.get('reward', ''))},\n"
             f"                    List.of(\n{rooms}))"
         )
     entries = "List.of(\n" + ",\n".join(rows) + ")" if rows else "List.of()"
@@ -543,12 +581,13 @@ def _expectations(content: Content) -> bytes:
         "    /**\n"
         "     * One dungeon type: its id, its name's translation key, its pool, its layout rules (a pacing of zeros: none),\n"
         "     * its key, how many minutes a portal to it stays open, its base level, the set pieces its runs place and the\n"
-        "     * loot table of their containers (empty: none), and its rooms, its wall last.\n"
+        "     * loot table of their containers (empty: none), its reward chest's loot table (empty: none), and\n"
+        "     * its rooms, its wall last.\n"
         "     */\n"
         "    public record DungeonTypeExpectation(String id, String name, String pool, int mainPathMin, int mainPathMax,\n"
         "            int branchesMin, int branchesMax, int branchRoomsMin, int branchRoomsMax, String ending,\n"
         "            int corridorsMin, int corridorsMax, int fightsMin, int fightsMax, int repeat, String key,\n"
-        "            int openMinutes, int level, List<String> setPieces, String setPieceLoot,\n"
+        "            int openMinutes, int level, List<String> setPieces, String setPieceLoot, String reward,\n"
         "            List<RoomExpectation> rooms) {\n"
         "    }\n"
         "\n"

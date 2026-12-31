@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.serialization.JsonOps;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -12,7 +13,9 @@ import java.util.OptionalLong;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -185,6 +188,24 @@ class PlotTest {
         plot.startClosing();
         assertEquals(Optional.empty(), plot.dungeonType(), "clearing gives the void back, whatever the type");
         assertEquals(Optional.empty(), reload(plot).dungeonType());
+    }
+
+    /** RLM-744: the room that ends a run and its reward survive a restart, so its reward chest still completes it. */
+    @Test
+    void aRunKeepsTheRoomThatEndsItUntilItCloses() {
+        InstanceLayout.Ending ending = new InstanceLayout.Ending(1, RoomRole.TREASURE, Optional.of(ResourceKey.create(
+                Registries.LOOT_TABLE, Identifier.parse("realmforge:dungeon/test/reward"))));
+        InstanceLayout layout = new InstanceLayout(LAYOUT.rooms(), LAYOUT.lookAt(), Optional.of(ending));
+        Plot plot = new Plot(0);
+        plot.startBuilding(layout, ROOMS, MARKERS, List.of(PLAYER), 4L, null, null, null, null);
+        Plot loaded = reload(plot);
+        assertEquals(layout, loaded.layout().orElseThrow());
+        assertEquals(Optional.of(ROOMS.get(1)), loaded.endingRoom());
+
+        plot.startClosing();
+        assertEquals(Optional.empty(), plot.endingRoom());
+        plot.startBuilding(LAYOUT, ROOMS, MARKERS, List.of(PLAYER), 5L, null, null, null, null);
+        assertEquals(Optional.empty(), plot.endingRoom(), "a layout that no room ends");
     }
 
     @Test

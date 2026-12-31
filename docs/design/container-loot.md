@@ -69,7 +69,9 @@ Built by RLM-289 from `content/container_loot/` (`normal.yaml`, `treasure.yaml`,
    rooms, the normal one as the default, set pieces included), and the builder makes every chest, trapped chest and
    barrel it places a loot container with that table. The templates themselves carry no table, so another dungeon
    type can give the same rooms other loot, and validation refuses a type that would leave a container empty.
-5. **Progression items** (keys, chain items) never depend on a container roll: they drop at 100 % (LE-1).
+5. **Progression items** (keys, chain items) never depend on a container roll: they drop at 100 % (LE-1). A dungeon
+   that ends in a treasury can give one in its **reward chest** (`reward` in `content/dungeons/<id>.yaml`, RLM-744):
+   one chest of that room, which every run keeps, holds the reward for each player every time, on top of treasure loot.
 
 ## The tables
 
@@ -151,7 +153,8 @@ against 3 spawners in five minutes, three `tiny_cap`s, two `parrot`s and the thr
 about **6 containers per 2 spawners** in a run, for every dungeon.
 
 - **Candidates:** a room's single chests, its chest markers and its barrels. A trapped chest (part of a trap) and
-  the halves of a double chest always stay.
+  the halves of a double chest always stay, and so does the reward chest of the room that ends the run (RLM-744), which
+  counts as one of the chests drawn.
 - **Chance tables:** for each kind, the chance in percent of each count. A dungeon type sets them by room role and
   under `default` for the rest (`content/dungeons/<id>.yaml`, `containers`); a room's sidecar may set its own.
 - **The draw:** when a run is planned, each room draws a count per kind from its table, at most as many as it holds,

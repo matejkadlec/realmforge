@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -14,9 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The chests and barrels of a room that its dungeon's chance tables decide (RLM-365), resolved by {@code rf gen}:
- * the candidates, each with the block it leaves behind when the draw drops it (a {@code chest} marker is a chest among
- * them, RLM-736), and, per kind, the chance of each count as weights by count (index 0: none stays). A kind without a
- * table lists no candidates and keeps all it has.
+ * the candidates, each with the block it leaves behind when the draw drops it (a {@code chest} or {@code reward}
+ * marker is a chest among them, RLM-736), and, per kind, the chance of each count as weights by count
+ * (index 0: none stays). A kind without a table lists no candidates and keeps all it has.
  *
  * @param spots the candidates, in template order
  * @param chests the chance table of the single chests, empty for none
@@ -45,12 +46,18 @@ public record RoomContainers(List<Spot> spots, List<Integer> chests, List<Intege
         return kind == Kind.CHEST ? chests : barrels;
     }
 
+    /** {@link #draw(RandomSource, boolean)} for a room that does not end the run. */
+    public List<RoomPlacement.Swap> draw(RandomSource random) {
+        return draw(random, false);
+    }
+
     /**
      * Which containers the dungeon drops when it places the room: per kind with a table, a count drawn from the table
      * (at most as many as the room holds) stays, picked at random among the candidates, and every other candidate
-     * becomes the block it leaves behind. Positions are the template's.
+     * becomes the block it leaves behind. The room that ends the run ({@code ending}) always keeps its reward chest,
+     * as one of that count (RLM-744). Positions are the template's.
      */
-    public List<RoomPlacement.Swap> draw(RandomSource random) {
+    public List<RoomPlacement.Swap> draw(RandomSource random, boolean ending) {
         List<RoomPlacement.Swap> swaps = new ArrayList<>();
         for (Kind kind : Kind.values()) {
             List<Integer> table = table(kind);
@@ -60,6 +67,11 @@ public record RoomContainers(List<Spot> spots, List<Integer> chests, List<Intege
             }
             int kept = Math.min(count(table, random), candidates.size());
             Util.shuffle(candidates, random);
+            if (ending) {
+                // First in the list, so they are kept first; the sort is stable, so the others keep their drawn order.
+                candidates.sort(Comparator.comparing(spot -> !spot.reward()));
+                kept = Math.max(kept, (int) candidates.stream().filter(Spot::reward).count());
+            }
             for (Spot dropped : candidates.subList(kept, candidates.size())) {
                 swaps.add(new RoomPlacement.Swap(dropped.pos(), dropped.instead()));
             }
@@ -108,12 +120,21 @@ public record RoomContainers(List<Spot> spots, List<Integer> chests, List<Intege
         }
     }
 
-    /** A candidate: where it is in the template, its kind, and the block it leaves behind when dropped. */
-    public record Spot(BlockPos pos, Kind kind, BlockState instead) {
+    /**
+     * A candidate: where it is in the template, its kind, the block it leaves behind when dropped, and whether it is a
+     * {@code reward} marker, which the room that ends the run always keeps (RLM-744).
+     */
+    public record Spot(BlockPos pos, Kind kind, BlockState instead, boolean reward) {
         public static final Codec<Spot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BlockPos.CODEC.fieldOf("pos").forGetter(Spot::pos),
                 Kind.CODEC.fieldOf("kind").forGetter(Spot::kind),
-                BlockState.CODEC.fieldOf("instead").forGetter(Spot::instead)
+                BlockState.CODEC.fieldOf("instead").forGetter(Spot::instead),
+                Codec.BOOL.optionalFieldOf("reward", false).forGetter(Spot::reward)
         ).apply(instance, Spot::new));
+
+        /** A candidate that is no reward chest. */
+        public Spot(BlockPos pos, Kind kind, BlockState instead) {
+            this(pos, kind, instead, false);
+        }
     }
 }

@@ -85,6 +85,13 @@ public final class LootContainers {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(LOOTR);
     }
 
+    /** Whether {@code state} is a chest, trapped chest or barrel, vanilla's or Lootr's. */
+    public static boolean isLootContainer(BlockState state) {
+        return holdsLoot(state) || state.is(perPlayer(Blocks.CHEST.defaultBlockState()).getBlock())
+                || state.is(perPlayer(Blocks.TRAPPED_CHEST.defaultBlockState()).getBlock())
+                || state.is(perPlayer(Blocks.BARREL.defaultBlockState()).getBlock());
+    }
+
     private static Optional<Block> twin(Block block) {
         String path;
         if (block == Blocks.CHEST) {

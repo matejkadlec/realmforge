@@ -485,10 +485,96 @@ def test_a_generated_treasure_rooms_chest_markers_reach_the_game(repo: RepoPaths
         assert room["containers"]["chests"] == [0, 0, 25, 40, 25, 10]
         spots = room["containers"]["spots"]
         assert len({tuple(spot["pos"]) for spot in spots}) == 5
+        assert [spot.get("reward", False) for spot in spots].count(True) == 1, "the reward marker (RLM-744)"
         assert all((s["kind"], s["instead"]) == ("chest", {"Name": "minecraft:air"}) for s in spots)
     # A marker's chest needs a loot table like any other.
     path.write_text(dungeon(), encoding="utf-8")
     assert any("container_loot" in p and "treasure_vault" in p for p in problems_for(repo))
+
+
+TREASURY = LAYOUT.replace("ending: boss", "ending: treasure")
+REWARD = "reward:\n  - {item: minecraft:nether_star}\n  - {item: minecraft:diamond, count: 3}\n"
+
+
+def treasury(repo: RepoPaths, *names: str) -> None:
+    """Puts the markers ``names`` into the crypt's one treasure room, side by side on its floor."""
+    path = repo.content / "rooms" / "crypt" / "nook.nbt"
+    room = read_structure(path.read_bytes())
+    spots = {(1 + i, 1, 2): name for i, name in enumerate(names)}
+    blocks = tuple(block for block in room.blocks if block.pos not in spots)
+    placed = tuple(marker(pos, name) for pos, name in spots.items())
+    path.write_bytes(write_structure(replace(room, blocks=blocks + placed)))
+
+
+def test_a_reward_reaches_the_game_as_the_reward_chests_loot_table(repo: RepoPaths) -> None:
+    # RLM-744: each reward item in a pool of its own, every time, then the treasure rooms' own container loot.
+    crypt(repo)
+    treasury(repo, "chest", "reward")
+    path = repo.content / "dungeons" / "crypt.yaml"
+    path.write_text(dungeon(layout=TREASURY) + LOOT + REWARD, encoding="utf-8")
+    files = generate(repo)
+    loot_tables = GENERATED.relative_to(REPO_ROOT) / "loot_table"
+    table = json.loads(files[f"{loot_tables}/dungeon/crypt/reward.json"])
+    star, diamonds, *rest = table["pools"]
+    assert star == {
+        "rolls": 1.0,
+        "bonus_rolls": 0.0,
+        "entries": [{"type": "minecraft:item", "name": "minecraft:nether_star"}],
+    }
+    assert diamonds["rolls"] == 1.0 and diamonds["bonus_rolls"] == 0.0
+    assert diamonds["entries"][0]["functions"] == [
+        {"function": "minecraft:set_count", "count": 3.0, "add": False}
+    ]
+    assert rest == json.loads(files[f"{loot_tables}/containers/treasure.json"])["pools"]
+    assert table["type"] == "minecraft:chest"
+    data = json.loads(files[f"{DATA}/crypt.json"])
+    assert data["reward"] == table["random_sequence"] == "realmforge:dungeon/crypt/reward"
+    assert '"realmforge:dungeon/crypt/reward",\n' in files[EXPECTATIONS].decode()
+    path.write_text(dungeon(layout=TREASURY) + LOOT, encoding="utf-8")
+    files = generate(repo)
+    assert "reward" not in json.loads(files[f"{DATA}/crypt.json"])
+    assert f"{loot_tables}/dungeon/crypt/reward.json" not in files
+
+
+@pytest.mark.parametrize(("names", "held"), [(("chest",), "none"), (("reward", "reward"), "2")])
+def test_a_reward_needs_one_reward_marker_in_every_room_that_ends_a_run(
+    repo: RepoPaths, names: tuple[str, ...], held: str
+) -> None:
+    crypt(repo)
+    treasury(repo, *names)
+    path = repo.content / "dungeons" / "crypt.yaml"
+    path.write_text(dungeon(layout=TREASURY) + LOOT, encoding="utf-8")
+    load_and_validate(repo)  # without a reward, a marker or none is fine
+    path.write_text(dungeon(layout=TREASURY) + LOOT + REWARD, encoding="utf-8")
+    problems = problems_for(repo)
+    assert len(problems) == 1 and "crypt/nook" in problems[0], problems
+    assert "exactly one reward marker" in problems[0] and problems[0].endswith(f"has {held}")
+
+
+def test_a_reward_is_real_items_in_a_dungeon_that_ends_in_a_treasury(repo: RepoPaths) -> None:
+    crypt(repo)
+    treasury(repo, "reward")
+    path = repo.content / "dungeons" / "crypt.yaml"
+    path.write_text(dungeon() + LOOT + REWARD, encoding="utf-8")
+    assert any("only a dungeon with `ending: treasure`" in p for p in problems_for(repo))
+    path.write_text(
+        dungeon(layout=TREASURY) + LOOT + "reward:\n  - {item: minecraft:nope}\n", encoding="utf-8"
+    )
+    assert any("reward.0.item" in p and "minecraft:nope" in p for p in problems_for(repo))
+    twice = "reward:\n  - {item: minecraft:diamond}\n  - {item: minecraft:diamond}\n"
+    path.write_text(dungeon(layout=TREASURY) + LOOT + twice, encoding="utf-8")
+    assert any("listed twice" in p for p in problems_for(repo))
+
+
+def test_a_reward_may_be_a_progression_item(repo: RepoPaths) -> None:
+    # A container's roll never gives a dungeon's key (LE-1); the reward is no roll, and it is how a key is won.
+    crypt(repo)
+    treasury(repo, "reward")
+    key = "reward:\n  - {item: minecraft:tripwire_hook}\n"
+    (repo.content / "dungeons" / "crypt.yaml").write_text(
+        dungeon(layout=TREASURY) + LOOT + key, encoding="utf-8"
+    )
+    load_and_validate(repo)
 
 
 def test_container_loot_reaches_each_room_by_its_role(repo: RepoPaths) -> None:

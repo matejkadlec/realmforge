@@ -249,11 +249,30 @@ def test_markers_follow_the_kind() -> None:
     entrance = generate_room(spec(kind="entrance", connectors=["north"]), THEME, 1)
     assert [name for name, _ in markers(entrance)] == ["entrance"]
     treasure = generate_room(spec(kind="treasure", connectors=["south"], features=["alcoves"]), THEME, 1)
-    chests = [pos for name, pos in markers(treasure) if name == "chest"]
+    chests = [pos for name, pos in markers(treasure) if name in ("chest", "reward")]
     assert len(chests) == TREASURE_CHESTS
     assert all(pos[2] == 1 or pos[0] in (1, 9) for pos in chests)  # in the niches along the walls
     hallway = generate_room(spec(kind="corridor", connectors=["north", "south"], footprint=[5, 9]), THEME, 1)
     assert markers(hallway) == []
+
+
+@pytest.mark.parametrize("side", ["north", "south", "east", "west"])
+@pytest.mark.parametrize("footprint", [[9, 9], [11, 9], [10, 10]])
+def test_a_treasure_rooms_reward_chest_stands_opposite_its_doorway(side: str, footprint: list[int]) -> None:
+    # RLM-744: of the five spots, the reward marker is the one nearest the doorway's line, at the far wall.
+    room_spec = spec(kind="treasure", connectors=[side], footprint=footprint, features=["alcoves"])
+    treasure = generate_room(room_spec, THEME, 1)
+    rewards = [pos for name, pos in markers(treasure) if name == "reward"]
+    assert len(rewards) == 1
+    along_x = side in ("north", "south")
+    width, _, depth = treasure.size
+
+    def off_the_line(pos: tuple[int, int, int]) -> float:
+        return abs(pos[0] - (width - 1) / 2) if along_x else abs(pos[2] - (depth - 1) / 2)
+
+    assert all(off_the_line(rewards[0]) <= off_the_line(pos) for _, pos in markers(treasure))
+    x, _, z = rewards[0]
+    assert {"north": z == depth - 2, "south": z == 1, "west": x == width - 2, "east": x == 1}[side], rewards
 
 
 def test_mob_spots_spread_over_the_floor_clear_of_the_walls() -> None:

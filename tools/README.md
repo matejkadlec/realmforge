@@ -248,8 +248,9 @@ reviewed, or a folder of generated seed candidates) from four views: outside, cu
 (default 5) from two corners, and a plan of the cut. Every data marker shows with its label
 ([ADR 0035](../docs/decisions/0035-room-galleries-show-every-marker-with-its-label.md)): the views draw it as a block in
 its label's colour (`MARKER_STYLES` in `rooms/render.py`: `entrance` lime, `mob` red, `chest` yellow, `exit` light
-blue, anything else magenta), also above the cut, each card lists the room's markers by label with their positions,
-and the page opens with a legend of the labels and the connectors. A new marker gets its style in the same change (a
+blue, `reward` orange, anything else magenta), also above the cut, each card lists the room's markers by label with
+their positions, and the page opens with a legend of the labels and the connectors. A new marker gets its style in the
+same change (a
 test holds `MARKERS` to it). With set pieces in `content/set_pieces/`, each room also shows its set-piece spots
 ([below](#set-pieces)): every pattern's floor cells drawn as stained glass in its fit's colour (`SPOT_STYLES`), listed
 on the card with the pieces that fit it, and a fifth view, the sample dressing, with the heaviest of those pieces in

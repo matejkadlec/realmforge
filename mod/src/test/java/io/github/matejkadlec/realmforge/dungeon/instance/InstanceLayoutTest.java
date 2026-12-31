@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.dungeon.instance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,13 @@ class InstanceLayoutTest {
     @Test
     void aLayoutNeedsARoom() {
         assertThrows(IllegalArgumentException.class, () -> new InstanceLayout(List.of(), Optional.empty()));
+    }
+
+    @Test
+    void theRoomThatEndsItIsOneOfItsRooms() {
+        InstanceLayout.Ending ending = new InstanceLayout.Ending(1, RoomRole.TREASURE, Optional.empty());
+        assertThrows(IllegalArgumentException.class,
+                () -> new InstanceLayout(ROOMS, Optional.empty(), Optional.of(ending)));
     }
 
     private static float yaw(BlockPos wayOn) {

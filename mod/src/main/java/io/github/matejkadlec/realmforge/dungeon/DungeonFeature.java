@@ -12,10 +12,12 @@ import java.util.function.BiConsumer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -54,6 +56,16 @@ public final class DungeonFeature {
         NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, event -> {
             if (event.getPlayer() == null) {
                 InstanceManager.preloadAfterReload(event.getPlayerList().getServer());
+            }
+        });
+        // Before the container opens: opening one in the treasury that ends a run completes it (RLM-744).
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PlayerInteractEvent.RightClickBlock.class, event -> {
+            Player user = event.getEntity();
+            // As ServerPlayerGameMode#useItemOn: sneaking with something in hand uses the item, not the block.
+            boolean usesItem = user.isSecondaryUseActive()
+                    && !(user.getMainHandItem().isEmpty() && user.getOffhandItem().isEmpty());
+            if (InstanceDimension.isInstance(event.getLevel()) && !usesItem && !event.getUseBlock().isFalse()) {
+                withManager(user, (manager, player) -> manager.useContainer(player, event.getPos()));
             }
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class,
