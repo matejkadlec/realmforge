@@ -161,6 +161,25 @@ def test_the_server_allowlist_covers_an_error_page_from_the_key_service() -> Non
     assert len(boot_problems(_outcome(log=other), ALLOWED_ERRORS["server"])) == 1
 
 
+INVENTORY_SORTER_LOG = f"""\
+{FOUND_JAR}
+[30Dec2026 18:02:11.101] [ForkJoinPool.commonPool-worker-1/ERROR] [inventorysorter/]: Error downloading compatibility data from URL: https://raw.githubusercontent.com/KyrptonaughtMC/Inventory-Sorter/refs/heads/main/src/main/resources/data/inventorysorter/hide-buttons.json
+[30Dec2026 18:02:11.103] [ForkJoinPool.commonPool-worker-1/ERROR] [inventorysorter/]: Error downloading compatibility data from URL: https://raw.githubusercontent.com/KyrptonaughtMC/Inventory-Sorter/refs/heads/main/src/main/resources/data/inventorysorter/do-not-sort.json
+"""
+
+
+@pytest.mark.parametrize("side", packboot.SIDES)
+def test_the_allowlists_cover_inventory_sortings_two_lists_and_no_other_error_of_it(side: str) -> None:
+    """RLM-797: GitHub refusing the mod's list downloads is no fault of the pack; anything else it logs still is."""
+    assert boot_problems(_outcome(log=INVENTORY_SORTER_LOG), ALLOWED_ERRORS[side]) == []
+    for changed in (
+        INVENTORY_SORTER_LOG.replace("KyrptonaughtMC/Inventory-Sorter", "someone/else"),
+        INVENTORY_SORTER_LOG.replace("Error downloading compatibility data from URL:", "Failed to load"),
+        INVENTORY_SORTER_LOG.replace(".json", ".json.bak"),
+    ):
+        assert len(boot_problems(_outcome(log=changed), ALLOWED_ERRORS[side])) == 2
+
+
 def test_the_client_runs_under_xvfb_when_it_exists(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(packboot.shutil, "which", lambda name: f"/usr/bin/{name}")
     assert packboot._headless(["game"]) == ["/usr/bin/xvfb-run", "-a", "-s", packboot.XVFB_SCREEN, "game"]
