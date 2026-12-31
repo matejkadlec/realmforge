@@ -162,7 +162,7 @@ def test_the_purchases_of_a_buy_quest_are_its_book_ids(repo: RepoPaths) -> None:
         (lambda q: q.replace("limit: 3", "limit: 10"), "less than or equal to 9"),
         (lambda q: q.replace("price: 50", "price: 0"), "greater than or equal to 1"),
         # Its second purchase would stand on the quest at x 4.
-        (lambda q: q.replace("x: 6, y: 0", "x: 3, y: 0"), "quests of a chapter stand apart"),
+        (lambda q: q.replace("x: 6, y: 0", "x: 3, y: 0"), "quests of a page stand apart"),
     ],
 )
 def test_validation_refuses_a_broken_buy_quest(repo: RepoPaths, change: Any, expected: str) -> None:

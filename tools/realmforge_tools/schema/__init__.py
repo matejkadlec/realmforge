@@ -33,6 +33,7 @@ from realmforge_tools.schema.merchant import MerchantDef
 from realmforge_tools.schema.mob import MobDef
 from realmforge_tools.schema.netherite_upgrade import NetheriteUpgradeDef
 from realmforge_tools.schema.quest import QuestDef
+from realmforge_tools.schema.quest_page import QuestPageDef
 from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.schema.recipe import RecipeOverrideDef
 from realmforge_tools.schema.room_spec import RoomSpecDef, RoomThemeDef
@@ -64,6 +65,7 @@ CONTENT_TYPES: dict[str, type] = {
     "dungeons": DungeonTypeDef,
     "chapters": ChapterDef,
     "quests": QuestDef,
+    "quest_pages": QuestPageDef,
     "kill_xp_multipliers": KillXpMultiplierDef,
     "effects": EffectDef,
     "enchantments": EnchantmentDef,
@@ -156,6 +158,7 @@ __all__ = [
     "NetheriteUpgradeDef",
     "ParticleDef",
     "QuestDef",
+    "QuestPageDef",
     "RaceDef",
     "RealmDef",
     "RecipeOverrideDef",

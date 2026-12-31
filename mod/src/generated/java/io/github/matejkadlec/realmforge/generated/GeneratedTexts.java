@@ -662,6 +662,9 @@ public final class GeneratedTexts {
     /** {@code quest.realmforge.task_spell} from {@code content/texts/quest.yaml}: "Cast %1$s" */
     public static final String QUEST_TASK_SPELL = "quest.realmforge.task_spell";
 
+    /** {@code quest.realmforge.task_structure} from {@code content/texts/quest.yaml}: "Visit %1$s" */
+    public static final String QUEST_TASK_STRUCTURE = "quest.realmforge.task_structure";
+
     /** {@code quest.realmforge.where} from {@code content/texts/quest.yaml}: "Where: %1$s" */
     public static final String QUEST_WHERE = "quest.realmforge.where";
 

@@ -407,7 +407,7 @@ def test_nothing_is_written_without_quests_and_stale_files_go(repo: RepoPaths) -
             lambda q: q.replace("realmforge:realm/stone", "realmforge:chapter/chapter_2"),
             "a chapter's advancement comes from completes_chapter",
         ),
-        (lambda q: q.replace("x: 4, y: 0", "x: 2, y: 0.5"), "quests of a chapter stand apart"),
+        (lambda q: q.replace("x: 4, y: 0", "x: 2, y: 0.5"), "quests of a page stand apart"),
         (lambda q: q.replace("completes_chapter: true", "completes_chapter: false"), "found: none"),
         (
             lambda q: q.replace("completes_chapter: true", "completes_chapter: true\noptional: true"),

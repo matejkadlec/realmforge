@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "LocalizedText": {
+      "additionalProperties": false,
+      "description": "A player-facing text, keyed by locale. Realmforge ships English only, so en_us is the one locale.",
+      "properties": {
+        "en_us": {
+          "description": "English (US). Required.",
+          "minLength": 1,
+          "title": "En Us",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en_us"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    },
+    "QuestPageGroupDef": {
+      "additionalProperties": false,
+      "description": "The heading a page folds under. Pages with one group id share the group and write the same title.",
+      "properties": {
+        "id": {
+          "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/LocalizedText",
+          "description": "The heading's text, the same on every page of the group."
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "QuestPageGroupDef",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A page of the quest book that is no story chapter: its title, icon and place in the list.",
+  "properties": {
+    "group": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QuestPageGroupDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The heading it folds under; without one it stands with the story chapters."
+    },
+    "icon": {
+      "description": "An item shown as the page's icon, e.g. minecraft:emerald.",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+      "title": "Icon",
+      "type": "string"
+    },
+    "id": {
+      "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "order": {
+      "description": "The page's place among the quest pages, lowest first, after every story chapter; gaps are fine. Pages without a group come before every group, and a group stands where its first page does.",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Order",
+      "type": "integer"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A line shown with the title when the player points at the page."
+    },
+    "title": {
+      "$ref": "#/$defs/LocalizedText"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "icon",
+    "order"
+  ],
+  "title": "QuestPageDef",
+  "type": "object"
+}

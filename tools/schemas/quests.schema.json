@@ -397,7 +397,7 @@
     },
     "KillTaskDef": {
       "additionalProperties": false,
-      "description": "Kill mobs of a type after the quest opens (not retroactive: prefer an advancement or a statistic where one\nexists, research notes 3).",
+      "description": "Kill mobs of a type, or of any type in a tag, after the quest opens (not retroactive: prefer an advancement or\na statistic where one exists, research notes 3).",
       "properties": {
         "count": {
           "default": 1,
@@ -407,10 +407,34 @@
           "type": "integer"
         },
         "entity": {
-          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
-          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
-          "title": "Entity",
-          "type": "string"
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entity type, e.g. minecraft:zombie. Give this or entity_tag.",
+          "title": "Entity"
+        },
+        "entity_tag": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An entity type tag instead of one type, without its #, e.g. minecraft:undead: a kill of any of its types counts. The task then needs a title, since a tag has no name in the game.",
+          "title": "Entity Tag"
         },
         "key": {
           "anyOf": [
@@ -446,8 +470,7 @@
         }
       },
       "required": [
-        "type",
-        "entity"
+        "type"
       ],
       "title": "KillTaskDef",
       "type": "object"
@@ -571,7 +594,7 @@
     },
     "PositionDef": {
       "additionalProperties": false,
-      "description": "Where the quest stands on its chapter's page, in FTB Quests' grid units (one quest is 1 wide).",
+      "description": "Where the quest stands on its page, in FTB Quests' grid units (one quest is 1 wide).",
       "properties": {
         "x": {
           "description": "Right is positive.",
@@ -710,6 +733,71 @@
       "title": "StatTaskDef",
       "type": "object"
     },
+    "StructureTaskDef": {
+      "additionalProperties": false,
+      "description": "Visit a structure: stand inside one of its pieces after the quest opens. Any structure of a tag or of a list\ncounts. Titled from the quest's ``place.name`` (\"Visit the Trial Chambers\") unless it has a ``title``.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Validated against the ID universe.",
+              "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "items": {
+                "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          ],
+          "description": "The structure to visit, e.g. minecraft:trial_chambers, a structure tag after #, e.g. #minecraft:village, or a list of structures of which any one counts, for which the pipeline writes the tag realmforge:quest/<quest>.",
+          "title": "Structure"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "structure",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "structure"
+      ],
+      "title": "StructureTaskDef",
+      "type": "object"
+    },
     "XpRewardDef": {
       "additionalProperties": false,
       "description": "Character XP, with the player's XP multiplier and level-ups (architecture 10.2). Never written in a quest's\n``rewards``: the pipeline computes it from the quest's ``level`` and ``type``, or takes the quest's ``xp``\n(``quest_xp``, RLM-189). With a ``level`` it is paid by ``/realmforge xp quest``, which lowers it for a player far\nabove the quest; without one by ``/realmforge xp add``.",
@@ -792,7 +880,7 @@
       "description": "Makes the quest a purchase in the quest shop: it takes coins and gives an item, up to its limit. Such a quest has no tasks, rewards or XP of its own and is optional."
     },
     "chapter": {
-      "description": "The chapter of content/chapters/ whose page shows the quest.",
+      "description": "The chapter of content/chapters/ the quest belongs to, whatever page shows it: its level cap, its mandatory quests and its last quest count by this. Its page shows the quest unless page names another.",
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9_]*$",
       "title": "Chapter",
@@ -837,7 +925,7 @@
     },
     "hide_until_dependencies_complete": {
       "default": false,
-      "description": "Show the quest on its chapter's page only once every quest it depends on is completed.",
+      "description": "Show the quest on its page only once every quest it depends on is completed.",
       "title": "Hide Until Dependencies Complete",
       "type": "boolean"
     },
@@ -884,6 +972,22 @@
       "title": "Optional",
       "type": "boolean"
     },
+    "page": {
+      "anyOf": [
+        {
+          "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A page of content/quest_pages/ that shows the quest instead of its chapter's page.",
+      "title": "Page"
+    },
     "place": {
       "anyOf": [
         {
@@ -905,6 +1009,12 @@
       "pattern": "^[a-z][a-z0-9_]*$",
       "title": "Realm",
       "type": "string"
+    },
+    "repeatable": {
+      "default": false,
+      "description": "The quest starts over once its rewards are claimed, without a limit: items for coins in the quest shop. Only for quests whose every task is an item task with consume: true. It says its xp itself, 0 for none, since it pays it every time, and no quest can wait for it.",
+      "title": "Repeatable",
+      "type": "boolean"
     },
     "requires_mandatory": {
       "default": false,
@@ -963,7 +1073,8 @@
             "kill": "#/$defs/KillTaskDef",
             "level": "#/$defs/LevelTaskDef",
             "spell": "#/$defs/SpellTaskDef",
-            "stat": "#/$defs/StatTaskDef"
+            "stat": "#/$defs/StatTaskDef",
+            "structure": "#/$defs/StructureTaskDef"
           },
           "propertyName": "type"
         },
@@ -979,6 +1090,9 @@
           },
           {
             "$ref": "#/$defs/KillTaskDef"
+          },
+          {
+            "$ref": "#/$defs/StructureTaskDef"
           },
           {
             "$ref": "#/$defs/DimensionTaskDef"

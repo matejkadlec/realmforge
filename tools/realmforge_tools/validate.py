@@ -105,10 +105,13 @@ from realmforge_tools.schema.quest import (
     RewardDef,
     SpellTaskDef,
     StatTaskDef,
+    StructureTaskDef,
     TaskDef,
     chapter_key,
     code_string,
     object_id,
+    page_group_key,
+    page_key,
     purchase_ids,
     quest_dependencies,
     quest_object_keys,
@@ -378,6 +381,7 @@ def validate_content(
     problems += _check_container_loot(content, universe)
     problems += _check_netherite_upgrades(content, universe)
     problems += _check_chapters(content)
+    problems += _check_quest_pages(content, universe)
     problems += _check_quests(content, universe)
     problems += _check_leveling_curves(content)
     problems += _check_kill_xp_multipliers(content, universe)
@@ -3330,12 +3334,57 @@ def _check_leveling_curves(content: Content) -> list[Problem]:
     return problems
 
 
+def _check_quest_pages(content: Content, universe: IdUniverse) -> list[Problem]:
+    """A quest page's icon exists; no page takes a story chapter's id, whose file it would share in the quest book; no
+    two pages share a place in the order; and the pages of a group agree on its title (RLM-712)."""
+    problems: list[Problem] = []
+    chapters = {entry.model.id for entry in content.chapters}
+    placed: dict[int, str] = {}
+    groups: dict[str, tuple[str, str]] = {}  # group id -> its title and the page that gave it first
+    for entry in content.quest_pages:
+        page = entry.model
+        if page.id in chapters:
+            problems.append(
+                Problem(
+                    entry.source,
+                    "id",
+                    f"{page.id!r} is a story chapter's id (content/chapters/), whose quest book file "
+                    f"chapters/{page.id}.json5 the page would share: rename the page",
+                )
+            )
+        if not universe.contains(ITEM_REGISTRY, page.icon):
+            problems.append(Problem(entry.source, "icon", _unknown(page.icon, ITEM_REGISTRY, universe)))
+        if page.order in placed:
+            problems.append(
+                Problem(
+                    entry.source,
+                    "order",
+                    f"the quest page {placed[page.order]!r} has the order {page.order} already",
+                )
+            )
+        placed.setdefault(page.order, page.id)
+        if page.group is not None:
+            title = page.group.title.en_us
+            first_title, first_page = groups.setdefault(page.group.id, (title, page.id))
+            if title != first_title:
+                problems.append(
+                    Problem(
+                        entry.source,
+                        "group.title",
+                        f"the page {first_page!r} titles the group {page.group.id!r} {first_title!r}: the pages of a "
+                        "group write the same title",
+                    )
+                )
+    return problems
+
+
 def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
-    """A quest's chapter, dependencies, icon, tasks and rewards exist; dependencies form no cycle; the quests of a
-    chapter stand apart; a chapter with quests has exactly one quest that completes it; and no two objects of the quest
-    book share an id, which would cost a player's progress (architecture 16)."""
+    """A quest's chapter, page, dependencies, icon, tasks and rewards exist; dependencies form no cycle and lead to no
+    repeatable quest; the quests of a page stand apart; a chapter with quests has exactly one quest that completes it;
+    and no two objects of the quest book share an id, which would cost a player's progress (architecture 16)."""
     problems: list[Problem] = []
     chapters = {entry.model.id: entry.model for entry in content.chapters}
+    pages = {entry.model.id: entry.model for entry in content.quest_pages}
     realms = {entry.model.id: entry.model for entry in content.realms}
     quests = {entry.model.id: entry for entry in content.quests}
     npc_spells = {f"{MOD_ID}:{entry.model.id}" for entry in content.spells if entry.model.npc_only}
@@ -3347,6 +3396,10 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
             problems.append(
                 Problem(entry.source, "chapter", f"unknown chapter {quest.chapter!r} (content/chapters/)")
             )
+        if quest.page is not None and quest.page not in pages:
+            problems.append(
+                Problem(entry.source, "page", f"unknown quest page {quest.page!r} (content/quest_pages/)")
+            )
         if quest.realm not in realms:
             problems.append(
                 Problem(entry.source, "realm", f"unknown realm {quest.realm!r} (content/realms/)")
@@ -3357,6 +3410,15 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                 problems.append(
                     Problem(
                         entry.source, f"dependencies.{i}", f"unknown quest {dependency!r} (content/quests/)"
+                    )
+                )
+            elif quests[dependency].model.repeatable:
+                problems.append(
+                    Problem(
+                        entry.source,
+                        f"dependencies.{i}",
+                        f"{dependency!r} is repeatable: it loses its completion whenever it starts over, which would "
+                        "lock this quest again",
                     )
                 )
         if quest.icon is not None and not universe.contains(ITEM_REGISTRY, quest.icon):
@@ -3390,9 +3452,13 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
     by_chapter: dict[str, list[QuestDef]] = {}
     for quest in book:
         by_chapter.setdefault(quest.chapter, []).append(quest)
-    for chapter, chapter_quests in sorted(by_chapter.items()):
+    by_page: dict[str, list[QuestDef]] = {}
+    for quest in book:
+        key = chapter_key(quest.chapter) if quest.page is None else page_key(quest.page)
+        by_page.setdefault(key, []).append(quest)
+    for _, page_quests in sorted(by_page.items()):
         placed: dict[tuple[float, float], str] = {}
-        for quest in chapter_quests:
+        for quest in page_quests:
             position = (quest.position.x, quest.position.y)
             if position in placed:
                 which = f"its purchase {quest.purchase} " if quest.purchase > 1 else ""
@@ -3400,8 +3466,8 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                     Problem(
                         source_of[quest.id],
                         "position",
-                        f"{which}stands on {placed[position]}'s place in chapter {chapter!r}: quests of a chapter "
-                        "stand apart"
+                        f"{which}stands on {placed[position]}'s place on the page {quest.page or quest.chapter!r}: "
+                        "quests of a page stand apart"
                         + (
                             f" (a quest that buys something takes a place per purchase, {PURCHASE_SPACING:g} apart "
                             "to the right)"
@@ -3411,6 +3477,7 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                     )
                 )
             placed.setdefault(position, quest.id)
+    for chapter, chapter_quests in sorted(by_chapter.items()):
         completing = [quest.id for quest in chapter_quests if quest.completes_chapter]
         if len(completing) != 1:
             found = ", ".join(completing) if completing else "none"
@@ -3424,7 +3491,8 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
             )
 
     owners: dict[int, str] = {}
-    keys = [chapter_key(chapter) for chapter in sorted(by_chapter)]
+    keys = sorted(by_page)
+    keys += sorted({page_group_key(page.group.id) for page in pages.values() if page.group is not None})
     keys += [key for quest in book for key in quest_object_keys(quest)]
     for key in keys:
         object_id_ = object_id(key)
@@ -3478,10 +3546,12 @@ def _buy_quest_problems(
 def _check_signet_sources(content: Content) -> list[Problem]:
     """The signet source check (realm portal design, "Data"; RLM-424): a realm's signet that a quest hands out, a
     reward a player gets once, also has a renewable source, so a lost signet never locks its player out: its own
-    recipe or a recipe of content/recipes/, a quest that buys it (the shop), or the guaranteed drop of a boss, which a
-    player can fight again. A signet that no quest gives yet is not in play and is not checked."""
+    recipe or a recipe of content/recipes/, a quest that buys it (the shop) or gives it repeatedly, or the guaranteed
+    drop of a boss, which a player can fight again. A signet that no quest gives yet is not in play and is not
+    checked."""
     problems: list[Problem] = []
     boss_mobs = {entry.model.entity for entry in content.bosses}
+    quests_by_source = {entry.source: entry.model for entry in content.quests}
     guaranteed: set[str] = set()
     for entry in content.mobs:
         if f"{MOD_ID}:{entry.model.id}" in boss_mobs:
@@ -3506,7 +3576,7 @@ def _check_signet_sources(content: Content) -> list[Problem]:
         ) or any(entry.model.result == signet for entry in content.recipes)
         bought = any(
             entry.model.buy is not None and entry.model.buy.item == signet for entry in content.quests
-        )
+        ) or any(quests_by_source[source].repeatable for source, _ in given)
         if crafted or bought or signet in guaranteed:
             continue
         for source, i in given:
@@ -3619,6 +3689,16 @@ def _has_recipe(item: str, content: Content, universe: IdUniverse) -> bool:
 
 
 def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniverse) -> list[Problem]:
+    if isinstance(task, StructureTaskDef):
+        listed = isinstance(task.structure, list)
+        return [
+            Problem(source, f"{path}.structure" + (f".{i}" if listed else ""), message)
+            for i, structure in enumerate(task.structure if listed else [task.structure])
+            if (message := _unknown_structure(structure, universe)) is not None
+        ]
+    if isinstance(task, KillTaskDef) and task.entity_tag is not None:
+        message = _unknown_tag(task.entity_tag, ENTITY_TYPE_REGISTRY, universe)
+        return [] if message is None else [Problem(source, f"{path}.entity_tag", message)]
     references: list[tuple[str, str, str]] = []  # field, id, registry
     match task:
         case ItemTaskDef():
@@ -3627,7 +3707,7 @@ def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniv
             references.append(("advancement", task.advancement, ADVANCEMENT_REGISTRY))
         case StatTaskDef():
             references.append(("stat", task.stat, CUSTOM_STAT_REGISTRY))
-        case KillTaskDef():
+        case KillTaskDef() if task.entity is not None:
             references.append(("entity", task.entity, ENTITY_TYPE_REGISTRY))
         case DimensionTaskDef():
             references.append(("dimension", task.dimension, DIMENSION_REGISTRY))
@@ -4130,14 +4210,7 @@ def _unknown_effect_or_tag(reference: str, universe: IdUniverse) -> str | None:
             if universe.contains(MOB_EFFECT_REGISTRY, reference)
             else _unknown(reference, MOB_EFFECT_REGISTRY, universe)
         )
-    tag = reference.removeprefix("#")
-    if universe.contains_tag(MOB_EFFECT_REGISTRY, tag):
-        return None
-    message = f"unknown tag {reference!r} in registry {MOB_EFFECT_REGISTRY}"
-    close = difflib.get_close_matches(tag, universe.tags.get(MOB_EFFECT_REGISTRY, set()), n=3)
-    if close:
-        message += f" (did you mean: {', '.join('#' + match for match in close)}?)"
-    return message
+    return _unknown_tag(reference.removeprefix("#"), MOB_EFFECT_REGISTRY, universe)
 
 
 def _unknown_structure(reference: str, universe: IdUniverse) -> str | None:
@@ -4148,11 +4221,15 @@ def _unknown_structure(reference: str, universe: IdUniverse) -> str | None:
             if universe.contains(WORLDGEN_STRUCTURE_REGISTRY, reference)
             else _unknown(reference, WORLDGEN_STRUCTURE_REGISTRY, universe)
         )
-    tag = reference.removeprefix("#")
-    if universe.contains_tag(WORLDGEN_STRUCTURE_REGISTRY, tag):
+    return _unknown_tag(reference.removeprefix("#"), WORLDGEN_STRUCTURE_REGISTRY, universe)
+
+
+def _unknown_tag(tag: str, registry: str, universe: IdUniverse) -> str | None:
+    """Why a tag (its id, without ``#``) is not in the ID universe, or None when it is."""
+    if universe.contains_tag(registry, tag):
         return None
-    message = f"unknown tag {reference!r} in registry {WORLDGEN_STRUCTURE_REGISTRY}"
-    close = difflib.get_close_matches(tag, universe.tags.get(WORLDGEN_STRUCTURE_REGISTRY, set()), n=3)
+    message = f"unknown tag {'#' + tag!r} in registry {registry}"
+    close = difflib.get_close_matches(tag, universe.tags.get(registry, set()), n=3)
     if close:
         message += f" (did you mean: {', '.join('#' + match for match in close)}?)"
     return message

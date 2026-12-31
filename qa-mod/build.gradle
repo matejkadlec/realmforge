@@ -371,6 +371,9 @@ dependencies {
     // QuestBook (Q1-2); the GameTest server loads them as pack mods.
     compileOnly packMod('ftb-quests-forge').coordinate
     compileOnly packMod('ftb-library-forge').coordinate
+    // The JSON library inside FTB Library's jar (META-INF/jarjar), in FTB Quests' method signatures: QuestBook reads a
+    // loaded task's data through them (RLM-712). Keep its version the one that jar holds.
+    compileOnly 'de.marhali:json5-java:3.0.0'
 }
 
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
