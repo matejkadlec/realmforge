@@ -43,8 +43,8 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
  * </ul>
  */
 public final class RealmCommands {
-    /** Where the floor search starts: above Undervault's floor (y 32), below its ceiling (about y 100). */
-    static final int SEARCH_FROM_Y = 64;
+    /** Where the floor search starts: above Undervault's floor (about y 52), below its ceiling (about y 100). */
+    static final int SEARCH_FROM_Y = 72;
     /** How far {@code /qa realm storm} looks for a sealstone. */
     static final int STORM_RADIUS = 16;
 

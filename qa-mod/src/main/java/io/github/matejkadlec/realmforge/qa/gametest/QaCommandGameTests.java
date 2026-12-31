@@ -264,7 +264,7 @@ public final class QaCommandGameTests {
             run(server, player, "qa realm enter realmforge:stone");
             helper.assertTrue(player.level().dimension().identifier().toString().equals("realmforge:stone"),
                     "/qa realm enter takes an unlocked player at the entry level into Undervault");
-            helper.assertTrue(player.getY() >= 24 && player.getY() <= 42 && player.level().getBlockState(
+            helper.assertTrue(player.getY() >= 45 && player.getY() <= 63 && player.level().getBlockState(
                     player.blockPosition().below()).isFaceSturdy(player.level(), player.blockPosition().below(),
                     Direction.UP), "the player stands on the floor, at y " + player.getY());
 
@@ -273,11 +273,11 @@ public final class QaCommandGameTests {
             run(server, player, "execute in minecraft:overworld run tp @s 0 100 0");
             helper.assertTrue(player.level().dimension() == Level.OVERWORLD,
                     "leaving a realm needs no unlock");
-            run(server, player, "execute in realmforge:stone run tp @s 0 40 0");
+            run(server, player, "execute in realmforge:stone run tp @s 0 64 0");
             helper.assertTrue(player.level().dimension() == Level.OVERWORLD,
                     "/qa realm lock took the unlock away");
             run(server, player, "advancement grant @s only realmforge:realm/stone");
-            run(server, player, "execute in realmforge:stone run tp @s 0 40 0");
+            run(server, player, "execute in realmforge:stone run tp @s 0 64 0");
             helper.assertTrue(player.level().dimension().identifier().toString().equals("realmforge:stone"),
                     "/advancement grant unlocks the realm too");
         } finally {

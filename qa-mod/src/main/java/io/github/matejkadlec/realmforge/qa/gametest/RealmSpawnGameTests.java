@@ -156,17 +156,12 @@ public final class RealmSpawnGameTests {
         }
     }
 
-    /** The first air above the walkable cave floor (y 22 to 42) in a random column of the chunk, or null in a pillar. */
+    /** The first air above the walkable cave floor (about y 52) in a random column of the chunk, or null in a wall. */
     private static BlockPos floor(ServerLevel realm, ChunkAccess chunk) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
-                chunk.getPos().getMinBlockX() + realm.getRandom().nextInt(16), 20,
+                chunk.getPos().getMinBlockX() + realm.getRandom().nextInt(16), RealmGameTests.OPEN_Y,
                 chunk.getPos().getMinBlockZ() + realm.getRandom().nextInt(16));
-        while (pos.getY() < 44) {
-            if (chunk.getBlockState(pos).isAir()) {
-                return pos.immutable();
-            }
-            pos.move(0, 1, 0);
-        }
-        return null;
+        int floor = RealmGameTests.floorBelow(y -> !chunk.getBlockState(pos.setY(y)).isAir());
+        return floor < 0 ? null : pos.setY(floor + 1).immutable();
     }
 }

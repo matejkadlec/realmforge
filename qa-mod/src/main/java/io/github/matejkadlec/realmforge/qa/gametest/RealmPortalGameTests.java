@@ -79,7 +79,8 @@ public final class RealmPortalGameTests {
     private static final BlockPos SEALSTONE = new BlockPos(4, 0, 4);
     /** The flat GameTest world's grass, where far-away Overworld frames stand. */
     private static final int OVERWORLD_GROUND = -61;
-    private static final int REALM_FLOOR = 40;
+    /** The bottom row of the frames these tests place in the realm: in the open air above its floor (about y 52). */
+    private static final int REALM_FLOOR = 66;
     /** How long {@link #awaitLight} waits for the light engine, a whole GameTest run's time on a CI runner. */
     private static final long LIGHT_WAIT_SECONDS = 60;
 
@@ -585,10 +586,10 @@ public final class RealmPortalGameTests {
             helper.assertTrue(Math.abs(built.sealstone().getX() - cellX) <= radius
                             && Math.abs(built.sealstone().getZ() - cellZ) <= radius,
                     "the return portal stands within " + radius + " blocks of the scaled position: " + built.sealstone());
-            helper.assertTrue(built.sealstone().getY() >= 20 && built.sealstone().getY() <= 90,
+            helper.assertTrue(built.sealstone().getY() >= 46 && built.sealstone().getY() <= 90,
                     "the built frame stands at the realm's arrival heights: " + built.sealstone());
-            // The realm's chunks there were never loaded: the trip still finds the cave floor (about y 32) instead
-            // of carving a frame at the source's height clamped into the arrival heights, y 20.
+            // The realm's chunks there were never loaded: the trip still finds the cave floor (about y 52) instead
+            // of carving a frame at the source's height clamped into the arrival heights, y 46.
             helper.assertTrue(built.sealstone().getY() != stoneArrivalMinY(realm),
                     "the trip found the floor in chunks nothing had loaded: " + built.sealstone());
             helper.assertTrue(realm.getBlockState(built.sealstone()).getValue(GatewrightBricksBlock.GENERATED)
@@ -641,7 +642,7 @@ public final class RealmPortalGameTests {
         int radius = RealmPortalLinker.buildRadius(realm);
         PortalFrame.Frame first = litOverworldFrame(level, cellX * scale + scale - 1, cellZ * scale + scale / 2, stone);
         // No free block all around the scaled position, but for one spot the build radius west of it: a frame across x
-        // set into the floor at y 40, arrived at from the east. Every free block there becomes a barrier, which counts
+        // set into a floor at y 66, arrived at from the east. Every free block there becomes a barrier, which counts
         // as floor and is never free, as rock is, and the cave's own stone stays. A barrier dampens light as air does,
         // so the fill queues no light update: filling the cave with stone queued tens of thousands, and on CI's two
         // cores the other tests' light and chunk work waited behind them.
@@ -649,7 +650,7 @@ public final class RealmPortalGameTests {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = cellX - radius - 2; x <= cellX + radius + 2; x++) {
             for (int z = cellZ - radius - 2; z <= cellZ + radius + 2; z++) {
-                for (int y = 19; y <= 91; y++) {
+                for (int y = 45; y <= 91; y++) {
                     BlockState state = realm.getBlockState(pos.set(x, y, z));
                     if (state.canBeReplaced() && state.getFluidState().isEmpty()) {
                         realm.setBlock(pos, barrier, Block.UPDATE_CLIENTS);
@@ -699,7 +700,8 @@ public final class RealmPortalGameTests {
         RealmExpectation stone = RealmGameTests.stone();
         ServerLevel level = helper.getLevel();
         ServerLevel realm = RealmGameTests.realm(helper, stone);
-        PortalFrame.Frame start = new PortalFrame.Frame(new BlockPos(2_700, REALM_FLOOR, 2_700), Direction.Axis.X);
+        // At the realm's floor, as in play: below Overworld's arrival heights, so the platform is built at their lowest.
+        PortalFrame.Frame start = new PortalFrame.Frame(new BlockPos(2_700, 52, 2_700), Direction.Axis.X);
         clearSpot(realm, start);
         buildFrame(realm, start);
         RealmPortals.light(realm, start, Realmforge.id("overworld"));
