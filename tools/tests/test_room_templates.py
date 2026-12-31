@@ -1,0 +1,278 @@
+"""Room templates and dungeon looks (RLM-816, ADR 0091): looks, doorways of several sizes, spots, and the templates of
+art/rooms/templates/ in every look there is."""
+
+from __future__ import annotations
+
+import inspect
+import itertools
+from dataclasses import fields, replace
+from types import ModuleType
+
+import pytest
+
+from realmforge_tools.content import load_content
+from realmforge_tools.id_universe import IdUniverse, load_vanilla
+from realmforge_tools.project import REPO_ROOT, RepoPaths
+from realmforge_tools.rooms.check import BLOCK_REGISTRY, STRUCTURE_BLOCK
+from realmforge_tools.rooms.connectors import (
+    COMMON_DOOR,
+    DOOR,
+    DOOR_HEIGHTS,
+    DOOR_WIDTHS,
+    connectors,
+    door_cells,
+    door_name,
+    door_size,
+)
+from realmforge_tools.rooms.kit import (
+    QUARTZ,
+    Family,
+    Look,
+    Mix,
+    Room,
+    box,
+    door_frame,
+    laid,
+    load,
+    preview,
+    scripts,
+)
+from realmforge_tools.rooms.kit.checks import SPOT_MARKERS, check_room
+from realmforge_tools.rooms.kit.materials import block
+from realmforge_tools.rooms.structure import AIR, JIGSAW, Pos
+from realmforge_tools.validate import universe_with_content
+
+STONE = "minecraft:stone"
+TEMPLATES = ("corridor_vaulted", "crossing_dome", "hall_pillars", "treasure_strongroom")
+LOOKS = sorted(
+    path.relative_to(REPO_ROOT / scripts.ROOM_SCRIPTS).with_suffix("").as_posix()
+    for path in (REPO_ROOT / scripts.ROOM_SCRIPTS).glob("*/_look*.py")
+)
+SPOTS = {
+    "corridor_vaulted": {"prop": 2, "barrel": 1},
+    "crossing_dome": {"prop": 5},
+    "hall_pillars": {"spawner": 3, "chest": 2, "barrel": 2, "prop": 4},
+    "treasure_strongroom": {"chest": 4, "barrel": 1, "prop": 3},
+}
+
+
+@pytest.fixture(scope="module")
+def universe() -> IdUniverse:
+    paths = RepoPaths()
+    return universe_with_content(load_vanilla(paths), load_content(paths, read_templates=False))
+
+
+def problems(room: Room, universe: IdUniverse, template: bool = False) -> str:
+    return "\n".join(f"{where}: {what}" for where, what in check_room(room, universe, template))
+
+
+def names(material: object) -> set[str]:
+    """Every block a role of a look can turn into."""
+    if isinstance(material, Family):
+        shapes = {name for name in (material.stairs, material.slab, material.wall) if name is not None}
+        return names(material.full) | shapes
+    if isinstance(material, Mix):
+        return names(material.base).union(*(names(patch) for patch, _ in material.patches))
+    return {str(material).split("[")[0]} if isinstance(material, str) else set()
+
+
+def open_cells(room: Room) -> set[Pos]:
+    return {pos for pos in box((0, 0, 0), tuple(n - 1 for n in room.size)) if room.open(pos)}
+
+
+def template(name: str) -> ModuleType:
+    return load(f"templates/{name}")
+
+
+# --- doorways -------------------------------------------------------------------------------------------------------
+
+
+def test_a_doorway_is_named_by_its_size() -> None:
+    for size in itertools.product(DOOR_WIDTHS, DOOR_HEIGHTS):
+        assert door_size(door_name(*size)) == size
+    assert door_name(*COMMON_DOOR) == DOOR, "every room there is keeps its doorway's name"
+    assert door_name(5, 4) == "realmforge:door_5x4"
+    assert door_size("realmforge:door_4x4") is None and door_size("minecraft:door_5x4") is None
+    for size in ((4, 4), (11, 4), (5, 7), (5, 2)):
+        with pytest.raises(ValueError, match="doorway"):
+            door_name(*size)
+
+
+def hall(look: Look | None = None, width: int = 5, height: int = 4) -> Room:
+    """A plain lit hall with one doorway in the south."""
+    room = Room("hall", (15, 9, 15), look=look, rock=None if look else STONE)
+    room.carve(box((1, 1, 1), (13, 6, 13)))
+    room.doorway("south", 1, width=width, height=height)
+    for x, z in itertools.product((4, 10), (4, 10)):
+        room.put((x, 6, z), "minecraft:lantern[hanging=true]")
+    return room
+
+
+@pytest.mark.parametrize("size", [(3, 3), (5, 4), (7, 5), (9, 6)])
+def test_a_wide_doorway_passes(size: tuple[int, int], universe: IdUniverse) -> None:
+    room = hall(None, *size)
+    assert problems(room, universe) == ""
+    (door,) = connectors(room.structure())
+    assert door.name == door.target == door_name(*size)
+    cells = set(door_cells(door, *size))
+    assert len(cells) == size[0] * size[1] and cells <= open_cells(room) | {door.pos}
+
+
+def test_what_is_wrong_with_a_wide_doorway(universe: IdUniverse) -> None:
+    beside = hall()
+    beside.put((4, 2, 14), AIR)
+    assert "the wall round it is open at 4 2 14" in problems(beside, universe)
+    narrow = hall()
+    narrow.put((9, 4, 14), STONE)
+    assert "stands in it at 9 4 14" in problems(narrow, universe), "its name promises the whole opening"
+    elsewhere = hall()
+    elsewhere.put((2, 3, 14), AIR)
+    assert "hole(s) to the void outside: 2 3 14" in problems(elsewhere, universe)
+
+
+def test_a_frame_goes_round_the_opening() -> None:
+    room = hall()
+    door_frame(room, "south", "minecraft:polished_granite", "minecraft:chiseled_tuff_bricks")
+    placed = {b.pos: b.state.name for b in room.structure().blocks}
+    assert {pos for pos, name in placed.items() if name == "minecraft:polished_granite"} == (
+        {(x, y, 14) for x in (4, 10) for y in (1, 2, 3, 4, 5)} | {(x, 5, 14) for x in (5, 6, 8, 9)}
+    )
+    assert placed[7, 5, 14] == "minecraft:chiseled_tuff_bricks"
+    with pytest.raises(ValueError, match="no doorway on the north side"):
+        door_frame(room, "north", STONE)
+
+
+# --- spots ----------------------------------------------------------------------------------------------------------
+
+
+def test_a_room_keeps_its_spots_and_a_preview_shows_them(universe: IdUniverse) -> None:
+    room = hall()
+    room.spot("corner", "chest", (1, 1, 1), "south")
+    room.spot("middle", "spawner", (7, 1, 5))
+    assert room.spots["corner"].facing == "south"
+    assert problems(room, universe) == ""
+    assert not {b.state.name for b in room.structure().blocks} & {STRUCTURE_BLOCK}
+    shown = preview(room)
+    marks = {
+        b.pos: b.nbt["metadata"]
+        for b in shown.structure().blocks
+        if b.state.name == STRUCTURE_BLOCK and b.nbt
+    }
+    assert marks == {(1, 1, 1): "spot_chest", (7, 1, 5): "spot_spawner"}
+    assert set(marks.values()) <= set(SPOT_MARKERS)
+    assert problems(shown, universe, template=True) == ""
+    assert "no marker" in problems(shown, universe), "no dungeon's room is left with one"
+
+
+def test_a_spot_that_cannot_be_used(universe: IdUniverse) -> None:
+    room = hall()
+    room.spot("door", "chest", (7, 1, 12))
+    room.spot("guard", "spawner", (7, 1, 8))
+    room.spot("air", "prop", (3, 3, 3))
+    found = problems(room, universe)
+    assert "spot door at 7 1 12: only 2 from a doorway" in found
+    assert "spot guard at 7 1 8: only 6 from a doorway" in found
+    assert "spot air at 3 3 3: stands on nothing" in found
+    with pytest.raises(ValueError, match="air"):
+        room.spot("air", "prop", (4, 1, 4))
+    with pytest.raises(ValueError, match="throne"):
+        room.spot("seat", "throne", (4, 1, 4))
+    with pytest.raises(ValueError, match="the spot wall at"):
+        room.spot("wall", "prop", (0, 1, 0))
+
+
+# --- looks ----------------------------------------------------------------------------------------------------------
+
+
+def test_a_look_gives_each_room_patches_of_its_own() -> None:
+    wall = Mix(STONE, ("minecraft:gravel", lambda pos: 0.5), seed=4)
+    look = replace(QUARTZ, wall=wall, pillar=Family(wall, "minecraft:stone_stairs", "minecraft:stone_slab"))
+    cells = box((0, 0, 0), (11, 0, 11))
+
+    def drawn(room: str) -> tuple[list[str], list[str]]:
+        seeded = look.for_room(room)
+        return [block(seeded.wall, pos).name for pos in sorted(cells)], [
+            block(seeded.pillar.full, pos).name for pos in sorted(cells)
+        ]
+
+    assert drawn("one") == drawn("one") and drawn("one") != drawn("two")
+    assert drawn("one")[0] == drawn("one")[1]
+    assert QUARTZ.for_room("one") == QUARTZ, "nothing to seed in it"
+
+
+def test_a_block_that_lies() -> None:
+    assert block(laid("minecraft:quartz_pillar", "x"), (0, 0, 0)).get("axis") == "x"
+    assert block(laid(QUARTZ.pillar.full, "z"), (0, 0, 0)).get("axis") == "z"
+    assert block(laid("minecraft:bricks", "z"), (0, 0, 0)).get("axis") is None, "it has no axis"
+
+
+@pytest.mark.parametrize("path", LOOKS)
+def test_a_dungeons_look_is_whole(path: str, universe: IdUniverse) -> None:
+    look = load(path).LOOK
+    assert look.door == (5, 4)
+    blocks = set().union(
+        *(names(getattr(look, f.name)) for f in fields(look) if f.name not in ("name", "door"))
+    )
+    unknown = {name for name in blocks if not universe.contains(BLOCK_REGISTRY, name)}
+    assert unknown == set()
+
+
+# --- the templates --------------------------------------------------------------------------------------------------
+
+
+def test_every_template_is_tested_here() -> None:
+    folder = REPO_ROOT / scripts.ROOM_SCRIPTS / scripts.TEMPLATES
+    variants = {"corridor_vaulted_3x3"}
+    assert {p.stem for p in folder.glob("*.py")} - variants == set(TEMPLATES)
+
+
+@pytest.mark.parametrize("name", TEMPLATES)
+def test_a_template_names_no_block(name: str) -> None:
+    """In quartz it holds the quartz look's blocks alone: a block of its own would follow it into every dungeon."""
+    allowed = set().union(
+        *(names(getattr(QUARTZ, f.name)) for f in fields(QUARTZ) if f.name not in ("name", "door"))
+    )
+    room = preview(template(name).template(QUARTZ))
+    assert {b.state.name for b in room.structure().blocks} <= allowed | {AIR, JIGSAW, STRUCTURE_BLOCK}
+    assert "minecraft:" not in inspect.getsource(template(name))
+
+
+@pytest.mark.parametrize("name", TEMPLATES)
+def test_a_template_has_its_spots(name: str) -> None:
+    kinds = [spot.kind for spot in template(name).template(QUARTZ).spots.values()]
+    assert {kind: kinds.count(kind) for kind in kinds} == SPOTS[name]
+
+
+@pytest.mark.parametrize("path", LOOKS)
+@pytest.mark.parametrize("name", TEMPLATES)
+def test_a_template_keeps_its_shape_in_every_look(name: str, path: str, universe: IdUniverse) -> None:
+    look = load(path).LOOK.for_room("a_room")
+    room = template(name).template(look, "a_room")
+    assert room.name == "a_room"
+    assert open_cells(room) == open_cells(template(name).template(QUARTZ))
+    assert problems(room, universe) == ""
+
+
+@pytest.mark.parametrize("name", TEMPLATES)
+def test_a_template_takes_common_doorways(name: str, universe: IdUniverse) -> None:
+    room = template(name).template(replace(QUARTZ, door=(3, 3)))
+    assert {door.name for door in connectors(room.structure())} == {DOOR}
+    assert problems(room, universe) == ""
+
+
+@pytest.mark.parametrize("length", [9, 17])
+def test_a_corridor_of_another_length(length: int, universe: IdUniverse) -> None:
+    room = template("corridor_vaulted").template(QUARTZ, length=length)
+    assert room.size == (7, 7, length) and problems(room, universe) == ""
+
+
+def test_a_corridor_has_whole_bays() -> None:
+    with pytest.raises(ValueError, match="blocks long, not 12"):
+        template("corridor_vaulted").template(QUARTZ, length=12)
+
+
+@pytest.mark.parametrize("doors", [2, 3, 4])
+@pytest.mark.parametrize("ruin", [None, (4, 16)])
+def test_a_hall_with_other_doorways(doors: int, ruin: tuple[int, int] | None, universe: IdUniverse) -> None:
+    room = template("hall_pillars").template(QUARTZ, doors=doors, ruin=ruin)
+    assert len(connectors(room.structure())) == doors and problems(room, universe) == ""

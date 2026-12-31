@@ -2,7 +2,8 @@
 
 Date: 2026-12-28
 
-Status: Accepted (amends point 1 of [0028](0028-dungeon-rooms-generated-or-imported.md))
+Status: Accepted (amends point 1 of [0028](0028-dungeon-rooms-generated-or-imported.md); point 5 amended by
+[0091](0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md))
 
 ## Context
 

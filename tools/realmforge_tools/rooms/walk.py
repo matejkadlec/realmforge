@@ -58,7 +58,6 @@ LIGHT_SOURCES = {
     "minecraft:soul_wall_torch": 10,
     "minecraft:lantern": 15,
     "minecraft:soul_lantern": 10,
-    "minecraft:copper_lantern": 15,
     "minecraft:glowstone": 15,
     "minecraft:sea_lantern": 15,
     "minecraft:shroomlight": 15,
@@ -70,9 +69,16 @@ LIGHT_SOURCES = {
     "minecraft:crying_obsidian": 10,
     "minecraft:soul_fire": 10,
     "minecraft:amethyst_cluster": 5,
+    # Copper's lanterns shine alike at every age, waxed or not.
+    **{
+        f"minecraft:{wax}{age}copper_lantern": 15
+        for wax in ("", "waxed_")
+        for age in ("", "exposed_", "weathered_", "oxidized_")
+    },
 }
+_LANTERN_BLOCKS = ("minecraft:sea_lantern", "minecraft:jack_o_lantern")
 # Blocks light passes through besides the passable ones.
-_CLEAR = frozenset({"minecraft:lantern", "minecraft:soul_lantern", "minecraft:copper_lantern"})
+_CLEAR = frozenset(name for name in LIGHT_SOURCES if name.endswith("lantern") and name not in _LANTERN_BLOCKS)
 _SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 

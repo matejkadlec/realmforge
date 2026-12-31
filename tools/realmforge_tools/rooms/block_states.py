@@ -85,7 +85,8 @@ def is_full(name: str) -> bool:
     """Whether a block is a full cube with six whole faces: vanilla's by name (``rooms/check.py``) and ours."""
     if name.startswith("realmforge:"):
         return name not in _OURS_OPEN
-    return is_solid(name) and not name.endswith("_leaves")
+    # A copper grate is a full cube with holes one sees through; it holds water, so it is none of the solid ones there.
+    return (is_solid(name) and not name.endswith("_leaves")) or name.endswith("_grate")
 
 
 @cache

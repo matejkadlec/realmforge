@@ -14,7 +14,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from realmforge_tools.rooms.structure import BlockState, Pos
 
@@ -43,6 +43,40 @@ class Family:
 
     def slabs(self, kind: str = "bottom") -> BlockState:
         return BlockState(self.slab, (("type", kind),))
+
+    def laid(self, axis: str) -> Family:
+        """The same family with its full blocks lying along ``axis``: a beam of logs, an arch of pillars."""
+        return replace(self, full=laid(self.full, axis))
+
+
+# Blocks with a grain, which stand upright unless told otherwise (``RotatedPillarBlock``).
+_GRAINED = (
+    "_log",
+    "_wood",
+    "_stem",
+    "_hyphae",
+    "_pillar",
+    "_chain",
+    "_froglight",
+    "minecraft:basalt",
+    "minecraft:polished_basalt",
+    "minecraft:bone_block",
+    "minecraft:deepslate",
+    "minecraft:hay_block",
+    "minecraft:bamboo_block",
+)
+
+
+def laid(material: Material, axis: str) -> Paint:
+    """``material`` with its grain along ``axis`` (``x``, ``y`` or ``z``) where its block has one."""
+
+    def paint(pos: Pos) -> BlockState:
+        state = block(material, pos)
+        if not state.name.endswith(_GRAINED):
+            return state
+        return BlockState(state.name, tuple(sorted({**dict(state.properties), "axis": axis}.items())))
+
+    return paint
 
 
 def deepslate(kind: str) -> Family:

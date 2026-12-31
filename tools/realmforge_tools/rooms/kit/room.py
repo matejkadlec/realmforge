@@ -25,6 +25,8 @@ from realmforge_tools.rooms.block_states import (
     stair_octants,
 )
 from realmforge_tools.rooms.check import STRUCTURE_BLOCK
+from realmforge_tools.rooms.connectors import COMMON_DOOR, door_name
+from realmforge_tools.rooms.kit.look import Look
 from realmforge_tools.rooms.kit.materials import Family, Material, block
 from realmforge_tools.rooms.kit.pictures import EMPTY, Picture
 from realmforge_tools.rooms.kit.shapes import Solid
@@ -39,10 +41,12 @@ from realmforge_tools.rooms.structure import (
     StructureEntity,
 )
 
-DOOR = "realmforge:door"
 EMPTY_POOL = "minecraft:empty"
-DOOR_HEIGHT = 3
 _AIR = BlockState(AIR)
+# What a room without a look is made of.
+ROCK = "realmforge:vaultstone"
+THRESHOLD = "realmforge:coreslate"
+SPOT_KINDS = ("chest", "barrel", "spawner", "prop")
 # What skin() calls a face of the rock, by the step from the rock to the open cell beside it.
 FACES = {
     "floor": ((0, 1, 0),),
@@ -73,12 +77,27 @@ class OutOfReach:
     why: str
 
 
-class Room:
-    """A room under construction. Everything a script does goes through ``put`` in the end."""
+@dataclass(frozen=True)
+class Spot:
+    """A place a template keeps for a dungeon: the cell a chest, a barrel, a spawner or a prop would take, and the way
+    its front looks. A spot is empty until the dungeon's own script puts something there."""
 
-    def __init__(self, name: str, size: Pos, rock: Material = "realmforge:vaultstone"):
+    name: str
+    kind: str
+    pos: Pos
+    facing: str | None = None
+
+
+class Room:
+    """A room under construction. Everything a script does goes through ``put`` in the end. ``look`` is the dungeon's
+    (``look.py``): it gives the rock and the size and threshold of the doorways."""
+
+    def __init__(self, name: str, size: Pos, rock: Material | None = None, look: Look | None = None):
         self.name = name
         self.size = size
+        self.look = look
+        if rock is None:
+            rock = look.rock if look is not None else ROCK
         sx, sy, sz = size
         self.blocks: dict[Pos, BlockState] = {}
         self.data: dict[Pos, dict[str, Any]] = {}
@@ -87,6 +106,7 @@ class Room:
         self.unreachable: list[OutOfReach] = []
         self.markers: list[tuple[str, Pos]] = []
         self.doors: list[tuple[str, Pos]] = []
+        self.spots: dict[str, Spot] = {}
         self.cut: int | None = None
         self.rock: set[Pos] = set()
         for y in range(sy):
@@ -234,20 +254,34 @@ class Room:
 
     # --- what the dungeon needs -------------------------------------------------------------------------------------
 
-    def doorway(self, side: str, y: int, threshold: Material = "realmforge:coreslate") -> Pos:
-        """A doorway three wide and high in the middle of the wall on ``side``, through the outermost layer, its
-        floor at ``y`` (the cell feet are in), with the jigsaw that joins it to the next room (``connectors.py``).
-        Returns the jigsaw's cell. The script carves the way behind it."""
+    def doorway(
+        self,
+        side: str,
+        y: int,
+        threshold: Material | None = None,
+        width: int | None = None,
+        height: int | None = None,
+    ) -> Pos:
+        """A doorway in the middle of the wall on ``side``, through the outermost layer, its floor at ``y`` (the cell
+        feet are in), with the jigsaw that joins it to a room with a doorway of the same size (``connectors.py``).
+        Its size and the floor in it are the look's; a room without a look has doorways three wide and high. Returns
+        the jigsaw's cell. The script carves the way behind it."""
+        look = self.look
+        usual = look.door if look is not None else COMMON_DOOR
+        width, height = width or usual[0], height or usual[1]
+        name = door_name(width, height)
+        if threshold is None:
+            threshold = look.threshold if look is not None else THRESHOLD
         sx, _, sz = self.size
         cx, cz = (sx - 1) // 2, (sz - 1) // 2
         if (sx if side in ("north", "south") else sz) % 2 == 0:
             raise ValueError(f"{self.name}: a doorway needs a middle block, so its wall an odd length")
         x, z = {"north": (cx, 0), "south": (cx, sz - 1), "west": (0, cz), "east": (sx - 1, cz)}[side]
         dx, dz = DIRECTIONS[side]
-        for across in (-1, 0, 1):
+        for across in range(-(width // 2), width // 2 + 1):
             at = (x + across * abs(dz), z + across * abs(dx))
             self.put((at[0], y - 1, at[1]), threshold)
-            for up in range(DOOR_HEIGHT):
+            for up in range(height):
                 self.put((at[0], y + up, at[1]), _AIR)
         pos = (x, y, z)
         self.put(
@@ -257,9 +291,9 @@ class Room:
                 "id": JIGSAW,
                 "final_state": AIR,
                 "joint": "aligned",
-                "name": DOOR,
+                "name": name,
                 "pool": EMPTY_POOL,
-                "target": DOOR,
+                "target": name,
             },
         )
         self.doors.append((side, pos))
@@ -274,6 +308,18 @@ class Room:
         )
         self.markers.append((name, pos))
 
+    def spot(self, name: str, kind: str, pos: Pos, facing: str | None = None) -> Spot:
+        """Names a place where a dungeon may put something (``SPOT_KINDS``); the cell is open and stays so. The name
+        says where it is, not what a dungeon does with it."""
+        if kind not in SPOT_KINDS:
+            raise ValueError(f"{self.name}: a spot is one of {', '.join(SPOT_KINDS)}, not {kind}")
+        if name in self.spots:
+            raise ValueError(f"{self.name}: two spots are named {name}")
+        if not self.open(pos):
+            raise ValueError(f"{self.name}: the spot {name} at {pos} is no open cell, but {self[pos]}")
+        self.spots[name] = Spot(name, kind, pos, facing)
+        return self.spots[name]
+
     def entity(
         self, id_: str, pos: tuple[float, float, float], data: Mapping[str, Any] | None = None
     ) -> None:
@@ -282,6 +328,7 @@ class Room:
         self.entities.append(StructureEntity(pos, (at[0], at[1], at[2]), {"id": id_, **(data or {})}))
 
     def skull(self, pos: Pos, rotation: int = 0) -> None:
+        """A skull that looks north at ``rotation`` 0, east at 4, south at 8 and west at 12."""
         self.put(pos, f"minecraft:skeleton_skull[rotation={rotation}]", {"id": "minecraft:skull"})
 
     def pot(self, pos: Pos, facing: str, *sherds: str) -> None:
@@ -341,6 +388,15 @@ def _fit(filled: frozenset[Octant]) -> str | None:
                 best, best_cost = name, cost
         _FITS[filled] = best
     return _FITS[filled]
+
+
+def preview(room: Room) -> Room:
+    """The room with a marker on every spot (``spot_chest``, ...), for a template that is looked at by itself:
+    ``/qa room show`` puts a chest, a barrel, an empty spawner or a pot there. Only rooms in ``art/rooms/templates/`` may
+    hold these markers."""
+    for spot in room.spots.values():
+        room.marker(f"spot_{spot.kind}", spot.pos)
+    return room
 
 
 Step = Callable[[int], Pos]

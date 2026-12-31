@@ -4,24 +4,28 @@ The rules of ``rooms/check.py`` (size, ids, connectors, markers) and of ``rooms/
 spawn in), and the kit's own:
 
 - only vanilla's blocks and ours, no TNT, lava or dispenser, no spawner, and only decorations among the entities;
-- at least one doorway, three wide and high, with a floor under it and a wall round it;
+- at least one doorway with a floor under it and a wall round it, of the size its jigsaw's name gives
+  (``connectors.door_size``);
 - no hole: a run's rooms stand in the void, so nothing open on the inside reaches the room's outer faces but the
   doorway;
 - every floor can be walked to from the doorway. A patch of ``ISLAND`` cells or more that cannot is a mistake unless
   the script names it (``Room.out_of_reach``), and every marker must be within a player's reach;
-- every lantern has something to stand on or to hang from: the game drops one that has not.
+- every lantern has something to stand on or to hang from: the game drops one that has not;
+- every chain hangs from a full block: under a slab or a stair a gap shows (Matěj's walk, RLM-816);
+- every spot a template keeps for a dungeon (``Room.spot``) can be used: on a floor, beside a cell players reach, out of
+  the doorways' way, and a spawner's far enough from them that nothing waits on the doorstep.
 """
 
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.rooms.block_states import is_full
 from realmforge_tools.rooms.check import MARKERS, check_structure
-from realmforge_tools.rooms.connectors import connectors, doorway_gap
-from realmforge_tools.rooms.kit.room import Room
+from realmforge_tools.rooms.connectors import Connector, connectors, door_cells, door_size, doorway_gap
+from realmforge_tools.rooms.kit.room import SPOT_KINDS, Room
 from realmforge_tools.rooms.kit.shapes import box
 from realmforge_tools.rooms.set_pieces import DECORATIVE_ENTITIES
 from realmforge_tools.rooms.structure import AIR, HAZARDS, SPAWNER, STRUCTURE_VOID, BlockState, Pos, Structure
@@ -37,12 +41,17 @@ from realmforge_tools.rooms.walk import (
 
 # Markers a designed room may hold beside the ones the game knows today: the altar and the boss come with RLM-741.
 KIT_MARKERS = (*MARKERS, "boss", "altar")
+# What ``preview`` puts on the spots of a template, in ``art/rooms/templates/`` alone.
+SPOT_MARKERS = tuple(f"spot_{kind}" for kind in SPOT_KINDS)
+# Blocks between a doorway and the nearest spot, and between a doorway and the nearest spawner's.
+SPOT_CLEARANCE = 2
+SPAWNER_CLEARANCE = 6
 NAMESPACES = ("minecraft", "realmforge")
 FORBIDDEN = (*HAZARDS, SPAWNER)
 # Unreachable cells side by side that count as a floor somebody forgot, not as the top of a tomb.
 ISLAND = 9
 # Full blocks one sees through: they close no wall against the void.
-_CLEAR_SUFFIXES = ("_glass", "minecraft:glass", "minecraft:ice", "_leaves")
+_CLEAR_SUFFIXES = ("_glass", "minecraft:glass", "minecraft:ice", "_leaves", "_grate")
 # Blocks nothing stands on: too thin, or only a decoration.
 _THIN_SUFFIXES = (
     "_chain",
@@ -66,6 +75,7 @@ _THIN_SUFFIXES = (
 )
 # Of those, the ones a player walks through.
 _WALKED_THROUGH = ("_button", "_carpet", "glow_lichen", "minecraft:lever", "minecraft:tripwire_hook")
+_SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
 class RoomCells(Cells):
@@ -124,30 +134,55 @@ def light_of(cells: RoomCells) -> dict[Pos, int]:
     return light_levels(cells, cells.light_sources())
 
 
-def check_room(room: Room, universe: IdUniverse) -> list[tuple[str, str]]:
-    """Everything wrong with the room, as (location, message) pairs."""
+def check_room(room: Room, universe: IdUniverse, template: bool = False) -> list[tuple[str, str]]:
+    """Everything wrong with the room, as (location, message) pairs. A ``template`` shown by itself may hold spot
+    markers."""
     structure = room.structure()
-    return check_built(structure, universe, [(part.low, part.high) for part in room.unreachable])
+    unreachable = [(part.low, part.high) for part in room.unreachable]
+    return check_built(structure, universe, unreachable, template) + _spots(room, structure)
 
 
 def check_built(
-    structure: Structure, universe: IdUniverse, unreachable: Iterable[tuple[Pos, Pos]] = ()
+    structure: Structure,
+    universe: IdUniverse,
+    unreachable: Iterable[tuple[Pos, Pos]] = (),
+    template: bool = False,
 ) -> list[tuple[str, str]]:
     """``check_room`` on the template alone: also for a room that came back from the game. ``unreachable`` holds the
     boxes nobody is meant to walk to, which the template cannot say (``scripts.check_retired`` reads them)."""
-    problems = check_structure(structure, universe, KIT_MARKERS)
+    problems = check_structure(
+        structure, universe, (*KIT_MARKERS, *SPOT_MARKERS) if template else KIT_MARKERS
+    )
     problems += _blocks(structure)
     cells = RoomCells.of(structure)
-    doors = [connector.pos for connector in connectors(structure)]
+    found = connectors(structure)
+    doors = [connector.pos for connector in found]
     if not doors:
         problems.append(("doorway", "the room has none: Room.doorway places one"))
-    for connector in connectors(structure):
-        gap = doorway_gap(structure, connector, 3, 3)
+    openings: set[Pos] = set()
+    for connector in found:
+        size = door_size(connector.name)
+        if size is None or connector.vertical:
+            problems.append(
+                (
+                    f"doorway {_fmt(connector.pos)}",
+                    f"{connector.name} is no doorway's name: Room.doorway gives one",
+                )
+            )
+            continue
+        openings.update(door_cells(connector, *size))
+        gap = doorway_gap(structure, connector, *size)
         if gap is not None:
             problems.append((f"doorway {_fmt(connector.pos)}", f"the wall round it is open at {_fmt(gap)}"))
-    problems += _holes(cells, doors)
+        blocked = _blocked(cells, connector, size)
+        if blocked is not None:
+            problems.append(
+                (f"doorway {_fmt(connector.pos)}", f"{cells.name(blocked)} stands in it at {_fmt(blocked)}")
+            )
+    problems += _holes(cells, doors, openings)
     problems += _reach(structure, cells, doors, {pos for low, high in unreachable for pos in box(low, high)})
     problems += _lanterns(cells)
+    problems += _chains(cells)
     dark = dark_cells(cells, light_of(cells))
     if dark:
         shown = ", ".join(_fmt(pos) for pos in dark[:4])
@@ -198,22 +233,74 @@ def _lanterns(cells: RoomCells) -> list[tuple[str, str]]:
     return problems
 
 
+def _chains(cells: RoomCells) -> list[tuple[str, str]]:
+    """Upright chains whose upper end no full block holds."""
+    problems = []
+    for (x, y, z), state in sorted(cells.states.items()):
+        if not _upright_chain(state):
+            continue
+        holder = cells.states.get((x, y + 1, z))
+        if holder is None or not (_upright_chain(holder) or is_full(holder.name)):
+            by = "nothing" if holder is None else holder.name
+            problems.append((f"chain at {_fmt((x, y, z))}", f"hangs from {by}, not from a full block"))
+    return problems
+
+
+def _upright_chain(state: BlockState) -> bool:
+    return state.name.endswith("_chain") and state.get("axis") in (None, "y")
+
+
 def closes(name: str) -> bool:
     """Whether a block closes a wall against the void: a full one nobody sees through."""
     return is_full(name) and not name.endswith(_CLEAR_SUFFIXES)
 
 
-def _holes(cells: RoomCells, doors: list[Pos]) -> list[tuple[str, str]]:
-    """Cells of the outer faces that the inside reaches through anything but full blocks, the doorways' own apart."""
+def _blocked(cells: RoomCells, connector: Connector, size: tuple[int, int]) -> Pos | None:
+    """The first cell of a doorway that something stands in, or None: its name promises the whole opening."""
+    return next((pos for pos in door_cells(connector, *size) if not cells.passable(pos)), None)
+
+
+def _spots(room: Room, structure: Structure) -> list[tuple[str, str]]:
+    """What keeps a dungeon from using a template's spots."""
+    if not room.spots:
+        return []
+    problems = []
+    cells = RoomCells.of(structure)
+    stands = walkable(cells)
+    found = connectors(structure)
+    starts = [connector.pos for connector in found if connector.pos in stands]
+    reached = reach(cells, starts[0], stands) if starts else set()
+    entries = [
+        pos for connector in found for pos in door_cells(connector, *(door_size(connector.name) or (1, 1)))
+    ]
+    for spot in room.spots.values():
+        x, y, z = spot.pos
+        where = f"spot {spot.name} at {_fmt(spot.pos)}"
+        if not cells.holds((x, y - 1, z)):
+            problems.append((where, "stands on nothing"))
+        beside = {(x + dx, y + dy, z + dz) for dx, dz in _SIDES for dy in (-1, 0, 1)}
+        if not beside & reached:
+            problems.append((where, "no player gets next to it"))
+        clearance = SPAWNER_CLEARANCE if spot.kind == "spawner" else SPOT_CLEARANCE
+        nearest = _nearest(spot.pos, entries)
+        if nearest <= clearance:
+            problems.append(
+                (where, f"only {nearest} from a doorway: a {spot.kind} keeps more than {clearance} away")
+            )
+    return problems
+
+
+def _nearest(pos: Pos, entries: Sequence[Pos]) -> int:
+    """How far the nearest of ``entries`` is over the floor, along the longer of x and z."""
+    return min((max(abs(pos[0] - x), abs(pos[2] - z)) for x, _, z in entries), default=99)
+
+
+def _holes(cells: RoomCells, doors: list[Pos], openings: set[Pos]) -> list[tuple[str, str]]:
+    """Cells of the outer faces that the inside reaches through anything but full blocks, the doorways' own apart
+    (``openings``)."""
     if not doors:
         return []
     sx, sy, sz = cells.size
-    openings = {
-        (x + (across if z in (0, sz - 1) else 0), y + up, z + (0 if z in (0, sz - 1) else across))
-        for x, y, z in doors
-        for across in (-1, 0, 1)
-        for up in range(3)
-    }
     seen = set(doors)
     todo = deque(doors)
     holes = []

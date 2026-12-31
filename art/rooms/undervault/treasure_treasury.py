@@ -21,6 +21,7 @@ from realmforge_tools.rooms.kit import (
     barrel_vault,
     box,
     dome,
+    hanging_lantern,
     low,
     path,
     ring,
@@ -255,9 +256,7 @@ def aisles(room: Room) -> None:
 def nave_lights(room: Room) -> None:
     """Three lanterns on long chains over the path, and two beside the way in."""
     for z in (10, 14, 18):
-        top = next(y for y in range(15, FLOOR, -1) if room.open((MIDDLE, y, z)))
-        room.fill(box((MIDDLE, 9, z), (MIDDLE, top, z)), "minecraft:iron_chain[axis=y]")
-        room.put((MIDDLE, 8, z), HANGING)
+        hanging_lantern(room, (MIDDLE, 8, z), "minecraft:soul_lantern", holder="minecraft:polished_deepslate")
     for x in (9, 15):
         room.put((x, FLOOR, 22), "minecraft:polished_deepslate")
         room.put((x, FLOOR + 1, 22), LANTERN)

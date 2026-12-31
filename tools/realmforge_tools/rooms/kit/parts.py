@@ -5,7 +5,8 @@ Each takes the room and a family of blocks and places itself; none knows anythin
 
 from __future__ import annotations
 
-from realmforge_tools.rooms.block_states import CLOCKWISE, DIRECTIONS, OPPOSITE
+from realmforge_tools.rooms.block_states import CLOCKWISE, DIRECTIONS, OPPOSITE, is_full
+from realmforge_tools.rooms.connectors import COMMON_DOOR, door_size
 from realmforge_tools.rooms.kit.materials import BRICK, Family, Material
 from realmforge_tools.rooms.kit.room import Room
 from realmforge_tools.rooms.kit.shapes import Curve, box
@@ -105,6 +106,50 @@ def niche(
                 outward = CLOCKWISE[wall] if across > 0 else OPPOSITE[CLOCKWISE[wall]]
                 room.put((x, at[1] + height - 1, z), family.stair(outward, "top"))
     return cells
+
+
+def hanging_chain(
+    room: Room, end: Pos, chain: str = "minecraft:iron_chain", holder: Material | None = None
+) -> None:
+    """A chain from whatever is above ``end`` down to that cell, over a chain that hangs there already. A slab or a
+    stair of the vault would leave a gap over it, so ``holder`` takes its place, a full block: the look's ceiling
+    unless the script names one."""
+    x, y, z = end
+    while room.open((x, y, z)) or room[x, y, z].name.endswith("_chain"):
+        room.put((x, y, z), f"{chain}[axis=y]")
+        y += 1
+    if holder is None and room.look is not None:
+        holder = room.look.ceiling
+    if holder is not None and not is_full(room[x, y, z].name):
+        room.put((x, y, z), holder)
+
+
+def hanging_lantern(
+    room: Room,
+    pos: Pos,
+    lantern: str,
+    chain: str = "minecraft:iron_chain",
+    holder: Material | None = None,
+) -> None:
+    """A lantern at ``pos``, on a ``hanging_chain`` from whatever is above it."""
+    room.put(pos, f"{lantern}[hanging=true]")
+    hanging_chain(room, (pos[0], pos[1] + 1, pos[2]), chain, holder)
+
+
+def door_frame(room: Room, side: str, material: Material, keystone: Material | None = None) -> None:
+    """The frame of the doorway on ``side``, one block wide round its opening in the outermost layer, with a
+    ``keystone`` over its middle. Two rooms meet there, so every room of a dungeon should have the same."""
+    pos = next((pos for at, pos in room.doors if at == side), None)
+    if pos is None:
+        raise ValueError(f"{room.name}: no doorway on the {side} side; call Room.doorway first")
+    width, height = door_size(room.data[pos]["name"]) or COMMON_DOOR
+    dx, dz = DIRECTIONS[CLOCKWISE[side]]
+    half = width // 2 + 1
+    for along in range(-half, half + 1):
+        for up in range(height + 1):
+            cell = (pos[0] + dx * along, pos[1] + up, pos[2] + dz * along)
+            if (abs(along) == half or up == height) and room.inside(cell):
+                room.put(cell, keystone if keystone is not None and along == 0 else material)
 
 
 def archway(

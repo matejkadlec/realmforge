@@ -25,6 +25,8 @@ from realmforge_tools.rooms.kit import (
     box,
     column,
     crack,
+    hanging_chain,
+    hanging_lantern,
     low,
     scripts,
     stairway,
@@ -271,6 +273,48 @@ def test_a_lantern_needs_something_that_holds_it(
     assert ("lantern at 4 3 4" not in problems(room, universe)) == holds
 
 
+@pytest.mark.parametrize(
+    ("holder", "holds"),
+    [
+        (STONE, True),
+        ("minecraft:iron_chain[axis=y]", True),
+        ("minecraft:stone_brick_slab[type=top]", False),
+        ("minecraft:stone_brick_slab[type=bottom]", False),
+        ("minecraft:stone_brick_stairs[facing=north,half=top]", False),
+        ("minecraft:iron_chain[axis=x]", False),
+        (AIR, False),
+    ],
+)
+def test_a_chain_hangs_from_a_full_block(holder: str, holds: bool, universe: IdUniverse) -> None:
+    room = hall()
+    room.put((4, 4, 4), "minecraft:iron_chain[axis=y]")
+    room.put((4, 5, 4), holder)
+    assert ("chain at 4 4 4" not in problems(room, universe)) == holds
+    level = hall()
+    level.put((4, 4, 4), "minecraft:iron_chain[axis=x]")
+    assert problems(level, universe) == "", "a chain that lies level hangs from nothing"
+
+
+def test_a_hanging_chain_brings_its_full_block(universe: IdUniverse) -> None:
+    room = hall()
+    room.put((4, 5, 4), "minecraft:stone_brick_slab[type=top]")
+    hanging_lantern(room, (4, 2, 4), "minecraft:lantern", holder=STONE)
+    assert [room[4, y, 4].name for y in (2, 3, 4, 5)] == [
+        "minecraft:lantern",
+        "minecraft:iron_chain",
+        "minecraft:iron_chain",
+        STONE,
+    ]
+    hanging_chain(room, (4, 3, 4), "minecraft:waxed_copper_chain", holder=STONE)
+    assert room[4, 4, 4].name == "minecraft:waxed_copper_chain", (
+        "it takes the place of a chain that hangs there"
+    )
+    rock = room[8, 6, 8]
+    hanging_chain(room, (8, 4, 8), holder=STONE)
+    assert room[8, 6, 8] == rock, "a full block stays what it is"
+    assert problems(room, universe) == ""
+
+
 def test_dark_corners_are_found(universe: IdUniverse) -> None:
     room = hall()
     room.put((6, 5, 6), AIR)
@@ -344,6 +388,7 @@ def test_a_mirrored_half_follows_with_its_stairs() -> None:
 # --- the scripts ----------------------------------------------------------------------------------------------------
 
 SCRIPTS = scripts.scripts(REPO_ROOT)
+ROOMS = [script for script in SCRIPTS if not scripts.is_template(script)]
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=[script.stem for script in SCRIPTS])
@@ -394,7 +439,7 @@ def test_a_room_changed_in_the_game_retires_its_script(tmp_path: Path, universe:
     compile(text, str(script), "exec")
 
 
-@pytest.mark.parametrize("name", [script.stem for script in SCRIPTS])
+@pytest.mark.parametrize("name", [script.stem for script in ROOMS])
 def test_a_room_saved_as_it_was_built_is_taken_in_without_problems(
     name: str, tmp_path: Path, universe: IdUniverse
 ) -> None:
@@ -404,6 +449,27 @@ def test_a_room_saved_as_it_was_built_is_taken_in_without_problems(
     for suffix in (".py", ".json"):
         script.with_suffix(suffix).write_bytes(source.with_suffix(suffix).read_bytes())
     assert scripts.adopt(script, source.with_suffix(".nbt"), universe, "he liked it") == []
+
+
+def test_a_template_is_not_taken_in(tmp_path: Path, universe: IdUniverse) -> None:
+    """Every dungeon's rooms are built by its script, so what was changed in the game goes into the script."""
+    script = tmp_path / "templates" / "tiny.py"
+    script.parent.mkdir()
+    script.write_text(SCRIPT, encoding="utf-8")
+    with pytest.raises(scripts.RoomScriptError, match=r"put the change into tiny\.py"):
+        scripts.adopt(script, tmp_path / "saved.nbt", universe, "he moved a pier")
+    assert not scripts.retired(script)
+
+
+def test_scripts_share_what_they_load() -> None:
+    look = scripts.load("prisoners_kingdom/_look")
+    assert look.LOOK.name == "prisoners_kingdom" and scripts.load("prisoners_kingdom/_look") is look
+    with pytest.raises(
+        scripts.RoomScriptError, match=r"no art/rooms/templates/hall_pilars\.py.*templates/hall_pillars"
+    ):
+        scripts.load("templates/hall_pilars")
+    with pytest.raises(scripts.RoomScriptError, match="nowhere/ holds no script"):
+        scripts.load("nowhere/_look")
 
 
 # --- the rooms' own promises ----------------------------------------------------------------------------------------

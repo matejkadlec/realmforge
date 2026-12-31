@@ -4215,11 +4215,11 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   the structure manager, which upgrades an imported room from its data version, and compares its size, jigsaws and
   air blocks with `GeneratedRoomExpectations`, and checks that every structure block in it is a data marker the
   builder knows.
-- **Designed rooms** (RLM-781): `art/rooms/<realm>/<room>.py` builds a room with the room kit
+- **Designed rooms** (RLM-781): `art/rooms/<dungeon>/<room>.py` builds a room with the room kit
   (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and its cameras beside it
   ([tools/README](../tools/README.md#the-room-kit)). They stay in `art/rooms/` until a task takes them into
   `content/rooms/` with a sidecar. The kit checks them more strictly than the rooms above: at most 48 blocks per axis, a
-  closed shell but for the doorway, only vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and
+  closed shell but for the doorways, only vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and
   every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. It
   also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
   mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves
@@ -4227,6 +4227,15 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   (`dungeon/instance/ChestFacing`, RLM-789, RLM-736): the open side that leads most towards the middle, with its back to
   the wall behind it. A template is placed without block updates, so the kit works out the states of stairs, walls, fences and
   panes itself (`rooms/block_states.py`); `RoomKitGameTests` compares them with the game's own for every room.
+  **Templates** (RLM-816, [ADR 0091](decisions/0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md)):
+  dungeons share shapes. A script in `art/rooms/templates/` builds one from the roles of a `Look` (`kit/look.py`), a
+  dungeon's look in `art/rooms/<dungeon>/_look.py` names the block of each role, and the dungeon's room adds its own
+  things on the template's spots. The game never sees a template or a look: each finished room is a file of its own. Their
+  doorways may be 3 to 9 wide and 3 to 6 high; a doorway's jigsaw carries the size in its name and target
+  (`realmforge:door_5x4`, `rooms/connectors.py`), so only doorways of one size join, and plain `realmforge:door` stays
+  the 3 x 3 one of every other room. A dungeon type still plans and closes 3 x 3 doorways alone, until it has a door size of its own
+  (RLM-823). In a template's preview `spot_chest`, `spot_barrel`, `spot_spawner` and `spot_prop` mark its spots, which
+  `QaRooms` shows as a chest, a barrel, an empty spawner and a pot; no other room may hold them.
   **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`
   takes it in: its file counts from then on, and the script is marked `RETIRED`.
 

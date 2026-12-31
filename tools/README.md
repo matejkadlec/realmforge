@@ -320,11 +320,12 @@ the gallery.
 
 The rooms that tell a dungeon's story are designed by agents as code
 ([ADR 0082](../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md), RLM-781):
-`art/rooms/<realm>/<room>.py` has a function `build()` that returns a `Room` of the same name. `rf rooms build` runs it,
-checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras); without a name it builds
+`art/rooms/<dungeon>/<room>.py` has a function `build()` that returns a `Room` of the same name. `rf rooms build` runs
+it, checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras); without a name it builds
 every room, and with `--check` it writes nothing and fails when a file is out of date, as pytest does. The files are
 written even when a check fails, so an unfinished room can be looked at; the command then exits with 1. A file whose name
-starts with `_` is a part that rooms import, no room (`undervault/_first_forging.py`: four murals).
+starts with `_` is a part that rooms share, no room (`undervault/_first_forging.py`: four murals); a script gets it with
+`load("undervault/_first_forging")`.
 [`samples/kit_sample.py`](../art/rooms/samples/kit_sample.py) uses most of the kit and is the place to start.
 
 **How a script works.** A `Room` starts as a solid block of rock. The script carves the space out of it, gives the bare
@@ -334,12 +335,12 @@ rock faces their material, and builds the parts in:
 | --- | --- |
 | shape | `room.carve(cells)`, `room.fill(cells, material, only=...)`, `room.put(pos, block)` over `box`, `walls`, `ring`, `disc`, `polygon`, `union`, `line` |
 | curves | `room.sculpt(cells, solid, family)` fits full blocks, stairs and slabs to a solid: `barrel_vault`, `groin_vault`, `dome`, `ribs` with an `arch` profile |
-| parts | `column`, `skirt`, `stairway`, `niche`, `archway` |
+| parts | `column`, `skirt`, `stairway`, `niche`, `archway`, `door_frame`, `hanging_chain`, `hanging_lantern` |
 | faces | `room.skin("wall"\|"floor"\|"ceiling", material)` |
 | materials | a block, a `Field` (`tiles`, `checker`, `rings`, `polygon`) or a `Mix`: a base and blocks that take over for a reason, `low` and `high` (moss at the foot of a wall), `near` and `path` (worn where people walk), `crack` (one broken line) |
 | pictures | `room.hang(Picture.drawn(rows, palette, depth), wall, at)` or `Picture.from_png`: a block a pixel, with a depth of its own |
 | copies | `room.copy`, `room.mirrored` turn and mirror the blocks' states too |
-| dungeon | `room.doorway(side, y)` (the 3 x 3 opening with its jigsaw), `room.marker(name, pos)` (`boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
+| dungeon | `room.doorway(side, y)` (the opening with its jigsaw, 3 x 3 or the look's `door`), `room.marker(name, pos)` (`boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
 | look | `room.camera(name, eye, at)`, and `room.cut`, the height above which the view from above leaves the room out |
 
 Everything random is a hash of the cell and a seed, so a second run writes the same bytes.
@@ -347,8 +348,49 @@ Everything random is a hash of the cell and a seed, so a second run writes the s
 **The checks** (`kit/checks.py`): at most 48 blocks per axis; no hole in the shell but the doorway; only vanilla's blocks
 and ours; no TNT, lava or dispensers; no floor where a mob could spawn in the dark; every floor of 9 cells or more can be
 walked to from the doorway, unless the script names it with `room.out_of_reach(low, high, why)`; and `check_structure`'s
-rules for every room. Promises of one room, such as the free circle round a boss, are tests in
-`tests/test_room_kit.py`.
+rules for every room. A doorway is checked at the size its jigsaw's name gives, and nothing may stand in it. A chain
+hangs from a full block, never from a slab or a stair, under which a gap shows; `hanging_chain` and `hanging_lantern` put
+one there. Promises of one room, such as the free circle round a boss, are tests in `tests/test_room_kit.py`.
+
+**Templates and looks** (RLM-816,
+[ADR 0091](../docs/decisions/0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md)). Dungeons share
+their rooms' shapes. A template, `art/rooms/templates/<shape>.py`, has a function `template(look, name, ...)` that builds
+the shape from the roles of a `Look` (`kit/look.py`) and names no block itself; its `build()` shows it in `QUARTZ` with a
+stand-in on every spot. A dungeon's look is `LOOK` in `art/rooms/<dungeon>/_look.py`, and its room is a short script:
+
+```python
+NAME = "pk_hall_pillars"
+LOOK = load("prisoners_kingdom/_look").LOOK
+TEMPLATE = load("templates/hall_pillars")
+
+
+def build() -> Room:
+    room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    # the dungeon's own things, on the template's spots
+    room.pot(room.spots["south_respond"].pos, "north", "blade", "danger")
+    return room
+```
+
+- **Roles:** `rock`, `wall`, `wall_base`, `wall_trim`; `floor`, `floor_alt`, `floor_border`, `floor_worn`, `threshold`;
+  `ceiling`, and from it `vault`; the families `pillar`, `trim` and `ribs` (a look's `rib`, or its pillars); `bars`,
+  `lantern`, `chain`, `rubble`, `accent`; and `door`, the width and height of every doorway. `look.walked(floor, field)`
+  wears a floor down where people walked, and `family.laid("x")` turns logs and pillars along an axis.
+- **`look.for_room(name)`** gives a room patches of its own from the same mixtures. It reaches a `Mix` in a role, also
+  inside a `Family` or another `Mix`, but not one inside `tiles`, `checker` or `rings`: put the `Mix` round those.
+- **Doorways** are 3, 5, 7 or 9 wide and 3 to 6 high, and carry their size in their jigsaw's name
+  (`realmforge:door_5x4`), so only doorways of one size join. A 3 x 3 one is plain `realmforge:door`, as in every other
+  room.
+- **Spots:** `room.spot(name, kind, pos, facing)` keeps a place for a `chest`, a `barrel`, a `spawner` or a `prop`. A
+  room finds it in `room.spots`; a spot left alone stays empty. The checks want a floor under it, a player's reach beside
+  it, more than 2 blocks to every doorway and more than 6 for a spawner.
+- **What makes a good template:** every doorway at the same height of floor; more spots than one dungeon uses; two to
+  four stretches of plain wall with free floor before them, where set pieces fit; bright enough with soul lanterns, the
+  weakest; open floor round a spawner, and a chest one reaches from the front.
+- **Two dungeons with one template must not feel alike:** give each room two or three things of its own dungeon. What the
+  rooms of a dungeon share stands in its `_things.py`.
+
+`tests/test_room_templates.py` builds every template in every look there is: the shape stays the same to the cell, and
+the checks pass.
 
 **Looking at a room** is half of the work: the dev client takes screenshots from inside by itself, and with
 `REALMFORGE_QA_ROOM_SHOTS_WATCH` it takes them again after every build
@@ -368,7 +410,8 @@ while `show` builds it anew without your changes. Then
 uv run rf rooms adopt <name> --from-world run/client/saves/<world>
 ```
 
-takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it.
+takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it. A
+template is not taken in, since other rooms are built by its script: put the change into the script.
 
 ## Set pieces
 
