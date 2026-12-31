@@ -6,6 +6,7 @@ import io.github.matejkadlec.realmforge.client.input.KeyLabels;
 import io.github.matejkadlec.realmforge.client.input.SpellKeys;
 import io.github.matejkadlec.realmforge.client.screen.SpellBarPositionScreen;
 import io.github.matejkadlec.realmforge.combat.DamagePipeline;
+import io.github.matejkadlec.realmforge.effect.Effects;
 import io.github.matejkadlec.realmforge.generated.GeneratedStats;
 import io.github.matejkadlec.realmforge.spell.CombatState;
 import io.github.matejkadlec.realmforge.spell.Spell;
@@ -69,7 +70,7 @@ public final class SpellBarHud {
         return SpellBarView.of(player.getData(SpellAttachments.SPELLBOOK), combat, now,
                 key -> Spells.get(player.registryAccess(), key).map(Holder::value),
                 DamagePipeline.stat(player, GeneratedStats.COOLDOWN_REDUCTION), globalCooldownTicks,
-                aura -> aura.bonus().appliesWith(player.getMainHandItem()));
+                aura -> aura.bonus().appliesWith(player.getMainHandItem()), Effects.isSilenced(player));
     }
 
     /**

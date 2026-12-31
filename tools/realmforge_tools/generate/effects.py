@@ -16,11 +16,15 @@ from realmforge_tools.generate.javagen import constant_name, header, java_file_p
 from realmforge_tools.generate.textures import placeholder_effect_icon
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.schema.common import LocalizedText
-from realmforge_tools.schema.effect import EffectDef, effect_description_id, modifier_id
+from realmforge_tools.schema.effect import EffectDef, EffectModifierDef, effect_description_id, modifier_id
 
 GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
 SOURCES = "content/effects/"
+
+# The looks whose holder is drawn in a texture of ours (client/render/FrozenLook), with the flat colour it has until its
+# art exists (art/textures/cover/). Frozen's ice is vanilla's own Packed Ice, referenced in place.
+COVER_LOOKS = {"stone": (135, 135, 140, 255)}
 
 # YAML category -> vanilla's MobEffectCategory constant.
 _CATEGORIES = {"beneficial": "BENEFICIAL", "harmful": "HARMFUL", "neutral": "NEUTRAL"}
@@ -42,6 +46,14 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             _expectations(content)
         ),
     }
+    for look in COVER_LOOKS:
+        if any(entry.model.look == look for entry in content.effects):
+            files[icons.parent / "entity" / "cover" / f"{look}.png"] = approved.placeholder_or_approved(
+                paths,
+                approved.COVER,
+                look,
+                approved.solid(approved.COVER_SIZE, approved.COVER_SIZE, COVER_LOOKS[look]),
+            )
     for entry in content.effects:
         effect = entry.model
         # Approved art first (art/textures/effect/, RLM-642), then a drawn icon, then the placeholder disc.
@@ -95,12 +107,18 @@ def _periodic(effect: EffectDef) -> str:
     )
 
 
+def _growth(modifier: EffectModifierDef) -> str:
+    """The arguments after the operation: what a level adds, every level's own amount, or none for vanilla's way."""
+    if modifier.higher_levels_percent:
+        return f", new double[] {{{', '.join(_double(amount) for amount in modifier.game_levels)}}}"
+    return "" if modifier.game_per_amplifier is None else f", {_double(modifier.game_per_amplifier)}"
+
+
 def _registration(effect: EffectDef) -> str:
     modifiers = "".join(
         f"\n                    .modifier({string_literal(modifier.attribute)}, "
         f"{string_literal(modifier_id(effect.id, modifier.attribute))}, {_double(modifier.game_amount)}, "
-        f"AttributeModifier.Operation.{_OPERATIONS[modifier.operation]}"
-        + (f", {_double(modifier.game_per_amplifier)})" if modifier.game_per_amplifier is not None else ")")
+        f"AttributeModifier.Operation.{_OPERATIONS[modifier.operation]}{_growth(modifier)})"
         for modifier in effect.modifiers
     )
     stun = "\n                    .stuns()" if effect.stun else ""
@@ -115,8 +133,8 @@ def _registration(effect: EffectDef) -> str:
     if effect.damage_taken is not None:
         taken = effect.damage_taken
         stun += f"\n                    .damageTaken({_double(taken.percent / 100)}, {taken.hits or 0})"
-    if effect.weapon_damage_percent is not None:
-        stun += f"\n                    .weaponDamage({_double(effect.weapon_damage_percent / 100)})"
+    if effect.disarm:
+        stun += "\n                    .disarms()"
     if effect.rage_gained_percent is not None:
         stun += f"\n                    .rageGained({_double(effect.rage_gained_percent / 100)})"
     if effect.no_sprint:
@@ -223,7 +241,6 @@ def _expectation(effect: EffectDef) -> str:
         if taken is not None
         else "Optional.empty()"
     )
-    weapon = 100 if effect.weapon_damage_percent is None else effect.weapon_damage_percent
     rage = 100 if effect.rage_gained_percent is None else effect.rage_gained_percent
     immune_to = f"Optional.of({string_literal(effect.immune_to)})" if effect.immune_to else "Optional.empty()"
     tags = ", ".join(string_literal(tag) for tag in effect.tags)
@@ -242,7 +259,7 @@ def _expectation(effect: EffectDef) -> str:
         f"                    {on_bosses_expectation},\n"
         f"                    {'true' if effect.silence else 'false'},\n"
         f"                    {taken_expectation},\n"
-        f"                    {_double(weapon / 100)},\n"
+        f"                    {'true' if effect.disarm else 'false'},\n"
         f"                    {_double(rage / 100)},\n"
         f"                    {'true' if effect.no_sprint else 'false'},\n"
         f"                    List.of({tags}))"
@@ -298,15 +315,15 @@ def _expectations(content: Content) -> bytes:
         "    /**\n"
         "     * Expected state of one effect: its category, particle colour (RGB), modifiers, periodic ticks, stacks,\n"
         "     * whether it stuns, the chance that damage ends it (a fraction, 0 for none), the effect its holder is immune\n"
-        "     * to, how it works on a boss, whether it silences, the damage its holder takes, the shares of its weapon\n"
-        "     * damage and of its rage gained (1 for all), whether it stops sprinting (RLM-754), and the mob effect tags\n"
+        "     * to, how it works on a boss, whether it silences, the damage its holder takes, whether it disarms, the\n"
+        "     * share of its rage gained (1 for all), whether it stops sprinting (RLM-754), and the mob effect tags\n"
         "     * it is in (RLM-601).\n"
         "     */\n"
         "    public record EffectExpectation(String id, String descriptionId, String category, int color,\n"
         "            List<ModifierExpectation> modifiers, Optional<PeriodicExpectation> periodic,\n"
         "            Optional<StacksExpectation> stacks, boolean stun, double breaksOnDamage, Optional<String> immuneTo,\n"
         "            Optional<OnBossesExpectation> onBosses, boolean silence,\n"
-        "            Optional<DamageTakenExpectation> damageTaken, double weaponDamage, double rageGained,\n"
+        "            Optional<DamageTakenExpectation> damageTaken, boolean disarm, double rageGained,\n"
         "            boolean noSprint, List<String> tags) {\n"
         "    }\n"
         "\n"

@@ -63,7 +63,7 @@ public final class GeneratedEffects {
     public static final DeferredHolder<MobEffect, MobEffect> DISARMED =
             EFFECTS.register("disarmed", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0xA9A9B5,
                     Optional.empty())
-                    .weaponDamage(0.5)
+                    .disarms()
                     .onBosses(0.5, "realmforge:disarmed_immunity", 200));
 
     /** {@code realmforge:disarmed_immunity} from {@code content/effects/disarmed_immunity.yaml}: beneficial, "Disarmed Immunity". */
@@ -76,8 +76,8 @@ public final class GeneratedEffects {
     public static final DeferredHolder<MobEffect, MobEffect> ENRAGED =
             EFFECTS.register("enraged", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xD8331F,
                     Optional.empty())
-                    .modifier("minecraft:attack_damage", "realmforge:effect.enraged.minecraft.attack_damage", 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-                    .modifier("minecraft:movement_speed", "realmforge:effect.enraged.minecraft.movement_speed", 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    .modifier("minecraft:attack_damage", "realmforge:effect.enraged.minecraft.attack_damage", 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, new double[] {0.15, 0.25, 0.35})
+                    .modifier("minecraft:movement_speed", "realmforge:effect.enraged.minecraft.movement_speed", 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, new double[] {0.05, 0.15, 0.25}));
 
     /** {@code realmforge:frozen} from {@code content/effects/frozen.yaml}: harmful, "Frozen". */
     public static final DeferredHolder<MobEffect, MobEffect> FROZEN =
@@ -128,7 +128,7 @@ public final class GeneratedEffects {
     public static final DeferredHolder<MobEffect, MobEffect> RALLIED =
             EFFECTS.register("rallied", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xE0A030,
                     Optional.empty())
-                    .modifier("minecraft:attack_damage", "realmforge:effect.rallied.minecraft.attack_damage", 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    .modifier("minecraft:attack_speed", "realmforge:effect.rallied.minecraft.attack_speed", 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, new double[] {0.1, 0.2, 0.4, 0.8}));
 
     /** {@code realmforge:rend} from {@code content/effects/rend.yaml}: harmful, "Rend". */
     public static final DeferredHolder<MobEffect, MobEffect> REND =

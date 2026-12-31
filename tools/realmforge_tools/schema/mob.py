@@ -195,6 +195,12 @@ class EnrageDef(StrictModel):
         allow_inf_nan=False,
         description="The share of its max health below which it gets the effect, in percent.",
     )
+    level: int = Field(
+        default=1,
+        ge=1,
+        le=10,
+        description="The effect's level, 1 for the first (the Hewn Sentinel: 2, Enraged II).",
+    )
 
 
 class DropCountDef(StrictModel):

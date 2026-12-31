@@ -35,7 +35,8 @@ public final class GeneratedMobExpectations {
             String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,
             String deathParticles,
             List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,
-            double handsAhead, double handsUp, String enrageEffect, double enrageBelow) {
+            double handsAhead, double handsUp, String enrageEffect, double enrageBelow,
+            int enrageLevel) {
     }
 
     public static final List<MobExpectation> MOBS = List.of(
@@ -60,7 +61,7 @@ public final class GeneratedMobExpectations {
                             new DropExpectation("realmforge:ice_signet_shard", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     2.5439, 5.0312,
-                    "", 0.0),
+                    "", 0.0, 0),
             new MobExpectation(
                     "realmforge:hewn_chanter",
                     "entity.realmforge.hewn_chanter",
@@ -82,7 +83,7 @@ public final class GeneratedMobExpectations {
                             new DropExpectation("realmforge:arcane_dust", 0, 1, 1.0, 1, 0.0)),
                     List.of(),
                     1.1908, 3.0,
-                    "", 0.0),
+                    "", 0.0, 0),
             new MobExpectation(
                     "realmforge:hewn_sentinel",
                     "entity.realmforge.hewn_sentinel",
@@ -111,7 +112,7 @@ public final class GeneratedMobExpectations {
                                     List.of(new DropExpectation("realmforge:vaultstone_bricks", 1, 2, 0.75, 1, 0.0),
                                     new DropExpectation("realmforge:topaz", 1, 1, 0.2, 0, 0.05)))),
                     1.5155, 3.0,
-                    "realmforge:enraged", 0.3),
+                    "realmforge:enraged", 0.3, 2),
             new MobExpectation(
                     "realmforge:test_titan",
                     "entity.realmforge.test_titan",
@@ -131,7 +132,7 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.6238, 3.1875,
-                    "", 0.0));
+                    "", 0.0, 0));
 
     private GeneratedMobExpectations() {
     }

@@ -15,6 +15,7 @@ import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
 import io.github.matejkadlec.realmforge.qa.command.StatsCommands;
 import io.github.matejkadlec.realmforge.spell.CastEnd;
 import io.github.matejkadlec.realmforge.spell.CastFailure;
+import io.github.matejkadlec.realmforge.spell.CombatState;
 import io.github.matejkadlec.realmforge.spell.ResourceTypes;
 import io.github.matejkadlec.realmforge.spell.Resources;
 import io.github.matejkadlec.realmforge.spell.Spell;
@@ -24,21 +25,32 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -61,18 +73,22 @@ public final class HindranceGameTests {
     @QaGameTest
     public static void attributesChangeAndComeBack(GameTestHelper helper) {
         List<Change> changes = List.of(
-                new Change(GeneratedEffects.WEIGHT_OF_STONE, Attributes.MOVEMENT_SPEED, 0.6),
-                new Change(GeneratedEffects.WEIGHT_OF_STONE, Attributes.JUMP_STRENGTH, 0),
-                new Change(GeneratedEffects.ENRAGED, Attributes.ATTACK_DAMAGE, 1.25),
-                new Change(GeneratedEffects.ENRAGED, Attributes.MOVEMENT_SPEED, 1.15),
-                new Change(GeneratedEffects.RALLIED, Attributes.ATTACK_DAMAGE, 1.1),
-                new Change(GeneratedEffects.PETRIFIED, Attributes.MOVEMENT_SPEED, 0),
-                new Change(GeneratedEffects.PETRIFIED, Attributes.JUMP_STRENGTH, 0));
+                new Change(GeneratedEffects.WEIGHT_OF_STONE, 1, Attributes.MOVEMENT_SPEED, 0.6),
+                new Change(GeneratedEffects.WEIGHT_OF_STONE, 1, Attributes.JUMP_STRENGTH, 0),
+                new Change(GeneratedEffects.ENRAGED, 1, Attributes.ATTACK_DAMAGE, 1.15),
+                new Change(GeneratedEffects.ENRAGED, 1, Attributes.MOVEMENT_SPEED, 1.05),
+                new Change(GeneratedEffects.ENRAGED, 2, Attributes.ATTACK_DAMAGE, 1.25),
+                new Change(GeneratedEffects.ENRAGED, 2, Attributes.MOVEMENT_SPEED, 1.15),
+                new Change(GeneratedEffects.ENRAGED, 3, Attributes.ATTACK_DAMAGE, 1.35),
+                new Change(GeneratedEffects.ENRAGED, 3, Attributes.MOVEMENT_SPEED, 1.25),
+                new Change(GeneratedEffects.ENRAGED, 4, Attributes.ATTACK_DAMAGE, 1.35),
+                new Change(GeneratedEffects.PETRIFIED, 1, Attributes.MOVEMENT_SPEED, 0),
+                new Change(GeneratedEffects.PETRIFIED, 1, Attributes.JUMP_STRENGTH, 0));
         for (Change change : changes) {
             Husk husk = SpellGameTests.husk(helper, new BlockPos(2, 1, 2));
             double before = husk.getAttributeValue(change.attribute());
             helper.assertTrue(before > 0, "a husk has some " + change.attribute().getRegisteredName());
-            husk.addEffect(new MobEffectInstance(change.effect(), 10));
+            husk.addEffect(new MobEffectInstance(change.effect(), 10, change.level() - 1));
             assertClose(helper, husk.getAttributeValue(change.attribute()), before * change.share(),
                     change + " while it lasts");
             helper.runAfterDelay(12, () -> {
@@ -83,11 +99,30 @@ public final class HindranceGameTests {
         helper.runAfterDelay(13, helper::succeed);
     }
 
-    private record Change(Holder<MobEffect> effect, Holder<Attribute> attribute, double share) {
+    private record Change(Holder<MobEffect> effect, int level, Holder<Attribute> attribute, double share) {
         @Override
         public String toString() {
-            return effect.getRegisteredName() + "'s " + attribute.getRegisteredName();
+            return effect.getRegisteredName() + " " + level + "'s " + attribute.getRegisteredName();
         }
+    }
+
+    /** Rallied speeds a player's attacks up by 10, 20, 40 and 80 %, no further above level IV, and deals no more. */
+    @QaGameTest
+    public static void ralliedRaisesAttackSpeedByItsLevel(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-rallied");
+        double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
+        double damage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double[] shares = {1.1, 1.2, 1.4, 1.8, 1.8};
+        for (int amplifier = 0; amplifier < shares.length; amplifier++) {
+            player.addEffect(new MobEffectInstance(GeneratedEffects.RALLIED, 60, amplifier));
+            assertClose(helper, player.getAttributeValue(Attributes.ATTACK_SPEED), speed * shares[amplifier],
+                    "attack speed at level " + (amplifier + 1));
+            assertClose(helper, player.getAttributeValue(Attributes.ATTACK_DAMAGE), damage, "attack damage");
+        }
+        player.removeEffect(GeneratedEffects.RALLIED);
+        assertClose(helper, player.getAttributeValue(Attributes.ATTACK_SPEED), speed, "attack speed after Rallied");
+        logout(player);
+        helper.succeed();
     }
 
     /** Weight of Stone restricts a player's mobility as Blindness does, which is what stops a sprint on its client. */
@@ -133,9 +168,12 @@ public final class HindranceGameTests {
         helper.succeed();
     }
 
-    /** Disarmed halves melee hits and arrows, and leaves a spell's hit alone; after it a hit is whole again. */
+    /**
+     * A disarmed player's melee hit lands nothing, with a sword, by hand or through Player#attack, while a spell's hit
+     * and an arrow already in flight deal all of theirs; after it a hit is whole again.
+     */
     @QaGameTest
-    public static void disarmedHalvesWeaponHitsOnly(GameTestHelper helper) {
+    public static void disarmedLandsNoMeleeHit(GameTestHelper helper) {
         ServerPlayer player = player(helper, "qa-disarmed");
         Husk husk = SpellGameTests.husk(helper, new BlockPos(2, 1, 3));
         Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
@@ -146,13 +184,113 @@ public final class HindranceGameTests {
         double shotWhole = loss(helper, husk, shot);
         double spellWhole = loss(helper, husk, spell);
         player.addEffect(new MobEffectInstance(GeneratedEffects.DISARMED, 60));
-        assertClose(helper, loss(helper, husk, melee), meleeWhole / 2, "a disarmed player's melee hit");
-        assertClose(helper, loss(helper, husk, shot), shotWhole / 2, "a disarmed player's arrow");
+        for (Item held : List.of(Items.AIR, Items.IRON_SWORD)) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
+            assertClose(helper, hit(helper, husk, melee), 0, "a disarmed player's melee hit with " + held);
+            husk.invulnerableTime = 0;
+            player.attack(husk);
+            assertClose(helper, husk.getHealth(), husk.getMaxHealth(), "its health after an attack with " + held);
+        }
+        assertClose(helper, loss(helper, husk, shot), shotWhole, "an arrow loosed before");
         assertClose(helper, loss(helper, husk, spell), spellWhole, "a disarmed player's spell");
         player.removeEffect(GeneratedEffects.DISARMED);
         assertClose(helper, loss(helper, husk, melee), meleeWhole, "a melee hit after Disarmed");
         logout(player);
         helper.succeed();
+    }
+
+    /** A disarmed Warrior still casts Slam, and its hit, physical as it is, lands. */
+    @QaGameTest(timeoutTicks = 100)
+    public static void aDisarmedWarriorsSlamStillHits(GameTestHelper helper) {
+        ServerPlayer player = character(helper, "qa-disarmed-slam", "warrior");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        Husk husk = SpellGameTests.husk(helper, new BlockPos(2, 1, 2));
+        husk.setNoAi(true);
+        learn(helper, player, GeneratedSpells.SLAM);
+        Resources.set(player, ResourceTypes.RAGE, 100);
+        player.addEffect(new MobEffectInstance(GeneratedEffects.DISARMED, 100));
+        helper.assertTrue(SpellCaster.cast(player, GeneratedSpells.SLAM, husk).success(), "a disarmed Slam begins");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "a disarmed player's Slam hit the husk");
+            logout(player);
+        });
+    }
+
+    /**
+     * A disarmed player draws no bow, fires no loaded crossbow, throws no trident and raises no two-handed weapon; food
+     * and a shield still work, and a bow already drawn goes down without a shot. All of it comes back afterwards.
+     */
+    @QaGameTest
+    public static void disarmedUsesNoRangedWeapon(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-disarmed-bow");
+        player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
+        player.getFoodData().setFoodLevel(10);
+        ItemStack loaded = new ItemStack(Items.CROSSBOW);
+        loaded.set(DataComponents.CHARGED_PROJECTILES,
+                ChargedProjectiles.ofNonEmpty(List.of(new ItemStack(Items.ARROW))));
+        Item katana = BuiltInRegistries.ITEM.getValue(Realmforge.id("iron_katana"));
+        use(player, new ItemStack(Items.BOW));
+        helper.assertTrue(player.isUsingItem(), "a player draws a bow");
+        player.addEffect(new MobEffectInstance(GeneratedEffects.DISARMED, 60));
+        helper.assertFalse(player.isUsingItem(), "Disarmed takes the drawn bow down");
+        for (ItemStack weapon : List.of(new ItemStack(Items.BOW), new ItemStack(Items.CROSSBOW),
+                new ItemStack(Items.TRIDENT), new ItemStack(katana))) {
+            use(player, weapon);
+            helper.assertFalse(player.isUsingItem(), "a disarmed player used " + weapon);
+        }
+        use(player, loaded);
+        helper.assertTrue(CrossbowItem.isCharged(player.getMainHandItem()), "a disarmed player fired its crossbow");
+        helper.assertValueEqual(arrows(helper), 0, "arrows loosed while disarmed");
+        for (Item item : List.of(Items.BREAD, Items.SHIELD)) {
+            use(player, new ItemStack(item));
+            helper.assertTrue(player.isUsingItem(), "a disarmed player uses " + item);
+            player.stopUsingItem();
+        }
+        player.removeEffect(GeneratedEffects.DISARMED);
+        use(player, loaded);
+        helper.assertValueEqual(arrows(helper), 1, "arrows of the crossbow after Disarmed");
+        logout(player);
+        helper.succeed();
+    }
+
+    /** A skeleton beside its target shoots none of its arrows while disarmed, and shoots again afterwards. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 300)
+    public static void aDisarmedSkeletonDoesNotShoot(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-disarmed-archer", new Vec3(12.5, 1, 8.5));
+        Skeleton skeleton = helper.spawn(EntityType.SKELETON, new Vec3(6.5, 1, 8.5));
+        skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        skeleton.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        skeleton.addEffect(new MobEffectInstance(GeneratedEffects.DISARMED, 100));
+        helper.onEachTick(() -> {
+            player.setHealth(player.getMaxHealth());
+            skeleton.setTarget(player);
+            helper.assertFalse(skeleton.hasEffect(GeneratedEffects.DISARMED) && arrows(helper) > 0,
+                    "a disarmed skeleton shot");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertFalse(skeleton.hasEffect(GeneratedEffects.DISARMED), "Disarmed ran out");
+            helper.assertTrue(arrows(helper) > 0, "it shoots again");
+            logout(player);
+        });
+    }
+
+    /** Better Combat's swings are off while the disarm lasts, whoever takes it away, and on again after it. */
+    @QaGameTest
+    public static void disarmedTurnsBetterCombatOff(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-disarmed-swing");
+        player.addEffect(new MobEffectInstance(GeneratedEffects.DISARMED, 60));
+        helper.startSequence()
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(player.entityTags().contains(CombatState.BETTER_COMBAT_DISABLED_TAG),
+                            "a disarmed player has Better Combat's tag");
+                    player.removeEffect(GeneratedEffects.DISARMED);
+                })
+                .thenExecuteAfter(2, () -> {
+                    helper.assertFalse(player.entityTags().contains(CombatState.BETTER_COMBAT_DISABLED_TAG),
+                            "the tag is gone with it");
+                    logout(player);
+                })
+                .thenSucceed();
     }
 
     /** A petrified holder is stunned and takes half of every damage, the world's too, and all of it afterwards. */
@@ -302,7 +440,8 @@ public final class HindranceGameTests {
                 })
                 .thenExecuteAfter(3, () -> {
                     MobEffectInstance enraged = sentinel.getEffect(GeneratedEffects.ENRAGED);
-                    helper.assertTrue(enraged != null && enraged.isInfiniteDuration(), "at 29 %, for good: " + enraged);
+                    helper.assertTrue(enraged != null && enraged.isInfiniteDuration() && enraged.getAmplifier() == 1,
+                            "Enraged II at 29 %, for good: " + enraged);
                     sentinel.removeEffect(GeneratedEffects.ENRAGED);
                     sentinel.setHealth(sentinel.getMaxHealth());
                 })
@@ -344,12 +483,27 @@ public final class HindranceGameTests {
 
     /** What a hit of {@link #HIT} takes from {@code husk} at full health, outside any hurt cooldown. */
     private static double loss(GameTestHelper helper, Husk husk, DamageSource source) {
+        double loss = hit(helper, husk, source);
+        helper.assertTrue(loss > 0, source.getMsgId() + " hurt the husk");
+        return loss;
+    }
+
+    /** The same for a hit that may take nothing. */
+    private static double hit(GameTestHelper helper, Husk husk, DamageSource source) {
         husk.invulnerableTime = 0;
         husk.setHealth(husk.getMaxHealth());
         husk.hurtServer(helper.getLevel(), source, HIT);
-        double loss = husk.getMaxHealth() - husk.getHealth();
-        helper.assertTrue(loss > 0, source.getMsgId() + " hurt the husk");
-        return loss;
+        return husk.getMaxHealth() - husk.getHealth();
+    }
+
+    /** {@code player} right clicks with {@code stack} in the main hand, as the server handles it. */
+    private static void use(ServerPlayer player, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItem(player, player.level(), stack, InteractionHand.MAIN_HAND);
+    }
+
+    private static int arrows(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(AbstractArrow.class, helper.getBounds().inflate(2)).size();
     }
 
     private static DamageSource spell(GameTestHelper helper, LivingEntity caster) {

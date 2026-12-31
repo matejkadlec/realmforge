@@ -36,7 +36,7 @@ public class StatusEffect extends MobEffect {
     private Optional<OnBosses> onBosses = Optional.empty();
     private boolean silences;
     private Optional<DamageTaken> damageTaken = Optional.empty();
-    private double weaponDamage = 1;
+    private boolean disarms;
     private double rageGained = 1;
     private boolean noSprint;
 
@@ -153,15 +153,15 @@ public class StatusEffect extends MobEffect {
         return damageTaken;
     }
 
-    /** Makes its holder's weapon hits deal only {@code share} of their damage; the generated registration calls it. */
-    public StatusEffect weaponDamage(double share) {
-        weaponDamage = share;
+    /** Makes it a disarm ({@link Disarms}, RLM-754); the generated registration calls it. */
+    public StatusEffect disarms() {
+        disarms = true;
         return this;
     }
 
-    /** The share of their damage its holder's weapon hits deal; 1 when it leaves them alone. */
-    public double weaponDamage() {
-        return weaponDamage;
+    /** Whether it is a disarm: its holder's weapons do nothing. */
+    public boolean isDisarm() {
+        return disarms;
     }
 
     /** Makes its holder gain only {@code share} of its rage; the generated registration calls it. */
@@ -209,6 +209,17 @@ public class StatusEffect extends MobEffect {
             double perAmplifier) {
         addAttributeModifier(attribute(attribute), Identifier.parse(id), operation,
                 amplifier -> amount + perAmplifier * amplifier);
+        return this;
+    }
+
+    /**
+     * Adds the modifier {@code id} on {@code attribute} with an amount of its own for every level, from the first
+     * (RLM-754, Rallied's 10, 20, 40 and 80 %); a level above the last keeps the last.
+     */
+    public StatusEffect modifier(String attribute, String id, double amount, AttributeModifier.Operation operation,
+            double[] levels) {
+        addAttributeModifier(attribute(attribute), Identifier.parse(id), operation,
+                amplifier -> levels[Math.clamp(amplifier, 0, levels.length - 1)]);
         return this;
     }
 

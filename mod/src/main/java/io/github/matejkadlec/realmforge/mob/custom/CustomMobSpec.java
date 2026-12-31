@@ -74,11 +74,12 @@ public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> death
      *
      * @param effect the status effect's id
      * @param belowHealth the share of its max health below which it gets it, a fraction
+     * @param level the effect's level, 1 for the first
      */
-    public record Enrage(Identifier effect, double belowHealth) {
+    public record Enrage(Identifier effect, double belowHealth, int level) {
         /** One from the generated registration. */
-        public static Enrage of(String effect, double belowHealth) {
-            return new Enrage(Identifier.parse(effect), belowHealth);
+        public static Enrage of(String effect, double belowHealth, int level) {
+            return new Enrage(Identifier.parse(effect), belowHealth, level);
         }
     }
 

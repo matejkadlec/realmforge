@@ -62,7 +62,7 @@ public final class ContentEffectGameTests {
             helper.assertValueEqual(status.isSilence(), expected.silence(), id + " silences");
             helper.assertValueEqual(status.damageTaken().map(taken -> new DamageTakenExpectation(taken.share(),
                     taken.hits())), expected.damageTaken(), id + " damage taken");
-            helper.assertValueEqual(status.weaponDamage(), expected.weaponDamage(), id + " weapon damage");
+            helper.assertValueEqual(status.isDisarm(), expected.disarm(), id + " disarms");
             helper.assertValueEqual(status.rageGained(), expected.rageGained(), id + " rage gained");
             helper.assertValueEqual(status.stopsSprint(), expected.noSprint(), id + " stops sprinting");
             // RLM-601: the mob effect tags of ours it is in, from the generated tag files.

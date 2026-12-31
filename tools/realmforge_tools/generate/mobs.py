@@ -838,7 +838,7 @@ def _enrage(mob: MobDef) -> str:
         return "Optional.empty()"
     return (
         f"Optional.of(CustomMobSpec.Enrage.of({string_literal(mob.enrage.effect)}, "
-        f"{_double(percent_to_fraction(mob.enrage.below_health_percent))}))"
+        f"{_double(percent_to_fraction(mob.enrage.below_health_percent))}, {mob.enrage.level}))"
     )
 
 
@@ -1011,7 +1011,8 @@ def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
         f"                    List.of({chr(10) + variants if variants else ''}),\n"
         f"                    {_double(ahead)}, {_double(up)},\n"
         f"                    {_string(mob.enrage.effect if mob.enrage else None)}, "
-        f"{_double(percent_to_fraction(mob.enrage.below_health_percent) if mob.enrage else 0)})"
+        f"{_double(percent_to_fraction(mob.enrage.below_health_percent) if mob.enrage else 0)}, "
+        f"{mob.enrage.level if mob.enrage else 0})"
     )
 
 
@@ -1053,7 +1054,8 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "            String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,\n"
         "            String deathParticles,\n"
         "            List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,\n"
-        "            double handsAhead, double handsUp, String enrageEffect, double enrageBelow) {\n"
+        "            double handsAhead, double handsUp, String enrageEffect, double enrageBelow,\n"
+        "            int enrageLevel) {\n"
         "    }\n"
         "\n"
         f"    public static final List<MobExpectation> MOBS = {mobs};\n"

@@ -250,7 +250,7 @@ def test_expectations(repo: RepoPaths) -> None:
         "                    Optional.empty(),\n"
         "                    false,\n"
         "                    Optional.empty(),\n"
-        "                    1.0,\n"
+        "                    false,\n"
         "                    1.0,\n"
         "                    false,\n"
         "                    List.of())"
@@ -551,12 +551,11 @@ def test_a_rule_on_bosses_names_an_immunity_to_its_effect(repo: RepoPaths) -> No
             "silence: it hinders its holder, so the effect is harmful",
         ),
         (
-            {"category": "neutral", "weapon_damage_percent": 50},
-            "weapon_damage_percent: it hinders its holder",
+            {"category": "neutral", "disarm": True},
+            "disarm: it hinders its holder",
         ),
         ({"category": "beneficial", "rage_gained_percent": 50}, "rage_gained_percent: it hinders its holder"),
         ({"category": "beneficial", "no_sprint": True}, "no_sprint: it hinders its holder"),
-        ({"weapon_damage_percent": 100}, "Input should be less than 100"),
         ({"damage_taken": {"percent": 100}}, "Input should be less than 100"),
         ({"damage_taken": {"percent": 50, "hits": 0}}, "Input should be greater than or equal to 1"),
     ],
@@ -572,7 +571,7 @@ def test_each_hindrance_is_an_effect_of_its_own_and_is_generated(repo: RepoPaths
     java = files[REGISTRATIONS].decode()
     for name, calls in {
         "SILENCED": ".silences()",
-        "DISARMED": ".weaponDamage(0.5)",
+        "DISARMED": ".disarms()",
         "DAMPENED": ".rageGained(0.5)",
         "STONE_WARD": ".damageTaken(0.5, 3)",
         "PETRIFIED": ".damageTaken(0.5, 0)",

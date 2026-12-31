@@ -265,7 +265,8 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         spec.enrage().filter(rule -> getHealth() < getMaxHealth() * rule.belowHealth()).ifPresent(rule -> {
             enraged = true;
             BuiltInRegistries.MOB_EFFECT.get(rule.effect()).ifPresent(effect ->
-                    addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION)));
+                    addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION,
+                            rule.level() - 1)));
         });
     }
 

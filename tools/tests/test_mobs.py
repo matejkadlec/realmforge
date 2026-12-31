@@ -408,8 +408,14 @@ def test_a_mob_enrages_with_an_effect(repo: RepoPaths) -> None:
     mob(repo, "hewn_brute", MELEE + "enrage: {effect: realmforge:enraged, below_health_percent: 30}\n")
     files = generate(repo)
     registrations = files[REGISTRATIONS].decode()
-    assert 'Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3))' in registrations
-    assert '"realmforge:enraged", 0.3)' in files[EXPECTATIONS].decode()
+    assert 'Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 1))' in registrations
+    assert '"realmforge:enraged", 0.3, 1)' in files[EXPECTATIONS].decode()
+    mob(
+        repo,
+        "hewn_brute",
+        MELEE + "enrage: {effect: realmforge:enraged, level: 2, below_health_percent: 30}\n",
+    )
+    assert 'Enrage.of("realmforge:enraged", 0.3, 2)' in generate(repo)[REGISTRATIONS].decode()
     mob(repo, "hewn_brute", MELEE + "enrage: {effect: realmforge:furious, below_health_percent: 30}\n")
     assert_problem(repo, "enrage.effect: unknown id 'realmforge:furious'")
 

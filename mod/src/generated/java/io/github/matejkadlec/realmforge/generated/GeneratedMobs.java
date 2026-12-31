@@ -78,7 +78,7 @@ public final class GeneratedMobs {
             CustomMobSpec.id("realmforge:vaultstone_bricks"),
             new CustomMobSpec.Melee(30, 0.5),
             List.of(), Optional.empty(),
-            List.of(new CustomMobSpec.Variant("sapphire", 1), new CustomMobSpec.Variant("ruby", 1), new CustomMobSpec.Variant("topaz", 1)), Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3)),
+            List.of(new CustomMobSpec.Variant("sapphire", 1), new CustomMobSpec.Variant("ruby", 1), new CustomMobSpec.Variant("topaz", 1)), Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 2)),
             new CustomMobSpec.Hands(1.5155, 3.0));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> HEWN_SENTINEL =

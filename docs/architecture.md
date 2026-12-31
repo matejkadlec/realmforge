@@ -2140,7 +2140,8 @@ but for a spell `castable_while_stunned`. Ordinary mobs have no stun immunity or
 2026-10-24, RLM-392). `apply_effect` grows with the spell's rank: `duration_per_level_seconds` adds to its duration
 for every rank above 1 (at most 10 minutes) and `stronger_at_levels` lists the ranks that raise its amplifier by one
 (Frostbolt's Slowness II at rank 5). An effect's modifier may grow by a fixed step per amplifier level instead of
-vanilla's multiplying by the level (`per_amplifier`, NeoForge's attribute curve).
+vanilla's multiplying by the level (`per_amplifier`, NeoForge's attribute curve), or name every level's own amount
+(`higher_levels_percent`: Rallied's 10, 20, 40 and 80 %; a level above the last keeps the last).
 `realmforge:cleanse` (`spell/CleanseEffect`, Will To Survive) removes every harmful effect from the caster or an ally,
 a stun included. **Frozen** (`realmforge:frozen`, RLM-541, RLM-539) is a root: -100 % movement speed and jump strength,
 but no `stun`, so its holder still attacks and casts; Shatter's crit chance and Ice Lance's bonus read it, Frostbite's
@@ -2204,17 +2205,23 @@ bears on, so an effect stays data:
   and use nothing up, and the last hit ends it. `realmforge:effect_hits` (`effect/EffectHits`, saved, never synced)
   counts them, from the start at every application. Without `hits` (Petrified) it lowers every damage but `/kill`'s and
   the void's.
-- `weapon_damage_percent` (Disarmed; `DamageShares` too): its holder's melee hits and projectiles deal that share; a hit
-  of a school, a Warrior's swing included, deals all.
+- `disarm` (Disarmed; `effect/Disarms`): its holder's weapons do nothing (Matěj, 2026-12-31). Its own melee hits land
+  nothing, bare hands and a mob's arms included (`LivingIncomingDamageEvent`, `AttackEntityEvent`); it draws, loads,
+  fires, throws and raises no weapon (`RightClickItem`, `LivingEntityUseItemEvent.Start`), a drawn one goes down without
+  a shot, and an arrow a mob looses all the same never enters the world. A hit of a school, a Warrior's swing included,
+  deals all; shields, food, potions and breaking blocks go on, and an arrow already in flight lands. `Casting` keeps
+  Better Combat's disable tag on a disarmed player, and `ClientCasts` drops the attack key but at a block.
 - `rage_gained_percent` (Dampened): `Resources#gain`, the way rage from hits and from `gain_resource` goes, keeps that
   share; the loss out of combat stays. Mana regeneration is a stat, so Dampened lowers it with a modifier.
 - `no_sprint` (Weight of Stone): `mixin/PlayerSprintMixin` adds it to `Player#isMobilityRestricted`, vanilla's rule for
   Blindness, which a client asks before and during its player's sprint.
 
-`look: stone` (Petrified) draws a vanilla mob or a player in vanilla's Stone as `ice` does in Packed Ice, without the
-shiver; our GeckoLib mobs show nothing of it yet. Petrified, Silenced and Disarmed have `on_bosses` as Stunned has, each
+On the spell bar every spell a silenced player cannot cast is dark grey in a grey frame (`SpellBarView.Slot#silenced`),
+so only Will To Survive keeps its colours. `look: stone` (Petrified) draws a vanilla mob or a player in cracked stone, a
+cover of ours (`art/textures/cover/stone.png`, 64 x 64 as a body's skin is laid out, drawn by `art/draw/covers.py`), as
+`ice` does in Packed Ice, without the shiver; our GeckoLib mobs show nothing of it yet. Petrified, Silenced and Disarmed have `on_bosses` as Stunned has, each
 with its own immunity. Today's givers: Astone's Quake (Weight of Stone, 2 s), Stoneform (Dampened, 6 s), the Hewn
-Sentinel (Enraged) and the Hewn Chanter (Stone Ward, at most 10 s); Rallied and Silenced wait for the Ominous Chief
+Sentinel (Enraged II) and the Hewn Chanter (Stone Ward, at most 10 s); Rallied and Silenced wait for the Ominous Chief
 (RLM-321), Disarmed and Petrified for the Halls of Halcyar (RLM-451). `HindranceGameTests` covers what each changes and
 that it ends cleanly, and the givers; `BossControlGameTests` the three rules on Astone.
 
@@ -3293,8 +3300,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   `kin` ([11.3](#113-effects-and-projectiles), RLM-754). Such a spell counts for no reach, and `CasterFightGoal` casts it
   only while a creature of that tag stands inside and in sight without the effect it gives (`SpellArea#hasKinToHelp`):
   the Hewn Chanter's Stone Ward, which it lists before Stoneform.
-- **Enraging** (RLM-754): `enrage` (`effect`, `below_health_percent`; `CustomMobSpec.Enrage`) gives a mob an effect
-  without end once in its life, when its health falls below that share (the Hewn Sentinel's Enraged below 30 %; saved
+- **Enraging** (RLM-754): `enrage` (`effect`, `level`, `below_health_percent`; `CustomMobSpec.Enrage`) gives a mob an effect
+  without end once in its life, when its health falls below that share (the Hewn Sentinel's Enraged II below 30 %; saved
   as `realmforge:enraged`). A boss has phases instead.
 - **Sounds:** a mob's YAML names its sound events, our own from `content/sounds/` (`realmforge:entity.<mob>.<name>`,
   vanilla's sounds remapped, [ADR 0007](decisions/0007-asset-pipeline.md)) or vanilla's; steps play at full volume, as

@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.client.spell;
 
 import io.github.matejkadlec.realmforge.client.animation.CastAnimation;
 import io.github.matejkadlec.realmforge.client.animation.WeaponMove;
+import io.github.matejkadlec.realmforge.effect.Effects;
 import io.github.matejkadlec.realmforge.spell.Casting;
 import io.github.matejkadlec.realmforge.spell.CombatState.Cast;
 import io.github.matejkadlec.realmforge.spell.Spell;
@@ -21,6 +22,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -179,8 +182,12 @@ public final class ClientCasts {
 
     /** Vanilla's attack key (melee, block breaking) ends here; cancelling it also suppresses the hand swing. */
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (event.isAttack() && player != null && (current(player).isPresent() || Casting.meleeBlocked(player))) {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        // A disarmed player still breaks blocks (RLM-754).
+        if (event.isAttack() && player != null && (current(player).isPresent() || Casting.meleeBlocked(player)
+                || Effects.isDisarmed(player) && !(minecraft.hitResult instanceof BlockHitResult hit
+                        && hit.getType() == HitResult.Type.BLOCK))) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }

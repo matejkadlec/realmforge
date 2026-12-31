@@ -1,10 +1,11 @@
 # yaml-language-server: $schema=../../tools/schemas/effects.schema.json
-# A mob on its last strength hits harder and moves faster (RLM-754, table A): the Hewn Sentinel gives it to itself once,
-# below 30 % of its health, until it dies (enrage in content/mobs/).
+# Our buff of attack damage, with some speed (RLM-754, table A; Matěj, 2026-12-31), at three levels. A mob on its last
+# strength gives it to itself: the Hewn Sentinel Enraged II once, below 30 % of its health, until it dies (enrage in
+# content/mobs/).
 id: enraged
 name: {en_us: Enraged}
 category: beneficial
 color: "#D8331F"
 modifiers:
-  - {attribute: minecraft:attack_damage, operation: add_multiplied_total, amount_percent: 25}
-  - {attribute: minecraft:movement_speed, operation: add_multiplied_total, amount_percent: 15}
+  - {attribute: minecraft:attack_damage, operation: add_multiplied_total, amount_percent: 15, higher_levels_percent: [25, 35]}
+  - {attribute: minecraft:movement_speed, operation: add_multiplied_total, amount_percent: 5, higher_levels_percent: [15, 25]}

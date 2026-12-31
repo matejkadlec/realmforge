@@ -39,7 +39,8 @@ MAX_INTERVAL_SECONDS = 10.0
 class EffectModifierDef(CharacterModifierDef):
     """An attribute modifier the effect gives while it lasts. The amount is the first level's: vanilla multiplies it
     by the amplifier + 1, so Slowness II (amplifier 1) slows twice as much as Slowness I, unless ``per_amplifier`` (or
-    ``per_amplifier_percent``) gives what each level above the first adds instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on
+    ``per_amplifier_percent``) gives what each level above the first adds, or ``higher_levels_percent`` lists every
+    level's own amount, instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on
     one of our stats takes its unit."""
 
     per_amplifier: FiniteNumber | None = Field(
@@ -50,6 +51,12 @@ class EffectModifierDef(CharacterModifierDef):
     per_amplifier_percent: FiniteNumber | None = Field(
         default=None, description="per_amplifier in percent, for an amount_percent."
     )
+    higher_levels_percent: list[FiniteNumber] = Field(
+        default_factory=list,
+        max_length=20,
+        description="The amounts of the levels above the first, in percent, for an amount_percent whose levels follow "
+        "no rule (RLM-754; Rallied: amount_percent 10, then [20, 40, 80]). A level above the last keeps the last.",
+    )
 
     @model_validator(mode="after")
     def _per_amplifier(self) -> EffectModifierDef:
@@ -59,6 +66,10 @@ class EffectModifierDef(CharacterModifierDef):
             raise ValueError("the amount is amount_percent: write its growth as per_amplifier_percent")
         if self.per_amplifier_percent is not None and not self.is_percent:
             raise ValueError("the amount is amount: write its growth as per_amplifier")
+        if self.higher_levels_percent and not self.is_percent:
+            raise ValueError("higher_levels_percent goes with an amount_percent")
+        if self.higher_levels_percent and self.game_per_amplifier is not None:
+            raise ValueError("set at most one of higher_levels_percent and a per_amplifier")
         return self
 
     @property
@@ -68,8 +79,15 @@ class EffectModifierDef(CharacterModifierDef):
             return self.per_amplifier_percent / 100
         return self.per_amplifier
 
+    @property
+    def game_levels(self) -> list[float]:
+        """Every level's own amount, in game units; just the first without ``higher_levels_percent``."""
+        return [self.game_amount, *(percent / 100 for percent in self.higher_levels_percent)]
+
     def game_amount_at(self, amplifier: int) -> float:
         """The amount at ``amplifier`` (0 for the first level), as the game gives it."""
+        if self.higher_levels_percent:
+            return self.game_levels[min(amplifier, len(self.higher_levels_percent))]
         per_amplifier = self.game_per_amplifier
         if per_amplifier is None:
             return self.game_amount * (amplifier + 1)
@@ -230,10 +248,11 @@ class EffectDef(StrictModel):
         description="Its holder takes only a share of the damage, of a number of hits or of all of it (RLM-754; "
         "Stone Ward, Petrified).",
     )
-    weapon_damage_percent: Share | None = Field(
-        default=None,
-        description="The share of their damage its holder's weapon hits deal, melee and projectiles, in percent; "
-        "spells are untouched (RLM-754; Disarmed: 50). Harmful only.",
+    disarm: bool = Field(
+        default=False,
+        description="A disarm (RLM-754; Disarmed): its holder's weapons do nothing. Its melee attacks land nothing, "
+        "and it neither draws, loads, fires, throws nor raises a weapon; spells, physical ones too, shields, food and "
+        "potions still work. Harmful only.",
     )
     rage_gained_percent: Share | None = Field(
         default=None,
@@ -254,17 +273,17 @@ class EffectDef(StrictModel):
             or self.immune_to is not None
             or self.silence
             or self.damage_taken is not None
-            or self.weapon_damage_percent is not None
+            or self.disarm
             or self.rage_gained_percent is not None
             or self.no_sprint
         ):
             raise ValueError(
                 "an effect gives modifiers, periodic damage or healing, stacks, an immunity or one of the rules "
-                "silence, damage_taken, weapon_damage_percent, rage_gained_percent and no_sprint"
+                "silence, damage_taken, disarm, rage_gained_percent and no_sprint"
             )
         hindrances = {
             "silence": self.silence,
-            "weapon_damage_percent": self.weapon_damage_percent is not None,
+            "disarm": self.disarm,
             "rage_gained_percent": self.rage_gained_percent is not None,
             "no_sprint": self.no_sprint,
         }

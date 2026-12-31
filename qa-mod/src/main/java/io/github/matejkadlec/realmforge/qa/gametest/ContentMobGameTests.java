@@ -98,6 +98,8 @@ public final class ContentMobGameTests {
                     id + " hands");
             helper.assertValueEqual(spec.enrage().map(rule -> rule.effect().toString()).orElse(""),
                     expected.enrageEffect(), id + " enrages with");
+            helper.assertValueEqual(spec.enrage().map(CustomMobSpec.Enrage::level).orElse(0), expected.enrageLevel(),
+                    id + " enrages at level");
             assertClose(helper, spec.enrage().map(CustomMobSpec.Enrage::belowHealth).orElse(0.0),
                     expected.enrageBelow(), id + " enrages below");
             spec.deathParticles().ifPresent(block -> helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(block),

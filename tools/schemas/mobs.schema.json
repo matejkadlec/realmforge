@@ -75,6 +75,14 @@
           "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
           "title": "Effect",
           "type": "string"
+        },
+        "level": {
+          "default": 1,
+          "description": "The effect's level, 1 for the first (the Hewn Sentinel: 2, Enraged II).",
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
         }
       },
       "required": [

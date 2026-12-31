@@ -75,6 +75,7 @@ How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeli
    | `armor_trim` | `art/textures/armor_trim/<look>.png`, 16 x 16, tileable | the look's trim, for the bands of its worn textures; it needs the cloth, and a look without one has its bands in darker cloth |
    | `block` | `art/textures/block/<block id>.png`, 16 x 16, tileable | the tile of a block whose kind takes one: a `simple` block's texture on every side, and for the Gatewright Bricks the tile every look of the realm portal's frame is made from (below); a block without one keeps its speckled placeholder |
    | `material` | `art/textures/material/<look id>.png`, 16 x 16, tileable | a spell look's material (`content/spell_looks/`): the one tile every model of the look is drawn with, each face a patch of it (RLM-440, ADR 0073); a look without one keeps its placeholder, soft patches in the look's colours. None has art yet (RLM-679) |
+   | `cover` | `art/textures/cover/<look>.png`, 64 x 64, tileable | what a status effect's look covers its holder's body in (RLM-754): `stone`, Petrified's; as large as a body's skin, so its pixels are the body's own size |
 
    `uv run rf validate` refuses a file there that names no content, has another size, half-transparent pixels or
    colours outside the palette.

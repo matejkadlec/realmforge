@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=../../tools/schemas/effects.schema.json
-# A weak grip (RLM-754, table B): its holder's weapon hits, arrows included, deal half damage, and its spells are
-# untouched. The weapon itself stays in the hand. On a boss it lasts half as long, and then the boss is immune to it for
+# Weapons do nothing (RLM-754, table B; Matěj, 2026-12-31): its holder's melee attacks land nothing, and it draws no bow
+# and loads or fires no crossbow; spells work, physical ones too. The weapon itself stays in the hand. On a boss it lasts half as long, and then the boss is immune to it for
 # 10 s (RLM-615). The Plinth Knights will give it (RLM-451).
 id: disarmed
 name: {en_us: Disarmed}
 category: harmful
 color: "#A9A9B5"
-weapon_damage_percent: 50
+disarm: true
 on_bosses: {duration_percent: 50, immunity: realmforge:disarmed_immunity, immunity_seconds: 10}

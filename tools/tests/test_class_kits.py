@@ -15,7 +15,7 @@ from realmforge_tools.id_universe import load_vanilla
 from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import MOD_ID, REPO_ROOT, RepoPaths
 from realmforge_tools.schema.character import passive_bonuses, passive_modifier_id
-from realmforge_tools.schema.effect import EffectDef
+from realmforge_tools.schema.effect import EffectDef, EffectModifierDef
 from realmforge_tools.schema.item import (
     FIXED_ITEM_TAGS,
     MELEE_WEAPONS_TAG,
@@ -869,6 +869,37 @@ def test_per_amplifier_growth_reaches_the_registration_and_expectations(repo: Re
     # 0.1 + 0.05 in doubles, as the game's curve computes it.
     assert f'"add_multiplied_total", {0.1 + 0.05!r})' in expectations
     assert '"realmforge:effect.ice_barrier.realmforge.magic_shield", 10.0, "add_value", 20.0)' in expectations
+
+
+def test_levels_of_their_own_reach_the_registration_and_expectations() -> None:
+    # RLM-754: Rallied's four levels follow no rule, so each names its amount.
+    files = generate(RepoPaths())
+    effects = files[
+        "mod/src/generated/java/io/github/matejkadlec/realmforge/generated/GeneratedEffects.java"
+    ].decode()
+    rallied = effects[effects.index(" RALLIED =") :]
+    assert "ADD_MULTIPLIED_TOTAL, new double[] {0.1, 0.2, 0.4, 0.8})" in rallied[: rallied.index(";\n")]
+    expectations = files[f"{QA}/GeneratedEffectExpectations.java"].decode()
+    assert '0.1, "add_multiplied_total", 0.2)' in expectations
+
+
+@pytest.mark.parametrize(
+    ("amounts", "expected"),
+    [
+        (
+            {"operation": "add_value", "amount": 1, "higher_levels_percent": [20]},
+            "higher_levels_percent goes with an amount_percent",
+        ),
+        (
+            {"amount_percent": 10, "per_amplifier_percent": 5, "higher_levels_percent": [20]},
+            "set at most one of higher_levels_percent and a per_amplifier",
+        ),
+    ],
+)
+def test_levels_of_their_own_go_with_a_percentage_alone(amounts: dict, expected: str) -> None:
+    modifier = {"attribute": "minecraft:attack_speed", "operation": "add_multiplied_total", **amounts}
+    with pytest.raises(ValueError, match=expected):
+        EffectModifierDef.model_validate(modifier)
 
 
 def test_a_spell_of_no_school_neither_deals_damage_nor_heals() -> None:

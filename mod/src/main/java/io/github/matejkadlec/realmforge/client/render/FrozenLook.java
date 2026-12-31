@@ -35,7 +35,7 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
  * compile against our render state (CLAUDE.md, GeckoLib 5): they shiver ({@code CustomMob#isFullyFrozen} on the
  * client), without the ice, until the Frost visuals (RLM-544).
  *
- * <p>Petrified's look (RLM-754, {@link StatusEffect.Look#STONE}) is the same with vanilla's Stone texture, nearly opaque
+ * <p>Petrified's look (RLM-754, {@link StatusEffect.Look#STONE}) is the same with a cracked stone of our own, nearly opaque
  * and without the shiver; a custom mob shows nothing of it yet.
  */
 public final class FrozenLook {
@@ -46,7 +46,8 @@ public final class FrozenLook {
     private static final int ICE_TINT = 0xB4FFFFFF;
     /** Whether a frame draws the entity in stone. */
     private static final ContextKey<Boolean> STONE = new ContextKey<>(Realmforge.id("stone"));
-    private static final Identifier STONE_TEXTURE = Identifier.withDefaultNamespace("textures/block/stone.png");
+    /** Our own cracked stone, as large as a body's skin, so its pixels are as fine as the body's (art/draw/covers.py). */
+    private static final Identifier STONE_TEXTURE = Realmforge.id("textures/entity/cover/stone.png");
     /** White at about 95 % opacity: stone all over, with a trace of the body's own lines. */
     private static final int STONE_TINT = 0xF2FFFFFF;
 

@@ -28,6 +28,9 @@ texture on every side, and for the Gatewright Bricks the tile every look of the 
 one tile every model of the look is drawn with (``generate/spell_visuals.py``, ADR 0073). A look without one keeps
 its placeholder, noise in the look's colours.
 
+``cover`` (``art/textures/cover/<look>.png``, 64 x 64 and tileable, RLM-754) is what a status effect's look covers its
+holder's body in: Petrified's ``stone``.
+
 ``art/textures/variants.yaml`` names the item textures that are scripted from another one instead of having a file
 (``art/variants.py``, ADR 0007: an armor tier's icon recoloured from its base's): ``rf gen`` computes them from the
 base's file.
@@ -60,6 +63,7 @@ ITEM, SPELL, EFFECT, GUI = "item", "spell", "effect", "gui"
 ARMOR, ARMOR_TRIM = "armor", "armor_trim"
 BLOCK = "block"
 MATERIAL = "material"
+COVER = "cover"
 # The block kinds whose texture is one tile: a full cube with it on every side, and the realm portal frame's bricks,
 # whose looks are made from it. The other kinds' textures are drawn or composed by their generators.
 BLOCK_TILE_KINDS = ("simple", "gatewright_bricks")
@@ -68,6 +72,8 @@ ICON_SIZE = 16
 # as every spell icon was before; it works until its picture is drawn anew (RLM-702).
 SPELL_ICON_SIZE = 22
 EFFECT_ICON_SIZE = 18
+# A body's skin is laid out on 64 x 64 pixels, so a cover of that size has pixels as large as the body's own.
+COVER_SIZE = 64
 
 
 @dataclass(frozen=True)
@@ -97,10 +103,11 @@ _SIZES: dict[str, tuple[tuple[int, int], ...]] = {
     ARMOR_TRIM: ((ICON_SIZE, ICON_SIZE),),
     BLOCK: ((ICON_SIZE, ICON_SIZE),),
     MATERIAL: ((ICON_SIZE, ICON_SIZE),),
+    COVER: ((COVER_SIZE, COVER_SIZE),),
 }
-KINDS = (ITEM, SPELL, EFFECT, GUI, ARMOR, ARMOR_TRIM, BLOCK, MATERIAL)
+KINDS = (ITEM, SPELL, EFFECT, GUI, ARMOR, ARMOR_TRIM, BLOCK, MATERIAL, COVER)
 # The kinds whose textures are tiles: every pixel opaque.
-TILE_KINDS = (ARMOR, ARMOR_TRIM, BLOCK, MATERIAL)
+TILE_KINDS = (ARMOR, ARMOR_TRIM, BLOCK, MATERIAL, COVER)
 # The kinds whose textures keep their own colours, outside the project palette (ADR 0084).
 OWN_COLOUR_KINDS = (GUI,)
 TRANSPARENT: Rgba = (0, 0, 0, 0)
@@ -216,6 +223,7 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
         ARMOR_TRIM: looks,
         BLOCK: {entry.model.id for entry in content.blocks if entry.model.kind in BLOCK_TILE_KINDS},
         MATERIAL: {entry.model.id for entry in content.spell_looks},
+        COVER: {entry.model.look for entry in content.effects if entry.model.look == "stone"},
     }
     found: list[Problem] = []
     colours = None
@@ -237,6 +245,7 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
                 ARMOR: "armor look",
                 ARMOR_TRIM: "armor look",
                 MATERIAL: "spell look",
+                COVER: "cover look",
             }.get(kind, kind)
             if kind == BLOCK and art_id in {entry.model.id for entry in content.blocks}:
                 found.append(
@@ -285,7 +294,7 @@ def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb]) -> str | None:
     ):
         return _unclean("it has colours outside the project palette")
     if kind in TILE_KINDS and not art.is_opaque():
-        what = {BLOCK: "a block's tile", MATERIAL: "a spell look's material"}.get(
+        what = {BLOCK: "a block's tile", MATERIAL: "a spell look's material", COVER: "a body's cover"}.get(
             kind, "an armor look's cloth or trim"
         )
         return f"{what} is a tile without transparent pixels"

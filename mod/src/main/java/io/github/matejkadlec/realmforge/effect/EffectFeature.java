@@ -35,6 +35,7 @@ public final class EffectFeature {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobEffectEvent.Remove.class, EffectHits::onEffectRemoved);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobEffectEvent.Expired.class, EffectHits::onEffectExpired);
         Stuns.register();
+        Disarms.register();
         DamageBreaks.register();
         Immunities.register();
         DamageShares.register();

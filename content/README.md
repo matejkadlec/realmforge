@@ -283,8 +283,8 @@ Rules:
   its hits ignore), `magic_shield_damage_percent` (how much more of a magic shield they drain; both RLM-580, Astone's
   15, which her spells add their own to), `armor_wear_reduction_percent` (how much less they wear a target's armor,
   RLM-580, Astone's 50) and `spell_resistance_percent` (how much less every magic school deals it, up to 75, RLM-616,
-  Astone's 10); `enrage` (`effect`, `below_health_percent`) gives it a status effect once, until it dies, when its
-  health falls below that share (RLM-754, the Hewn Sentinel's Enraged; never a boss); `idle` is `stroll` (the default: wanders as vanilla's mobs do, at the
+  Astone's 10); `enrage` (`effect`, its `level`, 1 by default, `below_health_percent`) gives it a status effect once, until it dies, when its
+  health falls below that share (RLM-754, the Hewn Sentinel's Enraged II; never a boss); `idle` is `stroll` (the default: wanders as vanilla's mobs do, at the
   Zombified Piglin's speed, so its `movement_speed` is how fast it fights) or `guard` (stands at the spot where it first
   stood and walks back to it); `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
@@ -654,7 +654,8 @@ Rules:
   `name`, a `category` (`beneficial`, `harmful` or `neutral`), a particle `color` (`"#RRGGBB"`), `modifiers` (an
   `attribute`, an `operation` and the first level's `amount`, or `amount_percent` for a multiplied operation or one of
   our shares, as for races and classes; one per attribute; each amplifier level multiplies it, as vanilla does,
-  unless `per_amplifier` or `per_amplifier_percent` gives the step each level above the first adds instead) and
+  unless `per_amplifier` or `per_amplifier_percent` gives the step each level above the first adds instead,
+  or `higher_levels_percent` lists the amounts of the levels above the first: Rallied's `[20, 40, 80]`) and
   `periodic` damage or healing (`type: damage` or `heal`, a `school`, the `amount` of a tick at the first level,
   `spell_power_percent`, the share of the caster's Spell Power a tick adds (a magic school only; scaling system C,
   RLM-534: a damage over time splits its spell's coefficient over its ticks), both of which each amplifier level adds
@@ -675,8 +676,9 @@ Rules:
   time (Stunned, Frozen, Petrified, Silenced and Disarmed: 50 % and 10 s, RLM-615). Five fields hinder or shield the
   holder (RLM-754): `silence: true` (no spells, and a cast is interrupted), `damage_taken` (`percent`, the share of the
   damage it still takes, and optionally `hits`: only that many hits of an attacker are lowered, then the effect ends),
-  `weapon_damage_percent` (the share its weapon hits deal), `rage_gained_percent` (the share of rage it gains) and
-  `no_sprint: true`; all but `damage_taken` are harmful only. `look: stone` draws the holder in stone (Petrified). `tags` puts it into mob effect tags of ours (RLM-601):
+  `disarm: true` (its weapons do nothing: no melee hit lands and none is drawn, fired, thrown or raised; spells work), `rage_gained_percent` (the share of rage it gains) and
+  `no_sprint: true`; all but `damage_taken` are harmful only. `look: stone` draws the holder in cracked stone (Petrified,
+  `art/textures/cover/stone.png`). `tags` puts it into mob effect tags of ours (RLM-601):
   `realmforge:bleeds` holds every bleed, and an effect of it must have `stacks` of `realmforge:physical` with
   `ignores_armor: true`; content and code that ask about a kind of effect name the tag (a boss's
   `immune_to: ["#realmforge:bleeds"]`). A spell applies one through `realmforge:apply_effect`, for a whole number of its intervals. The

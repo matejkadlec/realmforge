@@ -31,9 +31,11 @@ public record SpellBarView(List<Slot> slots) {
      *                    meets it (Execute, RLM-543): the ticks it is still open, 0 while it is closed;
      *                    {@link #NO_WINDOW} for a spell without one
      * @param aura whether an aura spell is on (RLM-595); {@link AuraState#NONE} for any other spell
+     * @param silenced whether a silence keeps the player from casting it (RLM-754); never one castable while stunned
      */
     public record Slot(Optional<ResourceKey<Spell>> key, Optional<Spell> spell, int level, float cooldown,
-            int cooldownTicks, boolean affordable, boolean casting, int windowTicks, AuraState aura) {
+            int cooldownTicks, boolean affordable, boolean casting, int windowTicks, AuraState aura,
+            boolean silenced) {
         /** {@link #windowTicks} of a spell usable at any time. */
         public static final int NO_WINDOW = -1;
         public static final Slot EMPTY = new Slot(Optional.empty(), Optional.empty(), 0, 0, 0, true, false);
@@ -48,6 +50,12 @@ public record SpellBarView(List<Slot> slots) {
         public Slot(Optional<ResourceKey<Spell>> key, Optional<Spell> spell, int level, float cooldown,
                 int cooldownTicks, boolean affordable, boolean casting, int windowTicks) {
             this(key, spell, level, cooldown, cooldownTicks, affordable, casting, windowTicks, AuraState.NONE);
+        }
+
+        /** A slot of a player who is not silenced. */
+        public Slot(Optional<ResourceKey<Spell>> key, Optional<Spell> spell, int level, float cooldown,
+                int cooldownTicks, boolean affordable, boolean casting, int windowTicks, AuraState aura) {
+            this(key, spell, level, cooldown, cooldownTicks, affordable, casting, windowTicks, aura, false);
         }
     }
 
@@ -75,17 +83,19 @@ public record SpellBarView(List<Slot> slots) {
      */
     public static SpellBarView of(Spellbook book, CombatState combat, long now,
             Function<ResourceKey<Spell>, Optional<Spell>> spells, double cooldownReduction, int globalCooldownTicks) {
-        return of(book, combat, now, spells, cooldownReduction, globalCooldownTicks, aura -> true);
+        return of(book, combat, now, spells, cooldownReduction, globalCooldownTicks, aura -> true, false);
     }
 
     /**
      * The bar as {@link #of(Spellbook, CombatState, long, Function, double, int)} has it, with {@code conditionMet}
      * telling whether an aura's weapon condition holds now (RLM-595: a paused aura). An aura's cooldown is the one
      * every aura shares, which Cooldown Reduction never shortens, and the global cooldown never sweeps it.
+     * {@code silenced} is whether the player is silenced now (RLM-754): every spell but those castable while stunned
+     * (Will To Survive) then shows that it cannot be cast.
      */
     public static SpellBarView of(Spellbook book, CombatState combat, long now,
             Function<ResourceKey<Spell>, Optional<Spell>> spells, double cooldownReduction, int globalCooldownTicks,
-            Predicate<Aura> conditionMet) {
+            Predicate<Aura> conditionMet, boolean silenced) {
         List<Slot> slots = new ArrayList<>(Spellbook.SLOT_COUNT);
         Optional<ResourceKey<Spell>> casting = combat.currentCast().map(CombatState.Cast::spell);
         for (int index = 0; index < Spellbook.SLOT_COUNT; index++) {
@@ -121,7 +131,8 @@ public record SpellBarView(List<Slot> slots) {
                             : conditionMet.test(value.aura().get()) ? AuraState.ON : AuraState.PAUSED;
                 }
             }
-            slots.add(new Slot(key, spell, level, cooldown, own, affordable, casting.equals(key), window, aura));
+            slots.add(new Slot(key, spell, level, cooldown, own, affordable, casting.equals(key), window, aura,
+                    silenced && !spell.map(Spell::castableWhileStunned).orElse(false)));
         }
         return new SpellBarView(slots);
     }

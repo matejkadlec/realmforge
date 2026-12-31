@@ -35,7 +35,7 @@
     },
     "EffectModifierDef": {
       "additionalProperties": false,
-      "description": "An attribute modifier the effect gives while it lasts. The amount is the first level's: vanilla multiplies it\nby the amplifier + 1, so Slowness II (amplifier 1) slows twice as much as Slowness I, unless ``per_amplifier`` (or\n``per_amplifier_percent``) gives what each level above the first adds instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on\none of our stats takes its unit.",
+      "description": "An attribute modifier the effect gives while it lasts. The amount is the first level's: vanilla multiplies it\nby the amplifier + 1, so Slowness II (amplifier 1) slows twice as much as Slowness I, unless ``per_amplifier`` (or\n``per_amplifier_percent``) gives what each level above the first adds, or ``higher_levels_percent`` lists every\nlevel's own amount, instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on\none of our stats takes its unit.",
       "properties": {
         "amount": {
           "anyOf": [
@@ -68,6 +68,15 @@
           "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
           "title": "Attribute",
           "type": "string"
+        },
+        "higher_levels_percent": {
+          "description": "The amounts of the levels above the first, in percent, for an amount_percent whose levels follow no rule (RLM-754; Rallied: amount_percent 10, then [20, 40, 80]). A level above the last keeps the last.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 20,
+          "title": "Higher Levels Percent",
+          "type": "array"
         },
         "operation": {
           "description": "How the amount applies (vanilla's attribute modifier operations).",
@@ -296,6 +305,12 @@
       "default": null,
       "description": "Its holder takes only a share of the damage, of a number of hits or of all of it (RLM-754; Stone Ward, Petrified)."
     },
+    "disarm": {
+      "default": false,
+      "description": "A disarm (RLM-754; Disarmed): its holder's weapons do nothing. Its melee attacks land nothing, and it neither draws, loads, fires, throws nor raises a weapon; spells, physical ones too, shields, food and potions still work. Harmful only.",
+      "title": "Disarm",
+      "type": "boolean"
+    },
     "id": {
       "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
       "maxLength": 64,
@@ -425,21 +440,6 @@
       },
       "title": "Tags",
       "type": "array"
-    },
-    "weapon_damage_percent": {
-      "anyOf": [
-        {
-          "exclusiveMaximum": 100,
-          "minimum": 0,
-          "type": "number"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "The share of their damage its holder's weapon hits deal, melee and projectiles, in percent; spells are untouched (RLM-754; Disarmed: 50). Harmful only.",
-      "title": "Weapon Damage Percent"
     }
   },
   "required": [
