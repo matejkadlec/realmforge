@@ -15,6 +15,7 @@ import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import io.github.matejkadlec.realmforge.dungeon.portal.DungeonPortalBlock;
 import io.github.matejkadlec.realmforge.generated.GeneratedBlocks;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
+import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.qa.instance.SpikeLayouts;
 import java.util.List;
@@ -27,6 +28,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * W4d: the dungeon portal (architecture 15.5). A key opens a portal to its dungeon type for its owner alone; they enter
  * through it once the dungeon is built, and the exit, {@code /instance leave} or the portal's timer brings them back
- * to it; completing the dungeon leaves 5 minutes; a key whose dungeon cannot be built comes back; and no portal opens
+ * to it; completing the dungeon leaves 10 minutes; a key whose dungeon cannot be built comes back; and no portal opens
  * inside a dungeon.
  *
  * <p>The portal stands on the test's platform, two blocks south of the middle where the players stand. The dungeons
@@ -127,7 +129,10 @@ public final class DungeonPortalGameTests {
                 .thenSucceed();
     }
 
-    /** Done when of W4d: when the portal's timer runs out, the player inside is sent back and the plot is freed. */
+    /**
+     * Done when of W4d: when the portal's timer runs out, the player inside is sent back and the plot is freed; the
+     * last seconds are counted down in chat, then the player reads that they will be teleported (RLM-744).
+     */
     @QaGameTest(timeoutTicks = TIMEOUT)
     public static void thePortalTimerSendsPlayersBackAndFreesThePlot(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -143,7 +148,7 @@ public final class DungeonPortalGameTests {
                 .thenExecute(() -> {
                     use(helper, player, portal, ItemStack.EMPTY);
                     helper.assertTrue(player.level() == InstanceDimension.level(server), "the player entered");
-                    helper.assertTrue(manager.closeIn(plot, 20), "an open run's timer can be set");
+                    helper.assertTrue(manager.closeIn(plot, 50), "an open run's timer can be set");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(plot.state() == PlotState.CLOSING
                         || plot.state() == PlotState.FREE, "plot is " + plot.state()))
@@ -155,8 +160,23 @@ public final class DungeonPortalGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(plot.state() == PlotState.FREE, "plot is " + plot.state()))
                 .thenWaitUntil(() -> helper.assertFalse(isOpen(helper, portal), "the portal closed with its run"))
-                .thenExecute(() -> server.getPlayerList().remove(player))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(closingLines(player), List.<Component>of(
+                            Component.translatable(GeneratedTexts.MESSAGE_INSTANCE_CLOSES_IN_SECONDS, 2L),
+                            Component.translatable(GeneratedTexts.MESSAGE_INSTANCE_CLOSES_IN_1_SECOND),
+                            Component.translatable(GeneratedTexts.MESSAGE_INSTANCE_CLOSED_INSIDE)),
+                            "the last seconds in chat");
+                    server.getPlayerList().remove(player);
+                })
                 .thenSucceed();
+    }
+
+    /** The timer's lines among the chat lines sent to {@code player}; other tests' players join in between. */
+    private static List<Component> closingLines(ServerPlayer player) {
+        return QaPlayers.sentChatLines(player).stream()
+                .filter(line -> line.getContents() instanceof TranslatableContents text
+                        && text.getKey().startsWith("message.realmforge.instance_close"))
+                .toList();
     }
 
     /** Done when of W4d: {@code /instance leave} by the last player inside closes the portal and frees the plot. */
@@ -187,11 +207,11 @@ public final class DungeonPortalGameTests {
     }
 
     /**
-     * Done when of W4d: completing a run leaves it 5 minutes from then, also when less time was left, and its players
+     * Done when of W4d: completing a run leaves it 10 minutes from then, also when less time was left, and its players
      * stay inside until then.
      */
     @QaGameTest(timeoutTicks = TIMEOUT)
-    public static void completingARunLeavesItFiveMinutes(GameTestHelper helper) {
+    public static void completingARunLeavesItTenMinutes(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         InstanceManager manager = manager(helper);
         ServerPlayer player = player(helper, "qa-portal-complete");
@@ -208,7 +228,7 @@ public final class DungeonPortalGameTests {
                     long now = helper.getLevel().getGameTime();
                     helper.assertTrue(manager.complete(plot), "an active run completes");
                     helper.assertValueEqual(plot.closesAt(), OptionalLong.of(now + PortalTimer.COMPLETED_TICKS),
-                            "a run with 1 minute left closes 5 minutes after its completion");
+                            "a run with 1 minute left closes 10 minutes after its completion");
                     helper.assertTrue(plot.state() == PlotState.COMPLETED && plot.state().isPlayable(),
                             "plot is " + plot.state());
                     helper.assertTrue(player.level() == InstanceDimension.level(server), "the player stays inside");

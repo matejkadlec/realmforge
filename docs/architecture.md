@@ -4281,13 +4281,15 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   until balance. A run whose build fails (a unit throws, above) gives its key back: at once to a player online, at
   their next login otherwise (the manager's saved `refunds`).
 - **The timer:** every run opened through a portal closes at its saved game time
-  (`InstanceManager#runTimers`, each tick before the builder runs): its party gets "The portal closes in …" 5
-  minutes, 1 minute and 10 seconds before (`PortalTimer`), then "The portal has closed.", and the run is released:
+  (`InstanceManager#runTimers`, each tick before the builder runs): its party reads "5 minutes until the
+  instance closes." 5, 3 and 1 minutes and 30 seconds before and every second from 10 down to 1 (`PortalTimer`,
+  RLM-744), then "The instance has been closed.", for a player inside with "You will be teleported...", and the run is
+  released:
   every player inside goes back to their return point, which is where they stood at the portal when they entered,
   and the plot is cleared and freed, items left inside included. `/qa instance timer <seconds>` sets your run to close
   that many seconds from now. `DungeonPortalGameTests` open a portal with a key and enter it (a stranger can neither
   enter nor break it, and it takes no second key), let the timer send the player back and free the plot, leave by
-  `/instance leave` and by the exit, complete a run with 1 minute left (5 minutes from then), give a key back after
+  `/instance leave` and by the exit, complete a run with 1 minute left (10 minutes from then), give a key back after
   a failed build, and refuse a portal inside a dungeon; JUnit checks the warnings' times (`PortalTimerTest`) and the
   plot's saved run, portal and timer (`PlotTest`).
 - **Room templates load when the server starts** and after a reload, which empties the structure manager's cache
@@ -4393,8 +4395,8 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   ([19.3](#193-mixins-and-access-transformers)) still reads as not loaded to the plots.
 - **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the treasury
   below, the final boss's death and the objectives of W5 and W6, and `/qa instance complete`): its players stay until
-  they leave or the plot closes, which is now 5 minutes from then, however much time was left (`PortalTimer
-  #COMPLETED_TICKS`), and they read "You completed the instance and will be automatically teleported out in 5 minutes.
+  they leave or the plot closes, which is now 10 minutes from then, however much time was left (`PortalTimer
+  #COMPLETED_TICKS`), and they read "You completed the instance and will be automatically teleported out in 10 minutes.
   Use '/instance leave' to exit immediately." For each party member online it counts in the statistic
   `realmforge:dungeons_completed` and fires `realmforge:dungeon_completed` with the run's dungeon type, which quests
   read ([16](#16-progression-and-quests)). **A run that ends in a treasury** (`ending: treasure`) is completed when a

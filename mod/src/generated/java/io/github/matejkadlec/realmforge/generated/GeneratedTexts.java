@@ -491,11 +491,29 @@ public final class GeneratedTexts {
     /** {@code message.realmforge.coin_merge_too_few} from {@code content/texts/message.yaml}: "You need %1$s %2$s to make 1 %3$s." */
     public static final String MESSAGE_COIN_MERGE_TOO_FEW = "message.realmforge.coin_merge_too_few";
 
-    /** {@code message.realmforge.dungeon_completed} from {@code content/texts/message.yaml}: "You completed the instance and will be automatically teleported out in 5 minutes. Use '/instance leave' to exit immediately." */
+    /** {@code message.realmforge.dungeon_completed} from {@code content/texts/message.yaml}: "You completed the instance and will be automatically teleported out in 10 minutes. Use '/instance leave' to exit immediately." */
     public static final String MESSAGE_DUNGEON_COMPLETED = "message.realmforge.dungeon_completed";
 
     /** {@code message.realmforge.dungeon_left} from {@code content/texts/message.yaml}: "You left the dungeon." */
     public static final String MESSAGE_DUNGEON_LEFT = "message.realmforge.dungeon_left";
+
+    /** {@code message.realmforge.instance_closed} from {@code content/texts/message.yaml}: "The instance has been closed." */
+    public static final String MESSAGE_INSTANCE_CLOSED = "message.realmforge.instance_closed";
+
+    /** {@code message.realmforge.instance_closed_inside} from {@code content/texts/message.yaml}: "The instance has been closed. You will be teleported..." */
+    public static final String MESSAGE_INSTANCE_CLOSED_INSIDE = "message.realmforge.instance_closed_inside";
+
+    /** {@code message.realmforge.instance_closes_in_1_minute} from {@code content/texts/message.yaml}: "1 minute until the instance closes." */
+    public static final String MESSAGE_INSTANCE_CLOSES_IN_1_MINUTE = "message.realmforge.instance_closes_in_1_minute";
+
+    /** {@code message.realmforge.instance_closes_in_1_second} from {@code content/texts/message.yaml}: "1 second until the instance closes." */
+    public static final String MESSAGE_INSTANCE_CLOSES_IN_1_SECOND = "message.realmforge.instance_closes_in_1_second";
+
+    /** {@code message.realmforge.instance_closes_in_minutes} from {@code content/texts/message.yaml}: "%1$s minutes until the instance closes." */
+    public static final String MESSAGE_INSTANCE_CLOSES_IN_MINUTES = "message.realmforge.instance_closes_in_minutes";
+
+    /** {@code message.realmforge.instance_closes_in_seconds} from {@code content/texts/message.yaml}: "%1$s seconds until the instance closes." */
+    public static final String MESSAGE_INSTANCE_CLOSES_IN_SECONDS = "message.realmforge.instance_closes_in_seconds";
 
     /** {@code message.realmforge.level_cap_raised} from {@code content/texts/message.yaml}: "%1$s complete! Your level cap is now %2$s." */
     public static final String MESSAGE_LEVEL_CAP_RAISED = "message.realmforge.level_cap_raised";
@@ -520,18 +538,6 @@ public final class GeneratedTexts {
 
     /** {@code message.realmforge.portal_already_open} from {@code content/texts/message.yaml}: "This portal is already open." */
     public static final String MESSAGE_PORTAL_ALREADY_OPEN = "message.realmforge.portal_already_open";
-
-    /** {@code message.realmforge.portal_closed} from {@code content/texts/message.yaml}: "The portal has closed." */
-    public static final String MESSAGE_PORTAL_CLOSED = "message.realmforge.portal_closed";
-
-    /** {@code message.realmforge.portal_closes_in_10_seconds} from {@code content/texts/message.yaml}: "The portal closes in 10 seconds." */
-    public static final String MESSAGE_PORTAL_CLOSES_IN_10_SECONDS = "message.realmforge.portal_closes_in_10_seconds";
-
-    /** {@code message.realmforge.portal_closes_in_1_minute} from {@code content/texts/message.yaml}: "The portal closes in 1 minute." */
-    public static final String MESSAGE_PORTAL_CLOSES_IN_1_MINUTE = "message.realmforge.portal_closes_in_1_minute";
-
-    /** {@code message.realmforge.portal_closes_in_5_minutes} from {@code content/texts/message.yaml}: "The portal closes in 5 minutes." */
-    public static final String MESSAGE_PORTAL_CLOSES_IN_5_MINUTES = "message.realmforge.portal_closes_in_5_minutes";
 
     /** {@code message.realmforge.portal_dungeon_already_open} from {@code content/texts/message.yaml}: "You already have a dungeon open. Leave it before you open another." */
     public static final String MESSAGE_PORTAL_DUNGEON_ALREADY_OPEN = "message.realmforge.portal_dungeon_already_open";

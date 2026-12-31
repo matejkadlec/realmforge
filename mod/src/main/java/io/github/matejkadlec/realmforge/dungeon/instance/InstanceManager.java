@@ -416,7 +416,7 @@ public final class InstanceManager extends SavedData {
     /**
      * Marks an active run's goal as done: the entry point for the first container opened in the treasury that ends it
      * ({@link #useContainer}), for its final boss's death and its objectives (W5, W6), and {@code /qa instance
-     * complete}. Its players stay until they leave or the plot closes, which is now 5 minutes from now, however much
+     * complete}. Its players stay until they leave or the plot closes, which is now 10 minutes from now, however much
      * time the run had left ({@link PortalTimer#COMPLETED_TICKS}); the party is told so. Each party member online
      * completed it: their {@code realmforge:dungeons_completed} statistic counts it, and {@code
      * realmforge:dungeon_completed} fires with the run's dungeon type (architecture 16). False for a plot that is not
@@ -725,8 +725,8 @@ public final class InstanceManager extends SavedData {
     }
 
     /**
-     * Sends the timer warnings and releases every run whose timer ran out, telling its party the portal closed.
-     * Returns whether any closed.
+     * Sends the timer warnings and releases every run whose timer ran out, telling its party the instance closed; those
+     * inside also read that they will be teleported. Returns whether any closed.
      */
     private boolean runTimers(ServerLevel level) {
         long now = level.getGameTime();
@@ -739,11 +739,11 @@ public final class InstanceManager extends SavedData {
             long left = closesAt.getAsLong() - now;
             if (left <= 0) {
                 LOGGER.info("Instance plot {}: its portal closed", plot.id());
-                tell(plot, Component.translatable(GeneratedTexts.MESSAGE_PORTAL_CLOSED));
+                tellClosed(plot);
                 release(plot);
                 closed = true;
             } else {
-                PortalTimer.warning(left).ifPresent(key -> tell(plot, Component.translatable(key)));
+                PortalTimer.warning(left).ifPresent(warning -> tell(plot, warning));
             }
         }
         return closed;
@@ -813,6 +813,20 @@ public final class InstanceManager extends SavedData {
             ServerPlayer player = server.getPlayerList().getPlayer(member);
             if (player != null) {
                 player.sendSystemMessage(message);
+            }
+        }
+    }
+
+    /** Tells the plot's party members online that its timer ran out, before {@link #release} sends them back. */
+    private void tellClosed(Plot plot) {
+        MinecraftServer server = level().getServer();
+        for (UUID member : plot.party()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(member);
+            if (player != null) {
+                InstanceVisit visit = player.getExistingDataOrNull(DungeonAttachments.VISIT);
+                boolean inside = visit != null && visit.plot() == plot.id();
+                player.sendSystemMessage(Component.translatable(inside
+                        ? GeneratedTexts.MESSAGE_INSTANCE_CLOSED_INSIDE : GeneratedTexts.MESSAGE_INSTANCE_CLOSED));
             }
         }
     }

@@ -225,7 +225,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   made from the Gatewright Bricks' one tile (`art/textures/block/`). Dungeons are entered through the Dungeon
   Portal (W4d): a dungeon key opens it for its player
   alone, for the dungeon type's open time, with warnings before it closes and sends everyone back; the Dungeon Exit
-  and `/instance leave` leave at any time, and a completed run closes 5 minutes later. Players block with two-handed
+  and `/instance leave` leave at any time, and a completed run closes 10 minutes later. Players block with two-handed
   weapons by holding right click (RLM-297: Sword Blocking Mechanics' poses, our rules), and their projectiles and
   full-strength hits never lose anything to the hurt cooldown (RLM-311, RLM-386). A player or mob is in combat for 10 s
   after the last hit dealt or taken (RLM-348), which rage and the scrolls read; a scroll charges for 3 s, like a bow,
