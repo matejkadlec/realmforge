@@ -20,6 +20,7 @@ import io.github.matejkadlec.realmforge.spell.SpellEffect;
 import io.github.matejkadlec.realmforge.spell.SpellTarget;
 import io.github.matejkadlec.realmforge.spell.SpellTargeting;
 import io.github.matejkadlec.realmforge.spell.Spells;
+import io.github.matejkadlec.realmforge.spell.Summons;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -84,7 +85,7 @@ import net.minecraft.world.phys.Vec3;
  *   goes through a portal, as the Wither does not: its arena and home belong to the dimension it stands in.</li>
  * </ul>
  */
-public class BossMob extends MeleeMob implements MobLevels.FixedLevel {
+public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.Bounds {
     private static final String PHASE = "realmforge:boss_phase";
     private static final String PHASE_TICKS = "realmforge:boss_phase_ticks";
     private static final String PHASE_CHANGE = "realmforge:boss_phase_change";
@@ -179,12 +180,22 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel {
 
     /** Whether {@code entity} stands in its arena; anything does before the boss has a home. */
     public boolean inArena(Entity entity) {
+        return inArena(entity.position());
+    }
+
+    /** Its summons appear only inside its arena (RLM-818). */
+    @Override
+    public boolean allowsSummonAt(Vec3 spot) {
+        return inArena(spot);
+    }
+
+    private boolean inArena(Vec3 spot) {
         Optional<BlockPos> home = home();
         if (home.isEmpty() || definition().isEmpty()) {
             return true;
         }
         double radius = definition().get().value().arena().radius();
-        return entity.position().distanceToSqr(Vec3.atBottomCenterOf(home.get())) <= radius * radius;
+        return spot.distanceToSqr(Vec3.atBottomCenterOf(home.get())) <= radius * radius;
     }
 
     @Override
@@ -336,8 +347,8 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel {
     }
 
     /**
-     * Puts it back as it was before the fight: home, full health, the first phase, without effects, a cast, cooldowns
-     * or a target.
+     * Puts it back as it was before the fight: home, full health, the first phase, without effects, a cast, cooldowns,
+     * a target or summons.
      */
     public void reset() {
         Spells.cancelCast(this);
@@ -357,6 +368,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel {
         phaseChangeLeft = 0;
         updateTitle();
         ArenaFlight.releaseAll(this);
+        Summons.removeAll(this);
     }
 
     /**
@@ -379,12 +391,16 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel {
         return landed;
     }
 
-    /** Its death gives back the flight its arena took (RLM-559). */
+    /** Its death gives back the flight its arena took (RLM-559) and takes its summons with it (RLM-818). */
     @Override
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel) {
             ArenaFlight.releaseAll(this);
+            // Not when something cancelled the death.
+            if (dead) {
+                Summons.removeAll(this);
+            }
         }
     }
 

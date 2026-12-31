@@ -33,7 +33,8 @@ import net.minecraft.world.item.ItemStack;
  *   <li>a player casts an {@code npc_only} spell, or one their spellbook does not know;</li>
  *   <li>a cast-time or channelled spell of the caster is still in progress;</li>
  *   <li>the caster is stunned or silenced (RLM-754), and the spell is not one cast while stunned (C4);</li>
- *   <li>the spell's own cooldown runs, or the global cooldown runs and the spell is on it;</li>
+ *   <li>the spell's own cooldown runs, or it summons and its caster has as many of its summons alive as it may
+ *   ({@link SummonEffect#cap}, RLM-818), or the global cooldown runs and the spell is on it;</li>
  *   <li>a player lacks what the spell needs in hand: a melee weapon in the main hand, a shield in either hand
  *   ({@link SpellRequirement}, RLM-499);</li>
  *   <li>a player's spell usable only in its window has its window closed ({@link Windows}, RLM-540);</li>
@@ -162,7 +163,7 @@ public final class SpellCaster {
             return CastResult.refused(CastFailure.SILENCED);
         }
         long now = serverLevel.getGameTime();
-        if (state.isOnCooldown(spell.key(), now)) {
+        if (state.isOnCooldown(spell.key(), now) || Summons.isFull(caster, spell)) {
             return CastResult.refused(CastFailure.ON_COOLDOWN);
         }
         if (state.isOnGlobalCooldown(now)) {

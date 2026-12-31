@@ -2623,6 +2623,76 @@
       "title": "SplashRadiusDef",
       "type": "object"
     },
+    "SummonEffectDef": {
+      "additionalProperties": false,
+      "description": "Brings mobs that belong to the caster (RLM-818) onto free spots around the target (the caster's feet, an enemy's\nor a ground point): a solid floor, room for the mob, at most 3 blocks above or below the caster's feet, and for a\nboss inside its arena; a mob without a spot is left out. They have their caster's level, fight what it fights, pay\nnothing for their death and go with their caster (architecture 11.3).",
+      "properties": {
+        "count": {
+          "default": 1,
+          "description": "How many a cast brings, 1 to 8; 1 by default.",
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "entity": {
+          "description": "The entity type of the mob, one of ours or vanilla's, e.g. realmforge:hewn_sentinel.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Entity",
+          "type": "string"
+        },
+        "lifetime_seconds": {
+          "anyOf": [
+            {
+              "gt": 0,
+              "le": 600.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long each stays, at most 600 s; without it, until its caster is gone.",
+          "title": "Lifetime Seconds"
+        },
+        "max_alive": {
+          "anyOf": [
+            {
+              "maximum": 16,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many summons of this spell one caster may have alive, 1 to 16; count by default. A cast brings only as many as still fit, and the spell is not ready while none does.",
+          "title": "Max Alive"
+        },
+        "radius": {
+          "description": "How far from the target they may appear, in blocks across the ground, 1 to 16.",
+          "maximum": 16.0,
+          "minimum": 1.0,
+          "title": "Radius",
+          "type": "number"
+        },
+        "type": {
+          "const": "realmforge:summon",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "entity",
+        "radius"
+      ],
+      "title": "SummonEffectDef",
+      "type": "object"
+    },
     "TargetDistanceDef": {
       "additionalProperties": false,
       "description": "How near and how far the spell's enemy may be, the farthest growing per rank (RLM-543: Charge reaches 3 to 10\nblocks, 12 at rank 2), from the caster's eyes to the nearest point of the target's box as a range is. The\ntargeting's range is the farthest any rank reaches, which aim assistance and the client's pick use.",
@@ -2829,6 +2899,7 @@
             "realmforge:melee": "#/$defs/MeleeEffectDef",
             "realmforge:projectile": "#/$defs/ProjectileEffectDef",
             "realmforge:remove_effect": "#/$defs/RemoveEffectEffectDef",
+            "realmforge:summon": "#/$defs/SummonEffectDef",
             "realmforge:teleport": "#/$defs/TeleportEffectDef"
           },
           "propertyName": "type"
@@ -2878,6 +2949,9 @@
           },
           {
             "$ref": "#/$defs/GainResourceEffectDef"
+          },
+          {
+            "$ref": "#/$defs/SummonEffectDef"
           }
         ]
       },

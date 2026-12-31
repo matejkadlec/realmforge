@@ -39,6 +39,7 @@ public final class SpellFeature {
         Charges.register();
         AimAssist.register();
         TargetHighlight.register();
+        Summons.register();
         NeoForge.EVENT_BUS.addListener(CombatEvent.Hit.class, Rage::onHit);
         NeoForge.EVENT_BUS.addListener(CombatEvent.Hit.class, Procs::onHit);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LivingDeathEvent.class, Procs::onDeath);

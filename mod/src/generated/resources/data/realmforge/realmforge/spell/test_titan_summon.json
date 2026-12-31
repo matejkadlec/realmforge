@@ -1,0 +1,35 @@
+{
+  "name": "spell.realmforge.test_titan_summon.name",
+  "description": "spell.realmforge.test_titan_summon.description",
+  "school": "realmforge:physical",
+  "scales_with": "attack_damage",
+  "targeting": {
+    "type": "realmforge:self"
+  },
+  "cast": {
+    "type": "instant"
+  },
+  "cooldown_ticks": 0,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": true,
+  "requires": [],
+  "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:stone"
+  },
+  "effects": [
+    {
+      "type": "realmforge:summon",
+      "entity": "realmforge:hewn_sentinel",
+      "count": 2,
+      "radius": 5.0,
+      "max_alive": 3,
+      "lifetime_ticks": 200
+    }
+  ]
+}

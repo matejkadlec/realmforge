@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.mob;
 
+import io.github.matejkadlec.realmforge.spell.Summons;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import io.github.matejkadlec.realmforge.stats.RecomputedModifiers;
 import io.github.matejkadlec.realmforge.stats.StatBonus;
@@ -38,7 +39,7 @@ import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
 
 /**
  * Mob levels and the scaling they bring (architecture 14.1). Every hostile mob ({@link #getsLevel}) gets its level
- * from a {@link Source} of a feature above {@code mob} that has one for its place (a dungeon run's, RLM-459), or else
+ * from a {@link Source} that has one for it (a summon's owner, RLM-818; a dungeon run, RLM-459), or else
  * from the rules of its dimension ({@link DimensionRules}), which follow the nearest player ({@link #levelAt}) above
  * the floor of the realm or of a structure holding the mob ({@link #floorAt}), and the {@link MobScaling} of that
  * level, and no mob carries a level without its scaling. A mob keeps the level it got:
@@ -98,6 +99,15 @@ public final class MobLevels {
     /** The entity's level, or empty when it has none: read without creating the attachment. */
     public static OptionalInt level(LivingEntity entity) {
         return entity.getExistingData(StatsAttachments.LEVEL).map(level -> OptionalInt.of(level.value()))
+                .orElse(OptionalInt.empty());
+    }
+
+    /**
+     * The level of a summon (RLM-818): its owner's, a player's character level, and the lowest for an owner without one,
+     * as which it reads; empty for any other mob.
+     */
+    static OptionalInt ownersLevel(Mob mob) {
+        return Summons.owner(mob).map(owner -> OptionalInt.of(level(owner).orElse(EntityLevel.MIN)))
                 .orElse(OptionalInt.empty());
     }
 

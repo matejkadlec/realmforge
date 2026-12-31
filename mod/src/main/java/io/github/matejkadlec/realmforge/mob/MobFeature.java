@@ -40,6 +40,8 @@ public final class MobFeature {
         // Merchants generated from content/merchants/: villager professions with fixed trades (architecture 14.4).
         Merchants.register(modBus);
 
+        // The first source, so it wins over a dungeon run's: a summon is as strong as whoever summoned it (RLM-818).
+        MobLevels.addSource((level, mob, x, y, z) -> MobLevels.ownersLevel(mob));
         NeoForge.EVENT_BUS.addListener(FinalizeSpawnEvent.class, MobLevels::onFinalizeSpawn);
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, MobLevels::onJoinLevel);
         NeoForge.EVENT_BUS.addListener(MobSplitEvent.class, MobLevels::onMobSplit);

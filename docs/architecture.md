@@ -351,7 +351,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 
 | Registry | Types (first set) | Used by |
 | --- | --- | --- |
-| `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); summon later | spells, so also boss abilities and procs |
+| `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); melee, cone, charge, gain_resource (M1's class kits); summon (RLM-818) | spells, so also boss abilities and procs |
 | `realmforge:targeting_type` | self, enemy, ally (C3a-1, `spell/TargetingTypes`); ground point, direction (C3a-3); for NPCs current target, random player, farthest player (C3a-4); arena point with the first boss that needs it | spells, boss abilities |
 | `realmforge:talent_effect_type` | attribute_modifier, spell_modifier, grant_spell, proc | talents (not planned: no talents as of v1.0.0, [12](#12-talents)); glyphs and set bonuses if they come |
 | `realmforge:resource_type` | mana, rage (`spell/ResourceTypes`; C1 gave them ids and names, C3a-1 their pools, C3a-4 rage's gain and decay) | classes, spell costs |
@@ -541,6 +541,7 @@ Player and entity data lives in NeoForge data attachments, one per rate of chang
 | `realmforge:starting_kit` | `character` | players | whether the player has received a class's starting kit, which comes with their first character only, so a new character after a reset brings none (Matěj, 2026-10-30); a login records it for a character older than the attachment; copied on death | not synced |
 | `realmforge:spellbook` | `spell` | players | known spells and their levels, the spell bar's layout: its eight slots and the racial slot beside it (C3b), and the aura spells that are on (RLM-595) | owner |
 | `realmforge:combat` | `spell` | players and mobs that cast | resource pools (mana, rage), cooldowns, current cast (transient), whether a cast set Better Combat's disable tag | owner, throttled (players; clients never read a mob's copy) |
+| `realmforge:summoned` | `spell` | summoned mobs | the owner's UUID, the id of the spell that brought it and the ticks it has left ([11.3](#113-spell-entities), RLM-818); a conversion copies it | everyone tracking the mob (the owner and the spell: a client's aim passes its own summons over) |
 | `realmforge:effect_sources` | `effect` | living entities | who applied each status effect a spell gave the holder: the caster's UUID, the spell's id, the proc origin ([11.4](#114-status-effects), C3c) | not synced (the server reads it) |
 | `realmforge:night_vision` | `world` | players | whether Night Vision is switched on (on by default) | not synced (the effect itself is) |
 | `realmforge:visited_realms` | `world` | players | the ids of the realms the player has arrived in, so the arrival shows a realm's flavour line once (W2b); copied on death | not synced |
@@ -1620,7 +1621,8 @@ component lists spells granted while equipped or on use): the vision's "some fro
    where the crosshair points ([ADR 0052](decisions/0052-spells-aim-with-the-crosshair.md)). Aim assistance helps a
    player's spells aimed at an enemy: the server picks the mob near the crosshair for a targeted spell that names none,
    and a bolt homes in on it ([ADR 0055](decisions/0055-aim-assistance-for-a-players-enemy-spells.md), below).
-2. `SpellCaster` checks: the spell is known, off cooldown and global cooldown, the resource suffices, a targeted
+2. `SpellCaster` checks: the spell is known, off cooldown and global cooldown, the caster has fewer of its summons
+   alive than it allows (11.3; a full caster is refused as on cooldown), the resource suffices, a targeted
    spell's target is in range and line of sight, a player holds what the spell `requires` (11.1), and the caster is
    not silenced or stunned (but for a spell `castable_while_stunned`, C4, RLM-754) or already casting. A
    direction or a ground point never refuses a cast for its target (spell aiming, below).
@@ -1971,7 +1973,34 @@ type only for genuinely new behaviour.
   with a burst of speed in blocks per tick; `knockback` pushes its target along the spell's direction (away from the
   caster, along a projectile's flight, out from an area's middle) with vanilla's knockback, which Knockback Resistance
   weakens, and interrupts its cast. A player moves itself, so a dash or a knockback reaches it as a velocity its
-  client applies; the server moves mobs. `SpellEffectGameTests` casts every type.
+  client applies; the server moves mobs. `SpellEffectGameTests` casts these.
+- **`realmforge:summon`** (`spell/SummonEffect`, RLM-818) brings `count` mobs (at most 8) of the entity type `entity`
+  onto free spots within `radius` blocks across the ground of the target's position (the caster's feet, an enemy's, a
+  ground point). A spot is a block's middle with a solid floor, room for the mob's own size and no other creature in it,
+  at most 3 blocks above or below the caster's feet; the caster need not see it. A caster that implements
+  `Summons.Bounds`, as a `BossMob` does with its arena, summons only inside them. A mob without a spot is left out, and
+  a cast brings only as many as `max_alive` (at most 16; `count` by default) leaves room for among the spell's living
+  summons of that caster: at the cap the spell is not ready, so a boss casts its next ability. A spell has at most one
+  summon effect, since its summons share that cap.
+  - **Whom it belongs to:** the attachment `realmforge:summoned` ([7](#7-player-state)). `spell/Summons` answers for
+    other code: an owner's living summons (`of`), a mob's owner (`owner`), and `removeAll`. It keeps the loaded summons
+    by identity, so asking costs no search through the level.
+  - **Level:** its owner's, a player's character level (the first level source, [14.1](#141-mob-levels)).
+  - **Its side:** a summon, its owner, its owner's other summons and its owner's allies are allies (`Targets#allied`, so
+    for spells, on the client too), never target one another (`LivingChangeTargetEvent`) and never hurt one another
+    (`LivingIncomingDamageEvent`, cancelled first). It fights what its owner fights: a mob's target; for a player, the
+    enemy they last hit or aimed at while the in-combat window lasts, or else whoever hurt them last. While its owner
+    fights nobody, it picks enemies as its kind does.
+  - **It pays nothing:** no character XP, experience orbs, coins or loot (its drops, its equipment included, are
+    cancelled). A kill still counts as one for everything else: a window opened by a kill, Execute's refund.
+  - **Its end:** it never despawns by distance, but goes, in the burst of its spell's look, when its `lifetime_seconds`
+    are over, when its owner dies or, a boss, resets, when its owner has been out of its level for 5 s, and at once when
+    it loads from a save without its owner in the level. One that loads together with its owner (a mob's chunk) stays,
+    within the cap. The server sends this burst's particles, since a summon may be any entity type, whose client knows no
+    look; everything else about a look stays on the client.
+  - **What comes out of a summon** is one too: a conversion copies the attachment, a slime's split children get it. It
+    brings no jockey or mount and picks nothing up.
+  - `SummonGameTests` cover it with the test spell `test_titan_summon`, two Hewn Sentinels.
 
 **The spell visuals kit (RLM-439, parts 1 and 2: RLM-639, RLM-640;
 [ADR 0073](decisions/0073-spell-visuals-are-reusable-parts-in-data.md),
@@ -3183,6 +3212,8 @@ and open-world dungeons (RLM-305) come later, and the party lock with the party 
   ([9.1](#91-damage-pipeline)), so the pipeline's steps see the scaled hit: a raised weapon compares that one with the
   hurt cooldown window's `lastHurt`, which vanilla set from a scaled hit too. The shipped curves add nothing at level 1, and a curve a data pack removed
   adds nothing.
+- **A summon** (RLM-818, [11.3](#113-spell-entities)) has its owner's level, or the lowest of an owner without one:
+  the first level source, so it comes before a dungeon run's.
 - **At spawn:** in `FinalizeSpawnEvent`, `mob` rolls the level from its place (`MobLevels#levelFor`: a source's, or
   the rules of the mob's dimension and the player nearest the spawn position), writes it into `realmforge:level` and
   applies the scaling. A mob spawned with a new chunk
@@ -3445,6 +3476,8 @@ phases:
   phase, its effects, cast, cooldowns and target gone. A fight that is over resets it the same way, as in WoW: it had a
   target since its last reset, has none now, and is out of combat ([9.4](#94-in-combat)), so a player who died or left
   finds it whole again.
+- **Its summons** (RLM-818, [11.3](#113-spell-entities)): what a boss summons appears only inside its arena, has its
+  level and fights its target, and is gone when the boss resets or dies (`Summons#removeAll`).
 - **Level:** the definition's fixed `level`, through `MobLevels.FixedLevel` ([14.1](#141-mob-levels)): the sources
   (a dungeon run's level) come first, the fixed level before the dimension's rule.
 - **No flight in the arena** (RLM-559; Matěj, 2026-10-16 and 2026-10-29, RLM-232): creative flight, Apotheosis's

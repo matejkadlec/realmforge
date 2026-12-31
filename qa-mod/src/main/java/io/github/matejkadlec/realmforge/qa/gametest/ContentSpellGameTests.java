@@ -34,6 +34,7 @@ import io.github.matejkadlec.realmforge.spell.SpellEffect;
 import io.github.matejkadlec.realmforge.spell.SpellRegistries;
 import io.github.matejkadlec.realmforge.spell.SpellRequirement;
 import io.github.matejkadlec.realmforge.spell.SpellTargeting;
+import io.github.matejkadlec.realmforge.spell.SummonEffect;
 import io.github.matejkadlec.realmforge.spell.Visuals;
 import java.util.HashMap;
 import java.util.List;
@@ -47,6 +48,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 
 /**
  * Checks that every spell in {@code content/spells/} reached the datapack registry {@code realmforge:spell} as the
@@ -211,6 +213,8 @@ public final class ContentSpellGameTests {
             case AreaEffect area -> new EffectExpectation(type, Map.of("radius", area.radius(), "duration_ticks",
                     (double) area.durationTicks(), "interval_ticks", (double) area.intervalTicks()),
                     areaNames(area), area.effects().stream().map(ContentSpellGameTests::effect).toList());
+            case SummonEffect summon -> new EffectExpectation(type, summonNumbers(summon), Map.of("entity",
+                    EntityType.getKey(summon.entity()).toString()), List.of());
             default -> new EffectExpectation(type, Map.of(), Map.of(), List.of());
         };
     }
@@ -304,6 +308,15 @@ public final class ContentSpellGameTests {
         if (value != 0) {
             numbers.put(name, value);
         }
+    }
+
+    /** A summon's numbers; its cap and its lifetime only when it has them, as the data names them only then. */
+    private static Map<String, Double> summonNumbers(SummonEffect summon) {
+        Map<String, Double> numbers = new HashMap<>(Map.of("count", (double) summon.count(), "radius",
+                summon.radius()));
+        summon.maxAlive().ifPresent(cap -> numbers.put("max_alive", (double) cap));
+        summon.lifetimeTicks().ifPresent(ticks -> numbers.put("lifetime_ticks", (double) ticks));
+        return Map.copyOf(numbers);
     }
 
     /** An area's names; its ring's colour, "#RRGGBB", only when it has one, as the data names it only then. */

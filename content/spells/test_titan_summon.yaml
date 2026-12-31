@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Summon effect test (RLM-818): two Hewn Sentinels around the caster, at most three alive, for 10 s each. Not gameplay
+# content; the GameTests in the QA mod cast it as the test titan, a mob and a player.
+id: test_titan_summon
+name: {en_us: Test Titan Summon}
+description: {en_us: "Summons two Hewn Sentinels."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:self}
+cast: {type: instant}
+visuals: {look: realmforge:stone}
+npc_only: true
+effects:
+  - type: realmforge:summon
+    entity: realmforge:hewn_sentinel
+    count: 2
+    radius: 5
+    max_alive: 3
+    lifetime_seconds: 10
