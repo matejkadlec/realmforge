@@ -826,10 +826,18 @@ def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
         f"            {_id(mob.death_particles)},\n"
         f"            new CustomMobSpec.Melee({seconds_to_ticks(melee.attack_interval_seconds)}, "
         f"{_double(melee.knock_up_blocks)}),\n"
+        f"            {_ranged(mob)},\n"
         f"            List.of({spells}), {kiting},\n"
         f"            List.of({variants}), {_enrage(mob)},\n"
         f"            new CustomMobSpec.Hands({_double(ahead)}, {_double(up)}))"
     )
+
+
+def _ranged(mob: MobDef) -> str:
+    """How ``mob``, a boss that fights from a distance, keeps it (RLM-821), as Java."""
+    if mob.ranged is None:
+        return "Optional.empty()"
+    return f"Optional.of(new CustomMobSpec.Ranged({_double(mob.ranged.reach_blocks)}))"
 
 
 def _enrage(mob: MobDef) -> str:
@@ -997,7 +1005,8 @@ def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
         f"                    {_double(values.movement_speed)}, {_double(values.follow_range)}, "
         f"{_double(percent_to_fraction(values.knockback_resistance_percent))},\n"
         f"                    {string_literal(idle_of(mob))},\n"
-        f"                    {seconds_to_ticks(melee.attack_interval_seconds)}, {_double(melee.knock_up_blocks)},\n"
+        f"                    {seconds_to_ticks(melee.attack_interval_seconds)}, {_double(melee.knock_up_blocks)}, "
+        f"{_double(mob.ranged.reach_blocks if mob.ranged else 0)},\n"
         f"                    List.of({spells}),\n"
         f"                    {_double(kiting.step_blocks if kiting else 0)}, "
         f"{_double(percent_to_fraction(kiting.speed_percent) if kiting else 0)},\n"
@@ -1050,7 +1059,7 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "    public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,\n"
         "            double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,\n"
         "            double knockbackResistance, String idle, int attackIntervalTicks, double knockUpBlocks,\n"
-        "            List<String> spells, double kitingStepBlocks, double kitingSpeed, String ambientSound,\n"
+        "            double rangedReachBlocks, List<String> spells, double kitingStepBlocks, double kitingSpeed, String ambientSound,\n"
         "            String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,\n"
         "            String deathParticles,\n"
         "            List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,\n"

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# Ranged boss test (RLM-821): the body of the test boss realmforge:test_oracle (content/bosses/), which never hits in
+# melee, stands within 10 blocks of its target and casts. Not gameplay content; the GameTests in the QA mod fight it.
+id: test_oracle
+name: {en_us: Test Oracle}
+archetype: boss
+size: {width: 0.8, height: 2.4}
+attributes:
+  max_health: 200
+  attack_damage: 6
+  armor: 4
+  movement_speed: 0.25
+  follow_range: 32
+  knockback_resistance_percent: 100
+ranged: {reach_blocks: 10}
+loot:
+  - {item: minecraft:diamond}
+model: {build: slim, surface: smooth, eyes: tall, color: "#6A5C86"}

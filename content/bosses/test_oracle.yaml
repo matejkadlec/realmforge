@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../tools/schemas/bosses.schema.json
+# Ranged boss test (RLM-821): bolts from a distance, and in its second phase a blink inside its arena. Not gameplay
+# content; the GameTests in the QA mod fight it.
+id: test_oracle
+entity: realmforge:test_oracle
+level: 5
+arena: {radius: 12}
+bar_color: blue
+phase_change_seconds: 1
+phases:
+  - id: gazing
+    name: {en_us: Gazing}
+    abilities:
+      - {spell: realmforge:test_npc_target_bolt, cooldown_seconds: 2}
+  - id: flickering
+    name: {en_us: Flickering}
+    enter_when: {type: realmforge:health_below, health_percent: 50}
+    abilities:
+      - {spell: realmforge:test_oracle_blink, cooldown_seconds: 3}
+      - {spell: realmforge:test_npc_target_bolt, cooldown_seconds: 2}

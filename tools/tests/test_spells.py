@@ -149,6 +149,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_astones
         "test_targeted_missile",
         # The boss framework's test boss hardens in its second phase (W5a, RLM-490).
         "test_titan_harden",
+        # The blink effect (RLM-821).
+        "test_oracle_blink",
         # The summon effect (RLM-818): two Hewn Sentinels.
         "test_titan_summon",
         # Rend's and Deep Wounds' (RLM-539, RLM-601), the windows', procs' and conditions' (RLM-540) and the melee shapes' (RLM-399).
@@ -485,7 +487,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
         "TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, "
-        "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_OVERPOWER, "
+        "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
         "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
         "TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
         "TEST_TWIN_FIRE, "
@@ -1022,6 +1024,57 @@ def test_a_summon_needs_a_place(repo: RepoPaths) -> None:
     load_and_validate(repo)
     summon_yaml(repo, "entity: minecraft:zombie, radius: 4", "{type: realmforge:ally, range: 16}")
     assert_problem(repo, "effects.0.type: realmforge:summon acts on the spell's targets")
+
+
+# RLM-821: the blink effect
+
+BLINK = {"type": "realmforge:blink", "radius": 8}
+
+
+@pytest.mark.parametrize(
+    ("field", "least", "most", "below", "above"),
+    [("radius", 2, 32, 1.5, 32.5), ("min_distance", 0, 16, -0.5, 16.5)],
+)
+def test_a_blinks_numbers_are_bounded(
+    field: str, least: float, most: float, below: float, above: float
+) -> None:
+    for value in (least, most):
+        assert getattr(summoning({**BLINK, field: value}).effects[0], field) == value
+    for value in (below, above):
+        with pytest.raises(ValueError, match=field):
+            summoning({**BLINK, field: value})
+
+
+def test_a_blink_needs_its_radius() -> None:
+    with pytest.raises(ValueError, match="radius"):
+        summoning({"type": "realmforge:blink"})
+
+
+def test_a_blink_is_generated_with_its_numbers(repo: RepoPaths) -> None:
+    files = generate(repo)
+    blink = json.loads(files[f"{SPELL_DATA}/test_oracle_blink.json"])["effects"]
+    assert blink == [{"type": "realmforge:blink", "radius": 8, "min_distance": 4, "with_summons": True}]
+    assert (
+        'new EffectExpectation("realmforge:blink", Map.of("min_distance", 4.0, "radius", 8.0), Map.of(), '
+        in files[EXPECTATIONS].decode()
+    )
+
+
+def test_a_blink_moves_the_caster_whatever_the_spell_targets(repo: RepoPaths) -> None:
+    for targeting in ("self", "enemy, range: 16", "current_target, range: 16", "ground_point, range: 16"):
+        npc = "npc_only: true\n" if targeting.startswith("current") else ""
+        spell(
+            repo,
+            "flicker",
+            "school: realmforge:arcane\n"
+            "scales_with: spell_power\n"
+            f"targeting: {{type: realmforge:{targeting}}}\n"
+            "cast: {type: instant}\n"
+            f"{npc}"
+            "effects: [{type: realmforge:blink, radius: 6}]\n",
+        )
+        blink = json.loads(generate(repo)[f"{SPELL_DATA}/flicker.json"])["effects"]
+        assert blink == [{"type": "realmforge:blink", "radius": 6, "min_distance": 4, "with_summons": False}]
 
 
 # C3a-4 (RLM-212): the NPC targeting types

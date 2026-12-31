@@ -351,7 +351,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 
 | Registry | Types (first set) | Used by |
 | --- | --- | --- |
-| `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); melee, cone, charge, gain_resource (M1's class kits); summon (RLM-818) | spells, so also boss abilities and procs |
+| `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); melee, cone, charge, gain_resource (M1's class kits); summon (RLM-818); blink (RLM-821) | spells, so also boss abilities and procs |
 | `realmforge:targeting_type` | self, enemy, ally (C3a-1, `spell/TargetingTypes`); ground point, direction (C3a-3); for NPCs current target, random player, farthest player (C3a-4); arena point with the first boss that needs it | spells, boss abilities |
 | `realmforge:talent_effect_type` | attribute_modifier, spell_modifier, grant_spell, proc | talents (not planned: no talents as of v1.0.0, [12](#12-talents)); glyphs and set bonuses if they come |
 | `realmforge:resource_type` | mana, rage (`spell/ResourceTypes`; C1 gave them ids and names, C3a-1 their pools, C3a-4 rage's gain and decay) | classes, spell costs |
@@ -1978,8 +1978,8 @@ type only for genuinely new behaviour.
   onto free spots within `radius` blocks across the ground of the target's position (the caster's feet, an enemy's, a
   ground point). A spot is a block's middle with a solid floor, room for the mob's own size and no other creature in it,
   at most 3 blocks above or below the caster's feet; the caster need not see it. A caster that implements
-  `Summons.Bounds`, as a `BossMob` does with its arena, summons only inside them. A mob without a spot is left out, and
-  a cast brings only as many as `max_alive` (at most 16; `count` by default) leaves room for among the spell's living
+  `spell/CasterBounds`, as a `BossMob` does with its arena, summons only inside them. A mob without a spot is left
+  out, and a cast brings only as many as `max_alive` (at most 16; `count` by default) leaves room for among the spell's living
   summons of that caster: at the cap the spell is not ready, so a boss casts its next ability. A spell has at most one
   summon effect, since its summons share that cap.
   - **Whom it belongs to:** the attachment `realmforge:summoned` ([7](#7-player-state)). `spell/Summons` answers for
@@ -2001,6 +2001,24 @@ type only for genuinely new behaviour.
   - **What comes out of a summon** is one too: a conversion copies the attachment, a slime's split children get it. It
     brings no jockey or mount and picks nothing up.
   - `SummonGameTests` cover it with the test spell `test_titan_summon`, two Hewn Sentinels.
+- **`realmforge:blink`** (`spell/BlinkEffect`, RLM-821) moves the caster, a player too, at once to a random free spot,
+  whatever the spell targets.
+  - **Where:** within `radius` blocks (2 to 32) across the ground of the middle of the caster's bounds
+    (`spell/CasterBounds`: a boss's home) and inside them, or of the caster itself without bounds. A free spot is a
+    summon's (`spell/StandingSpots`: a solid floor, room for the caster's size, no other creature, at most 3 blocks above
+    or below that middle), on another block than its own, and **in sight** of that middle or of the caster, at the
+    caster's eye height: a boss's arena is a ball that usually reaches past its room, and this keeps a blink from going
+    through the room's walls, floor or roof.
+  - **How far from its enemies:** the first of up to 32 random free spots at least `min_distance` (0 to 16, 4 by default)
+    from what the caster fights (`Summons#enemyOf`: a mob's target, a player's last enemy) and from every player inside
+    its bounds; when none is, the one farthest from its target. With no free spot at all the caster stays, and the
+    spell is on cooldown all the same.
+  - **`with_summons`:** every living summon of the caster jumps in the same cast, each to a spot of its own.
+  - **Its show:** the spell's look bursts where each of them left and lands (`spell/LookBurst`, sent by the server, as a
+    summon's end is), and the spell's own sound plays where the caster left and where it lands: `SpellCaster` leaves an
+    instant blink's sound to the effect, since a sound that follows the caster would leave with it.
+  - `BlinkGameTests` cover it with the test spell `test_oracle_blink`: a hundred blinks in a closed room, the arena,
+    the distance, a lone block, summons and a player.
 
 **The spell visuals kit (RLM-439, parts 1 and 2: RLM-639, RLM-640;
 [ADR 0073](decisions/0073-spell-visuals-are-reusable-parts-in-data.md),
@@ -3281,14 +3299,14 @@ holds the same text. New feedback on a mob goes into both in the same run.
   archetype, a Java class in `mob/custom/`: `melee` (`MeleeMob`) walks up to its target and hits it with its attack
   damage (`PacedMeleeAttackGoal`, vanilla's melee goal at the YAML's `melee.attack_interval_seconds`); `caster`
   (`CasterMob`) casts its spells at its target and steps between its casts; `boss` is the body of a boss
-  (`boss/BossMob`, [14.3](#143-bosses)). The `boss` feature sits above `mob`, so it provides that class through
-  `mob/custom/Archetypes` when the mod is constructed, and `GeneratedMobs` creates such a mob through it, as
+  (`boss/BossMob`, [14.3](#143-bosses)), which names either `melee` or `ranged`. The `boss` feature
+  sits above `mob`, so it provides that class through `mob/custom/Archetypes` when the mod is constructed, and `GeneratedMobs` creates such a mob through it, as
   `world/BlockKinds` does for block kinds ([4.4](#44-dependencies-between-features)). The rest is the mob's data: its
   name, hitbox, attributes at level 1 (health, attack damage, armor, speed, follow range, knockback resistance), how it
   idles and hits, its sounds, its death particles, its entity type tags, a caster's spells and kiting, its loot, its
   variants and its look. A new archetype is Java; a new mob of an existing one is YAML.
 - **Generated** (`generate/mobs.py`): `GeneratedMobs`, which belongs to `mob`, registers each entity type with its
-  `CustomMobSpec` (idle, sounds, death particles, melee, spells, kiting, variants) and gives it its attributes
+  `CustomMobSpec` (idle, sounds, death particles, melee, ranged, spells, kiting, variants) and gives it its attributes
   (`EntityAttributeCreationEvent`). Its loot table is vanilla's default, `realmforge:entities/<id>`, with one pool per
   drop, so each drop rolls on its own, and Looting raises a drop as vanilla's are raised (`looting_count`: vanilla's
   `enchanted_count_increase`; `looting_chance_percent`: `random_chance_with_enchanted_bonus`); its tags are
@@ -3417,8 +3435,8 @@ phases:
 ```
 
 - **Body and fight:** a boss's body is a custom mob of archetype `boss` (`content/mobs/`, [14.2](#142-custom-mobs)):
-  its name, hitbox, attributes at level 1, melee, sounds, death particles, loot and placeholder model, in `c:bosses`
-  by itself and seen from a vanilla boss's tracking range (10 chunks). Its fight is its entry in the server-only
+  its name, hitbox, attributes at level 1, melee or ranged, sounds, death particles, loot and placeholder model, in
+  `c:bosses` by itself and seen from a vanilla boss's tracking range (10 chunks). Its fight is its entry in the server-only
   datapack registry `realmforge:boss` (`boss/Boss`, [5.2](#52-our-datapack-registries)), which names the body's entity
   type; `boss/Bosses#of` finds the entry of an entity type through an index built once per registry. The pipeline
   allows one boss per body and a boss for every body, and checks the phases' spells (any targeting but `ally`).
@@ -3440,8 +3458,15 @@ phases:
   its own (`random_player`, `farthest_player`) or acts on itself (`self`). An area round itself (a spell on itself
   whose first effect is an area: a quake) it casts only while its target stands inside it, measured as the area
   measures (`SpellArea#reaches`: within its radius across the ground and within its height, half a block below its
-  middle to 3 above, RLM-506), so a target on a ledge or in a pit never makes it channel for nothing. Between casts it fights in melee; while a cast runs it stands and faces its target
-  (`BossHoldGoal`). Ground movement only: no flying bosses.
+  middle to 3 above, RLM-506), so a target on a ledge or in a pit never makes it channel for nothing.
+  Between casts it fights in melee or keeps its distance (below); while a cast runs it stands and faces its target (`BossHoldGoal`). Ground movement only: no flying bosses.
+- **Melee or ranged** (RLM-821): a boss's body names exactly one of the two. With `melee` it walks up to its target and
+  hits it, as Astone and the test titan do. With `ranged: {reach_blocks: 10}` (4 to 32, no farther than its abilities
+  reach) it never hits in melee and so has no `sounds.attack`: `BossRangedGoal` takes the melee goal's place. It stands
+  and faces its target while it sees it within `reach_blocks`, and walks towards one out of sight or farther away until
+  that is within 80 % of its reach, as a caster closes in (`CasterTactics`); it takes no kiting steps. Its way ends at
+  its arena's edge: a path is cut before its first spot outside. What moves it away from its enemies is a spell,
+  `realmforge:blink` ([11.3](#113-spell-entities)).
 - **Telegraphs** (research BM-2: heavy area attacks are telegraphed): every ability with a cast time is told by the
   cast (its sound, its animation, a projectile forming in its hands). While a boss casts a spell whose
   first effect is an area, a ring of dark grey dust marks that area's edge where it will land, every 4 ticks
@@ -3522,8 +3547,8 @@ phases:
 - **GameTests:** `BossGameTests` spawn the test titan and cover every phase change (the bar's title, the `on_enter`
   effect, the refused hit during the change), its ability cast at a target with its own cooldown, the reset outside the
   arena and after a fight, the refused hit from outside the arena, its fixed level, and that a boss summoned as
-  `/summon` does it never despawns; `AstoneGameTests` cover Astone (below); `ContentBossGameTests` compare the registry
-  with the generated expectations.
+  `/summon` does it never despawns; `RangedBossGameTests` cover the ranged test boss, the test oracle;
+  `AstoneGameTests` cover Astone (below); `ContentBossGameTests` compare the registry with the generated expectations.
 
 #### Astone, the Unbroken
 
@@ -5607,7 +5632,7 @@ that agents can read. So far:
   in `c:bosses`, that carries the core mod's boss bar ([14.3](#143-bosses)) without a fight of its own. It is always
   an adult on foot and never a zombie leader, it neither burns in daylight nor turns into a drowned, and it never
   despawns (RLM-482); `BossBarGameTests` test the bar on it. `/summon realmforge:test_titan` is the boss framework's
-  test boss (W5a, `content/bosses/test_titan.yaml`);
+  test boss (W5a, `content/bosses/test_titan.yaml`), and `/summon realmforge:test_oracle` its ranged one (RLM-821);
 - `/qa boss`, `/qa boss phase <phase>` and `/qa boss reset` (W5a): on the nearest boss within 64 blocks, show its phase,
   the time in it, a phase change in progress, its health and home; put it into a phase by id as the fight does (its
   `on_enter` spells and its phase change included), so a playtest reaches a late phase without the fight before it; or

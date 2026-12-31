@@ -148,6 +148,7 @@ from realmforge_tools.schema.spell import (
     APPLY_EFFECT,
     AREA,
     ATTRIBUTE_BONUS,
+    BLINK,
     CHARGE,
     CLEANSE,
     CONE,
@@ -1174,8 +1175,9 @@ _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
     TELEPORT: (GROUND_POINT, DIRECTION),
     DASH: (ENEMY, GROUND_POINT, DIRECTION, *_NPC),
     CHARGE: (ENEMY, *_NPC),
-    # It acts on the caster, whatever the spell targets.
+    # These act on the caster, whatever the spell targets.
     GAIN_RESOURCE: (SELF, ENEMY, ALLY, GROUND_POINT, DIRECTION, *_NPC),
+    BLINK: (SELF, ENEMY, ALLY, GROUND_POINT, DIRECTION, *_NPC),
 }
 # Vanilla's mobs without a spawn egg.
 _MOBS_WITHOUT_EGG = frozenset({"minecraft:giant", "minecraft:illusioner"})

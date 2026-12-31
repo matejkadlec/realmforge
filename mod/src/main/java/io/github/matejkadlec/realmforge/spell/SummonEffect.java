@@ -3,20 +3,13 @@ package io.github.matejkadlec.realmforge.spell;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
 import javax.annotation.Nullable;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -24,16 +17,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.monster.zombie.Zombie;
-import net.minecraft.world.level.NaturalSpawner;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * {@code realmforge:summon} (RLM-818): brings mobs that belong to the caster ({@link Summons}) onto free spots round the
  * target's position (the caster's feet, an enemy's, a ground point). A spot is a block's middle with a solid floor under
- * it and room for the mob's own size, touching no other creature, at most {@value #MAX_HEIGHT_OFFSET} blocks above or
- * below the caster's feet; the caster need not see it, but a caster with bounds ({@link Summons.Bounds}: a boss's arena)
+ * it and room for the mob's own size, touching no other creature, at most {@value StandingSpots#MAX_HEIGHT_OFFSET} blocks above or
+ * below the caster's feet; the caster need not see it, but a caster with bounds ({@link CasterBounds}: a boss's arena)
  * summons only inside them. A mob without a spot is left out, and so is one beyond {@link #cap}.
  *
  * @param entity the entity type of the mob
@@ -49,8 +40,6 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
     public static final double MAX_RADIUS = 16;
     public static final int MAX_ALIVE = 16;
     public static final int MAX_LIFETIME_TICKS = 12000;
-    /** How far above or below the caster's feet a summon may stand, in blocks. */
-    public static final int MAX_HEIGHT_OFFSET = 3;
 
     public static final MapCodec<SummonEffect> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     BuiltInRegistries.ENTITY_TYPE.byNameCodec().fieldOf("entity").forGetter(SummonEffect::entity),
@@ -131,51 +120,13 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
 
     /** The first of {@code floors} with room for {@code mob} and no other creature in it. */
     private static Optional<Vec3> spot(ServerLevel level, Mob mob, List<Vec3> floors) {
-        return floors.stream().filter(floor -> {
-            AABB box = mob.getDimensions(mob.getPose()).makeBoundingBox(floor);
-            return level.noCollision(mob, box) && !level.containsAnyLiquid(box)
-                    && level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive).isEmpty();
-        }).findFirst();
+        return floors.stream().filter(floor -> StandingSpots.hasRoom(level, mob, floor)).findFirst();
     }
 
-    /**
-     * The middles of the blocks within the radius of {@code around} that a mob can stand on, inside the caster's bounds:
-     * the columns in random order, and in each the heights nearest the caster's feet first.
-     */
+    /** The floors within the radius of {@code around} that lie inside the caster's bounds, in random order. */
     private List<Vec3> floors(EffectContext context, Vec3 around) {
-        ServerLevel level = context.level();
-        double feet = context.caster().getY();
-        List<Integer> heights = IntStream.rangeClosed(Mth.ceil(feet - MAX_HEIGHT_OFFSET),
-                Mth.floor(feet + MAX_HEIGHT_OFFSET)).boxed()
-                .sorted(Comparator.comparingDouble(y -> Math.abs(y - feet))).toList();
-        List<BlockPos> columns = new ArrayList<>();
-        for (int x = Mth.floor(around.x - radius); x <= Mth.floor(around.x + radius); x++) {
-            for (int z = Mth.floor(around.z - radius); z <= Mth.floor(around.z + radius); z++) {
-                if (Mth.lengthSquared(x + 0.5 - around.x, z + 0.5 - around.z) <= radius * radius) {
-                    columns.add(new BlockPos(x, 0, z));
-                }
-            }
-        }
-        Util.shuffle(columns, context.random());
-        List<Vec3> floors = new ArrayList<>();
-        for (BlockPos column : columns) {
-            for (int y : heights) {
-                BlockPos pos = column.atY(y);
-                Vec3 spot = Vec3.atBottomCenterOf(pos);
-                if (level.isLoaded(pos) && isFloor(level, pos)
-                        && (!(context.caster() instanceof Summons.Bounds bounds) || bounds.allowsSummonAt(spot))) {
-                    floors.add(spot);
-                }
-            }
-        }
-        return floors;
-    }
-
-    /** Whether the mob can stand in {@code pos}: a solid floor below, and nothing in it that blocks or hurts it. */
-    private boolean isFloor(ServerLevel level, BlockPos pos) {
-        BlockPos below = pos.below();
-        return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-                && NaturalSpawner.isValidEmptySpawnBlock(level, pos, level.getBlockState(pos),
-                        level.getFluidState(pos), entity);
+        return StandingSpots.floors(context.level(), entity, around, radius, context.caster().getY(),
+                        context.random())
+                .filter(spot -> !(context.caster() instanceof CasterBounds bounds) || bounds.holds(spot)).toList();
     }
 }

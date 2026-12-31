@@ -3,15 +3,12 @@ package io.github.matejkadlec.realmforge.spell;
 import com.google.common.collect.MapMaker;
 import io.github.matejkadlec.realmforge.combat.CombatConfig;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +17,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -50,16 +46,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class Summons {
     /** A summon goes once its owner has been out of its level for this long: 5 seconds. */
     static final int OWNERLESS_TICKS = 100;
-    /** How fast the burst of a summon that goes flies out, in blocks per tick, as a projectile's impact does. */
-    private static final double BURST_SPEED = 0.12;
     /** The summons in the server's levels, by identity: none outlives its level. */
     private static final Set<Mob> LIVE = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
-
-    /** A caster whose summons appear only within bounds: a boss's arena (architecture 4.4: lower asks higher). */
-    public interface Bounds {
-        /** Whether a summon of this caster may appear at {@code spot}. */
-        boolean allowsSummonAt(Vec3 spot);
-    }
 
     private Summons() {
     }
@@ -211,7 +199,7 @@ public final class Summons {
      * window lasts (architecture 9.4), or else whoever hurt them last.
      */
     @Nullable
-    private static LivingEntity enemyOf(LivingEntity owner) {
+    static LivingEntity enemyOf(LivingEntity owner) {
         if (owner instanceof Mob mob) {
             return mob.getTarget();
         }
@@ -264,29 +252,8 @@ public final class Summons {
         if (mob.level() instanceof ServerLevel level) {
             summoned(mob).flatMap(summoned -> Spells.get(level.registryAccess(), summoned.spell()))
                     .flatMap(spell -> spell.value().visuals())
-                    .ifPresent(visuals -> burst(level, mob, visuals.look().value()));
+                    .ifPresent(visuals -> LookBurst.send(level, mob, mob.position(), visuals.look().value()));
         }
         mob.discard();
-    }
-
-    /**
-     * Sends the look's burst over the mob's body. The server sends these particles, unlike a projectile's: a summon may be
-     * any entity type, whose client knows nothing of its spell. One packet per emitter and colour.
-     */
-    private static void burst(ServerLevel level, Mob mob, SpellLook look) {
-        for (SpellLook.Burst burst : look.burst()) {
-            Map<Integer, Integer> colors = new HashMap<>();
-            for (int n = 0; n < burst.count(); n++) {
-                colors.merge(look.color(mob.getRandom(), burst.colors()), 1, Integer::sum);
-            }
-            double across = mob.getBbWidth() / 2 * burst.spread();
-            double up = mob.getBbHeight() / 4 * burst.spread();
-            colors.forEach((color, count) -> {
-                Optional<ColorParticleOption> particle = TintedParticles.of(burst.particle(), color);
-                particle.ifPresent(option -> level.sendParticles(option, mob.getX(),
-                        mob.getY() + mob.getBbHeight() / 2, mob.getZ(), count, across, up, across,
-                        BURST_SPEED * burst.spread()));
-            });
-        }
     }
 }

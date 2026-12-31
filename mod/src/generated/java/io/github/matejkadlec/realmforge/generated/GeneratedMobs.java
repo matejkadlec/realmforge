@@ -39,6 +39,7 @@ public final class GeneratedMobs {
                     CustomMobSpec.id("realmforge:entity.astone.attack")),
             CustomMobSpec.id("realmforge:vaultstone"),
             new CustomMobSpec.Melee(40, 0.6),
+            Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
             new CustomMobSpec.Hands(2.5439, 5.0312));
@@ -58,6 +59,7 @@ public final class GeneratedMobs {
                     Optional.empty()),
             CustomMobSpec.id("realmforge:vaultstone"),
             new CustomMobSpec.Melee(20, 0.0),
+            Optional.empty(),
             List.of(GeneratedSpells.STONE_WARD, GeneratedSpells.STONEFORM), Optional.of(new KiteRules(2.0, 1.5)),
             List.of(), Optional.empty(),
             new CustomMobSpec.Hands(1.1908, 3.0));
@@ -77,6 +79,7 @@ public final class GeneratedMobs {
                     CustomMobSpec.id("realmforge:entity.hewn_sentinel.attack")),
             CustomMobSpec.id("realmforge:vaultstone_bricks"),
             new CustomMobSpec.Melee(30, 0.5),
+            Optional.empty(),
             List.of(), Optional.empty(),
             List.of(new CustomMobSpec.Variant("sapphire", 1), new CustomMobSpec.Variant("ruby", 1), new CustomMobSpec.Variant("topaz", 1)), Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 2)),
             new CustomMobSpec.Hands(1.5155, 3.0));
@@ -87,6 +90,26 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(1.2F, 3.0F)
                             .clientTrackingRange(8));
 
+    /** {@code realmforge:test_oracle} from {@code content/mobs/test_oracle.yaml}: boss, "Test Oracle". */
+    private static final CustomMobSpec TEST_ORACLE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
+            new CustomMobSpec.Sounds(Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(20, 0.0),
+            Optional.of(new CustomMobSpec.Ranged(10.0)),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(0.9202, 2.4062));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CustomMob>> TEST_ORACLE =
+            ENTITY_TYPES.registerEntityType("test_oracle",
+                    (type, level) -> Archetypes.create("boss", type, level, TEST_ORACLE_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(0.8F, 2.4F)
+                            .clientTrackingRange(10));
+
     /** {@code realmforge:test_titan} from {@code content/mobs/test_titan.yaml}: boss, "Test Titan". */
     private static final CustomMobSpec TEST_TITAN_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
             new CustomMobSpec.Sounds(Optional.empty(),
@@ -96,6 +119,7 @@ public final class GeneratedMobs {
                     Optional.empty()),
             Optional.empty(),
             new CustomMobSpec.Melee(30, 0.0),
+            Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
             new CustomMobSpec.Hands(1.6238, 3.1875));
@@ -108,7 +132,7 @@ public final class GeneratedMobs {
 
     /** Every mob above, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, TEST_TITAN);
+            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, TEST_ORACLE, TEST_TITAN);
 
     private GeneratedMobs() {
     }
@@ -147,6 +171,14 @@ public final class GeneratedMobs {
                 .add(Attributes.MOVEMENT_SPEED, 0.27)
                 .add(Attributes.FOLLOW_RANGE, 20.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
+                .build());
+        event.put(TEST_ORACLE.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 200.0)
+                .add(Attributes.ATTACK_DAMAGE, 6.0)
+                .add(Attributes.ARMOR, 4.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 32.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .build());
         event.put(TEST_TITAN.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 200.0)
