@@ -86,7 +86,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   (a boulder, then a quake and a rockfall, then cracked stone), and the Stone Heart and the twins' shards on every
   kill; `/summon realmforge:astone` until W6's altar; buffed for the M1 class checks (RLM-580: 1,500 health, triple
   damage, her hits ignoring 15 % of armor and draining 15 % more of a magic shield, her spells 30 %, half the armor
-  wear; 10 % Spell Resistance, RLM-616). A new player
+  wear; 10 % Spell Resistance, RLM-616). Eight status effects of ours change a fight (RLM-754): Weight of Stone from
+  Astone's Quake, Dampened from Stoneform, the Hewn Sentinel's Enraged below 30 % health and the Hewn Chanter's Stone
+  Ward on its kin; Rallied, Silenced, Disarmed and Petrified wait for their mobs (RLM-321, RLM-451). A new player
   creates a character (C1): the Human race and the Warrior and Mage classes, with their stats, starting kits and
   FTB Quests' Quest Book, and their specialization spell trees (C5, RLM-333): the spellbook (P) has a Spell Tree and a Spell Bar tab, a player
   picks a specialization there, which gives its first spell free, and plans points (1 per level from level 2), which

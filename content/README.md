@@ -276,13 +276,15 @@ Rules:
   `melee`, `caster` or `boss` (the body of a boss in `bosses/`, which hits in melee, guards its arena instead of an
   `idle` and joins `c:bosses` by itself). A melee mob's or a boss's `melee` sets its `attack_interval_seconds` (1 by
   default, vanilla's) and `knock_up_blocks`, how high each hit throws its target; a caster names its `spells` (each one
-  that targets an enemy and reaches farther than one kiting step) and its `kiting` (`step_blocks`, `speed_percent` of
+  that targets an enemy and reaches farther than one kiting step, or an area round itself with `kin`, which it casts
+  only while one of them lacks its effect, RLM-754) and its `kiting` (`step_blocks`, `speed_percent` of
   its walking speed: the quick step it takes between casts) under `caster`. `attributes` are its numbers at level 1,
   which its level scales like every hostile mob's, and may add `armor_shred_percent` (the share of a player's armor
   its hits ignore), `magic_shield_damage_percent` (how much more of a magic shield they drain; both RLM-580, Astone's
   15, which her spells add their own to), `armor_wear_reduction_percent` (how much less they wear a target's armor,
   RLM-580, Astone's 50) and `spell_resistance_percent` (how much less every magic school deals it, up to 75, RLM-616,
-  Astone's 10); `idle` is `stroll` (the default: wanders as vanilla's mobs do, at the
+  Astone's 10); `enrage` (`effect`, `below_health_percent`) gives it a status effect once, until it dies, when its
+  health falls below that share (RLM-754, the Hewn Sentinel's Enraged; never a boss); `idle` is `stroll` (the default: wanders as vanilla's mobs do, at the
   Zombified Piglin's speed, so its `movement_speed` is how fast it fights) or `guard` (stands at the spot where it first
   stood and walks back to it); `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
@@ -670,7 +672,11 @@ Rules:
   effect its holder never takes while it lasts (Stun Immunity's `realmforge:stunned`, RLM-615; beneficial or neutral,
   and it needs no modifiers). `on_bosses` (`duration_percent`, `immunity`, `immunity_seconds`) makes it last that share
   on every boss and then gives the boss the `immunity`, an effect of ours whose `immune_to` names this one, for that
-  time (Stunned and Frozen: 50 % and 10 s, RLM-615). `tags` puts it into mob effect tags of ours (RLM-601):
+  time (Stunned, Frozen, Petrified, Silenced and Disarmed: 50 % and 10 s, RLM-615). Five fields hinder or shield the
+  holder (RLM-754): `silence: true` (no spells, and a cast is interrupted), `damage_taken` (`percent`, the share of the
+  damage it still takes, and optionally `hits`: only that many hits of an attacker are lowered, then the effect ends),
+  `weapon_damage_percent` (the share its weapon hits deal), `rage_gained_percent` (the share of rage it gains) and
+  `no_sprint: true`; all but `damage_taken` are harmful only. `look: stone` draws the holder in stone (Petrified). `tags` puts it into mob effect tags of ours (RLM-601):
   `realmforge:bleeds` holds every bleed, and an effect of it must have `stacks` of `realmforge:physical` with
   `ignores_armor: true`; content and code that ask about a kind of effect name the tag (a boss's
   `immune_to: ["#realmforge:bleeds"]`). A spell applies one through `realmforge:apply_effect`, for a whole number of its intervals. The
@@ -807,7 +813,9 @@ Rules:
   origin; its own `effects` on every enemy whose hitbox it holds, none behind a wall; an optional `sound` and a block's
   break `particles` through it: Cone of Cold); `realmforge:area` (`radius`, `duration_seconds`, `interval_seconds`, `affects: enemies` or
   `allies`, its own `effects` on each of them inside as it appears and then at every interval, once per interval
-  of its duration, and an optional `ring_color`, the dust ring that shows its edge instead of purple sparks) at the
+  of its duration, an optional `ring_color`, the dust ring that shows its edge instead of purple sparks, and with
+  `affects: allies` an optional `kin`, an entity type tag of the creatures it helps instead of the caster's team, in its
+  sight and without the caster: a mob's Stone Ward, RLM-754) at the
   caster's feet, an enemy's or a ground point; `realmforge:teleport` (the caster to a ground
   point, or along a direction as far as its range and blocks allow); `realmforge:dash` (`strength`, a burst of
   speed in blocks per tick toward an enemy, a ground point or along a direction); `realmforge:charge` (RLM-543, at an

@@ -395,6 +395,30 @@ def test_a_caster_kites(repo: RepoPaths) -> None:
     assert "List.of(GeneratedSpells.STONEFORM), Optional.of(new KiteRules(2.0, 1.5))" in registrations
 
 
+def test_a_caster_may_help_its_kin_beside_a_spell_at_an_enemy(repo: RepoPaths) -> None:
+    """RLM-754: Stone Ward is an area round its caster that helps creatures of a tag."""
+    mob(repo, "hewn_brute", caster("realmforge:stone_ward, realmforge:stoneform"))
+    registrations = generate(repo)[REGISTRATIONS].decode()
+    assert "List.of(GeneratedSpells.STONE_WARD, GeneratedSpells.STONEFORM)" in registrations
+    mob(repo, "hewn_brute", caster("realmforge:stone_ward"))
+    assert_problem(repo, "caster.spells: every spell helps its kin: a caster needs one that targets an enemy")
+
+
+def test_a_mob_enrages_with_an_effect(repo: RepoPaths) -> None:
+    mob(repo, "hewn_brute", MELEE + "enrage: {effect: realmforge:enraged, below_health_percent: 30}\n")
+    files = generate(repo)
+    registrations = files[REGISTRATIONS].decode()
+    assert 'Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3))' in registrations
+    assert '"realmforge:enraged", 0.3)' in files[EXPECTATIONS].decode()
+    mob(repo, "hewn_brute", MELEE + "enrage: {effect: realmforge:furious, below_health_percent: 30}\n")
+    assert_problem(repo, "enrage.effect: unknown id 'realmforge:furious'")
+
+
+def test_a_boss_does_not_enrage() -> None:
+    with pytest.raises(ValueError, match="a boss has phases instead of enrage"):
+        mob_model(archetype="boss", enrage={"effect": "realmforge:enraged", "below_health_percent": 30})
+
+
 @pytest.mark.parametrize("build", ["humanoid", "slim", "golem"])
 @pytest.mark.parametrize(
     "size", [{"width": 0.3, "height": 0.3}, {"width": 0.9, "height": 2.2}, {"width": 4, "height": 6}]

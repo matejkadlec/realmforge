@@ -7,7 +7,7 @@ images before they are processed into game textures. Nothing here is loaded by t
 | Path | What |
 | --- | --- |
 | `branding/` | the logos and the icon at full size, not game textures: no palette, no grid ([Branding](#branding), below) |
-| `draw/` | **the scripts that draw our pictures** with draw-with-python, one per picture or family (`arms_icons.py`: seven of the Arms Warrior's spell icons, RLM-701). `uv run rf art draw <script>` writes their PNGs into `textures/` (Texture pipeline, below) |
+| `draw/` | **the scripts that draw our pictures** with draw-with-python, one per picture or family (`arms_icons.py`: seven of the Arms Warrior's spell icons, RLM-701; `effect_icons.py`: eight status effects' icons, RLM-754). `uv run rf art draw <script>` writes their PNGs into `textures/` (Texture pipeline, below) |
 | `models/entity/` | the custom mobs' own models and textures (`content/mobs/` with `model.art`): `<id>.geo.json` and `<id>.png`, or `<id>_<variant>.png` for each variant (mob models, below) |
 | `models/spell/` | the spell models of shape `cubes` (`content/spell_models/`): `<id>.geo.json`, Bedrock geometry from Blockbench or a script, which `rf gen` turns into the game's GeckoLib model (spell models, below) |
 | `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture stays in its colours (Texture pipeline, step 2), except the mobs' (`models/entity/`) |

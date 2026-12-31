@@ -56,6 +56,9 @@ public final class GeneratedTexts {
     /** {@code cast.realmforge.passive} from {@code content/texts/cast.yaml}: "That spell is passive" */
     public static final String CAST_PASSIVE = "cast.realmforge.passive";
 
+    /** {@code cast.realmforge.silenced} from {@code content/texts/cast.yaml}: "You are silenced" */
+    public static final String CAST_SILENCED = "cast.realmforge.silenced";
+
     /** {@code cast.realmforge.stunned} from {@code content/texts/cast.yaml}: "You are stunned" */
     public static final String CAST_STUNNED = "cast.realmforge.stunned";
 

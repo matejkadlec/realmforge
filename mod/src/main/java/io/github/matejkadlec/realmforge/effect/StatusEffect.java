@@ -23,7 +23,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
  * stats of the caster that applied it ({@link EffectTicks}), damage over time kept per caster's spell
  * ({@link StackedDamage}, RLM-539), whether it stuns ({@link Stuns}, C4), how clients draw its holder ({@link Look}),
  * the chance that damage ends it ({@link DamageBreaks}, RLM-542), the effect its holder is immune to while it lasts
- * ({@link Immunities}) and how it works on a boss ({@link OnBosses}, RLM-615).
+ * ({@link Immunities}), how it works on a boss ({@link OnBosses}, RLM-615), the share of damage its holder takes
+ * ({@link DamageTaken}, RLM-754) and what it keeps its holder from doing ({@link Hindrances}, RLM-754).
  */
 public class StatusEffect extends MobEffect {
     private final Optional<Periodic> periodic;
@@ -33,6 +34,11 @@ public class StatusEffect extends MobEffect {
     private double breakChance;
     private Optional<Identifier> immuneTo = Optional.empty();
     private Optional<OnBosses> onBosses = Optional.empty();
+    private boolean silences;
+    private Optional<DamageTaken> damageTaken = Optional.empty();
+    private double weaponDamage = 1;
+    private double rageGained = 1;
+    private boolean noSprint;
 
     public StatusEffect(MobEffectCategory category, int color, Optional<Periodic> periodic) {
         super(category, color);
@@ -122,6 +128,64 @@ public class StatusEffect extends MobEffect {
         return onBosses;
     }
 
+    /** Makes it a silence ({@link Hindrances}, RLM-754); the generated registration calls it. */
+    public StatusEffect silences() {
+        silences = true;
+        return this;
+    }
+
+    /** Whether it is a silence: its holder casts no spells. */
+    public boolean isSilence() {
+        return silences;
+    }
+
+    /**
+     * Makes its holder take only {@code share} of the damage ({@link DamageShares}, RLM-754): of the next {@code hits}
+     * hits, after which it ends, or of all damage when {@code hits} is 0. The generated registration calls it.
+     */
+    public StatusEffect damageTaken(double share, int hits) {
+        damageTaken = Optional.of(new DamageTaken(share, hits));
+        return this;
+    }
+
+    /** The share of the damage its holder takes, if it lowers any. */
+    public Optional<DamageTaken> damageTaken() {
+        return damageTaken;
+    }
+
+    /** Makes its holder's weapon hits deal only {@code share} of their damage; the generated registration calls it. */
+    public StatusEffect weaponDamage(double share) {
+        weaponDamage = share;
+        return this;
+    }
+
+    /** The share of their damage its holder's weapon hits deal; 1 when it leaves them alone. */
+    public double weaponDamage() {
+        return weaponDamage;
+    }
+
+    /** Makes its holder gain only {@code share} of its rage; the generated registration calls it. */
+    public StatusEffect rageGained(double share) {
+        rageGained = share;
+        return this;
+    }
+
+    /** The share of the rage it would gain that its holder gains; 1 when it leaves it alone. */
+    public double rageGained() {
+        return rageGained;
+    }
+
+    /** Keeps its holder from sprinting; the generated registration calls it. */
+    public StatusEffect noSprint() {
+        noSprint = true;
+        return this;
+    }
+
+    /** Whether its holder cannot sprint. */
+    public boolean stopsSprint() {
+        return noSprint;
+    }
+
     /** Whether it is a stun: its holder neither attacks nor casts, and a mob's AI stands still. */
     public boolean isStun() {
         return stuns;
@@ -190,10 +254,30 @@ public class StatusEffect extends MobEffect {
         }
     }
 
+    /**
+     * The share of the damage its holder takes (RLM-754, {@link DamageShares}).
+     *
+     * @param share the share it still takes, a fraction below 1
+     * @param hits how many hits it lowers before it ends (Stone Ward), 0 for all damage as long as it lasts (Petrified)
+     */
+    public record DamageTaken(double share, int hits) {
+        /** Whether it ends after a number of hits. */
+        public boolean countsHits() {
+            return hits > 0;
+        }
+
+        /** Whether it lowers a damage: a ward only an attacker's hit, any other whatever can be stopped. */
+        boolean lowers(boolean hit, boolean stoppable) {
+            return countsHits() ? hit : stoppable;
+        }
+    }
+
     /** How clients draw the holder of an effect, which they learn through {@code realmforge:effect_looks}. */
     public enum Look implements StringRepresentable {
         /** Frozen (RLM-539, Matěj, 2026-10-30): its body covered in Packed Ice, and shivering from the cold. */
-        ICE("ice");
+        ICE("ice"),
+        /** Petrified (RLM-754): its body covered in stone. */
+        STONE("stone");
 
         public static final Codec<Look> CODEC = StringRepresentable.fromEnum(Look::values);
         public static final StreamCodec<ByteBuf, Look> STREAM_CODEC = ByteBufCodecs.idMapper(

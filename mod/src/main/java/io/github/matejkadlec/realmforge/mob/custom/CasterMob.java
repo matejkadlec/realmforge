@@ -31,14 +31,15 @@ public class CasterMob extends CustomMob {
     }
 
     /**
-     * The shortest reach of its spells, in blocks: within it, every one of them reaches its target. 0 when none of them
-     * exists.
+     * The shortest reach of its spells, in blocks: within it, every one of them reaches its target. A spell on the caster
+     * itself (Stone Ward's area, RLM-754) reaches nobody and does not count. 0 when no other exists.
      */
     public double reach() {
         if (reach < 0) {
             reach = spec().spells().stream()
                     .flatMap(spell -> Spells.get(registryAccess(), spell).stream())
                     .mapToDouble(spell -> spell.value().targeting().reach(this))
+                    .filter(blocks -> blocks > 0)
                     .min().orElse(0);
         }
         return reach;

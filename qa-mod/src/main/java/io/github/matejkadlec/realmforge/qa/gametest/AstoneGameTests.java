@@ -40,7 +40,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -230,8 +229,8 @@ public final class AstoneGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(astone.castAnimation(),
                         Optional.of(SpellCast.Animation.SLAM), "she slams her fists"))
-                .thenWaitUntil(() -> helper.assertTrue(husk[0].hasEffect(MobEffects.SLOWNESS),
-                        "her quake slowed the husk"))
+                .thenWaitUntil(() -> helper.assertTrue(husk[0].hasEffect(GeneratedEffects.WEIGHT_OF_STONE),
+                        "her quake laid the Weight of Stone on the husk"))
                 .thenExecute(() -> {
                     helper.assertTrue(husk[0].getHealth() < HUSK_HEALTH, "her first slam hurt the husk");
                     firstSlam[0] = husk[0].getHealth();

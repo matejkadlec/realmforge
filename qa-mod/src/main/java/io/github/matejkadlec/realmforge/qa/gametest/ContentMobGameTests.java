@@ -96,6 +96,10 @@ public final class ContentMobGameTests {
                     expected.deathParticles(), id + " death particles");
             helper.assertValueEqual(spec.hands(), new CustomMobSpec.Hands(expected.handsAhead(), expected.handsUp()),
                     id + " hands");
+            helper.assertValueEqual(spec.enrage().map(rule -> rule.effect().toString()).orElse(""),
+                    expected.enrageEffect(), id + " enrages with");
+            assertClose(helper, spec.enrage().map(CustomMobSpec.Enrage::belowHealth).orElse(0.0),
+                    expected.enrageBelow(), id + " enrages below");
             spec.deathParticles().ifPresent(block -> helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(block),
                     id + " bursts into the particles of " + block + ", which is no block"));
             for (String tag : expected.tags()) {

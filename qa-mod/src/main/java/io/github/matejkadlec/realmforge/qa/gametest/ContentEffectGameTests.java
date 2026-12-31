@@ -6,6 +6,7 @@ import io.github.matejkadlec.realmforge.effect.StackedDamage;
 import io.github.matejkadlec.realmforge.effect.StatusEffect;
 import io.github.matejkadlec.realmforge.generated.GeneratedEffects;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedEffectExpectations;
+import io.github.matejkadlec.realmforge.qa.generated.GeneratedEffectExpectations.DamageTakenExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedEffectExpectations.EffectExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedEffectExpectations.ModifierExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedEffectExpectations.OnBossesExpectation;
@@ -26,8 +27,8 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 /**
  * C3c (RLM-26): every status effect of {@code content/effects/} is registered as its YAML says
  * ({@link GeneratedEffectExpectations}): category, particle colour, modifiers at the first level, damage or healing
- * over time, stacks of damage over time (RLM-539), the immunities and the rules on bosses (RLM-615), and a name in
- * the lang file.
+ * over time, stacks of damage over time (RLM-539), the immunities and the rules on bosses (RLM-615), the
+ * hindrances and shares of damage (RLM-754), and a name in the lang file.
  */
 public final class ContentEffectGameTests {
     private ContentEffectGameTests() {
@@ -58,6 +59,12 @@ public final class ContentEffectGameTests {
                     id + " immune to");
             helper.assertValueEqual(status.onBosses().map(ContentEffectGameTests::onBosses), expected.onBosses(),
                     id + " on bosses");
+            helper.assertValueEqual(status.isSilence(), expected.silence(), id + " silences");
+            helper.assertValueEqual(status.damageTaken().map(taken -> new DamageTakenExpectation(taken.share(),
+                    taken.hits())), expected.damageTaken(), id + " damage taken");
+            helper.assertValueEqual(status.weaponDamage(), expected.weaponDamage(), id + " weapon damage");
+            helper.assertValueEqual(status.rageGained(), expected.rageGained(), id + " rage gained");
+            helper.assertValueEqual(status.stopsSprint(), expected.noSprint(), id + " stops sprinting");
             // RLM-601: the mob effect tags of ours it is in, from the generated tag files.
             List<String> tags = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(status).tags()
                     .map(tag -> tag.location().toString()).filter(tag -> tag.startsWith(Realmforge.MOD_ID + ":"))

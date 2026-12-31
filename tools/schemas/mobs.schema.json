@@ -17,7 +17,7 @@
           "description": "Its step between two casts; without it, it stands where it cast."
         },
         "spells": {
-          "description": "Its spells, by id (realmforge:<id>), most important first. Each targets an enemy.",
+          "description": "Its spells, by id (realmforge:<id>), most important first. Each targets an enemy, or is an area round itself that helps its kin (an area's kin, RLM-754), which it casts only while one near it lacks the help; at least one targets an enemy.",
           "items": {
             "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
             "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
@@ -57,6 +57,31 @@
         "max"
       ],
       "title": "DropCountDef",
+      "type": "object"
+    },
+    "EnrageDef": {
+      "additionalProperties": false,
+      "description": "An effect the mob gives itself once in its life, when its health falls below a share (RLM-754; the Hewn\nSentinel's Enraged). It lasts until the mob dies.",
+      "properties": {
+        "below_health_percent": {
+          "description": "The share of its max health below which it gets the effect, in percent.",
+          "exclusiveMaximum": 100,
+          "exclusiveMinimum": 0,
+          "title": "Below Health Percent",
+          "type": "number"
+        },
+        "effect": {
+          "description": "The status effect it gets, e.g. realmforge:enraged.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Effect",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect",
+        "below_health_percent"
+      ],
+      "title": "EnrageDef",
       "type": "object"
     },
     "KitingDef": {
@@ -575,6 +600,18 @@
       "default": null,
       "description": "A block, e.g. realmforge:vaultstone: the mob breaks apart into its particles when it dies, as a mined block does, and its body is gone at once.",
       "title": "Death Particles"
+    },
+    "enrage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EnrageDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "An effect it gives itself once, when its health falls below a share (RLM-754). Not for a boss, whose phases do that."
     },
     "id": {
       "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",

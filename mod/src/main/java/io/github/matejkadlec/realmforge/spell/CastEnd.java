@@ -32,7 +32,9 @@ public enum CastEnd implements StringRepresentable {
     /** The caster has less of the spell's resource than a channel's next second costs. */
     NOT_ENOUGH_RESOURCE("not_enough_resource", false),
     /** A stun (C4) interrupted it, whether the spell may be cast while moving or not. */
-    STUNNED("stunned", true);
+    STUNNED("stunned", true),
+    /** A silence (RLM-754) interrupted it, as a stun does. */
+    SILENCED("silenced", true);
 
     private final String serializedName;
     private final boolean interrupt;

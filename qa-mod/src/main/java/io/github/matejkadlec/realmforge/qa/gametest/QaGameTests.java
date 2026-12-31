@@ -97,6 +97,7 @@ public final class QaGameTests {
             FrozenAndBleedingGameTests.class,
             GearGameTests.class,
             FtbTeamsGameTests.class,
+            HindranceGameTests.class,
             HurtCooldownGameTests.class,
             InstantAnimationGameTests.class,
             InventorySortingGameTests.class,

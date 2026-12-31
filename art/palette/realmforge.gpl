@@ -209,3 +209,29 @@ Columns: 8
 162  98  24	ground gold 4
 206 142  44	ground gold 5
 244 196  92	ground gold 6
+# The materials and grounds of the status effect icons of RLM-754 (art/draw/effect_icons.py): warm carved stone, a
+# spell's cold blue and violet, and three quiet grounds.
+ 26  24  26	icon stone 1
+ 56  53  54	icon stone 2
+ 92  88  86	icon stone 3
+134 128 122	icon stone 4
+178 171 161	icon stone 5
+222 216 204	icon stone 6
+ 22  26  66	icon mana 1
+ 38  54 124	icon mana 2
+ 56  92 186	icon mana 3
+ 92 144 232	icon mana 4
+150 198 252	icon mana 5
+216 238 255	icon mana 6
+ 20  18  18	ground grey 1
+ 34  31  31	ground grey 2
+ 50  46  45	ground grey 3
+ 70  65  62	ground grey 4
+ 94  88  82	ground grey 5
+124 116 107	ground grey 6
+ 10  12  30	ground blue 1
+ 18  22  52	ground blue 2
+ 26  34  78	ground blue 3
+ 36  52 108	ground blue 4
+ 52  76 142	ground blue 5
+ 78 108 178	ground blue 6

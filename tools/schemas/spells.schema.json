@@ -192,6 +192,21 @@
           "title": "Interval Seconds",
           "type": "number"
         },
+        "kin": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An entity type tag, e.g. realmforge:stone_creatures: with affects: allies, its effects act on the entities of the tag in the caster's sight, not on the caster itself, instead of on its team (RLM-754: a mob has no team; the Hewn Chanter's Stone Ward).",
+          "title": "Kin"
+        },
         "radius": {
           "description": "In blocks, at most 16.",
           "exclusiveMinimum": 0,

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# The chief's shout puts heart into the raiders round him (RLM-754, table B): 10 % more attack damage. The Ominous Chief
+# will give it to the illagers near him (RLM-321).
+id: rallied
+name: {en_us: Rallied}
+category: beneficial
+color: "#E0A030"
+modifiers:
+  - {attribute: minecraft:attack_damage, operation: add_multiplied_total, amount_percent: 10}

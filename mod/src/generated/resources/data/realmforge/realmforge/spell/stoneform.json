@@ -41,6 +41,13 @@
           "amount": 4.0,
           "per_level": 0,
           "type": "realmforge:damage"
+        },
+        {
+          "type": "realmforge:apply_effect",
+          "effect": "realmforge:dampened",
+          "duration_ticks": 120,
+          "amplifier": 0,
+          "stronger_at_levels": []
         }
       ],
       "spares": "realmforge:stone_creatures",

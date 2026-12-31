@@ -1561,7 +1561,7 @@ during the cast and an impact sound of its own, from the parts of the spell visu
   even from the spell bar, whose casts may replace one. Turning an aura on turns off every other aura of its group (one
   stance at a time, dual spec included), and turning one on, off or switching starts `Aura#COOLDOWN_TICKS` (3 minutes)
   on every aura spell of the data, whatever its group, which Cooldown Reduction never shortens; while it runs, or while
-  the player is stunned, a toggle is refused (`ON_COOLDOWN`, `STUNNED`). The spellbook saves which auras are on
+  the player is stunned or silenced, a toggle is refused (`ON_COOLDOWN`, `STUNNED`, `SILENCED`). The spellbook saves which auras are on
   (`Spellbook#auras`, [7](#7-player-state)), copied on death, so an aura stays on through death and relog, and leaves
   with its spell when the player forgets it. While it is on, `spell/Passives` treats its bonus as a passive spell's at
   its rank: modifiers, spell damage, crit chance, procs, all paused (never off, no cooldown) while its weapon condition
@@ -1622,7 +1622,7 @@ component lists spells granted while equipped or on use): the vision's "some fro
    and a bolt homes in on it ([ADR 0055](decisions/0055-aim-assistance-for-a-players-enemy-spells.md), below).
 2. `SpellCaster` checks: the spell is known, off cooldown and global cooldown, the resource suffices, a targeted
    spell's target is in range and line of sight, a player holds what the spell `requires` (11.1), and the caster is
-   not silenced, stunned (but for a spell `castable_while_stunned`, C4) or already casting. A
+   not silenced or stunned (but for a spell `castable_while_stunned`, C4, RLM-754) or already casting. A
    direction or a ground point never refuses a cast for its target (spell aiming, below).
 3. Instant spells run now, and a player's arms play the spell's animation for half a second, during which they
    cannot melee (RLM-641, below). A spell the spell bar asks for while a cast has less than a quarter of a second left waits
@@ -1907,7 +1907,9 @@ type only for genuinely new behaviour.
 - **`realmforge:area`** (`AreaEffect`, `SpellArea`): a zone at the target's position (the caster's feet, an enemy's,
   a ground point) with a `radius`, which runs its own effects on every enemy (or, with `affects: allies`, ally)
   standing within the radius of its middle, from half a block below it to 3 blocks above: on its first tick, then
-  every `interval_ticks`, once per interval of its `duration_ticks` (a whole number of intervals). It acts as it
+  every `interval_ticks`, once per interval of its `duration_ticks` (a whole number of intervals). With `affects:
+  allies` it may name its `kin` (RLM-754), an entity type tag: a mob has no allies of its own, so its area helps the
+  entities of the tag in its sight, never itself (the Hewn Chanter's Stone Ward on `#realmforge:stone_creatures`). It acts as it
   appears (RLM-436): Test Scorch, 3 s of 1 s, pulses at 0, 1 and 2 s and is gone at 3 s. Its client draws its ring
   from its first tick: dust in the area's `ring_color` (synced with its radius; Astone's grey, RLM-491), or purple
   sparks without one, until C6 (RLM-29).
@@ -2188,6 +2190,33 @@ changes nothing. Such an effect needs no modifiers and is never harmful. An effe
 an effect of ours whose `immune_to` names it (validation checks the pair). The boss framework applies it
 ([14.3](#143-bosses)). `ContentEffectGameTests` checks both fields against the content, and `BossControlGameTests` the
 rule on Astone.
+
+**In code (RLM-754): hindrances and shares of damage.** Five more fields of an effect, each read by the system it
+bears on, so an effect stays data:
+
+- `silence` (Silenced): the spell engine refuses its holder's casts and auras (`CastFailure.SILENCED`) and interrupts the
+  cast in progress (`CastEnd.SILENCED`: the interrupt sound, and half of a swing's cost and cooldown back, as for a
+  stun). Weapons, food, potions and a proc's own cast go on, and a spell `castable_while_stunned` is cast (Will To
+  Survive, which breaks it). It holds for players, mobs and bosses alike.
+- `damage_taken` (`effect/DamageShares`, at `LivingDamageEvent.Pre`: after armor and resistances, before a magic
+  shield): its holder takes only `percent` of the damage. With `hits` it is a ward (Stone Ward, 3): only an
+  attacker's hit that deals damage is lowered and counted, a damage over time's tick and the world's damage pass whole
+  and use nothing up, and the last hit ends it. `realmforge:effect_hits` (`effect/EffectHits`, saved, never synced)
+  counts them, from the start at every application. Without `hits` (Petrified) it lowers every damage but `/kill`'s and
+  the void's.
+- `weapon_damage_percent` (Disarmed; `DamageShares` too): its holder's melee hits and projectiles deal that share; a hit
+  of a school, a Warrior's swing included, deals all.
+- `rage_gained_percent` (Dampened): `Resources#gain`, the way rage from hits and from `gain_resource` goes, keeps that
+  share; the loss out of combat stays. Mana regeneration is a stat, so Dampened lowers it with a modifier.
+- `no_sprint` (Weight of Stone): `mixin/PlayerSprintMixin` adds it to `Player#isMobilityRestricted`, vanilla's rule for
+  Blindness, which a client asks before and during its player's sprint.
+
+`look: stone` (Petrified) draws a vanilla mob or a player in vanilla's Stone as `ice` does in Packed Ice, without the
+shiver; our GeckoLib mobs show nothing of it yet. Petrified, Silenced and Disarmed have `on_bosses` as Stunned has, each
+with its own immunity. Today's givers: Astone's Quake (Weight of Stone, 2 s), Stoneform (Dampened, 6 s), the Hewn
+Sentinel (Enraged) and the Hewn Chanter (Stone Ward, at most 10 s); Rallied and Silenced wait for the Ominous Chief
+(RLM-321), Disarmed and Petrified for the Halls of Halcyar (RLM-451). `HindranceGameTests` covers what each changes and
+that it ends cleanly, and the givers; `BossControlGameTests` the three rules on Astone.
 
 ### 11.5 Resources, cooldowns, modifiers
 
@@ -3260,7 +3289,13 @@ holds the same text. New feedback on a mob goes into both in the same run.
     walks to the first one that a short path reaches and that keeps the target in sight, at the YAML's speed. Any
     mob's goal can kite with the same two classes and its own `KiteRules`.
   Validation lets a caster name only spells that target an enemy (`enemy`, `current_target`, `random_player`,
-  `farthest_player`) and reach farther than one step of its kiting.
+  `farthest_player`) and reach farther than one step of its kiting, or that help its kin: an area round itself with
+  `kin` ([11.3](#113-effects-and-projectiles), RLM-754). Such a spell counts for no reach, and `CasterFightGoal` casts it
+  only while a creature of that tag stands inside and in sight without the effect it gives (`SpellArea#hasKinToHelp`):
+  the Hewn Chanter's Stone Ward, which it lists before Stoneform.
+- **Enraging** (RLM-754): `enrage` (`effect`, `below_health_percent`; `CustomMobSpec.Enrage`) gives a mob an effect
+  without end once in its life, when its health falls below that share (the Hewn Sentinel's Enraged below 30 %; saved
+  as `realmforge:enraged`). A boss has phases instead.
 - **Sounds:** a mob's YAML names its sound events, our own from `content/sounds/` (`realmforge:entity.<mob>.<name>`,
   vanilla's sounds remapped, [ADR 0007](decisions/0007-asset-pipeline.md)) or vanilla's; steps play at full volume, as
   the event carries its own, and `step: silent` walks without a sound. A melee mob's `attack` plays as it swings
@@ -3475,7 +3510,7 @@ Matěj, 2026-11-04, RLM-616: a Mage in full netherite needed about 31 Frostbolts
 | Phase | Enters | `on_enter` | Abilities |
 | --- | --- | --- | --- |
 | The Weighing | at the start | - | Hurled Boulder: a 2 s cast that forms a boulder in her hands, then a dodgeable projectile (physical, a throw back) |
-| Quaking Stone | below 60 % health | Shockwave: throws back every enemy within 8 blocks, no damage | Quake (a 3 s channel in which she slams her fists, every 0.75 s an area of 5 round her: damage and 1.5 s of Slowness for whoever stays inside), Rockfall (a 2 s cast, an area of 3 where her target stood when she began), Hurled Boulder |
+| Quaking Stone | below 60 % health | Shockwave: throws back every enemy within 8 blocks, no damage | Quake (a 3 s channel in which she slams her fists, every 0.75 s an area of 5 round her: damage and 2 s of the Weight of Stone, RLM-754, for whoever stays inside), Rockfall (a 2 s cast, an area of 3 where her target stood when she began), Hurled Boulder |
 | Breaking Point | below 25 % health | Cracked Stone: her own effect `realmforge:cracked_stone` for 60 s, +30 % attack damage, +25 % speed, -50 % armor | Cracked Stone again before it wears off, Quake, Rockfall, Hurled Boulder |
 
 She drops the Stone Heart, the Sun Signet Shard and the Ice Signet Shard at 100 % on every kill (Matěj, 2026-10-25
@@ -5012,11 +5047,12 @@ content.
 
 Last resort, only where no event or API exists. Each one sits in `mixin/` (or the access transformer file) with a
 comment saying why, and gets a test. A mod lists its mixins in `<modid>.mixins.json`, which `neoforge.mods.toml`
-names under `[[mixins]]`. The core mod has twelve: `RangedAttributeAccessor`, which raises attribute caps
+names under `[[mixins]]`. The core mod has thirteen: `RangedAttributeAccessor`, which raises attribute caps
 ([8.4](#84-caps)) and caps two of Apothic Attributes' down ([19.4](#194-optional-integrations)),
 `PlayerBlockActionMixin`, which lets Adventure mode break the allowlist inside instances ([15.5](#155-instances)),
 `PlayerExhaustionMixin`, which lowers a player's food exhaustion by their Stamina ([8.1](#81-the-attribute-set);
-`StaminaGameTests`), and `InventorySortingStacksMixin`, which keeps a stack that Inventory Sorting's sort would only
+`StaminaGameTests`), `PlayerSprintMixin`, which keeps a player from sprinting under an effect with `no_sprint`
+([11.4](#114-status-effects), RLM-754; `HindranceGameTests`), and `InventorySortingStacksMixin`, which keeps a stack that Inventory Sorting's sort would only
 replace with an identical copy, so an open backpack stays open ([19.4](#194-optional-integrations), RLM-519;
 `InventorySortingGameTests`). It targets another mod's class by name and is `@Pseudo`, so the core mod loads without
 Inventory Sorting; with it, its injector is required, so a changed target fails at load. `MobStunMixin` skips a

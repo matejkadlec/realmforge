@@ -921,6 +921,22 @@ def test_expectations_of_spell_entities_hold_their_effects(repo: RepoPaths) -> N
     assert 'new EffectExpectation("realmforge:teleport", Map.of(), Map.of(), List.of())' in expectations
 
 
+# RLM-754: an area that helps a tag of creatures
+
+
+def test_an_areas_kin_are_allies_of_a_known_tag(repo: RepoPaths) -> None:
+    ward = repo.content / "spells" / "stone_ward.yaml"
+    text = ward.read_text()
+    area = json.loads(generate(repo)[f"{SPELL_DATA}/stone_ward.json"])["effects"][0]
+    assert (area["affects"], area["kin"]) == ("allies", "realmforge:stone_creatures")
+    ward.write_text(text.replace("kin: realmforge:stone_creatures", "kin: minecraft:illager"))
+    load_and_validate(repo)
+    ward.write_text(text.replace("kin: realmforge:stone_creatures", "kin: realmforge:glass_creatures"))
+    assert_problem(repo, "effects.0.kin: no mob in content/mobs/ is tagged realmforge:glass_creatures")
+    ward.write_text(text.replace("affects: allies", "affects: enemies"))
+    assert_problem(repo, "kin names whom an area helps: give it affects: allies")
+
+
 # C3a-4 (RLM-212): the NPC targeting types
 
 NPC_TARGETING = ["realmforge:current_target", "realmforge:random_player", "realmforge:farthest_player"]

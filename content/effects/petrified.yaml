@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# Turned to stone (RLM-754, table B): a stun, so its holder neither moves, attacks nor casts, but stone is hard, so
+# everything it takes, a damage over time included, deals half. Its body is covered in stone while it lasts. On a boss it
+# lasts half as long, and then the boss is immune to it for 10 s (RLM-615). Halcyar's heavy charge will give it
+# (RLM-451), and Will To Survive breaks it.
+id: petrified
+name: {en_us: Petrified}
+category: harmful
+color: "#7D7D7D"
+stun: true
+look: stone
+damage_taken: {percent: 50}
+modifiers:
+  - {attribute: minecraft:movement_speed, operation: add_multiplied_total, amount_percent: -100}
+  - {attribute: minecraft:jump_strength, operation: add_multiplied_total, amount_percent: -100}
+on_bosses: {duration_percent: 50, immunity: realmforge:petrified_immunity, immunity_seconds: 10}

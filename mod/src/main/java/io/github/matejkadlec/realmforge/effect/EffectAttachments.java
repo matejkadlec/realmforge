@@ -49,6 +49,15 @@ public final class EffectAttachments {
                     .sync(EffectLooks.STREAM_CODEC)
                     .build());
 
+    /**
+     * {@code realmforge:effect_hits}: how many hits each ward of the holder has lowered since it was last applied
+     * ({@link EffectHits}, RLM-754). Saved, never synced, not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<EffectHits>> HITS =
+            ATTACHMENTS.register("effect_hits", () -> AttachmentType.builder(EffectHits::new)
+                    .serialize(EffectHits.CODEC.fieldOf("value"))
+                    .build());
+
     private EffectAttachments() {
     }
 

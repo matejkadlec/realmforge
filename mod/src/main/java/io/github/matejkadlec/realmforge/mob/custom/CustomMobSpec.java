@@ -20,10 +20,12 @@ import net.minecraft.resources.ResourceKey;
  * @param spells a caster's spells, most important first; empty for every other archetype
  * @param kiting a caster's step between two casts; empty when it stands where it cast
  * @param variants its kinds, one rolled when it spawns; empty for a mob of one kind
+ * @param enrage the effect it gives itself once when its health falls low (RLM-754); empty for none
  * @param hands where its raised hands are while it casts, from its model: a projectile its spell forms grows there
  */
 public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> deathParticles, Melee melee,
-        List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting, List<Variant> variants, Hands hands) {
+        List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting, List<Variant> variants,
+        Optional<Enrage> enrage, Hands hands) {
     /** What a custom mob does while it has no target. */
     public enum Idle {
         /** Wanders around, as vanilla's mobs do, at the Zombified Piglin's speed ({@code mob/ai/Wandering}). */
@@ -65,6 +67,19 @@ public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> death
      * @param weight how likely it is against the other variants
      */
     public record Variant(String id, int weight) {
+    }
+
+    /**
+     * An effect a mob gives itself once in its life, until it dies (RLM-754: the Hewn Sentinel's Enraged).
+     *
+     * @param effect the status effect's id
+     * @param belowHealth the share of its max health below which it gets it, a fraction
+     */
+    public record Enrage(Identifier effect, double belowHealth) {
+        /** One from the generated registration. */
+        public static Enrage of(String effect, double belowHealth) {
+            return new Enrage(Identifier.parse(effect), belowHealth);
+        }
     }
 
     /**

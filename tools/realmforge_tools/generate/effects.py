@@ -110,6 +110,17 @@ def _registration(effect: EffectDef) -> str:
         stun += f"\n                    .breaksOnDamage({_double(effect.breaks_on_damage_percent / 100)})"
     if effect.immune_to is not None:
         stun += f"\n                    .immuneTo({string_literal(effect.immune_to)})"
+    if effect.silence:
+        stun += "\n                    .silences()"
+    if effect.damage_taken is not None:
+        taken = effect.damage_taken
+        stun += f"\n                    .damageTaken({_double(taken.percent / 100)}, {taken.hits or 0})"
+    if effect.weapon_damage_percent is not None:
+        stun += f"\n                    .weaponDamage({_double(effect.weapon_damage_percent / 100)})"
+    if effect.rage_gained_percent is not None:
+        stun += f"\n                    .rageGained({_double(effect.rage_gained_percent / 100)})"
+    if effect.no_sprint:
+        stun += "\n                    .noSprint()"
     on_bosses = effect.on_bosses
     if on_bosses is not None:
         stun += (
@@ -156,7 +167,7 @@ def _registrations(content: Content) -> bytes:
         "/**\n"
         " * Status effects generated from {@code content/effects/} (architecture 11.4): attribute modifiers, damage or\n"
         " * healing over time ({@link Periodic}), damage over time kept per caster's spell (stacks), stuns,\n"
-        " * immunities and their rules on bosses. NeoForge registers attributes before status effects, so a\n"
+        " * immunities, their rules on bosses, silences and shares of damage and rage (RLM-754). NeoForge registers attributes before status effects, so a\n"
         " * modifier finds its attribute, ours included, when its effect is built.\n"
         " */\n"
         "public final class GeneratedEffects {\n"
@@ -206,6 +217,14 @@ def _expectation(effect: EffectDef) -> str:
         if on_bosses is not None
         else "Optional.empty()"
     )
+    taken = effect.damage_taken
+    taken_expectation = (
+        f"Optional.of(new DamageTakenExpectation({_double(taken.percent / 100)}, {taken.hits or 0}))"
+        if taken is not None
+        else "Optional.empty()"
+    )
+    weapon = 100 if effect.weapon_damage_percent is None else effect.weapon_damage_percent
+    rage = 100 if effect.rage_gained_percent is None else effect.rage_gained_percent
     immune_to = f"Optional.of({string_literal(effect.immune_to)})" if effect.immune_to else "Optional.empty()"
     tags = ", ".join(string_literal(tag) for tag in effect.tags)
     return (
@@ -221,6 +240,11 @@ def _expectation(effect: EffectDef) -> str:
         f"                    {_double((effect.breaks_on_damage_percent or 0) / 100)},\n"
         f"                    {immune_to},\n"
         f"                    {on_bosses_expectation},\n"
+        f"                    {'true' if effect.silence else 'false'},\n"
+        f"                    {taken_expectation},\n"
+        f"                    {_double(weapon / 100)},\n"
+        f"                    {_double(rage / 100)},\n"
+        f"                    {'true' if effect.no_sprint else 'false'},\n"
         f"                    List.of({tags}))"
     )
 
@@ -267,15 +291,23 @@ def _expectations(content: Content) -> bytes:
         "    public record OnBossesExpectation(double durationFraction, String immunity, int immunityTicks) {\n"
         "    }\n"
         "\n"
+        "    /** The share of its damage a hit deals the holder (RLM-754), for {@code hits} hits, 0 for all damage. */\n"
+        "    public record DamageTakenExpectation(double share, int hits) {\n"
+        "    }\n"
+        "\n"
         "    /**\n"
         "     * Expected state of one effect: its category, particle colour (RGB), modifiers, periodic ticks, stacks,\n"
         "     * whether it stuns, the chance that damage ends it (a fraction, 0 for none), the effect its holder is immune\n"
-        "     * to, how it works on a boss and the mob effect tags it is in (RLM-601).\n"
+        "     * to, how it works on a boss, whether it silences, the damage its holder takes, the shares of its weapon\n"
+        "     * damage and of its rage gained (1 for all), whether it stops sprinting (RLM-754), and the mob effect tags\n"
+        "     * it is in (RLM-601).\n"
         "     */\n"
         "    public record EffectExpectation(String id, String descriptionId, String category, int color,\n"
         "            List<ModifierExpectation> modifiers, Optional<PeriodicExpectation> periodic,\n"
         "            Optional<StacksExpectation> stacks, boolean stun, double breaksOnDamage, Optional<String> immuneTo,\n"
-        "            Optional<OnBossesExpectation> onBosses, List<String> tags) {\n"
+        "            Optional<OnBossesExpectation> onBosses, boolean silence,\n"
+        "            Optional<DamageTakenExpectation> damageTaken, double weaponDamage, double rageGained,\n"
+        "            boolean noSprint, List<String> tags) {\n"
         "    }\n"
         "\n"
         f"    public static final List<EffectExpectation> EFFECTS = {effects};\n"

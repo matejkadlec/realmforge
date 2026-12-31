@@ -522,7 +522,7 @@ public final class CustomMobGameTests {
         CustomMobSpec spec = Objects.requireNonNull(type.create(helper.getLevel(), EntitySpawnReason.STRUCTURE)).spec();
         MeleeMob sentinel = new MeleeMob(type, helper.getLevel(), new CustomMobSpec(CustomMobSpec.Idle.GUARD,
                 spec.sounds(), spec.deathParticles(), spec.melee(), spec.spells(), spec.kiting(), spec.variants(),
-                spec.hands()));
+                spec.enrage(), spec.hands()));
         sentinel.setPersistenceRequired();
         Vec3 start = helper.absoluteVec(new Vec3(2.5, 1, 2.5));
         sentinel.snapTo(start.x, start.y, start.z, 0, 0);
@@ -733,7 +733,7 @@ public final class CustomMobGameTests {
     }
 
     /**
-     * The Chanter's first completed cast at {@code player} sends a stone into {@code inWay}, which it hurts or not,
+     * The Chanter's first completed Stoneform (it wards a Sentinel first, RLM-754) at {@code player} sends a stone into {@code inWay}, which it hurts or not,
      * and never into the player.
      */
     private static void assertStoneStops(GameTestHelper helper, CasterMob chanter, ServerPlayer player,
@@ -743,8 +743,8 @@ public final class CustomMobGameTests {
         AtomicLong completedAt = new AtomicLong(-1);
         helper.onEachTick(() -> {
             chanter.setTarget(player);
-            if (completedAt.get() < 0 && CastLog.last(chanter).map(CastLog.Ended::end).filter(CastEnd::completed)
-                    .isPresent()) {
+            if (completedAt.get() < 0 && CastLog.last(chanter).filter(new CastLog.Ended(GeneratedSpells.STONEFORM,
+                    CastEnd.COMPLETED)::equals).isPresent()) {
                 completedAt.set(helper.getLevel().getGameTime());
             }
         });

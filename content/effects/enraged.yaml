@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# A mob on its last strength hits harder and moves faster (RLM-754, table A): the Hewn Sentinel gives it to itself once,
+# below 30 % of its health, until it dies (enrage in content/mobs/).
+id: enraged
+name: {en_us: Enraged}
+category: beneficial
+color: "#D8331F"
+modifiers:
+  - {attribute: minecraft:attack_damage, operation: add_multiplied_total, amount_percent: 25}
+  - {attribute: minecraft:movement_speed, operation: add_multiplied_total, amount_percent: 15}

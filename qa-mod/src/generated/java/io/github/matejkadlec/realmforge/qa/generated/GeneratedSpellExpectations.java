@@ -231,7 +231,7 @@ public final class GeneratedSpellExpectations {
                     List.of(
                             new EffectExpectation("realmforge:area", Map.of("duration_ticks", 10.0, "interval_ticks", 10.0, "radius", 5.0), Map.of("affects", "enemies", "ring_color", "#8C8C8C"), List.of(
                                     new EffectExpectation("realmforge:damage", Map.of("amount", 3.0, "armor_shred", 0.15, "attack_damage", 0.3, "attack_damage_per_level", 0.0, "magic_shield_damage", 0.15, "per_level", 0.0, "spell_power", 0.0, "spell_power_per_level", 0.0), Map.of(), List.of()),
-                                    new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 30.0), Map.of("effect", "minecraft:slowness"), List.of()))))),
+                                    new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 40.0), Map.of("effect", "realmforge:weight_of_stone"), List.of()))))),
             new SpellExpectation(
                     "realmforge:astone_rockfall",
                     "spell.realmforge.astone_rockfall.name",
@@ -1280,6 +1280,50 @@ public final class GeneratedSpellExpectations {
                             new EffectExpectation("realmforge:melee", Map.of(), Map.of("shape", "swing", "sound", "realmforge:spell.slam.hit"), List.of(
                                     new EffectExpectation("realmforge:damage", Map.of("amount", 5.0, "armor_shred", 0.05, "armor_shred_per_level", 0.05, "attack_damage", 1.5, "attack_damage_per_level", 0.2, "per_level", 1.0, "spell_power", 0.0, "spell_power_per_level", 0.0), Map.of(), List.of()))))),
             new SpellExpectation(
+                    "realmforge:stone_ward",
+                    "spell.realmforge.stone_ward.name",
+                    "spell.realmforge.stone_ward.description",
+                    Optional.of("realmforge:arcane"),
+                    "spell_power",
+                    "realmforge:self",
+                    0.0,
+                    "cast_time",
+                    20,
+                    0,
+                    false,
+                    false,
+                    false,
+                    Optional.empty(),
+                    Optional.of("realmforge:spell.stoneform.form"),
+                    Optional.empty(),
+                    Optional.of("realmforge:stone"),
+                    Optional.empty(),
+                    Optional.empty(),
+                    "raise",
+                    "shortens",
+                    Optional.empty(),
+                    Optional.empty(),
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    400,
+                    0,
+                    10,
+                    1,
+                    true,
+                    Optional.empty(),
+                    0.0,
+                    0.0,
+                    true,
+                    List.of(),
+                    false,
+                    false,
+                    Optional.empty(),
+                    List.of(
+                            new EffectExpectation("realmforge:area", Map.of("duration_ticks", 10.0, "interval_ticks", 10.0, "radius", 8.0), Map.of("affects", "allies", "kin", "realmforge:stone_creatures", "ring_color", "#B9A98C"), List.of(
+                                    new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 200.0), Map.of("effect", "realmforge:stone_ward"), List.of()))))),
+            new SpellExpectation(
                     "realmforge:stoneform",
                     "spell.realmforge.stoneform.name",
                     "spell.realmforge.stoneform.description",
@@ -1322,7 +1366,8 @@ public final class GeneratedSpellExpectations {
                     Optional.empty(),
                     List.of(
                             new EffectExpectation("realmforge:projectile", Map.of("lifetime_ticks", 20.0, "size", 0.5, "speed", 16.0), Map.of("model", "realmforge:orb", "spares", "realmforge:stone_creatures", "trajectory", "realmforge:straight"), List.of(
-                                    new EffectExpectation("realmforge:damage", Map.of("amount", 4.0, "attack_damage", 0.0, "attack_damage_per_level", 0.0, "per_level", 0.0, "spell_power", 0.0, "spell_power_per_level", 0.0), Map.of(), List.of()))))),
+                                    new EffectExpectation("realmforge:damage", Map.of("amount", 4.0, "attack_damage", 0.0, "attack_damage_per_level", 0.0, "per_level", 0.0, "spell_power", 0.0, "spell_power_per_level", 0.0), Map.of(), List.of()),
+                                    new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 120.0), Map.of("effect", "realmforge:dampened"), List.of()))))),
             new SpellExpectation(
                     "realmforge:test_blink",
                     "spell.realmforge.test_blink.name",

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# Astone's Quake lays the weight of stone on whoever stands in it (RLM-754, table A): 40 % slower, no jumping and no
+# sprinting, so stepping out of the ring takes its time. Every slam lays it on again; it wears off 2 s after the last.
+id: weight_of_stone
+name: {en_us: Weight of Stone}
+category: harmful
+color: "#8A8378"
+no_sprint: true
+modifiers:
+  - {attribute: minecraft:movement_speed, operation: add_multiplied_total, amount_percent: -40}
+  - {attribute: minecraft:jump_strength, operation: add_multiplied_total, amount_percent: -100}

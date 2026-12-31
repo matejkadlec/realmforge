@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Player;
  * it nor starts it) and never touches a cast in progress. Turning an aura on turns off every other aura of its
  * {@link Aura#group} (a switch: one stance at a time), and turning one on, off or switching starts
  * {@link Aura#COOLDOWN_TICKS} on every aura spell, whatever its group, which Cooldown Reduction never shortens. While
- * that cooldown runs, or while the player is stunned, a toggle is refused and changes nothing. The spellbook saves
+ * that cooldown runs, or while the player is stunned or silenced, a toggle is refused and changes nothing. The spellbook saves
  * which auras are on ({@link Spellbook#auras}), so they stay on through death and relog, and {@link Passives} gives
  * an aura's bonus while it is on and its weapon condition holds: an unmet condition pauses the bonus, never the aura.
  * Logical server only.
@@ -25,7 +25,7 @@ public final class Auras {
 
     /**
      * {@code player} toggles the aura spell {@code spell}, which they know: on, switching off the other auras of its
-     * group, or off if it was on. Refused while the shared aura cooldown runs or while they are stunned.
+     * group, or off if it was on. Refused while the shared aura cooldown runs or while they are stunned or silenced.
      */
     static CastResult toggle(Player player, Holder.Reference<Spell> spell) {
         if (!(player.level() instanceof ServerLevel level)) {
@@ -40,6 +40,9 @@ public final class Auras {
         }
         if (Effects.isStunned(player)) {
             return CastResult.refused(CastFailure.STUNNED);
+        }
+        if (Effects.isSilenced(player)) {
+            return CastResult.refused(CastFailure.SILENCED);
         }
         Spellbook book = player.getData(SpellAttachments.SPELLBOOK);
         boolean on = !book.isOn(spell.key());

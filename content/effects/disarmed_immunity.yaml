@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# A boss's 10 s after Disarmed ends (RLM-754, by the rule of RLM-615): a new one does nothing until it wears off. Disarmed's
+# on_bosses gives it, and the boss bar shows it with its time left.
+id: disarmed_immunity
+name: {en_us: Disarmed Immunity}
+category: beneficial
+color: "#DCDCE6"
+immune_to: realmforge:disarmed

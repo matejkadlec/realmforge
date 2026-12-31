@@ -60,24 +60,35 @@ def test_repository_effects_are_the_engine_tests() -> None:
         "battle_shout",
         "burning",
         "cracked_stone",
+        "dampened",
         "deep_wounds",
+        "disarmed",
+        "disarmed_immunity",
+        "enraged",
         "frozen",
         "frozen_immunity",
         "ice_barrier",
         "icy_veins",
+        "petrified",
+        "petrified_immunity",
+        "rallied",
         "rend",
+        "silenced",
+        "silenced_immunity",
+        "stone_ward",
         "stun_immunity",
         "stunned",
         "test_burning",
         "test_regrowth",
         "test_sapped",
+        "weight_of_stone",
     }
 
 
 @pytest.mark.parametrize(
     ("fields", "expected"),
     [
-        ({"periodic": None}, "an effect gives modifiers, periodic damage or healing, stacks or an immunity"),
+        ({"periodic": None}, "an effect gives modifiers, periodic damage or healing, stacks, an immunity"),
         ({"category": "cursed"}, "Input should be 'beneficial', 'harmful' or 'neutral'"),
         ({"color": "blue"}, "String should match pattern"),
         (
@@ -199,8 +210,10 @@ def test_registrations(repo: RepoPaths) -> None:
         "AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)\n"
     ) in java
     assert (
-        "ALL = List.of(BATTLE_SHOUT, BURNING, CRACKED_STONE, DEEP_WOUNDS, FROZEN, FROZEN_IMMUNITY, ICE_BARRIER, "
-        "ICY_VEINS, REND, STUN_IMMUNITY, STUNNED, TEST_BURNING, TEST_REGROWTH, TEST_SAPPED);"
+        "ALL = List.of(BATTLE_SHOUT, BURNING, CRACKED_STONE, DAMPENED, DEEP_WOUNDS, DISARMED, DISARMED_IMMUNITY, "
+        "ENRAGED, FROZEN, FROZEN_IMMUNITY, ICE_BARRIER, ICY_VEINS, PETRIFIED, PETRIFIED_IMMUNITY, RALLIED, REND, "
+        "SILENCED, SILENCED_IMMUNITY, STONE_WARD, STUN_IMMUNITY, STUNNED, TEST_BURNING, TEST_REGROWTH, "
+        "TEST_SAPPED, WEIGHT_OF_STONE);"
     ) in java
 
 
@@ -235,6 +248,11 @@ def test_expectations(repo: RepoPaths) -> None:
         "                    0.0,\n"
         "                    Optional.empty(),\n"
         "                    Optional.empty(),\n"
+        "                    false,\n"
+        "                    Optional.empty(),\n"
+        "                    1.0,\n"
+        "                    1.0,\n"
+        "                    false,\n"
         "                    List.of())"
     ) in expectations
     assert (
@@ -255,6 +273,9 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
         "test_regrow",
         "test_sap",
         "astone_cracked_stone",
+        "astone_quake",
+        "stoneform",
+        "stone_ward",
         "battle_shout",
         "fireball",
         "ice_barrier",
@@ -371,7 +392,7 @@ def test_an_effects_tags_are_generated_with_their_members(repo: RepoPaths) -> No
     assert tag == {"values": ["realmforge:deep_wounds", "realmforge:rend", "realmforge:test_gash"]}
     expectations = files[EXPECTATIONS].decode()
     assert 'List.of("realmforge:bleeds"))' in expectations
-    assert "Optional<OnBossesExpectation> onBosses, List<String> tags)" in expectations
+    assert "boolean noSprint, List<String> tags)" in expectations
 
 
 @pytest.mark.parametrize(
@@ -445,7 +466,14 @@ def test_stun_and_frozen_are_halved_on_bosses_then_immune() -> None:
     """RLM-615 (Matěj, 2026-11-04): Stunned and Frozen last 50 % on a boss, then 10 s of their own immunity."""
     content, _ = load_and_validate(RepoPaths())
     effects = {entry.model.id: entry.model for entry in content.effects}
-    for name, immunity in (("stunned", "stun_immunity"), ("frozen", "frozen_immunity")):
+    for name, immunity in (
+        ("stunned", "stun_immunity"),
+        ("frozen", "frozen_immunity"),
+        # RLM-754: by the same rule.
+        ("petrified", "petrified_immunity"),
+        ("silenced", "silenced_immunity"),
+        ("disarmed", "disarmed_immunity"),
+    ):
         rule = effects[name].on_bosses
         assert rule is not None
         assert (rule.duration_percent, rule.immunity, rule.immunity_seconds) == (
@@ -510,3 +538,64 @@ def test_a_rule_on_bosses_names_an_immunity_to_its_effect(repo: RepoPaths) -> No
         "on_bosses: {duration_percent: 50, immunity: minecraft:resistance, immunity_seconds: 10}\n",
     )
     assert_problem(repo, "on_bosses.immunity: minecraft:resistance is no effect of content/effects/")
+
+
+# Hindrances and shares of damage (RLM-754)
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        (
+            {"category": "beneficial", "silence": True},
+            "silence: it hinders its holder, so the effect is harmful",
+        ),
+        (
+            {"category": "neutral", "weapon_damage_percent": 50},
+            "weapon_damage_percent: it hinders its holder",
+        ),
+        ({"category": "beneficial", "rage_gained_percent": 50}, "rage_gained_percent: it hinders its holder"),
+        ({"category": "beneficial", "no_sprint": True}, "no_sprint: it hinders its holder"),
+        ({"weapon_damage_percent": 100}, "Input should be less than 100"),
+        ({"damage_taken": {"percent": 100}}, "Input should be less than 100"),
+        ({"damage_taken": {"percent": 50, "hits": 0}}, "Input should be greater than or equal to 1"),
+    ],
+)
+def test_invalid_hindrances_are_rejected(fields: dict, expected: str) -> None:
+    with pytest.raises(ValueError) as excinfo:
+        effect_model(periodic=None, **fields)
+    assert expected in str(excinfo.value)
+
+
+def test_each_hindrance_is_an_effect_of_its_own_and_is_generated(repo: RepoPaths) -> None:
+    files = generate(repo)
+    java = files[REGISTRATIONS].decode()
+    for name, calls in {
+        "SILENCED": ".silences()",
+        "DISARMED": ".weaponDamage(0.5)",
+        "DAMPENED": ".rageGained(0.5)",
+        "STONE_WARD": ".damageTaken(0.5, 3)",
+        "PETRIFIED": ".damageTaken(0.5, 0)",
+        "WEIGHT_OF_STONE": ".noSprint()",
+    }.items():
+        registration = java.split(f"MobEffect> {name} =")[1].split(";\n")[0]
+        assert calls in registration, (name, registration)
+    assert ".looks(StatusEffect.Look.STONE)" in java
+    expectations = files[EXPECTATIONS].decode()
+    assert "Optional.of(new DamageTakenExpectation(0.5, 3))" in expectations
+    assert "Optional.of(new DamageTakenExpectation(0.5, 0))" in expectations
+
+
+def test_the_eight_effects_have_drawn_icons() -> None:
+    icons = RepoPaths().root / "art" / "textures" / "effect"
+    for name in (
+        "weight_of_stone",
+        "dampened",
+        "enraged",
+        "stone_ward",
+        "rallied",
+        "silenced",
+        "disarmed",
+        "petrified",
+    ):
+        assert (icons / f"{name}.png").is_file(), name

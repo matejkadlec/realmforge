@@ -440,11 +440,15 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel {
     /**
      * Whether {@code spell} is worth casting at {@code target} now: an area round the boss itself (a quake) only while
      * the target stands inside it, measured as the area measures ({@link SpellArea#reaches}: within its radius and its
-     * height, so a target on a ledge or in a pit is outside, RLM-506); every other spell whenever the engine allows it.
+     * height, so a target on a ledge or in a pit is outside, RLM-506); an
+     * area that helps its kin only while one near it lacks the help (RLM-754); every other spell whenever the engine allows it.
      */
     private boolean worthCasting(Spell spell, LivingEntity target) {
         if (!(spell.targeting() instanceof SelfTargeting)) {
             return true;
+        }
+        if (SpellArea.helpsKin(spell)) {
+            return SpellArea.hasKinToHelp(this, spell);
         }
         return landingArea(spell).map(area -> SpellArea.reaches(position(), area.radius(), target)).orElse(true);
     }

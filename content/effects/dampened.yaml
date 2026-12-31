@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# The Hewn Chanter's Stoneform deadens what a fight feeds you (RLM-754, table A): mana regeneration and rage gained are
+# halved for 6 s. Rage that runs off out of combat, and mana an item gives back, stay as they are.
+id: dampened
+name: {en_us: Dampened}
+category: harmful
+color: "#6C5C8E"
+rage_gained_percent: 50
+modifiers:
+  - {attribute: realmforge:mana_regeneration, operation: add_multiplied_total, amount_percent: -50}

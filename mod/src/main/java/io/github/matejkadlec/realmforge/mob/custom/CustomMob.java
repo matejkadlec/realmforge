@@ -35,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -76,6 +77,8 @@ import net.minecraft.world.phys.Vec3;
  *   syncs it, so clients draw its texture; it drops its variant's loot table instead of the type's.</li>
  *   <li><b>Sounds:</b> its spec's, played as vanilla plays a mob's; steps at full volume (the sound event carries its
  *   own), or none for a mob that walks silently.</li>
+ *   <li><b>Enraging:</b> a mob with {@link CustomMobSpec.Enrage} gives itself an effect once, when its health falls
+ *   below a share (RLM-754: the Hewn Sentinel below 30 %).</li>
  *   <li><b>Breaking apart:</b> a mob with death particles bursts into its block's break particles when it dies, as a
  *   mined block does, and its body is gone at once instead of falling over.</li>
  * </ul>
@@ -86,6 +89,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class CustomMob extends Monster implements GeoEntity, SpellVisuals.Hands {
     private static final String POST = "realmforge:post";
     private static final String VARIANT = "realmforge:variant";
+    private static final String ENRAGED = "realmforge:enraged";
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.INT);
     /** The cast in progress's animation, by its ordinal plus 1; 0 while it casts nothing. */
@@ -103,6 +107,8 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     /** Where a guard stands: the spot where it first stood on the ground. */
     private @Nullable BlockPos post;
+    /** Whether it has enraged, which it does once in its life ({@link CustomMobSpec.Enrage}). */
+    private boolean enraged;
 
     protected CustomMob(EntityType<? extends CustomMob> type, Level level, CustomMobSpec spec) {
         super(type, level);
@@ -237,17 +243,30 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
 
     /**
      * After the AI step, which a stun skips (RLM-532), so the cast animation also ends with a cast the stun
-     * interrupted.
+     * interrupted, and a stunned mob enrages too.
      */
     @Override
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide()) {
+            enrage();
             entityData.set(CAST_ANIMATION, (byte) Spells.currentCast(this)
                     .flatMap(cast -> Spells.get(registryAccess(), cast.spell()))
                     .map(spell -> spell.value().cast().animation().ordinal() + 1)
                     .orElse(0).intValue());
         }
+    }
+
+    /** Below its spec's share of health it gets its effect, once in its life and until it dies (RLM-754). */
+    private void enrage() {
+        if (enraged || !isAlive()) {
+            return;
+        }
+        spec.enrage().filter(rule -> getHealth() < getMaxHealth() * rule.belowHealth()).ifPresent(rule -> {
+            enraged = true;
+            BuiltInRegistries.MOB_EFFECT.get(rule.effect()).ifPresent(effect ->
+                    addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION)));
+        });
     }
 
     @Override
@@ -262,6 +281,9 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
             output.store(POST, BlockPos.CODEC, post);
         }
         variant().ifPresent(variant -> output.putString(VARIANT, variant.id()));
+        if (enraged) {
+            output.putBoolean(ENRAGED, true);
+        }
     }
 
     @Override
@@ -269,6 +291,7 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         super.readAdditionalSaveData(input);
         post = input.read(POST, BlockPos.CODEC).orElse(null);
         input.getString(VARIANT).ifPresent(this::setVariant);
+        enraged = input.getBooleanOr(ENRAGED, false);
     }
 
     @Override

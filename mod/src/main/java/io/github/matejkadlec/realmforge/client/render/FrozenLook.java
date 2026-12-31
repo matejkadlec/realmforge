@@ -34,6 +34,9 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
  * <p>Every vanilla living renderer and the players' get the layer. Our custom mobs are GeckoLib's, whose layers do not
  * compile against our render state (CLAUDE.md, GeckoLib 5): they shiver ({@code CustomMob#isFullyFrozen} on the
  * client), without the ice, until the Frost visuals (RLM-544).
+ *
+ * <p>Petrified's look (RLM-754, {@link StatusEffect.Look#STONE}) is the same with vanilla's Stone texture, nearly opaque
+ * and without the shiver; a custom mob shows nothing of it yet.
  */
 public final class FrozenLook {
     /** Whether a frame draws the entity in ice: render data the modifier sets, the layer reads. */
@@ -41,6 +44,11 @@ public final class FrozenLook {
     private static final Identifier PACKED_ICE = Identifier.withDefaultNamespace("textures/block/packed_ice.png");
     /** White at about 70 % opacity: the ice over the body, which shows through it. */
     private static final int ICE_TINT = 0xB4FFFFFF;
+    /** Whether a frame draws the entity in stone. */
+    private static final ContextKey<Boolean> STONE = new ContextKey<>(Realmforge.id("stone"));
+    private static final Identifier STONE_TEXTURE = Identifier.withDefaultNamespace("textures/block/stone.png");
+    /** White at about 95 % opacity: stone all over, with a trace of the body's own lines. */
+    private static final int STONE_TINT = 0xF2FFFFFF;
 
     private FrozenLook() {
     }
@@ -62,6 +70,9 @@ public final class FrozenLook {
                 state.isFullyFrozen = true;
                 state.setRenderData(ICE, Boolean.TRUE);
             }
+            if (EffectLooks.has(entity, StatusEffect.Look.STONE)) {
+                state.setRenderData(STONE, Boolean.TRUE);
+            }
         });
     }
 
@@ -82,22 +93,30 @@ public final class FrozenLook {
 
     private static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void addLayer(
             LivingEntityRenderer<?, S, M> renderer) {
-        renderer.addLayer(new IceLayer<>(renderer));
+        renderer.addLayer(new CoverLayer<>(renderer, ICE, PACKED_ICE, ICE_TINT));
+        renderer.addLayer(new CoverLayer<>(renderer, STONE, STONE_TEXTURE, STONE_TINT));
     }
 
-    /** The model again, in Packed Ice, over an entity drawn in ice. */
-    private static final class IceLayer<S extends LivingEntityRenderState, M extends EntityModel<? super S>>
+    /** The model again, in a block's texture, over an entity drawn in it: Packed Ice or Stone. */
+    private static final class CoverLayer<S extends LivingEntityRenderState, M extends EntityModel<? super S>>
             extends RenderLayer<S, M> {
-        IceLayer(RenderLayerParent<S, M> parent) {
+        private final ContextKey<Boolean> look;
+        private final Identifier texture;
+        private final int tint;
+
+        CoverLayer(RenderLayerParent<S, M> parent, ContextKey<Boolean> look, Identifier texture, int tint) {
             super(parent);
+            this.look = look;
+            this.texture = texture;
+            this.tint = tint;
         }
 
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, S state, float yRot,
                 float xRot) {
-            if (Boolean.TRUE.equals(state.getRenderData(ICE)) && !state.isInvisible) {
+            if (Boolean.TRUE.equals(state.getRenderData(look)) && !state.isInvisible) {
                 collector.order(1).submitModel(getParentModel(), state, poseStack,
-                        RenderTypes.entityTranslucent(PACKED_ICE), lightCoords, OverlayTexture.NO_OVERLAY, ICE_TINT,
+                        RenderTypes.entityTranslucent(texture), lightCoords, OverlayTexture.NO_OVERLAY, tint,
                         null, state.outlineColor, null);
             }
         }

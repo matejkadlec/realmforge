@@ -1,0 +1,50 @@
+{
+  "name": "spell.realmforge.stone_ward.name",
+  "description": "spell.realmforge.stone_ward.description",
+  "school": "realmforge:arcane",
+  "scales_with": "spell_power",
+  "targeting": {
+    "type": "realmforge:self"
+  },
+  "cast": {
+    "castable_while_moving": false,
+    "lock_on": false,
+    "keep_sight": false,
+    "sound": "realmforge:spell.stoneform.form",
+    "type": "cast_time",
+    "duration_ticks": 20
+  },
+  "cooldown_ticks": 400,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": true,
+  "requires": [],
+  "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:stone"
+  },
+  "effects": [
+    {
+      "type": "realmforge:area",
+      "radius": 8.0,
+      "duration_ticks": 10,
+      "interval_ticks": 10,
+      "affects": "allies",
+      "kin": "realmforge:stone_creatures",
+      "effects": [
+        {
+          "type": "realmforge:apply_effect",
+          "effect": "realmforge:stone_ward",
+          "duration_ticks": 200,
+          "amplifier": 0,
+          "stronger_at_levels": []
+        }
+      ],
+      "ring_color": "#B9A98C"
+    }
+  ]
+}

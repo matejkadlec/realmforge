@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# A boss's 10 s after Silenced ends (RLM-754, by the rule of RLM-615): a new one does nothing until it wears off. Silenced's
+# on_bosses gives it, and the boss bar shows it with its time left.
+id: silenced_immunity
+name: {en_us: Silenced Immunity}
+category: beneficial
+color: "#B8C8EC"
+immune_to: realmforge:silenced

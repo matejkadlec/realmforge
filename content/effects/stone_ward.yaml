@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# A skin of stone that breaks after three hits (RLM-754, table A): each of the next 3 hits deals half its damage. The
+# Hewn Chanter lays it on the stone creatures near it (content/spells/stone_ward.yaml) for at most 10 s, so quick weak
+# hits strip it cheaply. Only an attacker's hit that deals damage counts: a bleed's or a burn's ticks go through it whole
+# and use nothing up.
+id: stone_ward
+name: {en_us: Stone Ward}
+category: beneficial
+color: "#B9A98C"
+damage_taken: {percent: 50, hits: 3}
