@@ -37,7 +37,6 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -143,7 +142,6 @@ public final class Casting {
             PUSHING.clear();
         });
         NeoForge.EVENT_BUS.addListener(MobEffectEvent.Added.class, Casting::onEffectAdded);
-        NeoForge.EVENT_BUS.addListener(EntityTickEvent.Post.class, Casting::onEntityTick);
     }
 
     /**
@@ -667,32 +665,9 @@ public final class Casting {
                         || end == CastEnd.CANCELLED);
     }
 
-    /**
-     * Keeps Better Combat's disable tag on a disarmed player (RLM-754), however the disarm came or went: it is there by
-     * the end of the tick, and gone by the end of the tick in which neither a disarm nor a cast needs it.
-     */
-    private static void onEntityTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) {
-            return;
-        }
-        if (Effects.isDisarmed(player)) {
-            if (player.addTag(CombatState.BETTER_COMBAT_DISABLED_TAG)) {
-                player.getData(SpellAttachments.COMBAT).setSetBetterCombatTag(true);
-            }
-            return;
-        }
-        player.getExistingData(SpellAttachments.COMBAT)
-                .filter(state -> state.setBetterCombatTag() && state.currentCast().isEmpty()
-                        && !PUSHING.containsKey(player))
-                .ifPresent(state -> clearBetterCombatTag(player, state));
-    }
-
-    /**
-     * Removes Better Combat's disable tag if a cast, an instant spell's animation or a disarm added it and no disarm
-     * still needs it; an operator's own stays.
-     */
+    /** Removes Better Combat's disable tag if a cast or an instant spell's animation added it; an operator's own stays. */
     private static void clearBetterCombatTag(LivingEntity caster, CombatState state) {
-        if (state.setBetterCombatTag() && !Effects.isDisarmed(caster)) {
+        if (state.setBetterCombatTag()) {
             caster.removeTag(CombatState.BETTER_COMBAT_DISABLED_TAG);
             state.setSetBetterCombatTag(false);
         }

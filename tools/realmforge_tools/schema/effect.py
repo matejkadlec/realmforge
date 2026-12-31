@@ -250,9 +250,8 @@ class EffectDef(StrictModel):
     )
     disarm: bool = Field(
         default=False,
-        description="A disarm (RLM-754; Disarmed): its holder's weapons do nothing. Its melee attacks land nothing, "
-        "and it neither draws, loads, fires, throws nor raises a weapon; spells, physical ones too, shields, food and "
-        "potions still work. Harmful only.",
+        description="A disarm (RLM-754; Disarmed): its holder's weapon hits, melee and projectiles, all miss, with the "
+        '"Miss!" of a dodged hit; its spells hit, physical ones too. Harmful only.',
     )
     rage_gained_percent: Share | None = Field(
         default=None,

@@ -81,16 +81,6 @@ public final class Effects {
         return Hindrances.isSilence(effect);
     }
 
-    /** Whether {@code entity} is disarmed now ({@link Disarms}, RLM-754), on the server and on its own client. */
-    public static boolean isDisarmed(LivingEntity entity) {
-        return Hindrances.isDisarmed(entity);
-    }
-
-    /** Whether {@code effect} is a disarm ({@link Disarms}, RLM-754). */
-    public static boolean isDisarm(Holder<MobEffect> effect) {
-        return Disarms.isDisarm(effect);
-    }
-
     /** The share of the rage it would gain that {@code entity} gains now, 1 for all of it (RLM-754: Dampened). */
     public static double rageGained(LivingEntity entity) {
         return Hindrances.rageGained(entity);

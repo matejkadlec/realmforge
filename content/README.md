@@ -676,7 +676,7 @@ Rules:
   time (Stunned, Frozen, Petrified, Silenced and Disarmed: 50 % and 10 s, RLM-615). Five fields hinder or shield the
   holder (RLM-754): `silence: true` (no spells, and a cast is interrupted), `damage_taken` (`percent`, the share of the
   damage it still takes, and optionally `hits`: only that many hits of an attacker are lowered, then the effect ends),
-  `disarm: true` (its weapons do nothing: no melee hit lands and none is drawn, fired, thrown or raised; spells work), `rage_gained_percent` (the share of rage it gains) and
+  `disarm: true` (its weapon hits, melee and projectiles, all miss; its spells hit), `rage_gained_percent` (the share of rage it gains) and
   `no_sprint: true`; all but `damage_taken` are harmful only. `look: stone` draws the holder in cracked stone (Petrified,
   `art/textures/cover/stone.png`). `tags` puts it into mob effect tags of ours (RLM-601):
   `realmforge:bleeds` holds every bleed, and an effect of it must have `stacks` of `realmforge:physical` with

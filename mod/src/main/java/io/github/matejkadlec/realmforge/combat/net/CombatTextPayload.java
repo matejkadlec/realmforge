@@ -20,9 +20,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record CombatTextPayload(int entityId, float amount, int color, byte flags) implements CustomPacketPayload {
     /** The hit was critical: its number ends with "!". */
     public static final byte CRIT = 1;
-    /** The hit was dodged: "Miss!" instead of a number. */
+    /** The hit was dodged, or its attacker is disarmed: "Miss!" instead of a number. */
     public static final byte MISS = 2;
-    /** The receiving player dodged the hit. */
+    /** The hit missed the receiving player. */
     public static final byte INCOMING = 4;
     /** Health healed, not damage: its number starts with "+". */
     public static final byte HEAL = 8;

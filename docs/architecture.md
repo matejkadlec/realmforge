@@ -2205,12 +2205,9 @@ bears on, so an effect stays data:
   and use nothing up, and the last hit ends it. `realmforge:effect_hits` (`effect/EffectHits`, saved, never synced)
   counts them, from the start at every application. Without `hits` (Petrified) it lowers every damage but `/kill`'s and
   the void's.
-- `disarm` (Disarmed; `effect/Disarms`): its holder's weapons do nothing (Matěj, 2026-12-31). Its own melee hits land
-  nothing, bare hands and a mob's arms included (`LivingIncomingDamageEvent`, `AttackEntityEvent`); it draws, loads,
-  fires, throws and raises no weapon (`RightClickItem`, `LivingEntityUseItemEvent.Start`), a drawn one goes down without
-  a shot, and an arrow a mob looses all the same never enters the world. A hit of a school, a Warrior's swing included,
-  deals all; shields, food, potions and breaking blocks go on, and an arrow already in flight lands. `Casting` keeps
-  Better Combat's disable tag on a disarmed player, and `ClientCasts` drops the attack key but at a block.
+- `disarm` (Disarmed; `effect/Disarms`): its holder swings and shoots as usual, and every weapon hit misses, melee and
+  projectiles, with the bold "Miss!" a dodged hit shows (Matěj, 2026-12-31, as in WoW; `DamagePipeline#missed`), by the
+  state of the attacker as the hit lands. A hit of a school, a Warrior's swing included, lands and deals all.
 - `rage_gained_percent` (Dampened): `Resources#gain`, the way rage from hits and from `gain_resource` goes, keeps that
   share; the loss out of combat stays. Mana regeneration is a stat, so Dampened lowers it with a modifier.
 - `no_sprint` (Weight of Stone): `mixin/PlayerSprintMixin` adds it to `Player#isMobilityRestricted`, vanilla's rule for
@@ -4868,7 +4865,7 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
     combat text colour at 65 %, `SpellSchool#combatTextCritColor`), so a crit stands out as a melee crit does;
     every other hit (melee, ranged, the Physical school) takes the Physical school's orange, red on a crit; a tick of
     a damaging effect takes the effect's colour, dark green for poison (`combat/CombatText` picks it). A crit's
-    number ends with "!", a heal reads "+4" in green, a dodged hit reads "Miss!" in yellow, and the player's own
+    number ends with "!", a heal reads "+4" in green, a dodged hit and a disarmed attacker's read "Miss!" in yellow, and the player's own
     dodge shows it beside the crosshair, at a fixed size. The player sees no numbers for damage taken.
   - The hit direction layer (`client/hud/HitDirectionHud`, after the MMM Indicators mod) draws a red arc around the
     crosshair toward each recent attacker for 1.5 s, turning with the camera and following the attacker.

@@ -189,10 +189,7 @@ public final class DamagePipeline {
                 && DamageCalculator.dodges(stat(defender, GeneratedStats.DODGE_CHANCE), defender.getRandom())) {
             // Since NeoForge 26.1 a cancelled hit pops its damage container (architecture 9.1).
             event.setCanceled(true);
-            HitTracker.takeMeleeCrit(source, defender);
-            InCombat.mark(defender, source);
-            NeoForge.EVENT_BUS.post(new CombatEvent.Dodge(defender, source));
-            CombatText.dodge(defender, source);
+            missed(defender, source);
             return;
         }
         // The damage type resistances come first (RLM-233), so a raised weapon judges the hit by what it deals, as the
@@ -223,6 +220,17 @@ public final class DamagePipeline {
             HitTracker.start(defender, new HitTracker.Hit(source, level.getGameTime(), Optional.empty(), true,
                     Float.NaN));
         }
+    }
+
+    /**
+     * What a hit that a cancelled {@code LivingIncomingDamageEvent} kept from landing leaves behind, a dodged one and a
+     * disarmed attacker's (RLM-754, {@code effect/Disarms}) alike: both sides are in combat, and the hit reads "Miss!".
+     */
+    public static void missed(LivingEntity defender, DamageSource source) {
+        HitTracker.takeMeleeCrit(source, defender);
+        InCombat.mark(defender, source);
+        NeoForge.EVENT_BUS.post(new CombatEvent.Dodge(defender, source));
+        CombatText.dodge(defender, source);
     }
 
     /**

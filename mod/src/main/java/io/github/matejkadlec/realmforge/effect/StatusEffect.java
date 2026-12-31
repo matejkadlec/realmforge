@@ -159,7 +159,7 @@ public class StatusEffect extends MobEffect {
         return this;
     }
 
-    /** Whether it is a disarm: its holder's weapons do nothing. */
+    /** Whether it is a disarm: its holder's weapon hits miss. */
     public boolean isDisarm() {
         return disarms;
     }

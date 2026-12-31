@@ -15,7 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
  *   <li><b>a silence</b> (Silenced): no spells. The spell engine refuses its holder's casts and interrupts the one in
  *   progress ({@code spell/SpellCaster}, {@code spell/Casting}, {@code spell/Auras}); weapons, food, potions and what a
  *   proc casts by itself still work;</li>
- *   <li><b>a disarm</b> (Disarmed): no weapons ({@link Disarms}), while spells still work;</li>
+ *   <li><b>a disarm</b> (Disarmed): its weapon hits miss ({@link Disarms}), while its spells hit;</li>
  *   <li><b>less rage gained</b> (Dampened): {@code spell/Resources#gain} lowers it; a class without rage loses mana
  *   regeneration instead, which is a stat's modifier;</li>
  *   <li><b>no sprinting</b> (Weight of Stone): {@code mixin/PlayerSprintMixin} asks it on the client, which decides

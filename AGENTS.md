@@ -88,7 +88,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   damage, her hits ignoring 15 % of armor and draining 15 % more of a magic shield, her spells 30 %, half the armor
   wear; 10 % Spell Resistance, RLM-616). Eight status effects of ours change a fight (RLM-754): Weight of Stone from
   Astone's Quake, Dampened from Stoneform, the Hewn Sentinel's Enraged II below 30 % health and the Hewn Chanter's Stone
-  Ward on its kin; Rallied (attack speed, four levels), Silenced, Disarmed (weapons do nothing) and Petrified wait for
+  Ward on its kin; Rallied (attack speed, four levels), Silenced, Disarmed (every weapon hit misses) and Petrified wait for
   their mobs (RLM-321, RLM-451). A new player
   creates a character (C1): the Human race and the Warrior and Mage classes, with their stats, starting kits and
   FTB Quests' Quest Book, and their specialization spell trees (C5, RLM-333): the spellbook (P) has a Spell Tree and a Spell Bar tab, a player
