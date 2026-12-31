@@ -418,6 +418,22 @@ def build() -> Room:
 `tests/test_room_templates.py` builds every template in every look there is: the shape stays the same to the cell, and
 the checks pass.
 
+**From a script to the game** (RLM-825). A room stays out of the game until its script says how dungeons use it:
+
+```python
+room.content(pools=["realmforge:catacombs"], tags=["combat", "straight"], max_per_layout=1)
+```
+
+- **The fields** are those of a room's sidecar ([content/README.md](../content/README.md)): `pools`, `tags` (its role and
+  its shape), `weight`, `max_per_layout`, `near_start`, `entry`, `containers`, `set_pieces` and `explosion_breaks`. With
+  `pools=[]` the jar holds the room and no dungeon uses it yet.
+- **`rf rooms build`** then also writes `content/rooms/<dungeon>/<room>.nbt`, the same bytes as beside the script, and
+  the sidecar `<room>.yaml`; `rf gen` ships them as `realmforge:rooms/<dungeon>/<room>`. Edit neither by hand: `--check`
+  and pytest hold both to the script. No `rf rooms import` is needed.
+- **What is refused:** a room of `templates/` or `samples/`, and a marker the game does not know yet (`MARKERS` in
+  `rooms/check.py`; `boss` and `altar` come with RLM-741). A room with any problem gets no files in `content/rooms/`.
+- **Taking a room out or renaming its script:** delete its two files in `content/rooms/`. The build names them.
+
 **Looking at a room** is half of the work: the dev client takes screenshots from inside by itself, and with
 `REALMFORGE_QA_ROOM_SHOTS_WATCH` it takes them again after every build
 ([dev setup 3.3](../docs/dev-setup.md#33-in-wsl-quick-checks)). Go shape first, details last, and look for a flat ceiling,
@@ -437,7 +453,9 @@ uv run rf rooms adopt <name> --from-world run/client/saves/<world>
 ```
 
 takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it. Its
-spawners ran while you were in the room, so each gets its first delay back. A template is not taken in, since other rooms are built by its script: put the change into the script.
+spawners ran while you were in the room, so each gets its first delay back. A room that is in the game gets the saved
+file in `content/rooms/` too, and from then on its sidecar is edited by hand, as the comment in it says. A template is
+not taken in, since other rooms are built by its script: put the change into the script.
 
 ## Set pieces
 

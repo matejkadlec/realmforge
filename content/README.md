@@ -906,7 +906,10 @@ Rules:
   (RLM-364). Nine rooms of its pillager dungeon (stone bricks and dark oak like the rest: `bedroom`, `big_head`,
   `big_library`, `cartographer`, `hallway`, `jail`, `jail_2`, `storage_2`, `temple`) join `realmforge:stone_vault` as
   features, the trapped `hallway` tagged `combat`; their lookalikes of rooms already pooled stay out.
-  `uv run rf rooms import` writes both files ([tools/README](../tools/README.md#rooms)); nobody
+  `uv run rf rooms import` writes both files ([tools/README](../tools/README.md#rooms)). The rooms of our own dungeons
+  (`catacombs/`, `prisoners_kingdom/`) come from their scripts in `art/rooms/`: `uv run rf rooms build` writes both
+  files, the sidecar from the script's `room.content(...)`, so change the script and not the sidecar, unless its comment
+  says that it is edited by hand ([tools/README](../tools/README.md#the-room-kit), RLM-825). Nobody
   edits a template by hand. Validation checks the size (at most 48 blocks per axis), the template's data version
   (required, no newer than the game's), every block, block entity and entity id and every container's loot table
   against the ID universe, that jigsaws sit on the room's boundary, facing out, and that every jigsaw's pool is a

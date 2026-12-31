@@ -83,7 +83,7 @@ class ContainerTables(StrictModel):
 
 
 class RoomSource(StrictModel):
-    """Where an imported room came from, written by ``rf rooms import``."""
+    """Where a room's template came from, written by ``rf rooms import``, and by ``rf rooms build`` for a designed room."""
 
     file: str = Field(description="The source file's name.")
     format: Literal["nbt", "schem", "litematic"] = Field(description="The source file's format.")
@@ -152,7 +152,7 @@ class RoomDef(StrictModel):
         description="False: no dungeon places a set piece in this room, which keeps exactly what its template holds "
         "(RLM-282). Unset or true: the room's spots take the pieces its dungeon type uses.",
     )
-    source: RoomSource | None = Field(default=None, description="Set for an imported room.")
+    source: RoomSource | None = Field(default=None, description="Set for an imported or a designed room.")
 
 
 class ReviewFile(RootModel[dict[str, Literal["keep", "reject"]]]):

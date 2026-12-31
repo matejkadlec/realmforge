@@ -42,6 +42,7 @@ from realmforge_tools.rooms.structure import (
     StructureBlock,
     StructureEntity,
 )
+from realmforge_tools.schema.room import RoomDef
 
 EMPTY_POOL = "minecraft:empty"
 _AIR = BlockState(AIR)
@@ -110,6 +111,7 @@ class Room:
         self.doors: list[tuple[str, Pos]] = []
         self.spots: dict[str, Spot] = {}
         self.cut: int | None = None
+        self.sidecar: RoomDef | None = None
         self.rock: set[Pos] = set()
         for y in range(sy):
             for x in range(sx):
@@ -398,6 +400,38 @@ class Room:
                 nbt.TAG_STRING, tuple([*names, *["minecraft:brick"] * (4 - len(names))])
             )
         self.put(pos, f"minecraft:decorated_pot[facing={facing}]", data)
+
+    def content(
+        self,
+        pools: list[str],
+        tags: list[str],
+        *,
+        weight: int = 1,
+        max_per_layout: int | None = None,
+        near_start: bool = False,
+        entry: str | None = None,
+        containers: Mapping[str, Mapping[int, int]] | None = None,
+        set_pieces: bool = True,
+        explosion_breaks: Collection[str] = (),
+    ) -> None:
+        """Puts the room into the game: ``rf rooms build`` also writes it into ``content/rooms/``, with these fields as
+        its sidecar (``RoomDef``). ``tags`` are its role and its shape (``["combat", "straight"]``); without a pool the
+        jar holds the room and no dungeon uses it yet. ``containers`` is ``{"chests": {1: 100}, "barrels": ...}``."""
+        if self.sidecar is not None:
+            raise ValueError(f"{self.name}: content() was called before; a room has one sidecar")
+        self.sidecar = RoomDef.model_validate(
+            {
+                "pools": pools,
+                "tags": tags,
+                "weight": weight,
+                "max_per_layout": max_per_layout,
+                "near_start": near_start,
+                "entry": entry,
+                "containers": containers,
+                "set_pieces": set_pieces,
+                "explosion_breaks": list(explosion_breaks),
+            }
+        )
 
     # --- how it is looked at ----------------------------------------------------------------------------------------
 

@@ -13,6 +13,7 @@ TEMPLATE = load("templates/corridor_vaulted")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["hallway", "straight"])
     spots = room.spots
     room.pot(spots["west_first"].pos, "east", "friend", "brewer")
     x, y, z = spots["east_last"].pos

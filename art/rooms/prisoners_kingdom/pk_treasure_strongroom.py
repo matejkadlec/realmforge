@@ -12,6 +12,7 @@ TEMPLATE = load("templates/treasure_strongroom")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["treasure", "dead_end"])
     spots = room.spots
     room.pot(spots["niche_west"].pos, "south", "prize", "miner")
     room.pot(spots["niche_east"].pos, "south", "heartbreak", "prize")

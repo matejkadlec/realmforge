@@ -249,8 +249,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   `art/rooms/undervault/` for RLM-751 to take them into the game. All our dungeons share room templates (RLM-816, ADR
   0091): a shape in `art/rooms/templates/` built from roles, first judged in quartz, and each dungeon's look (`_look.py`)
   and own things on its spots. The first four (a corridor, a crossing, a hall, a strongroom) exist in quartz, in
-  Prisoner's Kingdom's look and in the catacombs'. Our dungeons' doorways are 5 x 4 (Matěj, RLM-814); which of its three
-  looks Prisoner's Kingdom takes still waits for him there.
+  Prisoner's Kingdom's look and in the catacombs', whose eight rooms are in the game's files but in no dungeon's pool
+  yet: a script's `room.content(...)` puts its room there (RLM-825). Our dungeons' doorways are 5 x 4 (Matěj, RLM-814);
+  which of its three looks Prisoner's Kingdom takes still waits for him there.
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
   three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
@@ -315,7 +316,8 @@ uv run rf rooms import SRC --to DIR       # .nbt/.schem/.litematic -> rooms with
 uv run rf rooms gallery [DIR]             # render rooms (default content/rooms) -> .cache/rooms/gallery/ (Vulkan)
 uv run rf rooms review DIR                # merge decisions copied from the gallery into DIR/review.yaml
 uv run rf rooms candidates [SPEC...]      # seed candidates of content/room_specs/ -> .cache/rooms/candidates/
-uv run rf rooms build [ROOM...] [--check]  # art/rooms/<dungeon>/<room>.py -> its .nbt, checked (the room kit, ADR 0082)
+uv run rf rooms build [ROOM...] [--check]  # art/rooms/<dungeon>/<room>.py -> its .nbt, checked (the room kit, ADR 0082),
+                                          # and into content/rooms/ when the script calls room.content
 uv run rf rooms adopt ROOM --from-world W # a room Matěj changed in the game replaces what its script builds
 uv run rf set-pieces report [MASK...] [--game]  # spots of the workshop jig's masks in every room (mask report)
 uv run rf set-pieces import FILE --id ID  # a jig save -> content/set_pieces/ID; --from-world WORLD: every new save
@@ -363,7 +365,7 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
 | `dev/` | dev client defaults: `options.txt`, seeded into `run/client` by `seedDevOptions` | yes |
 | `pack/` | packwiz metadata and config overrides (`config/`), no jars | metadata via `packwiz` commands; `config/` by hand ([procedure](pack/README.md#configuration)), except the quest book (next row), then `packwiz refresh` |
 | `pack/config/ftbquests/quests/` | FTB Quests' quest book from `rf gen` (`content/quests/`, `content/quest_pages/`, `content/chapters/`); `rf gen` deletes what it did not write | **no** |
-| `art/` | asset sources: the project palette, the scripts that draw our pictures (`art/draw/`), older candidates and their prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), the mobs' own models and textures (`art/models/entity/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<dungeon>/`, the shapes they share in `art/rooms/templates/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`) | yes |
+| `art/` | asset sources: the project palette, the scripts that draw our pictures (`art/draw/`), older candidates and their prompts, the approved textures `rf gen` installs (`art/textures/`, [art/README.md](art/README.md)), the spell models' sources (`art/models/spell/`), the mobs' own models and textures (`art/models/entity/`), Blockbench files, room import rules, and the rooms we design as code (`art/rooms/<dungeon>/`, the shapes they share in `art/rooms/templates/`: edit the `.py`; `rf rooms build` writes its `.nbt` and `.json`, and the files in `content/rooms/` of a room that is in the game) | yes |
 | `docs/` | vision, architecture, roadmap, design documents, lore, research, research notes, ADRs, dev setup | yes |
 | `.github/workflows/ci.yml` | CI | yes |
 | `git_clean_worktrees.sh` | Matěj's cleanup of merged branches, their worktrees and worktree residue ([README](README.md#git-worktree-cleanup)) | yes |

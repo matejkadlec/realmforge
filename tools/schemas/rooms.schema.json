@@ -50,7 +50,7 @@
     },
     "RoomSource": {
       "additionalProperties": false,
-      "description": "Where an imported room came from, written by ``rf rooms import``.",
+      "description": "Where a room's template came from, written by ``rf rooms import``, and by ``rf rooms build`` for a designed room.",
       "properties": {
         "data_version": {
           "description": "The data version the source was saved with (for a file that states none, the import rules' data_version); the template keeps it, and the game upgrades the room from it when it loads.",
@@ -210,7 +210,7 @@
         }
       ],
       "default": null,
-      "description": "Set for an imported room."
+      "description": "Set for an imported or a designed room."
     },
     "tags": {
       "description": "Slot types and other labels: one role (entrance, hallway, combat, stairs, treasure, boss), which a room in a pool must have, the shape (dead_end, straight, curved, t_junction, crossing), vertical, ...",

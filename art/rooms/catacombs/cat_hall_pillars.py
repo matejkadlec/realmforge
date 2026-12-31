@@ -14,6 +14,7 @@ TEMPLATE = load("templates/hall_pillars")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["combat", "straight"])
     spots = room.spots
     THINGS.coffin(room, spots["west_respond"].pos, "south")
     THINGS.coffin(room, spots["east_respond"].pos, "north")

@@ -13,6 +13,7 @@ TEMPLATE = load("templates/treasure_strongroom")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["treasure", "dead_end"])
     for x in (3, 11):
         THINGS.openwork(room, box((x, 2, TEMPLATE.SCREEN), (x, 3, TEMPLATE.SCREEN)))
     for x in (5, 9):

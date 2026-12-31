@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import itertools
 import math
 from pathlib import Path
 
 import pytest
 
+from realmforge_tools import cli
 from realmforge_tools.content import load_content
 from realmforge_tools.formats.png import encode_rgba
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
@@ -43,7 +45,9 @@ from realmforge_tools.rooms.structure import (
     read_structure,
     write_structure,
 )
+from realmforge_tools.schema.room import RoomDef
 from realmforge_tools.validate import universe_with_content
+from realmforge_tools.yamlio import load_yaml
 
 STONE = "minecraft:stone"
 STAIRS = "minecraft:stone_brick_stairs"
@@ -394,6 +398,8 @@ ROOMS = [script for script in SCRIPTS if not scripts.is_template(script)]
 def test_every_room_passes_and_its_files_are_current(script: Path, universe: IdUniverse) -> None:
     if scripts.retired(script):
         assert scripts.check_retired(script, universe) == []
+        for path, data in scripts.retired_files(script).items():
+            assert path.read_bytes() == data, f"{path.name} is out of date: run uv run rf rooms build"
         return
     first, second = scripts.build(script, universe), scripts.build(script, universe)
     assert first.problems == []
@@ -448,6 +454,136 @@ def test_a_room_saved_as_it_was_built_is_taken_in_without_problems(
     for suffix in (".py", ".json"):
         script.with_suffix(suffix).write_bytes(source.with_suffix(suffix).read_bytes())
     assert scripts.adopt(script, source.with_suffix(".nbt"), universe, "he liked it") == []
+
+
+CONTENT = (
+    'room.content(pools=["realmforge:a_pool"], tags=["treasure", "dead_end"], weight=3, max_per_layout=1, '
+    'near_start=True, entry="south", containers={"chests": {0: 25, 1: 75}}, set_pieces=False, '
+    'explosion_breaks=["minecraft:gravel"])'
+)
+
+
+def room_script(root: Path, *lines: str, folder: str = "gaol") -> Path:
+    """The tiny room with ``lines`` before its return, in a checkout of its own."""
+    script = root / "art" / "rooms" / folder / "tiny.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    added = "".join(f"    {line}\n" for line in lines)
+    script.write_text(SCRIPT.replace("    return room\n", f"{added}    return room\n"), encoding="utf-8")
+    return script
+
+
+def rooms_build(root: Path, *options: str, monkeypatch: pytest.MonkeyPatch, universe: IdUniverse) -> int:
+    monkeypatch.setattr(cli, "_room_universe", lambda paths: universe)
+    args = argparse.Namespace(rooms=[], check="--check" in options)
+    return cli._rooms_build(args, RepoPaths(root))
+
+
+def test_a_room_goes_into_the_game_with_its_sidecar(
+    tmp_path: Path, universe: IdUniverse, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = room_script(tmp_path, 'room.chest((2, 1, 2), "south")', CONTENT)
+    assert rooms_build(tmp_path, "--check", monkeypatch=monkeypatch, universe=universe) == 1
+    assert not (tmp_path / "content").exists(), "--check writes nothing"
+    assert rooms_build(tmp_path, monkeypatch=monkeypatch, universe=universe) == 0
+    assert rooms_build(tmp_path, "--check", monkeypatch=monkeypatch, universe=universe) == 0
+
+    sidecar = tmp_path / "content" / "rooms" / "gaol" / "tiny.yaml"
+    assert sidecar.with_suffix(".nbt").read_bytes() == script.with_suffix(".nbt").read_bytes()
+    assert sidecar.read_text(encoding="utf-8").splitlines()[:2] == [
+        "# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json",
+        "# Written by `rf rooms build` from art/rooms/gaol/tiny.py: edit the script",
+    ]
+    read = RoomDef.model_validate(load_yaml(sidecar))
+    asked = scripts.run(script).sidecar
+    assert asked is not None and read.model_copy(update={"source": None}) == asked
+    assert read.containers is not None and read.containers.chests == {0: 25, 1: 75}
+    assert read.source is not None and read.source.ours and read.source.file == "tiny.nbt"
+    assert read.source.data_version == read_structure(script.with_suffix(".nbt").read_bytes()).data_version
+
+    sidecar.write_text(
+        sidecar.read_text(encoding="utf-8").replace("weight: 3", "weight: 9"), encoding="utf-8"
+    )
+    capsys.readouterr()
+    assert rooms_build(tmp_path, "--check", monkeypatch=monkeypatch, universe=universe) == 1
+    assert "content/rooms/gaol/tiny.yaml is out of date" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("folder", "lines", "problem"),
+    [
+        ("templates", (CONTENT,), "only a dungeon's room goes into the game, none of templates/"),
+        ("samples", (CONTENT,), "only a dungeon's room goes into the game, none of samples/"),
+        (
+            "gaol",
+            ('room.marker("boss", (6, 1, 6))', CONTENT),
+            "marker boss at 6 1 6: the game does not know it",
+        ),
+        ("gaol", ('room.marker("spot_chest", (6, 1, 6))', CONTENT), "marker spot_chest at 6 1 6"),
+    ],
+)
+def test_a_room_that_may_not_go_into_the_game(
+    folder: str, lines: tuple[str, ...], problem: str, tmp_path: Path, universe: IdUniverse
+) -> None:
+    built = scripts.build(room_script(tmp_path, *lines, folder=folder), universe)
+    assert problem in "\n".join(f"{where}: {what}" for where, what in built.problems)
+    assert {path.suffix for path in built.files} == {".nbt", ".json"}, "it can still be looked at"
+
+
+def test_a_room_says_once_what_it_is() -> None:
+    room = hall()
+    room.content(pools=[], tags=["combat"])
+    with pytest.raises(ValueError, match="one sidecar"):
+        room.content(pools=[], tags=["treasure"])
+    with pytest.raises(ValueError, match="weight"):
+        hall().content(pools=[], tags=["combat"], weight=0)
+
+
+def test_a_room_that_leaves_the_game_leaves_no_files(
+    tmp_path: Path, universe: IdUniverse, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = room_script(tmp_path, 'room.content(pools=[], tags=["combat", "dead_end"])')
+    assert rooms_build(tmp_path, monkeypatch=monkeypatch, universe=universe) == 0
+    assert scripts.orphans(tmp_path) == []
+    room_script(tmp_path)
+    assert "no longer calls Room.content" in str(scripts.build(script, universe).problems)
+    script.unlink()
+    assert rooms_build(tmp_path, "--check", monkeypatch=monkeypatch, universe=universe) == 1
+    assert "content/rooms/gaol/tiny.yaml: its script is gone" in capsys.readouterr().err
+
+
+def test_no_room_in_the_game_has_lost_its_script() -> None:
+    assert scripts.orphans(REPO_ROOT) == []
+
+
+def test_a_room_of_the_game_that_was_changed_there(
+    tmp_path: Path, universe: IdUniverse, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = room_script(tmp_path, 'room.content(pools=[], tags=["combat", "dead_end"], weight=2)')
+    assert rooms_build(tmp_path, monkeypatch=monkeypatch, universe=universe) == 0
+    sidecar = tmp_path / "content" / "rooms" / "gaol" / "tiny.yaml"
+    before = sidecar.read_text(encoding="utf-8")
+    room = scripts.run(script)
+    room.put((3, 1, 3), "minecraft:gold_block")
+    saved = tmp_path / "saved.nbt"
+    saved.write_bytes(write_structure(room.structure()))
+    assert scripts.adopt(script, saved, universe, "he put gold there") == []
+    template = sidecar.with_suffix(".nbt")
+    assert template.read_bytes() == script.with_suffix(".nbt").read_bytes() == saved.read_bytes()
+    text = sidecar.read_text(encoding="utf-8")
+    assert text.splitlines()[1] == "# Edited by hand: its script is retired (art/rooms/gaol/tiny.py)"
+    assert text.splitlines()[2:] == before.splitlines()[2:]
+
+    # From now on the sidecar is a person's, and the template follows the one beside the script.
+    text = text.replace("weight: 2", "weight: 5")
+    sidecar.write_text(text, encoding="utf-8")
+    template.write_bytes(b"old")
+    assert rooms_build(tmp_path, "--check", monkeypatch=monkeypatch, universe=universe) == 1
+    assert rooms_build(tmp_path, monkeypatch=monkeypatch, universe=universe) == 0
+    assert template.read_bytes() == saved.read_bytes() and sidecar.read_text(encoding="utf-8") == text
+
+    room.marker("boss", (6, 1, 6))
+    saved.write_bytes(write_structure(room.structure()))
+    assert "marker boss" in str(scripts.adopt(script, saved, universe, "a boss")), "the game cannot take it"
 
 
 def test_a_template_is_not_taken_in(tmp_path: Path, universe: IdUniverse) -> None:
