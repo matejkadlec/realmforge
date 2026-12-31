@@ -3655,12 +3655,12 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   a fifth to a quarter of the columns. About 10 % of all columns hold no air at all between y 62 and 84, and the open
   runs between two such full-height walls are about 180 blocks long on average; the noise's `xz_scale` sets how close
   the walls stand, its threshold how thick they are (Matěj, 2026-10-19: open areas "smaller, by like 33% maybe";
-  RLM-893). The surface rule lays coreslate (hardness 5) below y 42 to 48 and siltstone (4) in the ceiling, vaultstone (6, twice
-  deepslate's; RLM-450) is the default block, and features add mottlestone (4.5) patches, glowstone in the ceiling,
-  ancient debris only in the coreslate under the floor (never exposed, two veins of each size per chunk), vanilla's
-  iron, gold and emerald ores at every height (their deepslate ores in the coreslate; no coal or diamond, RLM-449) and
-  the Nether's bone fossils. Its dimension type links at
-  `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
+  RLM-893). The surface rule lays siltstone (hardness 4) below y 42 to 48 and coreslate (5) in the ceiling (swapped,
+  Matěj, 2026-12-31, RLM-901), vaultstone (6, twice deepslate's; RLM-450) is the default block, and features add
+  mottlestone (4.5) patches, glowstone in the ceiling, ancient debris only in the siltstone under the floor (never
+  exposed, two veins of each size per chunk), vanilla's iron, gold and emerald ores at every height (their deepslate
+  ores in the ceiling's coreslate; no coal or diamond, RLM-449) and the Nether's bone fossils. Its dimension type links
+  at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. A GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the
   walls) and generates the chunks at the origin, and another counts their ores. Its only hostile mobs (RLM-618) are
   the Hewn Sentinel (weight 250, 1 to 3) and the Hewn Chanter (100, 1 to 2): no monster of vanilla's spawns there

@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
-# Undervault's deepest stone, below the walkable floor, where the ancient debris lies (W2a, RLM-32): hardness 5,
-# between deepslate's 3 and Vaultstone's 6 (Matěj, 2026-10-26, RLM-450).
+# Undervault's darkest stone, in the ceiling, where the glowstone hangs (W2a, RLM-32; below the floor until Matěj
+# swapped it with Siltstone, 2026-12-31, RLM-901): hardness 5, between deepslate's 3 and Vaultstone's 6
+# (Matěj, 2026-10-26, RLM-450).
 id: coreslate
 name:
   en_us: Coreslate

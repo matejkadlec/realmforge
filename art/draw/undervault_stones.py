@@ -5,8 +5,8 @@ lot darker, ... way closer to Deepslate". So every stone is a rock with a build 
 
 - Vaultstone, the realm's main stone: heavy lumps of mid grey, with short cracks where they meet;
 - Mottlestone: brown, speckled dark and pale;
-- Siltstone, the ceiling's: pale and fine, in thin beds with a seam under some of them;
-- Coreslate, the deepest: flat dark grey chips, lying over each other;
+- Siltstone, below the floor: pale and fine, in thin beds with a seam under some of them;
+- Coreslate, the ceiling's: flat dark grey chips, lying over each other;
 - Vaultstone Bricks: two rows of blocks hewn from Vaultstone, in its colours.
 
 A stone fills whole walls, so it is judged as a wall. The seeds were picked from thousands: those with the weakest

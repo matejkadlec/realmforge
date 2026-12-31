@@ -167,7 +167,7 @@
         "type": "minecraft:condition",
         "if_true": {
           "type": "minecraft:vertical_gradient",
-          "random_name": "realmforge:undervault_coreslate",
+          "random_name": "realmforge:undervault_siltstone",
           "true_at_and_below": {
             "absolute": 42
           },
@@ -178,7 +178,7 @@
         "then_run": {
           "type": "minecraft:block",
           "result_state": {
-            "Name": "realmforge:coreslate"
+            "Name": "realmforge:siltstone"
           }
         }
       },
@@ -188,7 +188,7 @@
           "type": "minecraft:not",
           "invert": {
             "type": "minecraft:vertical_gradient",
-            "random_name": "realmforge:undervault_siltstone",
+            "random_name": "realmforge:undervault_coreslate",
             "true_at_and_below": {
               "absolute": 92
             },
@@ -200,7 +200,7 @@
         "then_run": {
           "type": "minecraft:block",
           "result_state": {
-            "Name": "realmforge:siltstone"
+            "Name": "realmforge:coreslate"
           }
         }
       }

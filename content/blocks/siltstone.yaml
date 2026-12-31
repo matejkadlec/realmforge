@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
-# Undervault's softest stone, near the ceiling, where the glowstone hangs (W2a, RLM-32): hardness 4, between
-# deepslate's 3 and Vaultstone's 6 (Matěj, 2026-10-26, RLM-450).
+# Undervault's softest and palest stone, below the walkable floor, where the ancient debris lies (W2a, RLM-32; in the
+# ceiling until Matěj swapped it with Coreslate, 2026-12-31, RLM-901): hardness 4, between deepslate's 3 and
+# Vaultstone's 6 (Matěj, 2026-10-26, RLM-450).
 id: siltstone
 name:
   en_us: Siltstone
