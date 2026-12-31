@@ -18,18 +18,26 @@ import importlib.util
 import json
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 from types import ModuleType
 
 from realmforge_tools.formats.jsonfmt import dump_json
+from realmforge_tools.formats.nbt import Short
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.project import REPO_ROOT
 from realmforge_tools.rooms.kit.checks import check_built, check_room
 from realmforge_tools.rooms.kit.room import Room
 from realmforge_tools.rooms.kit.spawners import spawner_views
-from realmforge_tools.rooms.structure import Pos, Structure, StructureError, read_structure, write_structure
+from realmforge_tools.rooms.structure import (
+    SPAWNER,
+    Pos,
+    Structure,
+    StructureError,
+    read_structure,
+    write_structure,
+)
 
 # Below the repository: the room scripts, one folder a dungeon.
 ROOM_SCRIPTS = "art/rooms"
@@ -37,6 +45,8 @@ ROOM_SCRIPTS = "art/rooms"
 TEMPLATES = "templates"
 # Where /qa room save writes, below a world's folder (qa-mod, RoomCommands).
 WORLD_ROOMS = Path("generated") / "realmforge_qa" / "structure" / "room"
+# The ticks a spawner waits for its first wave when nothing says otherwise (``Room.spawner``, vanilla's too).
+_FIRST_DELAY = Short(20)
 _RETIRED = re.compile(r"^RETIRED\s*=", re.MULTILINE)
 
 
@@ -175,6 +185,27 @@ def _keep_views(file: Path, structure: Structure) -> None:
         file.write_bytes(dump_json({**views, "spawners": waves} if waves else views))
 
 
+def _rewound(structure: Structure, before: Path) -> Structure:
+    """A saved room with its spawners as they stand before anybody comes. While Matěj was in the room they ran, and the
+    game saves how long each would still have waited; every run would then wait that long for its first wave. A spawner
+    gets the delay it had in the room's template so far, a new one the usual."""
+    was = {}
+    if before.is_file():
+        blocks = read_structure(before.read_bytes()).blocks
+        was = {
+            b.pos: b.nbt["Delay"] for b in blocks if b.state.name == SPAWNER and b.nbt and "Delay" in b.nbt
+        }
+    return replace(
+        structure,
+        blocks=tuple(
+            replace(b, nbt={**(b.nbt or {}), "Delay": was.get(b.pos, _FIRST_DELAY)})
+            if b.state.name == SPAWNER
+            else b
+            for b in structure.blocks
+        ),
+    )
+
+
 def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tuple[str, str]]:
     """Takes a room that was changed in the game in place of its script's: writes it normalized as the script's .nbt
     and marks the script as retired. Returns what the kit's checks say about it; the file is taken in anyway, since
@@ -188,7 +219,9 @@ def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tu
         structure = read_structure(saved.read_bytes())
     except StructureError as e:
         raise RoomScriptError(f"{saved}: {e}") from e
-    script.with_suffix(".nbt").write_bytes(write_structure(structure))
+    template = script.with_suffix(".nbt")
+    structure = _rewound(structure, template)
+    template.write_bytes(write_structure(structure))
     _keep_views(script.with_suffix(".json"), structure)
     if not retired(script):
         text = script.read_text(encoding="utf-8")

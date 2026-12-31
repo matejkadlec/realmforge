@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from realmforge_tools.content import load_content
+from realmforge_tools.formats.nbt import Short
 from realmforge_tools.generate.gametest import spawner_rooms
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.project import DATA_VERSION, REPO_ROOT, RepoPaths
@@ -320,3 +321,28 @@ def test_an_adopted_room_says_what_its_own_spawners_do(tmp_path: Path, universe:
     assert scripts.adopt(script, saved, universe, "a spawner less") == []
     text = script.with_suffix(".json").read_text(encoding="utf-8")
     assert text.count("first_wave") == 1 and "minecraft:skeleton" in text and "cameras" in text
+
+
+def test_an_adopted_spawner_waits_as_it_was_built_to(tmp_path: Path, universe: IdUniverse) -> None:
+    """While Matěj stood in the room its spawners counted down, and the save holds what was left of it."""
+    script = tmp_path / "art" / "rooms" / "test" / "hall.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("def build():\n    ...\n", encoding="utf-8")
+    template = script.with_suffix(".nbt")
+    room = hall()
+    room.spawner(MIDDLE, ZOMBIE, delay=60)
+    template.write_bytes(write_structure(room.structure()))
+    room.spawner((5, 1, 7), ZOMBIE)
+    ran = tuple(
+        replace(b, nbt={**b.nbt, "Delay": Short(640)}) if b.nbt and "Delay" in b.nbt else b
+        for b in room.structure().blocks
+    )
+    saved = tmp_path / "saved.nbt"
+    saved.write_bytes(write_structure(replace(room.structure(), blocks=ran)))
+    scripts.adopt(script, saved, universe, "one more")
+    delays = {
+        b.pos: b.nbt["Delay"].value
+        for b in read_structure(template.read_bytes()).blocks
+        if b.nbt and "Delay" in b.nbt
+    }
+    assert delays == {MIDDLE: 60, (5, 1, 7): 20}

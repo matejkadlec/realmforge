@@ -436,8 +436,8 @@ while `show` builds it anew without your changes. Then
 uv run rf rooms adopt <name> --from-world run/client/saves/<world>
 ```
 
-takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it. A
-template is not taken in, since other rooms are built by its script: put the change into the script.
+takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it. Its
+spawners ran while you were in the room, so each gets its first delay back. A template is not taken in, since other rooms are built by its script: put the change into the script.
 
 ## Set pieces
 
