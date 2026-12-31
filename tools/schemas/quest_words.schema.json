@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One kind of word in the quest book's texts, with its colour.",
+  "properties": {
+    "about": {
+      "description": "What belongs here, as a question a writer can answer. For writers, never shown in the game.",
+      "minLength": 1,
+      "title": "About",
+      "type": "string"
+    },
+    "color": {
+      "description": "The colour of every word of this kind; no other kind has it.",
+      "enum": [
+        "dark_green",
+        "dark_aqua",
+        "gold",
+        "green",
+        "aqua",
+        "red",
+        "light_purple",
+        "yellow"
+      ],
+      "title": "Color",
+      "type": "string"
+    },
+    "id": {
+      "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "names_from": {
+      "description": "Content types whose names belong to this kind by themselves.",
+      "items": {
+        "enum": [
+          "races",
+          "classes",
+          "specializations",
+          "merchants",
+          "mobs",
+          "realms",
+          "dungeons",
+          "spells",
+          "stats",
+          "items",
+          "blocks"
+        ],
+        "type": "string"
+      },
+      "title": "Names From",
+      "type": "array"
+    },
+    "order": {
+      "description": "Which kind wins when two know the same name, lowest first. Every kind has its own.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Order",
+      "type": "integer"
+    },
+    "words": {
+      "description": "Words of this kind that no data names, in the singular and with their capitals: Stat Point. The plural and the possessive follow by themselves. In any other capitals validation refuses the word.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "order",
+    "color",
+    "about"
+  ],
+  "title": "QuestWordsDef",
+  "type": "object"
+}

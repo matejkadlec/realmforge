@@ -57,6 +57,16 @@ class ChapterDef(StrictModel):
         le=MAX_LEVEL,
         description="The level cap once the player completes the chapter; above level_cap.",
     )
+    # Only the pipeline reads it, as realm.
+    quests_unfinished: bool = Field(
+        default=False,
+        exclude=True,
+        description=(
+            "The chapter's quests are still being written and its last one, which completes the chapter, does not exist "
+            "yet: validation then wants no quest with completes_chapter instead of exactly one. Remove it with the "
+            "pull request that adds the last quest."
+        ),
+    )
 
     @model_validator(mode="after")
     def _cap_rises(self) -> ChapterDef:

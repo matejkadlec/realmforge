@@ -34,6 +34,9 @@ from tests.test_quests import (
 TAGS = "mod/src/generated/resources/data/realmforge/tags/worldgen/structure"
 QA_DATA = "qa-mod/src/generated/resources/data"
 
+# What a final boss quest names beside its level (ADR 0090).
+BOSS_GEAR = "equipment: [minecraft:iron_sword]"
+
 TRIALS = """\
 id: trials
 title: {en_us: Dungeons of the Overworld}
@@ -204,7 +207,9 @@ def test_a_quest_on_a_page_still_belongs_to_its_chapter(repo: RepoPaths) -> None
         repo,
         FIRST,
         SECOND,
-        LAST.replace("completes_chapter: true", "completes_chapter: true\nrequires_mandatory: true"),
+        LAST.replace(
+            "completes_chapter: true", "completes_chapter: true\nrequires_mandatory: true\n" + BOSS_GEAR
+        ),
         HUNT.replace("optional: true\n", ""),
     )
     last = next(
@@ -322,7 +327,9 @@ def test_no_quest_waits_for_a_repeatable_one(repo: RepoPaths) -> None:
     add_everything(repo)
     add_quests(
         repo,
-        LAST.replace("completes_chapter: true", "completes_chapter: true\nrequires_mandatory: true"),
+        LAST.replace(
+            "completes_chapter: true", "completes_chapter: true\nrequires_mandatory: true\n" + BOSS_GEAR
+        ),
     )
     last = quest_on(book(repo), "chapter_1", "into_the_undervault")
     assert code("realmforge:quest/old_mine") in last["dependencies"]

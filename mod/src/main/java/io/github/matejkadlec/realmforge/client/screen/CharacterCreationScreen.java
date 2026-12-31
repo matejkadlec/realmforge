@@ -28,9 +28,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * or quit, and back in the game the screen opens again. It draws {@link CharacterCreationView}: the races on the left,
  * the classes the chosen race allows on the right, each with its description and what it gives; a class also its
  * resource and starting kit. Create Character sends {@link CreateCharacterPayload}, and once the server's character
- * attachment arrives the screen gives way to the spellbook's Spell Tree tab, where the player picks a specialization
- * (C5, RLM-333). In singleplayer it pauses the game, as a menu does; the server still handles the request while
- * paused.
+ * attachment arrives the screen closes. The spellbook does not open by itself: the first quests send the player there
+ * (Matěj, 2026-12-31, RLM-718). In singleplayer it pauses the game, as a menu does; the server still handles the
+ * request while paused.
  */
 public final class CharacterCreationScreen extends Screen {
     private static final int COLUMN_WIDTH = 180;
@@ -125,8 +125,7 @@ public final class CharacterCreationScreen extends Screen {
             return;
         }
         if (Characters.exists(minecraft.player)) {
-            // The character exists: next comes the specialization, which gives their first class spell (C5, RLM-333).
-            minecraft.setScreen(SpellbookScreen.onSpellTree());
+            minecraft.setScreen(null);
             return;
         }
         if (waiting > 0 && --waiting == 0 && create != null) {

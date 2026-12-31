@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+id: quests
+order: 7
+color: dark_green
+about: "Is it the quest book itself? The Quest Book and its Quests."
+words:
+  - Quest Book
+  - Quest

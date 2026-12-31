@@ -7,6 +7,8 @@ import dev.ftb.mods.ftbquests.quest.ChapterGroup;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
+import dev.ftb.mods.ftbquests.quest.TeamData;
+import dev.ftb.mods.ftbquests.quest.reward.ItemReward;
 import dev.ftb.mods.ftbquests.quest.reward.Reward;
 import dev.ftb.mods.ftbquests.quest.task.Task;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
@@ -28,18 +30,20 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import org.apache.commons.io.FileUtils;
 
 /**
- * Compares the quest book FTB Quests loaded with the pipeline's ({@link QuestGameTests}). Every FTB Quests type of the
- * QA mod's quest tests lives here, out of the GameTest classes: the QA mod lists their declared methods when it is
- * constructed ({@link QaGameTests}), which resolves the types in their signatures, lambdas included, and the lean dev
- * client ({@code -PleanClient}) runs without FTB Quests. This class loads only when its test runs, in the GameTest
- * server, which loads the pack's mods.
+ * Compares the quest book FTB Quests loaded with the pipeline's ({@link QuestGameTests}) and plays its quests for a
+ * player ({@link QuestlineGameTests}). Every FTB Quests type of the QA mod's quest tests lives here, out of the GameTest
+ * classes: the QA mod lists their declared methods when it is constructed ({@link QaGameTests}), which resolves the
+ * types in their signatures, lambdas included, and the lean dev client ({@code -PleanClient}) runs without FTB Quests.
+ * This class loads only when its test runs, in the GameTest server, which loads the pack's mods.
  */
 final class QuestBook {
     private QuestBook() {
@@ -93,7 +97,7 @@ final class QuestBook {
      * The book has the expected groups after FTB Quests' default one, and the expected pages in the expected order,
      * each in its group and with its texts and quests, and each quest its dependencies, tasks and rewards, by id and
      * type, every kill and structure task with its target, every reward's team flag and auto-claim as FTB Quests
-     * resolves them.
+     * resolves them, and every item reward's item and count.
      */
     private static void assertBook(GameTestHelper helper, BaseQuestFile file, List<GroupExpectation> groups,
             List<ChapterExpectation> pages) {
@@ -139,6 +143,9 @@ final class QuestBook {
             helper.assertValueEqual(reward.getType().getTypeForSerialization(), expected.type(), name + " type");
             helper.assertValueEqual(reward.isTeamReward(), expected.team(), name + " is a team reward");
             helper.assertValueEqual(reward.getAutoClaimType().getId(), expected.autoClaim(), name + " auto-claim");
+            helper.assertValueEqual(reward instanceof ItemReward item
+                    ? item.getCount() + " " + BuiltInRegistries.ITEM.getKey(item.getItem().getItem()) : "",
+                    expected.target(), name + " item");
         }
     }
 
@@ -157,6 +164,44 @@ final class QuestBook {
             case "structure" -> data.get("structure").getAsString();
             default -> "";
         };
+    }
+
+    /** Whether the player may work on the quest {@code realmforge:<id>}: every quest it depends on is completed. */
+    static boolean isOpen(ServerPlayer player, String id) {
+        return TeamData.get(player).canStartTasks(quest(id));
+    }
+
+    static boolean isCompleted(ServerPlayer player, String id) {
+        return TeamData.get(player).isCompleted(quest(id));
+    }
+
+    /**
+     * Submits every task of the quest, as a click on a checkmark and FTB Quests' own check of an advancement do: a task
+     * whose condition does not hold stays undone.
+     */
+    static void submitTasks(ServerPlayer player, String id) {
+        TeamData data = TeamData.get(player);
+        ServerQuestFile.getInstance().withPlayerContext(player,
+                () -> quest(id).getTasks().forEach(task -> task.submitTask(data, player)));
+    }
+
+    /**
+     * Claims every reward of the completed quest, as FTB Quests does for a click on it ({@code ClaimRewardMessage}):
+     * {@code TeamData} refuses one the player has claimed before.
+     */
+    static void claimRewards(ServerPlayer player, String id) {
+        TeamData data = TeamData.get(player);
+        if (!data.isCompleted(quest(id))) {
+            throw new IllegalStateException(id + " is not completed: FTB Quests gives no reward yet");
+        }
+        quest(id).getRewards().forEach(reward -> data.claimReward(player, reward, false));
+    }
+
+    private static Quest quest(String id) {
+        String code = GeneratedQuestBookExpectations.CHAPTERS.stream().flatMap(page -> page.quests().stream())
+                .filter(quest -> quest.id().equals("realmforge:" + id)).map(QuestExpectation::code).findFirst()
+                .orElseThrow(() -> new IllegalStateException("content/quests/ has no quest " + id));
+        return ServerQuestFile.getInstance().getQuest(Long.parseLong(code, 16));
     }
 
     private static <T extends QuestObjectBase> Map<String, T> byCode(Collection<T> objects) {

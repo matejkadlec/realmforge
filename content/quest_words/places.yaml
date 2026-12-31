@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+# Matěj, 2026-12-31: locations and cities are dark aqua. A realm gets its name from content/realms/ once it exists.
+id: places
+order: 3
+color: dark_aqua
+about: "Where is it? A realm, a city, a dungeon or any other place with a name of its own."
+names_from: [realms, dungeons]
+words:
+  - Skyhearth
+  - Sunwastes
+  - Everwinter
+  - Deepholm
+  - Quagmire
+  - Ashfire
+  - Unmade Isles

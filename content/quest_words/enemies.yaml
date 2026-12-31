@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+id: enemies
+order: 6
+color: red
+about: "Do you fight it? A boss or a hostile mob with a name of its own (a zombie has none)."
+names_from: [mobs]
+words:
+  - Astone
+  - Illusioner, the Ominous Chief
+  - Illusioner
+  - Halcyar, the Dust-Crowned
+  - Halcyar
+  - Hewn

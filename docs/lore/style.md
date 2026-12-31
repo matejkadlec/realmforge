@@ -8,7 +8,8 @@
 > sentence puts "the" before a realm. Updated on 2026-10-27 (RLM-464) for the approved chapters 1 and 2
 > ([chapters](chapters/01-the-ominous-tale.md), RLM-351) and the names of RLM-357: their fixed terms, the Nether in
 > the lore, and "Name, the Title". Updated on 2026-12-30: how a
-> chapter's title reads (RLM-334), and Overworld takes "the" in a sentence like every realm (RLM-337, RLM-555). How to
+> chapter's title reads (RLM-334), and Overworld takes "the" in a sentence like every realm (RLM-337, RLM-555). Updated on
+> 2026-12-31: the [colours and capitals](#colours-and-capitals) of a quest's words (RLM-718). How to
 > write new story and quests: the [practices](practices.md) (RLM-413).
 
 ## Voice
@@ -41,7 +42,7 @@
 | --- | --- | --- | --- |
 | Quest title | Title Case, like vanilla advancements; no end punctuation | 1–5 words | Raise the Gate |
 | Chapter title (quest book, guide) | the chapter's title with its realm's level range, which comes from data and is never typed into the title; no chapter number and never the word "chapter" (Matěj, 2026-10-20, RLM-334). Where the guide needs a word for it, "arc". Our documents, code and ids keep "chapter N" | title 1–5 words | The Ominous Tale (Lv. 1 - 10); The Weight of Stone (Lv. 6 - 18) |
-| Quest description | the giver's voice, then what to do; the task list comes from data | 1–3 sentences, at most 50 words | "The plan shows a frame of plain stone around one keystone. Stand it up somewhere you can find again." Maren |
+| Quest description | the giver's voice, then what to do; the task list comes from data. No line says where to go or which level to have, except a boss quest's, whose recommended level and equipment come from data (Matěj, 2026-12-31). A tutorial `hint` and a gray, italic `note` are paragraphs of their own | the story 1–3 sentences, at most 50 words; a hint or a note at most 40 | "The plan shows a frame of plain stone around one keystone. Stand it up somewhere you can find again." Maren |
 | Item, block or mob type name | Title Case, like vanilla; no flavour in the name | 1–3 words | Gatewright Bricks |
 | Character name (a unique NPC or boss) | a name, a title, or both, written "Name, the Title" with no article before the name ("Fight Illusioner, the Ominous Chief"; without the title, "the Illusioner") ([Names](#names)) | 1–6 words | Maren Vell; Halcyar, the Dust-Crowned; the Stonebound |
 | Realm name | the realm's name from the [outline](outline.md#the-realms), never with an article as a name, label or title (Matěj, RLM-188); a sentence that refers to the realm takes "the" almost everywhere, as with the Nether ("Enter the Nether", "I was at the Nether"), the Overworld too ("the Overworld's roads", "back to the Overworld"; Matěj, 2026-10-31, RLM-337), and every realm's entry quest is titled "Enter the {realm}" (Matěj, 2026-10-19, RLM-265); where a player first meets it (the guide, the arrival title), a plain subtitle with its element follows (Matěj, RLM-139) | name 1–3 words, subtitle 2 words | Undervault — Stone Realm |
@@ -85,6 +86,37 @@
 
 Item names come from content, so a story text that mentions an item uses its exact in-game name; the words above are
 for the story around it.
+
+### Colours and capitals
+
+A word with a meaning of its own in Realmforge has a capital and a colour in the quest book, the same in every chapter
+(Matěj, 2026-12-31, [ADR 0090](../decisions/0090-quests-colour-and-capitalize-their-words-by-kind.md)). **Never type a
+colour:** the pipeline finds the words and colours them. To place a new word, ask what it answers and take the first row
+that fits:
+
+| Kind (`content/quest_words/`) | The word answers | Colour | Examples |
+| --- | --- | --- | --- |
+| `characters` | Who is it? A character, a friendly NPC, a title | green `&a` | Maren Vell, Wayfarer |
+| `groups` | Which group is it? A team, a people, a race, a class, a specialization | yellow `&e` | Wayfarers' Lodge, Human, Frost Mage, Specialization |
+| `places` | Where is it? A realm, a city, a dungeon | dark aqua `&3` | Skyhearth, Undervault |
+| `spells` | Do you cast it, or find it in the Spellbook? | aqua `&b` | Spell, Spellbook, Frostbolt, Mana |
+| `stats` | Do you find it on the Character Sheet? | gold `&6` | Stat Point, Strength, Character Sheet |
+| `enemies` | Do you fight it, and does it have a name of its own? | red `&c` | Astone, Hewn Sentinel |
+| `quests` | Is it the quest book itself? | dark green `&2` | Quest, Quest Book |
+| `items` | Can you hold it? An item or block under its exact name | light purple `&d` | Skyhearth's Mirror |
+
+- **A kind's own word has the colour of its names:** "Spell" like Frostbolt, "Class" like Warrior.
+- **Names from our content count by themselves:** every stat, spell, race, class, realm, mob, item and so on. A word no
+  data holds goes into its kind's `words`.
+- **The longest word wins:** "Skyhearth's Mirror" is an item, "Spell Power" a stat.
+- **What belongs to the word is coloured with it:** its plural, its possessive, and a key in brackets right after it.
+- **Capitals: yes** for every word of these kinds, in the middle of a sentence too, with "the" and not "your" before a
+  window ("open the Spellbook"). Validation refuses "spellbook" or "stat point".
+- **Capitals: no** for everyday words, even important ones: level, gate, trial, mirror (short for Skyhearth's Mirror), and
+  the story words of [Fixed terms](#fixed-terms) in lower case. Vanilla's mobs and items are everyday words too.
+- **A name that is also an everyday word** ("strength", "charge") counts only with its capital. Where a sentence starts
+  with it, or a listed word is meant in its everyday sense ("fly into a rage"), the quest names it in `plain_words`.
+- **Titles, subtitles and notes keep their one colour;** their capitals follow the same rules.
 
 ### Word rules
 
@@ -169,6 +201,7 @@ Before a text is committed:
 - [ ] It reads well aloud and fits its length in [Text types](#text-types).
 - [ ] The world is Realmforge, and every term is the one in [Fixed terms](#fixed-terms).
 - [ ] No number the data owns is in the prose.
+- [ ] In a quest, a new name or term stands in its kind of `content/quest_words/`.
 - [ ] Nothing assumes the player's race, class, gender or name.
 - [ ] Every new name follows the [name rules](#name-rules), weighs their recommendations, and is used the same way
   everywhere.

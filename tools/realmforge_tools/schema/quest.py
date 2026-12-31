@@ -16,14 +16,16 @@ quest says ``completes_chapter: true`` and grants the chapter's advancement ``re
 the level cap (C2). Every advancement reward is per player and claims itself, so each member of an FTB Teams team gets
 it (architecture 16, RLM-73).
 
-Every quest says where, how and with what (Q1-3, research notes 3: "find X" quests with no location or recipe): where
-is its ``realm`` and, more precisely, its ``place`` (a structure or a biome); how is its tasks; with what is its
-recommended ``level``, the items to ``bring`` and the items to ``craft`` on the way. A quest that sends the player
-somewhere or after something (an errand: any task but a checkmark, a level or a spell) needs its level, which lies in
-its realm's level band. The quest's text names levels only through these fields, never typed by hand, and the
-generator adds a "where, with what" block from them to the description; the how is the task list FTB Quests shows,
-with titles from data for our own tasks. A realm's final boss quest says ``requires_mandatory: true``: it then also
-waits for every mandatory (non-optional) quest of its realm in its chapter (RLM-367).
+A quest's data names its ``realm``, for a structure task its ``place``, and its ``level``, which a quest that sends the
+player somewhere or after something (an errand: any task but a checkmark, a level or a spell) needs and which lies in its
+realm's level band. The book shows none of them (Matěj, 2026-12-31, ADR 0090: players find that patronizing); the story
+and the task list say what to do. Only a boss quest, one with ``equipment``, ends with its recommended level and
+equipment. A realm's final boss quest says ``requires_mandatory: true``: it then also waits for every mandatory
+(non-optional) quest of its realm in its chapter (RLM-367).
+
+A text never types a level or a colour: levels come from data (``{level}`` in a description is the level task's), and the
+words of ``content/quest_words/`` get their colour from the pipeline (``quest_words.py``), which also refuses them in
+wrong capitals.
 
 ``generate/quests.py`` writes the quest book as FTB Quests 26.1.2's JSON5 files into ``pack/config/ftbquests/quests/``.
 FTB Quests saves a player's progress under the ids of its chapters, quests, tasks and rewards: an id it cannot read, or
@@ -49,6 +51,7 @@ from realmforge_tools.schema.coin import split
 from realmforge_tools.schema.common import (
     ContentId,
     LocalizedText,
+    NonEmptyText,
     ResourceId,
     StrictModel,
     UniqueContentIds,
@@ -126,6 +129,17 @@ CUSTOM_STATS = ("dungeons_completed",)
 XP_REWARD_KEY = "xp"
 # A level typed into a quest's text: "level 12", "Lv. 12", "lvl 12". A quest names levels only through its data.
 TYPED_LEVEL = re.compile(r"\b(?:level|lvl|lv)\.?\s*\d", re.IGNORECASE)
+# A key in a quest's description, {key:spellbook}: a key mapping of content/texts/key.yaml, which the text shows as the
+# player's own binding (docs/lore/style.md: never a literal letter).
+KEY_PLACEHOLDER = re.compile(r"\{key:([a-z][a-z0-9_.]*)\}")
+KEY_TEXT_GROUP = "key"
+# Key mappings of the pack's mods a description may name the same way: {key:quests} opens the quest book itself
+# (FTBQuestsKeyMappings in the FTB Quests 26.1.2.9 jar; the pack binds it in config/defaultoptions/keybindings.txt).
+PACK_KEYS = {"quests": "key.ftbquests.keys.quests"}
+# The level of the quest's one level task, in a description.
+LEVEL_PLACEHOLDER = "{level}"
+# A Minecraft colour code typed by hand, &a or §a: colours come from content/quest_words/.
+TYPED_COLOR = re.compile(r"[&§][0-9a-fk-or]", re.IGNORECASE)
 
 
 class PositionDef(StrictModel):
@@ -403,30 +417,36 @@ RewardDef = Annotated[ItemRewardDef | XpRewardDef | AdvancementRewardDef, Field(
 
 
 class PlaceDef(StrictModel):
-    """Where in its realm the quest sends the player: a structure, a biome, or a structure in a biome."""
+    """The structure in its realm the quest sends the player to, which titles its structure task."""
 
-    structure: ResourceId | None = Field(
-        default=None,
+    structure: ResourceId = Field(
         description="A world structure (minecraft:worldgen/structure), e.g. minecraft:trial_chambers.",
     )
-    name: LocalizedText | None = Field(
-        default=None,
+    name: LocalizedText = Field(
         description=(
-            "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'. "
-            "Required with a structure."
+            "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'."
         ),
     )
-    biome: ResourceId | None = Field(
-        default=None, description="A biome (minecraft:worldgen/biome), e.g. minecraft:dripstone_caves."
+
+
+# What a paragraph of a description is. A story paragraph and a hint look the same, but only the story counts towards a
+# quest's 50 words (docs/lore/style.md); a note is one gray, italic line in the look of the subtitle.
+ParagraphKind = Literal["story", "hint", "note"]
+
+
+class ParagraphDef(LocalizedText):
+    """One paragraph of a quest's description."""
+
+    kind: ParagraphKind = Field(
+        default="story",
+        description=(
+            "story: the giver's voice. hint: one tutorial line apart from the story, which may name keys and windows. "
+            "note: an aside in gray italics, like the subtitle, without coloured words."
+        ),
     )
 
-    @model_validator(mode="after")
-    def _names_a_place(self) -> PlaceDef:
-        if self.structure is None and self.biome is None:
-            raise ValueError("a place names a structure, a biome or both")
-        if (self.structure is None) != (self.name is None):
-            raise ValueError("a structure needs its name, and a name belongs to a structure")
-        return self
+    def translations(self) -> dict[str, str]:
+        return {"en_us": self.en_us}
 
 
 # What a quest is, which scales its XP (Matěj's XP model, 2026-10-15, RLM-189): a small errand, a standard quest, a
@@ -492,29 +512,30 @@ class QuestDef(StrictModel):
     )
     realm: ContentId = Field(
         description=(
-            "Where: the realm of content/realms/ the quest takes place in (overworld for the Overworld). Its "
-            "mandatory quests are its non-optional quests of the same chapter (requires_mandatory)."
+            "The realm of content/realms/ the quest takes place in (overworld for the Overworld), which the book does "
+            "not show. Its mandatory quests are its non-optional quests of the same chapter (requires_mandatory)."
         )
     )
     place: PlaceDef | None = Field(
         default=None,
-        description="Where, more precisely: the structure or biome in the realm the quest sends to.",
+        description="The structure in the realm the quest sends to, which titles its structure task.",
     )
     level: int | None = Field(
         default=None,
         ge=1,
         le=MAX_LEVEL,
         description=(
-            "With what: the recommended character level, within the realm's level band and at most the cap its "
-            "chapter leaves. Required for an errand (any task but a checkmark, a level or a spell)."
+            "The character level the quest is made for, within the realm's level band and at most the cap its chapter "
+            "leaves: its XP counts by it, and the book shows it only for a boss quest (equipment). Required for an "
+            "errand (any task but a checkmark, a level or a spell)."
         ),
     )
-    bring: UniqueResourceIds = Field(
-        default_factory=list, description="With what: items the player should have with them."
-    )
-    craft: UniqueResourceIds = Field(
+    equipment: UniqueResourceIds = Field(
         default_factory=list,
-        description="With what: items the player crafts on the way; each needs a recipe (ours or vanilla).",
+        description=(
+            "Only for a boss quest: the gear a player should bring. The quest's text then ends with its recommended "
+            "level and this equipment; no other quest shows either."
+        ),
     )
     requires_mandatory: bool = Field(
         default=False,
@@ -525,8 +546,20 @@ class QuestDef(StrictModel):
     )
     title: LocalizedText
     subtitle: LocalizedText | None = Field(default=None, description="One line under the title.")
-    description: list[LocalizedText] = Field(
-        default_factory=list, description="The quest's text, one entry per paragraph."
+    description: list[ParagraphDef] = Field(
+        default_factory=list,
+        description=(
+            "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key "
+            "mapping of content/texts/key.yaml, {key:quests} the quest book's, and {level} the level of the quest's "
+            "level task. The words of content/quest_words/ get their colours by themselves."
+        ),
+    )
+    plain_words: list[NonEmptyText] = Field(
+        default_factory=list,
+        description=(
+            "Words of content/quest_words/ that this quest uses in their everyday sense ('fly into a rage'): they get "
+            "no colour and may have any capitals."
+        ),
     )
     icon: ResourceId | None = Field(
         default=None,
@@ -633,16 +666,38 @@ class QuestDef(StrictModel):
                 f"its {', '.join(errands)} task sends the player somewhere or after something: give the recommended "
                 "level"
             )
+        if self.equipment and self.level is None:
+            raise ValueError("a boss quest shows its equipment with its recommended level: give the level")
+        if self.requires_mandatory and not self.equipment:
+            raise ValueError(
+                "a realm's final boss quest names the equipment a player should bring, shown with its level"
+            )
+        levels = [task.level for task in self.tasks if isinstance(task, LevelTaskDef)]
         for field, text in self.texts():
+            if TYPED_COLOR.search(text.en_us):
+                raise ValueError(
+                    f"{field} types a colour code ({text.en_us!r}): colours come from content/quest_words/"
+                )
             if TYPED_LEVEL.search(text.en_us):
                 raise ValueError(
                     f"{field} types a level by hand ({text.en_us!r}): levels come from data (the quest's level, our "
                     "level tasks), which the generated text names"
                 )
+            rest = text.en_us
+            if field.startswith("description."):
+                rest = KEY_PLACEHOLDER.sub("", rest)
+                if LEVEL_PLACEHOLDER in rest and len(levels) != 1:
+                    raise ValueError(
+                        f"{field} names {LEVEL_PLACEHOLDER}, so the quest needs exactly one level task"
+                    )
+                rest = rest.replace(LEVEL_PLACEHOLDER, "")
+            if "{" in rest or "}" in rest:
+                raise ValueError(
+                    f"{field} has a brace that is no placeholder ({text.en_us!r}): only a description takes them, "
+                    "{key:<name>}, a key mapping of content/texts/key.yaml, and {level}, its level task's level"
+                )
         structure_tasks = [task for task in self.tasks if isinstance(task, StructureTaskDef)]
-        if any(task.title is None for task in structure_tasks) and (
-            self.place is None or self.place.name is None
-        ):
+        if any(task.title is None for task in structure_tasks) and self.place is None:
             raise ValueError(
                 "a structure task is titled from the quest's place.name ('Visit the Trial Chambers'): give the place "
                 "its structure and name, or the task a title"
@@ -701,6 +756,10 @@ class QuestDef(StrictModel):
                 "never does"
             )
 
+    def level_task_level(self) -> int | None:
+        """The level of the quest's level task, which ``{level}`` in a description shows."""
+        return next((task.level for task in self.tasks if isinstance(task, LevelTaskDef)), None)
+
     @property
     def purchase(self) -> int:
         """Which purchase of a buy quest this book quest is, from 1; 0 for a quest as written (``book_quests``)."""
@@ -712,7 +771,7 @@ class QuestDef(StrictModel):
         if self.subtitle is not None:
             texts.append(("subtitle", self.subtitle))
         texts += [(f"description.{i}", paragraph) for i, paragraph in enumerate(self.description)]
-        if self.place is not None and self.place.name is not None:
+        if self.place is not None:
             texts.append(("place.name", self.place.name))
         texts += [
             (f"tasks.{i}.title", task.title) for i, task in enumerate(self.tasks) if task.title is not None

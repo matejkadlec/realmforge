@@ -13,7 +13,6 @@ from typing import Any
 
 import pytest
 
-from realmforge_tools.generate import generate_all
 from realmforge_tools.generate.quests import castable_sample, sample_tasks
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.leveling import KILL_XP, QUEST_XP_BELOW_PLAYER, quest_xp_paid
@@ -28,7 +27,6 @@ from realmforge_tools.schema.quest import (
 from realmforge_tools.validate import load_and_validate
 from tests.conftest import write
 from tests.test_quests import BOOK, FIRST, LANG, LAST, SECOND, add_book, add_quests, book, problems_for
-from tests.test_quests_from_data import WELL_EQUIPPED
 
 SIGNET = "realmforge:undervault_signet"
 
@@ -117,7 +115,7 @@ def test_a_buy_quest_becomes_a_quest_per_purchase(repo: RepoPaths) -> None:
         description = texts[f"quest.{purchase}.quest_desc"]
         assert description[:2] == ["The merchant keeps a spare.", ""]
         assert json.loads(description[2]) == {"translate": "quest.realmforge.purchase", "with": [n, 3]}
-        assert len(description) == 3  # a shop is nowhere: no "where, with what" block
+        assert len(description) == 3
 
 
 def test_a_price_is_paid_in_the_largest_coins(repo: RepoPaths) -> None:
@@ -328,44 +326,6 @@ def test_the_quest_xp_curve_is_needed_and_never_negative(repo: RepoPaths) -> Non
 
 
 # ---- The follow-ups of the quest pipeline's review (RLM-472) ----
-
-
-def test_a_biome_of_ours_needs_a_name_for_the_where_line(repo: RepoPaths) -> None:
-    ours = WELL_EQUIPPED.replace(
-        "  structure: minecraft:trial_chambers\n  name: {en_us: the Trial Chambers}\n", ""
-    ).replace("minecraft:dripstone_caves", "realmforge:undervault")
-    add_quests(repo, FIRST, SECOND, LAST, ours)
-    problems = problems_for(repo)
-    assert any(
-        "well_equipped.yaml: place.biome: realmforge:undervault has no name" in p
-        and "biome.realmforge.undervault" in p
-        for p in problems
-    ), problems
-    # A text of the group "biome" names it: biome.realmforge.undervault, the key the game reads a biome's name from.
-    write(repo.content / "texts" / "biome.yaml", "id: biome\ntexts:\n  undervault: {en_us: Undervault}\n")
-    files = book(repo)
-    quest = chapter_1(files)[code("realmforge:quest/well_equipped")]
-    where = json.loads(files[f"{LANG}/chapters/chapter_1.json5"][f"quest.{quest['id']}.quest_desc"][0])
-    assert where["with"][1] == {"translate": "biome.realmforge.undervault"}
-    content, _ = load_and_validate(repo)
-    lang = next(
-        json.loads(data)
-        for path, data in generate_all(content, repo).items()
-        if repo.rel(path).endswith("assets/realmforge/lang/en_us.json")
-    )
-    assert lang["biome.realmforge.undervault"] == "Undervault"
-
-
-def test_a_smithing_upgrade_is_a_recipe_to_craft(repo: RepoPaths) -> None:
-    """Every netherite tool and armor piece has only ``<item>_smithing`` as its recipe."""
-    crafted = WELL_EQUIPPED.replace(
-        "craft: [realmforge:arcane_silk, minecraft:iron_ingot]",
-        "craft: [minecraft:netherite_sword, minecraft:netherite_chestplate, minecraft:iron_ingot]",
-    )
-    add_quests(repo, FIRST, SECOND, LAST, crafted)
-    load_and_validate(repo)
-    add_quests(repo, crafted.replace("minecraft:netherite_sword", "minecraft:ancient_debris"))
-    assert any("no recipe makes minecraft:ancient_debris" in p for p in problems_for(repo))
 
 
 SHOUT = """\

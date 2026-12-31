@@ -302,8 +302,8 @@ def test_a_mod_s_blocks_stay_out_of_what_content_may_name(repo: RepoPaths, tmp_p
 
 def test_the_quest_book_names_a_mod_s_item_by_a_lang_key_it_has(repo: RepoPaths, tmp_path: Path) -> None:
     use_fixture_snapshot(repo, tmp_path)
-    bring = "bring: ['delver:lamp', 'delver:pack', 'minecraft:stone', 'minecraft:stick']\n"
-    assert problems_of(repo, quest(extra=bring)) == []
+    gear = "equipment: ['delver:lamp', 'delver:pack', 'minecraft:stone', 'minecraft:stick']\n"
+    assert problems_of(repo, quest(extra=gear)) == []
     files = generate_all(load_content(repo), repo)
     book = "\n".join(data.decode("utf-8") for path, data in files.items() if "ftbquests" in path.as_posix())
     for key in ("item.delver.lamp", "block.delver.pack", "block.minecraft.stone", "item.minecraft.stick"):

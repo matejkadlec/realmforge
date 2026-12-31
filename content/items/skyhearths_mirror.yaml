@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# Skyhearth's Mirror (RLM-718; chapter 1, Part 1): the small round mirror that comes with Maren's letter, through which
+# she speaks to the player. The quest "A Letter From the Sky" gives it. It does nothing yet: how it opens onto Skyhearth
+# is RLM-321's, and Maren's Image comes in v0.2.0. Lava and fire do not take it (Matěj, 2026-12-30, RLM-849).
+# The generated placeholder texture until the A* textures.
+id: skyhearths_mirror
+name: {en_us: "Skyhearth's Mirror"}
+flavor: {en_us: It never quite shows the sky you are standing under.}
+max_stack_size: 1
+fire_resistant: true
+creative_tabs: [minecraft:tools_and_utilities]
+color: "#E8DDB5"

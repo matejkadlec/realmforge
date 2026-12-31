@@ -16,12 +16,17 @@ PLAYER_ANIMATIONS = f"mod/src/main/resources/assets/{MOD_ID}/{PLAYER_ANIMATIONS_
 def repo(tmp_path: Path) -> RepoPaths:
     """A scratch checkout containing a copy of content/ and the vanilla ID universe. It leaves out content/rooms/,
     megabytes of imported templates no test reads, content/room_specs/, whose kept seeds the generator would build
-    into rooms, content/dungeons/, whose pools need those rooms, and content/set_pieces/, templates too: a test that
-    needs rooms, room specs, dungeon types or set pieces adds its own (the room themes stay). The spell models'
+    into rooms, content/dungeons/, whose pools need those rooms, content/set_pieces/, templates too, and
+    content/quests/, whose book the quest tests write themselves: a test that needs rooms, room specs, dungeon types,
+    set pieces or quests adds its own (the room themes stay). For the same reason no chapter of the copy says
+    quests_unfinished. The spell models'
     sources come along (art/models/), which the content's models of cubes are read from, and so do our sound files
     (art/sounds/), which the content's sound events play, and the core mod's player animations, which the Warrior's
     swings name."""
     shutil.copytree(REPO_ROOT / "content", tmp_path / "content", ignore=_rooms_and_dungeons)
+    for chapter in (tmp_path / "content/chapters").glob("*.yaml"):
+        text = chapter.read_text(encoding="utf-8")
+        chapter.write_text(re.sub(r"^quests_unfinished: true\n", "", text, flags=re.M), encoding="utf-8")
     shutil.copytree(REPO_ROOT / "tools/id_universe", tmp_path / "tools/id_universe")
     shutil.copytree(REPO_ROOT / "art/models", tmp_path / "art/models")
     if (REPO_ROOT / "art/sounds").is_dir():
@@ -32,7 +37,9 @@ def repo(tmp_path: Path) -> RepoPaths:
 
 def _rooms_and_dungeons(folder: str, names: list[str]) -> set[str]:
     return (
-        {"rooms", "room_specs", "dungeons", "set_pieces"} if Path(folder) == REPO_ROOT / "content" else set()
+        {"rooms", "room_specs", "dungeons", "set_pieces", "quests"}
+        if Path(folder) == REPO_ROOT / "content"
+        else set()
     )
 
 

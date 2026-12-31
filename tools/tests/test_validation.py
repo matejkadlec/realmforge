@@ -72,6 +72,7 @@ def test_repository_content_is_valid() -> None:
         "sapphire",
         "sapphire_upgrade",
         "silver_coin",
+        "skyhearths_mirror",
         "spellweave",
         "spellweave_cap",
         "spellweave_pants",

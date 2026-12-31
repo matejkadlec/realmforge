@@ -3,14 +3,8 @@
 // Change the content or the generator, then run: uv run rf gen
 {
   "quest.3F0876F6EF3566E4.title": "Sample Trade",
-  "quest.3F0876F6EF3566E4.quest_desc": [
-    "{\"translate\":\"quest.realmforge.where\",\"with\":[{\"translate\":\"realm.realmforge.overworld.name\"}]}",
-    "{\"translate\":\"quest.realmforge.level\",\"with\":[5]}"
-  ],
+  "quest.3F0876F6EF3566E4.quest_desc": [],
   "quest.17790BE197B344AA.title": "Sample Hunt",
-  "quest.17790BE197B344AA.quest_desc": [
-    "{\"translate\":\"quest.realmforge.where\",\"with\":[{\"translate\":\"realm.realmforge.overworld.name\"}]}",
-    "{\"translate\":\"quest.realmforge.level\",\"with\":[5]}"
-  ],
+  "quest.17790BE197B344AA.quest_desc": [],
   "task.51CF6F4BE8226FDF.title": "Slay 10 undead"
 }

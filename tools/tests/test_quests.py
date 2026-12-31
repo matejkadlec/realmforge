@@ -144,11 +144,43 @@ def object_ids(chapter: dict[str, Any]) -> list[str]:
     return ids
 
 
-def test_the_repository_has_no_quest_book_yet() -> None:
+def test_chapter_1_opens_with_marens_letter() -> None:
+    """RLM-718: the letter with Skyhearth's Mirror, the first spell and level, then Maren's talk, in a row."""
     content, _ = load_and_validate(RepoPaths())
-    assert content.quests == ()
-    paths = RepoPaths()
-    assert not any(path.is_relative_to(paths.pack_quests) for path in generate_all(content, paths))
+    quests = {quest.id: quest for quest in content.book_quests()}
+    letter, steps, talk = (
+        quests[id_] for id_ in ("a_letter_from_the_sky", "first_steps", "the_more_you_know")
+    )
+    assert [quest.dependencies for quest in (letter, steps, talk)] == [[], [letter.id], [steps.id]]
+    assert [(quest.position.x, quest.position.y) for quest in (letter, steps, talk)] == [
+        (0, 0),
+        (2, 0),
+        (4, 0),
+    ]
+    assert [[task.effective_key() for task in quest.tasks] for quest in (letter, steps, talk)] == [
+        ["checkmark"],
+        ["spell", "level:2"],
+        ["checkmark"],
+    ]
+    assert [[reward.effective_key() for reward in quest.rewards] for quest in (letter, steps, talk)] == [
+        ["item:realmforge:skyhearths_mirror", "xp"],
+        ["item:sophisticatedbackpacks:backpack", "xp"],
+        ["item:sophisticatedbackpacks:crafting_upgrade", "xp"],
+    ]
+    mirror = next(entry.model for entry in content.items if entry.model.id == "skyhearths_mirror")
+    assert (mirror.max_stack_size, mirror.fire_resistant) == (1, True)
+
+
+def test_quest_texts_keep_the_style_guides_lengths() -> None:
+    """docs/lore/style.md: a quest's title has at most 5 words, its story at most 50 and a hint or a note at most 40."""
+    content, _ = load_and_validate(RepoPaths())
+    for entry in content.quests:
+        quest = entry.model
+        assert len(quest.title.en_us.split()) <= 5, quest.id
+        story = [paragraph for paragraph in quest.description if paragraph.kind == "story"]
+        assert sum(len(paragraph.en_us.split()) for paragraph in story) <= 50, quest.id
+        for paragraph in quest.description:
+            assert paragraph.kind == "story" or len(paragraph.en_us.split()) <= 40, quest.id
 
 
 def test_the_book_is_written_as_ftb_quests_reads_it(repo: RepoPaths) -> None:
@@ -281,14 +313,10 @@ def test_texts_go_into_ftb_quests_lang_files(repo: RepoPaths) -> None:
     first = quests["First Steps"]
     texts = files[f"{LANG}/chapters/chapter_1.json5"]
     assert texts[f"quest.{first['id']}.quest_subtitle"] == "Where it all begins"
-    where = '{"translate":"quest.realmforge.where","with":[{"translate":"realm.realmforge.overworld.name"}]}'
-    assert texts[f"quest.{first['id']}.quest_desc"] == ["Realmforge is wide.", "", "Look around.", "", where]
+    assert texts[f"quest.{first['id']}.quest_desc"] == ["Realmforge is wide.", "", "Look around."]
     assert texts[f"task.{first['tasks'][0]['id']}.title"] == "I am ready"
-    # Without a description of its own, a quest's text is the generated block alone.
-    assert texts[f"quest.{quests['Stone Hunter']['id']}.quest_desc"] == [
-        where,
-        '{"translate":"quest.realmforge.level","with":[3]}',
-    ]
+    # Neither its realm nor its level is shown (ADR 0090), so a quest without a text has no description.
+    assert not texts.get(f"quest.{quests['Stone Hunter']['id']}.quest_desc")
     xp_title = files[f"{LANG}/reward.json5"][f"reward.{first['rewards'][0]['id']}.title"]
     assert json.loads(xp_title) == [
         {"translate": "ftbquests.reward.ftbquests.xp"},
@@ -456,6 +484,54 @@ def test_dependency_cycles_are_refused(repo: RepoPaths) -> None:
 def test_two_completing_quests_in_one_chapter_are_refused(repo: RepoPaths) -> None:
     add_quests(repo, FIRST.replace("tasks:", "completes_chapter: true\ntasks:"), SECOND, LAST)
     assert any("found: first_steps, into_the_undervault" in p for p in problems_for(repo))
+
+
+def test_an_unfinished_chapter_has_no_completing_quest(repo: RepoPaths) -> None:
+    """RLM-718: a chapter whose last quest does not exist yet says so, and stops saying so once it does."""
+    add_quests(repo, FIRST, SECOND)
+    assert any("exactly one quest with completes_chapter" in p for p in problems_for(repo))
+    chapter = repo.content / "chapters" / "chapter_1.yaml"
+    chapter.write_text(chapter.read_text(encoding="utf-8") + "quests_unfinished: true\n", encoding="utf-8")
+    assert len(quests_of(book(repo))) == 2
+    # The game's chapter entry does not carry it.
+    assert b"unfinished" not in b"".join(
+        data for path, data in generate(repo).items() if path.endswith("/chapter/chapter_1.json")
+    )
+    add_quests(repo, LAST)
+    assert any(
+        "into_the_undervault completes the chapter 'chapter_1', which says quests_unfinished" in p
+        for p in problems_for(repo)
+    )
+
+
+def test_a_description_shows_the_players_own_key(repo: RepoPaths) -> None:
+    add_book(repo)
+    add_quests(repo, FIRST.replace("Look around.", "'Press {key:spellbook}, then {key:spell_slot_1}.'"))
+    files = book(repo)
+    texts = files[f"{LANG}/chapters/chapter_1.json5"]
+    lines = texts[f"quest.{quests_of(files)['First Steps']['id']}.quest_desc"]
+    assert lines[0] == "Realmforge is wide."
+    assert json.loads(lines[2]) == [
+        "",
+        "Press ",
+        {"keybind": "key.realmforge.spellbook"},
+        ", then ",
+        {"keybind": "key.realmforge.spell_slot_1"},
+        ".",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("Look around.", "'Press {key:spelbook}.'", "unknown key {key:spelbook}"),
+        ("Look around.", "'Press {spellbook}.'", "a brace that is no placeholder"),
+        ("Where it all begins", "'Press {key:spellbook}'", "a brace that is no placeholder"),
+    ],
+)
+def test_validation_refuses_a_broken_key(repo: RepoPaths, old: str, new: str, expected: str) -> None:
+    add_quests(repo, FIRST.replace(old, new), SECOND, LAST)
+    assert any(expected in p for p in problems_for(repo)), problems_for(repo)
 
 
 def test_rf_gen_refreshes_the_pack_when_it_changed_it(

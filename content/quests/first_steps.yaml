@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# Chapter 1, Part 1 in v0.1.0 (RLM-718): the first spell and level, in place of Maren's Trial. The title is a working
+# title. v0.2.0 turns this quest into Maren's Trial and keeps its id (RLM-745), so nobody loses their progress.
+id: first_steps
+chapter: chapter_1
+realm: overworld
+level: 1
+type: standard
+title: {en_us: First Steps}
+subtitle: {en_us: Strength comes quickly to you}
+description:
+  - en_us: >-
+      The old gate stones are cracking, and the Lodge needs someone to walk them. First show me that you can look after
+      yourself.
+  # The tutorial hint, apart from the story (docs/lore/style.md).
+  - kind: hint
+    en_us: >-
+      Open the Spellbook ({key:spellbook}), choose a Specialization and cast its first Spell ({key:spell_slot_1}). After
+      reaching level {level}, you'll get a Stat Point. To spend it, open the Character Sheet ({key:character_sheet}) and
+      increase a Stat of your choice.
+icon: minecraft:leather_boots
+position: {x: 2, y: 0}
+dependencies: [a_letter_from_the_sky]
+tasks:
+  - type: spell
+  - type: level
+    level: 2
+rewards:
+  - type: item
+    item: sophisticatedbackpacks:backpack

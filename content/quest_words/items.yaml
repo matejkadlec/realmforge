@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+id: items
+order: 8
+color: light_purple
+about: "Can you hold it? An item or a block under its exact name in the game."
+names_from: [items, blocks]
+words:
+  - Wayfarer's Compass

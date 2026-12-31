@@ -93,6 +93,7 @@ public final class CharacterGameTests {
         for (KitItem item : playerClass.startingKit()) {
             helper.assertValueEqual(count(player, item(item.item())), item.count(), "starting kit: " + item.item());
         }
+        helper.assertValueEqual(count(player, questBook(helper)), 1, "the Quest Book");
         server.getPlayerList().remove(player);
         helper.succeed();
     }
@@ -294,12 +295,22 @@ public final class CharacterGameTests {
         helper.assertFalse(player.hasData(CharacterAttachments.CHARACTER), "and its attachment");
         helper.assertTrue(characterModifiers(player).isEmpty(), "and the race and class modifiers");
         helper.assertTrue(player.getData(CharacterAttachments.STARTING_KIT), "the first character's kit came");
+        run(server, player, "qa character create " + race.id() + " " + race.classes().getFirst());
+        helper.assertValueEqual(count(player, questBook(helper)), 1, "no second Quest Book beside the first");
+        run(server, player, "qa character reset");
         player.getInventory().clearContent();
         run(server, player, "qa character create " + race.id() + " " + race.classes().getFirst());
         helper.assertTrue(Characters.exists(player), "a character can be created again after a reset");
-        helper.assertTrue(inventory(player).isEmpty(), "with no second starting kit");
+        helper.assertValueEqual(inventory(player), Map.of(questBook(helper), 1),
+                "with no second starting kit, only the Quest Book it lost");
         server.getPlayerList().remove(player);
         helper.succeed();
+    }
+
+    /** FTB Quests' item, which every character gets (RLM-718). */
+    private static Item questBook(GameTestHelper helper) {
+        helper.assertTrue(BuiltInRegistries.ITEM.containsKey(CharacterCreation.QUEST_BOOK), "the pack has the Quest Book");
+        return BuiltInRegistries.ITEM.getValue(CharacterCreation.QUEST_BOOK);
     }
 
     /** The race and class modifiers on the player add up to what the pipeline computes for them, at any level. */

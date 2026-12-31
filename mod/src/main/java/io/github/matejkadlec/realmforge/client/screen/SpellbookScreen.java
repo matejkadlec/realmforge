@@ -54,7 +54,7 @@ public final class SpellbookScreen extends Screen {
         super(Component.translatable(GeneratedTexts.GUI_SPELLBOOK));
     }
 
-    /** The window on its Spell Tree tab: a new character chooses a specialization here (C5, RLM-333). */
+    /** The window on its Spell Tree tab: what its key opens for a character without a specialization. */
     public static SpellbookScreen onSpellTree() {
         selectedTab = TAB_TREE;
         return new SpellbookScreen();

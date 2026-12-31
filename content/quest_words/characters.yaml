@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+# Matěj, 2026-12-31: characters, NPCs and titles are green. "Wayfarer" alone is the player's title.
+id: characters
+order: 1
+color: green
+about: "Who is it? A character, a friendly NPC, or a title someone is called by."
+names_from: [merchants]
+words:
+  - Maren Vell
+  - Maren
+  - Maren's Image
+  - Stonebound
+  - Keykeeper
+  - Wayfarer
