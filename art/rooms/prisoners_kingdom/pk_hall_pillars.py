@@ -3,7 +3,7 @@ timbers of the arches lie in the heap."""
 
 from __future__ import annotations
 
-from realmforge_tools.rooms.kit import Room, load
+from realmforge_tools.rooms.kit import Room, hanging_chain, load
 
 NAME = "pk_hall_pillars"
 LOOK = load("prisoners_kingdom/_look").LOOK
@@ -25,7 +25,7 @@ def build() -> Room:
     x, y, z = spots["south_respond"].pos
     room.pot((x, y, z), "north", "blade", "danger")
     room.pot((x + 1, y, z), "north")
-    THINGS.shackles(room, (5, 4, 1), 2)
+    hanging_chain(room, (5, 3, 1))
     room.skull(spots["north_respond"].pos, 8)
     room.camera("own-cage", (9.2, 2.62, 10.2), (13.6, 5.4, 6.6))
     room.camera("own-corner", (3.4, 2.62, 8.6), (1.0, 1.8, 4.6))

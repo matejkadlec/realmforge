@@ -11,6 +11,7 @@ spawn in), and the kit's own:
 - every floor can be walked to from the doorway. A patch of ``ISLAND`` cells or more that cannot is a mistake unless
   the script names it (``Room.out_of_reach``), and every marker must be within a player's reach;
 - every lantern has something to stand on or to hang from: the game drops one that has not;
+- every chain hangs from a full block: under a slab or a stair a gap shows (Matěj's walk, RLM-816);
 - every spot a template keeps for a dungeon (``Room.spot``) can be used: on a floor, beside a cell players reach, out of
   the doorways' way, and a spawner's far enough from them that nothing waits on the doorstep.
 """
@@ -181,6 +182,7 @@ def check_built(
     problems += _holes(cells, doors, openings)
     problems += _reach(structure, cells, doors, {pos for low, high in unreachable for pos in box(low, high)})
     problems += _lanterns(cells)
+    problems += _chains(cells)
     dark = dark_cells(cells, light_of(cells))
     if dark:
         shown = ", ".join(_fmt(pos) for pos in dark[:4])
@@ -229,6 +231,23 @@ def _lanterns(cells: RoomCells) -> list[tuple[str, str]]:
                 (f"lantern at {_fmt((x, y, z))}", f"{'hangs from' if hangs else 'stands on'} {by}")
             )
     return problems
+
+
+def _chains(cells: RoomCells) -> list[tuple[str, str]]:
+    """Upright chains whose upper end no full block holds."""
+    problems = []
+    for (x, y, z), state in sorted(cells.states.items()):
+        if not _upright_chain(state):
+            continue
+        holder = cells.states.get((x, y + 1, z))
+        if holder is None or not (_upright_chain(holder) or is_full(holder.name)):
+            by = "nothing" if holder is None else holder.name
+            problems.append((f"chain at {_fmt((x, y, z))}", f"hangs from {by}, not from a full block"))
+    return problems
+
+
+def _upright_chain(state: BlockState) -> bool:
+    return state.name.endswith("_chain") and state.get("axis") in (None, "y")
 
 
 def closes(name: str) -> bool:

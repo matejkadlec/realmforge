@@ -4,7 +4,7 @@ the floor, a drain that no longer keeps up and a cauldron that still catches wha
 
 from __future__ import annotations
 
-from realmforge_tools.rooms.kit import Room, load
+from realmforge_tools.rooms.kit import Room, hanging_chain, load
 
 NAME = "pk_corridor_vaulted_b"
 LOOK = load("prisoners_kingdom/_look_b").LOOK
@@ -20,8 +20,7 @@ def build() -> Room:
     x, y, z = spots["east_last"].pos
     room.skull((x, y, z), 11)
     room.put((x, y, z - 1), CARPET)
-    room.put((x, y + 2, z), f"{LOOK.chain}[axis=y]")
-    room.put((x, y + 1, z), f"{LOOK.chain}[axis=y]")
+    hanging_chain(room, (x, y + 1, z), LOOK.chain)
     room.fill([(1, y, 7), (1, y, 8)], GRATE)
     room.fill([(2, y, 7), (2, y, 8), (1, y, 9), (5, y, 4)], CARPET)
     return room

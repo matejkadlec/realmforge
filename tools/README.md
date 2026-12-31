@@ -335,7 +335,7 @@ rock faces their material, and builds the parts in:
 | --- | --- |
 | shape | `room.carve(cells)`, `room.fill(cells, material, only=...)`, `room.put(pos, block)` over `box`, `walls`, `ring`, `disc`, `polygon`, `union`, `line` |
 | curves | `room.sculpt(cells, solid, family)` fits full blocks, stairs and slabs to a solid: `barrel_vault`, `groin_vault`, `dome`, `ribs` with an `arch` profile |
-| parts | `column`, `skirt`, `stairway`, `niche`, `archway`, `door_frame`, `hanging_lantern` |
+| parts | `column`, `skirt`, `stairway`, `niche`, `archway`, `door_frame`, `hanging_chain`, `hanging_lantern` |
 | faces | `room.skin("wall"\|"floor"\|"ceiling", material)` |
 | materials | a block, a `Field` (`tiles`, `checker`, `rings`, `polygon`) or a `Mix`: a base and blocks that take over for a reason, `low` and `high` (moss at the foot of a wall), `near` and `path` (worn where people walk), `crack` (one broken line) |
 | pictures | `room.hang(Picture.drawn(rows, palette, depth), wall, at)` or `Picture.from_png`: a block a pixel, with a depth of its own |
@@ -348,8 +348,9 @@ Everything random is a hash of the cell and a seed, so a second run writes the s
 **The checks** (`kit/checks.py`): at most 48 blocks per axis; no hole in the shell but the doorway; only vanilla's blocks
 and ours; no TNT, lava or dispensers; no floor where a mob could spawn in the dark; every floor of 9 cells or more can be
 walked to from the doorway, unless the script names it with `room.out_of_reach(low, high, why)`; and `check_structure`'s
-rules for every room. A doorway is checked at the size its jigsaw's name gives, and nothing may stand in it. Promises of
-one room, such as the free circle round a boss, are tests in `tests/test_room_kit.py`.
+rules for every room. A doorway is checked at the size its jigsaw's name gives, and nothing may stand in it. A chain
+hangs from a full block, never from a slab or a stair, under which a gap shows; `hanging_chain` and `hanging_lantern` put
+one there. Promises of one room, such as the free circle round a boss, are tests in `tests/test_room_kit.py`.
 
 **Templates and looks** (RLM-816,
 [ADR 0091](../docs/decisions/0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md)). Dungeons share

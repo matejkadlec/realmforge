@@ -3,7 +3,7 @@ down the chain or what sat under it."""
 
 from __future__ import annotations
 
-from realmforge_tools.rooms.kit import Room, box, load
+from realmforge_tools.rooms.kit import Room, box, hanging_chain, load
 
 NAME = "pk_corridor_vaulted"
 LOOK = load("prisoners_kingdom/_look").LOOK
@@ -18,7 +18,7 @@ def build() -> Room:
     room.pot(spots["west_first"].pos, "east", "danger", "skull")
     x, y, z = spots["east_last"].pos
     room.skull((x, y, z), 11)
-    THINGS.shackles(room, (x, y + 2, z))
+    hanging_chain(room, (x, y + 1, z))
     return room
 
 

@@ -20,6 +20,7 @@ from realmforge_tools.rooms.kit import (
     box,
     column,
     groin_vault,
+    hanging_lantern,
     low,
     niche,
     path,
@@ -113,8 +114,9 @@ def build() -> Room:
     room.put((8, FLOOR + 4, 3), "minecraft:soul_lantern[hanging=false]")
     for _, z in bays:
         top = next(y for y in range(12, FLOOR, -1) if room.open((8, y, int(z))))
-        room.put((8, top, int(z)), "minecraft:iron_chain[axis=y]")
-        room.put((8, top - 1, int(z)), "minecraft:soul_lantern[hanging=true]")
+        hanging_lantern(
+            room, (8, top - 1, int(z)), "minecraft:soul_lantern", holder="minecraft:polished_deepslate"
+        )
 
     # Lanterns on the capitals and on both sides of the way in.
     for x, z in ((3, 9), (13, 9), (3, 16), (13, 16)):

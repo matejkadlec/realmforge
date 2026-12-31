@@ -25,6 +25,8 @@ from realmforge_tools.rooms.kit import (
     box,
     column,
     crack,
+    hanging_chain,
+    hanging_lantern,
     low,
     scripts,
     stairway,
@@ -269,6 +271,48 @@ def test_a_lantern_needs_something_that_holds_it(
     room.put((4, 3, 4), f"minecraft:lantern[hanging={str(hanging).lower()}]")
     room.put((4, 4 if hanging else 2, 4), holder)
     assert ("lantern at 4 3 4" not in problems(room, universe)) == holds
+
+
+@pytest.mark.parametrize(
+    ("holder", "holds"),
+    [
+        (STONE, True),
+        ("minecraft:iron_chain[axis=y]", True),
+        ("minecraft:stone_brick_slab[type=top]", False),
+        ("minecraft:stone_brick_slab[type=bottom]", False),
+        ("minecraft:stone_brick_stairs[facing=north,half=top]", False),
+        ("minecraft:iron_chain[axis=x]", False),
+        (AIR, False),
+    ],
+)
+def test_a_chain_hangs_from_a_full_block(holder: str, holds: bool, universe: IdUniverse) -> None:
+    room = hall()
+    room.put((4, 4, 4), "minecraft:iron_chain[axis=y]")
+    room.put((4, 5, 4), holder)
+    assert ("chain at 4 4 4" not in problems(room, universe)) == holds
+    level = hall()
+    level.put((4, 4, 4), "minecraft:iron_chain[axis=x]")
+    assert problems(level, universe) == "", "a chain that lies level hangs from nothing"
+
+
+def test_a_hanging_chain_brings_its_full_block(universe: IdUniverse) -> None:
+    room = hall()
+    room.put((4, 5, 4), "minecraft:stone_brick_slab[type=top]")
+    hanging_lantern(room, (4, 2, 4), "minecraft:lantern", holder=STONE)
+    assert [room[4, y, 4].name for y in (2, 3, 4, 5)] == [
+        "minecraft:lantern",
+        "minecraft:iron_chain",
+        "minecraft:iron_chain",
+        STONE,
+    ]
+    hanging_chain(room, (4, 3, 4), "minecraft:waxed_copper_chain", holder=STONE)
+    assert room[4, 4, 4].name == "minecraft:waxed_copper_chain", (
+        "it takes the place of a chain that hangs there"
+    )
+    rock = room[8, 6, 8]
+    hanging_chain(room, (8, 4, 8), holder=STONE)
+    assert room[8, 6, 8] == rock, "a full block stays what it is"
+    assert problems(room, universe) == ""
 
 
 def test_dark_corners_are_found(universe: IdUniverse) -> None:
