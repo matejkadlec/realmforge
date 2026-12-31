@@ -365,7 +365,8 @@ TEMPLATE = load("templates/hall_pillars")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
-    room.pot(room.spots["south_respond"].pos, "north", "blade", "danger")  # the dungeon's own things, on the spots
+    # the dungeon's own things, on the template's spots
+    room.pot(room.spots["south_respond"].pos, "north", "blade", "danger")
     return room
 ```
 
