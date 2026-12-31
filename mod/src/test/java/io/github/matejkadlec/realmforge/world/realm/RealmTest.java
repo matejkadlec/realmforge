@@ -28,7 +28,7 @@ class RealmTest {
             "realm.realmforge.stone.flavour", Optional.of(Realmforge.id("vaultstone")),
             Optional.of(Realmforge.id("undervault_signet")), 0xFF7A8FB0, Optional.of(Identifier.withDefaultNamespace("ash")),
             0.8F, new Realm.Portal(PortalAnimation.STREAM, true, FrameLook.STONE),
-            new Realm.Arrival(20, 90, Realmforge.id("vaultstone"), 3));
+            new Realm.Arrival(46, 90, Realmforge.id("vaultstone"), 3));
     private static final Realm OVERWORLD = new Realm(Level.OVERWORLD, "realm.realmforge.overworld.name",
             "realm.realmforge.overworld.in_sentence", "", "", "", Optional.empty(), "", Optional.empty(), Optional.empty(), 0xFF5DBB63, Optional.empty(), 1.0F,
             Realm.Portal.DEFAULT, new Realm.Arrival(63, 310, Identifier.withDefaultNamespace("stone_bricks"), 3));
@@ -56,7 +56,7 @@ class RealmTest {
 
     @Test
     void anArrivalClampsHeightsIntoItsRange() {
-        assertEquals(20, STONE.arrival().clampY(-5));
+        assertEquals(46, STONE.arrival().clampY(-5));
         assertEquals(64, STONE.arrival().clampY(64));
         assertEquals(90, STONE.arrival().clampY(200));
     }
