@@ -3578,10 +3578,10 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   the Nether's bone fossils. Its dimension type links at
   `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. A GameTest samples the density function over 2,048 blocks and generates the chunks at the
-  origin, and another counts their ores. Its hostile mobs (RLM-618) are the Hewn Sentinel (weight 150, 1 to 2) and the
-  Hewn Chanter (50, alone), and vanilla's Zombie, Skeleton (50 each, 1 to 2), Spider (40, 1 to 2) and Creeper (25,
-  alone), thinned out from groups of 2 to 4: nearly half of what spawns is a Hewn, two Sentinels to a Chanter (the wide
-  Sentinel fits fewer spots than its weight says; `RealmSpawnGameTests` logs the shares).
+  origin, and another counts their ores. Its only hostile mobs (RLM-618) are
+  the Hewn Sentinel (weight 250, 1 to 3) and the Hewn Chanter (100, 1 to 2): no monster of vanilla's spawns there
+  (Matěj, 2026-12-31). The weights set the shares, not the number of mobs, which is vanilla's monster cap; the wide
+  Sentinel fits fewer spots than its weight says (`RealmSpawnGameTests` logs the shares).
 - **The realm portal** (W2b, RLM-154; the [realm portal spec](design/realm-portal.md)), in `world/realm/`:
   - **blocks:** Gatewright Bricks (`GatewrightBricksBlock`), the sealstone (`SealstoneBlock`, with
     `SealstoneBlockEntity`) and the portal block (`RealmPortalBlock`), the block kinds of `RealmPortalBlocks`, which

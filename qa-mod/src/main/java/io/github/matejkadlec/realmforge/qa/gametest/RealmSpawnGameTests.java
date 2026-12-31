@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -50,25 +51,30 @@ public final class RealmSpawnGameTests {
     private RealmSpawnGameTests() {
     }
 
-    /** Undervault's spawn table names both, the Chanter with less weight, and no other biome names a mob of ours. */
+    /**
+     * Undervault's spawn table names both, the Chanter with less weight, and no monster of vanilla's (Matěj,
+     * 2026-12-31); no other biome names a mob of ours.
+     */
     @QaGameTest
-    public static void onlyUndervaultsBiomeSpawnsTheHewn(GameTestHelper helper) {
+    public static void undervaultSpawnsOnlyTheHewnAndNoOtherBiomeDoes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Set<EntityType<?>> ours = GeneratedMobs.ALL.stream().map(mob -> mob.get()).collect(Collectors.toSet());
         for (Holder.Reference<Biome> biome : level.registryAccess().lookupOrThrow(Registries.BIOME).listElements()
                 .toList()) {
             String id = biome.key().identifier().toString();
-            Map<EntityType<?>, Integer> weights = biome.value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap()
-                    .stream().filter(entry -> ours.contains(entry.value().type()))
-                    .collect(Collectors.toMap(entry -> entry.value().type(), entry -> entry.weight()));
+            List<Weighted<MobSpawnSettings.SpawnerData>> monsters =
+                    biome.value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
             if (!id.equals("realmforge:undervault")) {
-                helper.assertTrue(weights.isEmpty(), id + " spawns none of our mobs, not " + weights);
+                helper.assertTrue(monsters.stream().noneMatch(entry -> ours.contains(entry.value().type())),
+                        id + " spawns none of our mobs");
                 continue;
             }
+            Map<EntityType<?>, Integer> weights = monsters.stream()
+                    .collect(Collectors.toMap(entry -> entry.value().type(), entry -> entry.weight()));
             Integer sentinel = weights.get(GeneratedMobs.HEWN_SENTINEL.get());
             Integer chanter = weights.get(GeneratedMobs.HEWN_CHANTER.get());
             helper.assertTrue(weights.size() == 2 && sentinel != null && chanter != null,
-                    "Undervault spawns the two Hewn and no other mob of ours, such as its boss: " + weights);
+                    "Undervault spawns the two Hewn and no other monster, vanilla's or its boss: " + weights);
             helper.assertTrue(chanter < sentinel, "the Chanter is rarer than the Sentinel: " + weights);
         }
         helper.succeed();
@@ -112,8 +118,8 @@ public final class RealmSpawnGameTests {
         helper.assertTrue(wrong.isEmpty(), "every spawn on the ground at the realm's floor: " + wrong);
         int sentinels = spawned.getOrDefault("hewn_sentinel", 0);
         int chanters = spawned.getOrDefault("hewn_chanter", 0);
-        helper.assertTrue(chanters > 0 && sentinels > chanters,
-                "both Hewn spawn, the Sentinel more often: " + spawned);
+        helper.assertTrue(chanters > 0 && sentinels > chanters && spawned.size() == 2,
+                "both Hewn spawn, the Sentinel more often, and nothing else: " + spawned);
         helper.succeed();
     }
 
