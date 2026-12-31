@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -167,8 +168,15 @@ def texture(paths: RepoPaths, name: str, size: tuple[int, int]) -> bytes:
     path = texture_path(paths, name)
     if not path.is_file():
         raise MobModelError("the file is missing: a mob with model.art has its texture there (art/README.md)")
+    return _game_texture(path.read_bytes(), size)
+
+
+@cache
+def _game_texture(data: bytes, size: tuple[int, int]) -> bytes:
+    """``texture`` for the file's bytes. Cached: validation and generation both ask for it, and the tests do so for
+    the same files hundreds of times (RLM-779)."""
     try:
-        width, height, pixels = decode_rgba(path.read_bytes())
+        width, height, pixels = decode_rgba(data)
     except PngError as e:
         raise MobModelError(f"not a PNG the pipeline reads: {e}") from e
     if (width, height) != size:

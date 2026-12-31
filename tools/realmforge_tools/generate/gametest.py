@@ -11,6 +11,7 @@ small lit room round a spawner as ``Room.spawner`` writes it, and the same witho
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +86,7 @@ SPIKE_ROOMS: dict[str, Room] = {
 }
 
 
+@cache
 def platform(size_x: int, size_y: int, size_z: int) -> bytes:
     """Gzipped structure NBT: a ``size_x`` x ``size_z`` floor of smooth stone, empty space above it."""
     floor = tuple(
@@ -144,6 +146,7 @@ def room_blocks(room: Room) -> dict[tuple[int, int, int], State]:
     return blocks
 
 
+@cache
 def room_structure(room: Room) -> bytes:
     """Gzipped structure NBT of a room. Like vanilla, full blocks come first, then the rest, then block entities;
     the chest holds one bread, so clearing it must not drop items, and a data marker's structure block names its

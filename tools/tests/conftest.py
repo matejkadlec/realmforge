@@ -1,15 +1,40 @@
 from __future__ import annotations
 
+import pickle
 import re
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, TextIO
 
 import pytest
 
+from realmforge_tools import yamlio
 from realmforge_tools.project import MOD_ID, REPO_ROOT, RepoPaths
 from realmforge_tools.validate import PLAYER_ANIMATIONS_DIR
 
 PLAYER_ANIMATIONS = f"mod/src/main/resources/assets/{MOD_ID}/{PLAYER_ANIMATIONS_DIR}"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def yaml_parsed_once() -> Iterator[None]:
+    """Parses each distinct YAML text once per test process (RLM-779). Most tests validate a copy of the whole
+    ``content/`` with one file changed, and parsing its hundreds of files took most of such a test. Parsing depends on
+    the text alone; every caller gets a copy of its own, and a text that does not parse is never kept."""
+    parse = yamlio.load_yaml_text
+    parsed: dict[str, bytes] = {}
+
+    def load_yaml_text(source: str | TextIO) -> Any:
+        text = source if isinstance(source, str) else source.read()
+        if text not in parsed:
+            if not isinstance(source, str):
+                source.seek(0)
+            parsed[text] = pickle.dumps(parse(source))
+        return pickle.loads(parsed[text])
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(yamlio, "load_yaml_text", load_yaml_text)
+        yield
 
 
 @pytest.fixture
