@@ -4232,8 +4232,8 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   dungeon's look in `art/rooms/<dungeon>/_look.py` names the block of each role, and the dungeon's room adds its own
   things on the template's spots. The game never sees a template or a look: each finished room is a file of its own. Their
   doorways may be 3 to 9 wide and 3 to 6 high; a doorway's jigsaw carries the size in its name and target
-  (`realmforge:door_5x4`, `rooms/connectors.py`), so only doorways of one size join, and `door_3x3` stays the name in
-  every other room. A dungeon type still plans and closes 3 x 3 doorways alone, until it has a door size of its own
+  (`realmforge:door_5x4`, `rooms/connectors.py`), so only doorways of one size join, and plain `realmforge:door` stays
+  the 3 x 3 one of every other room. A dungeon type still plans and closes 3 x 3 doorways alone, until it has a door size of its own
   (RLM-823). In a template's preview `spot_chest`, `spot_barrel`, `spot_spawner` and `spot_prop` mark its spots, which
   `QaRooms` shows as a chest, a barrel, an empty spawner and a pot; no other room may hold them.
   **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`

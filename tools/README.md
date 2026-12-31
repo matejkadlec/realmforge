@@ -376,8 +376,9 @@ def build() -> Room:
   wears a floor down where people walked, and `family.laid("x")` turns logs and pillars along an axis.
 - **`look.for_room(name)`** gives a room patches of its own from the same mixtures. It reaches a `Mix` in a role, also
   inside a `Family` or another `Mix`, but not one inside `tiles`, `checker` or `rings`: put the `Mix` round those.
-- **Doorways** are 3, 5, 7 or 9 wide and 3 to 6 high, and carry their size in their jigsaw's name (`door_5x4`), so only
-  doorways of one size join. `door_3x3` is what every other room has.
+- **Doorways** are 3, 5, 7 or 9 wide and 3 to 6 high, and carry their size in their jigsaw's name
+  (`realmforge:door_5x4`), so only doorways of one size join. A 3 x 3 one is plain `realmforge:door`, as in every other
+  room.
 - **Spots:** `room.spot(name, kind, pos, facing)` keeps a place for a `chest`, a `barrel`, a `spawner` or a `prop`. A
   room finds it in `room.spots`; a spot left alone stays empty. The checks want a floor under it, a player's reach beside
   it, more than 2 blocks to every doorway and more than 6 for a spawner.
