@@ -1,0 +1,15 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "realmforge:boss_defeated",
+      "conditions": {
+        "boss": "realmforge:test_titan"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

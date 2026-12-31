@@ -1,0 +1,16 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "realmforge:dungeon_room_reached",
+      "conditions": {
+        "dungeon": "realmforge:test_dungeon",
+        "role": "treasure"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -106,7 +106,9 @@ from realmforge_tools.schema.quest import (
     PURCHASE_SPACING,
     AdvancementRewardDef,
     AdvancementTaskDef,
+    BossTaskDef,
     DimensionTaskDef,
+    DungeonRoomTaskDef,
     DungeonTaskDef,
     ItemRewardDef,
     ItemTaskDef,
@@ -195,6 +197,7 @@ DIMENSION_REGISTRY = "minecraft:dimension"
 DIMENSION_TYPE_REGISTRY = "minecraft:dimension_type"
 SPELL_SCHOOL_REGISTRY = f"{MOD_ID}:spell_school"
 DUNGEON_TYPE_REGISTRY = f"{MOD_ID}:dungeon_type"
+BOSS_REGISTRY = f"{MOD_ID}:boss"
 CHAPTER_REGISTRY = f"{MOD_ID}:chapter"
 STRUCTURE_REGISTRY = "minecraft:structure"
 PARTICLE_TYPE_REGISTRY = "minecraft:particle_type"
@@ -3522,6 +3525,12 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
     quests = {entry.model.id: entry for entry in content.quests}
     npc_spells = {f"{MOD_ID}:{entry.model.id}" for entry in content.spells if entry.model.npc_only}
     passive_spells = {f"{MOD_ID}:{entry.model.id}" for entry in content.spells if entry.model.is_passive}
+    room_roles = {
+        f"{MOD_ID}:{entry.model.id}": {
+            room_role(room.model.tags) for room in content.rooms if entry.model.pool in room.model.pools
+        }
+        for entry in content.dungeons
+    }
     quest_ids = set(quests)
     key_texts = {
         name for entry in content.texts if entry.model.id == KEY_TEXT_GROUP for name in entry.model.texts
@@ -3582,6 +3591,16 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                         entry.source,
                         f"tasks.{i}.spell",
                         f"{task.spell} is passive: nobody casts it, so the task never ends",
+                    )
+                )
+            elif isinstance(task, DungeonRoomTaskDef) and task.role not in room_roles.get(
+                task.dungeon, {task.role}
+            ):
+                problems.append(
+                    Problem(
+                        entry.source,
+                        f"tasks.{i}.role",
+                        f"no room of {task.dungeon}'s pool has the role {task.role!r}, so the task never ends",
                     )
                 )
         for i, reward in enumerate(quest.rewards):
@@ -3862,6 +3881,10 @@ def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniv
             references.append(("dimension", task.dimension, DIMENSION_REGISTRY))
         case DungeonTaskDef() if task.dungeon is not None:
             references.append(("dungeon", task.dungeon, DUNGEON_TYPE_REGISTRY))
+        case DungeonRoomTaskDef():
+            references.append(("dungeon", task.dungeon, DUNGEON_TYPE_REGISTRY))
+        case BossTaskDef():
+            references.append(("boss", task.boss, BOSS_REGISTRY))
         case SpellTaskDef() if task.spell is not None:
             references.append(("spell", task.spell, SPELL_REGISTRY))
     return [

@@ -95,6 +95,56 @@
       "title": "AdvancementTaskDef",
       "type": "object"
     },
+    "BossTaskDef": {
+      "additionalProperties": false,
+      "description": "Defeat a boss: damage it, or stand in its arena when it dies (``realmforge:boss_defeated``). A boss defeated\nbefore the quest opened counts, as for every advancement.",
+      "properties": {
+        "boss": {
+          "description": "The boss (content/bosses/), e.g. realmforge:astone.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Boss",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "boss",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "boss"
+      ],
+      "title": "BossTaskDef",
+      "type": "object"
+    },
     "BuyDef": {
       "additionalProperties": false,
       "description": "Makes the quest a purchase in the quest shop (Q1-4, RLM-424; realm portal design, \"Realm signets\"): its task\ntakes coins and its reward is an item. The pipeline writes one quest per allowed purchase, each opening with the\none before it, since FTB Quests has no repeat limit of its own; after the last, the shop is closed for good.",
@@ -229,6 +279,70 @@
       "title": "DimensionTaskDef",
       "type": "object"
     },
+    "DungeonRoomTaskDef": {
+      "additionalProperties": false,
+      "description": "Stand in a room of a role in a run of a dungeon type, as a member of its party\n(``realmforge:dungeon_room_reached``, checked once a second). A room reached before the quest opened counts, as for\nevery advancement.",
+      "properties": {
+        "dungeon": {
+          "description": "The dungeon type (content/dungeons/), e.g. realmforge:test_dungeon.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Dungeon",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "role": {
+          "description": "The room's role; the dungeon type's pool needs a room of it.",
+          "enum": [
+            "entrance",
+            "hallway",
+            "combat",
+            "stairs",
+            "treasure",
+            "boss"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "dungeon_room",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "dungeon",
+        "role"
+      ],
+      "title": "DungeonRoomTaskDef",
+      "type": "object"
+    },
     "DungeonTaskDef": {
       "additionalProperties": false,
       "description": "Complete a run of a dungeon type, or of any dungeon: be in its party when its goal is done\n(``realmforge:dungeon_completed``). A run completed before the quest opened counts, as for every advancement.",
@@ -285,6 +399,49 @@
         "type"
       ],
       "title": "DungeonTaskDef",
+      "type": "object"
+    },
+    "FrameTaskDef": {
+      "additionalProperties": false,
+      "description": "Raise a realm portal's frame: place the block that completes one, or light a portal\n(``realmforge:portal_frame_built``). One raised before the quest opened counts, as for every advancement.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "frame",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "FrameTaskDef",
       "type": "object"
     },
     "ItemRewardDef": {
@@ -1071,9 +1228,12 @@
         "discriminator": {
           "mapping": {
             "advancement": "#/$defs/AdvancementTaskDef",
+            "boss": "#/$defs/BossTaskDef",
             "checkmark": "#/$defs/CheckmarkTaskDef",
             "dimension": "#/$defs/DimensionTaskDef",
             "dungeon": "#/$defs/DungeonTaskDef",
+            "dungeon_room": "#/$defs/DungeonRoomTaskDef",
+            "frame": "#/$defs/FrameTaskDef",
             "item": "#/$defs/ItemTaskDef",
             "kill": "#/$defs/KillTaskDef",
             "level": "#/$defs/LevelTaskDef",
@@ -1113,6 +1273,15 @@
           },
           {
             "$ref": "#/$defs/SpellTaskDef"
+          },
+          {
+            "$ref": "#/$defs/BossTaskDef"
+          },
+          {
+            "$ref": "#/$defs/FrameTaskDef"
+          },
+          {
+            "$ref": "#/$defs/DungeonRoomTaskDef"
           }
         ]
       },

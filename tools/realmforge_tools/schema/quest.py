@@ -3,8 +3,9 @@
 A quest belongs to a chapter of ``content/chapters/``, stands at a position on the chapter's page, or on a quest page
 of its own choice (``page``, ``content/quest_pages/``, RLM-712), waits for the quests it depends on, and is completed
 by its tasks: items to bring (detected or consumed), an advancement, a statistic, kills (of an entity type or of a tag
-of them), a structure to visit, a dimension to enter, a checkmark the player clicks, or one of our own (Q1-2): a
-character level to reach, a dungeon to complete or a spell to cast. FTB Quests has no task type of ours (ADR 0006), so
+of them), a structure to visit, a dimension to enter, a checkmark the player clicks, or one of our own (Q1-2, RLM-713):
+a character level to reach, a dungeon to complete, a spell to cast, a boss to defeat, a realm portal's frame to raise or
+a room of a dungeon to reach. FTB Quests has no task type of ours (ADR 0006), so
 each of our tasks becomes an advancement without a display, completed by one of our criteria triggers, that FTB Quests'
 advancement task reads. Its rewards are items and our own advancements, such as a realm's unlock
 ``realmforge:realm/<id>``, and its character XP, which nobody writes: the pipeline computes it from the quest's
@@ -59,6 +60,7 @@ from realmforge_tools.schema.common import (
 )
 from realmforge_tools.schema.curve import CurveDef
 from realmforge_tools.schema.dimension_rules import StructureRef, UniqueStructureRefs
+from realmforge_tools.schema.dungeon import RoomRole
 from realmforge_tools.schema.leveling import java_round
 from realmforge_tools.schema.world_structure import is_world_structure
 
@@ -321,6 +323,42 @@ class SpellTaskDef(_TaskDef):
         return "spell" if self.spell is None else f"spell:{self.spell}"
 
 
+class BossTaskDef(_TaskDef):
+    """Defeat a boss: damage it, or stand in its arena when it dies (``realmforge:boss_defeated``). A boss defeated
+    before the quest opened counts, as for every advancement."""
+
+    type: Literal["boss"]
+    boss: ResourceId = Field(description="The boss (content/bosses/), e.g. realmforge:astone.")
+
+    def default_key(self) -> str:
+        return f"boss:{self.boss}"
+
+
+class FrameTaskDef(_TaskDef):
+    """Raise a realm portal's frame: place the block that completes one, or light a portal
+    (``realmforge:portal_frame_built``). One raised before the quest opened counts, as for every advancement."""
+
+    type: Literal["frame"]
+
+    def default_key(self) -> str:
+        return "frame"
+
+
+class DungeonRoomTaskDef(_TaskDef):
+    """Stand in a room of a role in a run of a dungeon type, as a member of its party
+    (``realmforge:dungeon_room_reached``, checked once a second). A room reached before the quest opened counts, as for
+    every advancement."""
+
+    type: Literal["dungeon_room"]
+    dungeon: ResourceId = Field(
+        description="The dungeon type (content/dungeons/), e.g. realmforge:test_dungeon."
+    )
+    role: RoomRole = Field(description="The room's role; the dungeon type's pool needs a room of it.")
+
+    def default_key(self) -> str:
+        return f"dungeon_room:{self.dungeon}:{self.role}"
+
+
 TaskDef = Annotated[
     ItemTaskDef
     | AdvancementTaskDef
@@ -331,12 +369,15 @@ TaskDef = Annotated[
     | CheckmarkTaskDef
     | LevelTaskDef
     | DungeonTaskDef
-    | SpellTaskDef,
+    | SpellTaskDef
+    | BossTaskDef
+    | FrameTaskDef
+    | DungeonRoomTaskDef,
     Field(discriminator="type"),
 ]
 # Our own tasks: FTB Quests has no task type for them, so each becomes an advancement its advancement task reads.
-OwnTaskDef = LevelTaskDef | DungeonTaskDef | SpellTaskDef
-OWN_TASKS = (LevelTaskDef, DungeonTaskDef, SpellTaskDef)
+OwnTaskDef = LevelTaskDef | DungeonTaskDef | SpellTaskDef | BossTaskDef | FrameTaskDef | DungeonRoomTaskDef
+OWN_TASKS = (LevelTaskDef, DungeonTaskDef, SpellTaskDef, BossTaskDef, FrameTaskDef, DungeonRoomTaskDef)
 # Tasks that send the player somewhere or after something; a quest with one needs its recommended level. A checkmark,
 # a level and a spell are done anywhere.
 ERRAND_TASKS = (
@@ -347,6 +388,9 @@ ERRAND_TASKS = (
     StructureTaskDef,
     DimensionTaskDef,
     DungeonTaskDef,
+    BossTaskDef,
+    FrameTaskDef,
+    DungeonRoomTaskDef,
 )
 
 

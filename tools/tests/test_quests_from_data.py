@@ -1,6 +1,6 @@
 """content/quests/: our own quest tasks (Q1-2) and what a quest's data says about it (Q1-3), architecture 16.
 
-Our tasks (a level, a dungeon, a spell) become advancements without a display in the core mod's data, completed by our
+Our tasks (a level, a dungeon, a spell, a boss, a frame, a dungeon room) become advancements without a display in the core mod's data, completed by our
 triggers, which FTB Quests' advancement task reads (ADR 0006). Every quest names its realm, an errand its recommended
 level within the realm's band; the book shows a level only for a boss quest, with its equipment (ADR 0090). A realm's
 final boss quest waits for every mandatory quest of its realm in its chapter (RLM-367).
@@ -13,9 +13,21 @@ from typing import Any
 
 import pytest
 
-from realmforge_tools.generate.quests import task_title
+from realmforge_tools.generate.quests import _Names, task_title
 from realmforge_tools.project import RepoPaths
-from realmforge_tools.schema.quest import DungeonTaskDef, LevelTaskDef, SpellTaskDef, code_string, object_id
+from realmforge_tools.schema.dungeon import ROOM_ROLES
+from realmforge_tools.schema.quest import (
+    BossTaskDef,
+    DungeonRoomTaskDef,
+    DungeonTaskDef,
+    FrameTaskDef,
+    LevelTaskDef,
+    SpellTaskDef,
+    code_string,
+    object_id,
+)
+from realmforge_tools.validate import load_and_validate
+from tests.test_dungeons import crypt
 from tests.test_quests import (
     BOOK,
     FIRST,
@@ -50,6 +62,24 @@ tasks:
   - type: stat
     stat: realmforge:dungeons_completed
     value: 3
+level: 5
+"""
+
+# A quest of RLM-713's tasks: a boss, a realm portal's frame and a room of the crypt (tests/test_dungeons.py).
+CONQUEST = """\
+id: conquest
+chapter: chapter_1
+realm: overworld
+title: {en_us: Conquest}
+position: {x: 0, y: 4}
+dependencies: [first_steps]
+tasks:
+  - type: boss
+    boss: realmforge:test_titan
+  - type: frame
+  - type: dungeon_room
+    dungeon: realmforge:crypt
+    role: treasure
 level: 5
 """
 
@@ -192,6 +222,77 @@ def test_our_tasks_become_advancements_that_ftb_quests_reads(repo: RepoPaths) ->
     ]
 
 
+def test_a_boss_a_frame_and_a_dungeon_room_become_advancements(repo: RepoPaths) -> None:
+    # RLM-713
+    crypt(repo)
+    add_quests(repo, FIRST, SECOND, LAST, CONQUEST)
+    files = generate(repo)
+    tasks = quests_of(
+        {path: json.loads(_body(data)) for path, data in files.items() if path.startswith(BOOK)}
+    )["Conquest"]["tasks"]
+    paths = ("boss/realmforge/test_titan", "frame", "dungeon_room/realmforge/crypt/treasure")
+    assert [{k: v for k, v in task.items() if k != "id"} for task in tasks] == [
+        {"type": "advancement", "advancement": f"realmforge:quest/conquest/{path}", "criterion": ""}
+        for path in paths
+    ]
+    criteria = [
+        json.loads(files[f"{ADVANCEMENTS}/quest/conquest/{path}.json"])["criteria"]["done"] for path in paths
+    ]
+    assert criteria == [
+        {"trigger": "realmforge:boss_defeated", "conditions": {"boss": "realmforge:test_titan"}},
+        {"trigger": "realmforge:portal_frame_built"},
+        {
+            "trigger": "realmforge:dungeon_room_reached",
+            "conditions": {"dungeon": "realmforge:crypt", "role": "treasure"},
+        },
+    ]
+    texts = json.loads(_body(files[f"{LANG}/chapters/chapter_1.json5"]))
+    assert [json.loads(texts[f"task.{task['id']}.title"]) for task in tasks] == [
+        {
+            "translate": "quest.realmforge.task_boss",
+            "with": [{"translate": "entity.realmforge.test_titan"}],
+        },
+        {"translate": "quest.realmforge.task_frame"},
+        {
+            "translate": "quest.realmforge.task_dungeon_room",
+            "with": [
+                {"translate": "quest.realmforge.room_treasure"},
+                {"translate": "dungeon_type.realmforge.crypt.name"},
+            ],
+        },
+    ]
+    # With a dungeon type, the QA mod gets its samples too: the room that ends its runs.
+    root = f"{QA}/resources/data/realmforge_qa/advancement/quest_task"
+    ending = json.loads(files[f"{root}/dungeon_room.json"])["criteria"]["done"]["conditions"]["role"]
+    assert f'"dungeon_room", "realmforge:crypt {ending}")' in files[EXPECTATIONS].decode()
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (lambda q: q.replace("realmforge:test_titan", "realmforge:test_titn"), "tasks.0.boss: unknown id"),
+        (
+            lambda q: q.replace("dungeon: realmforge:crypt", "dungeon: realmforge:cript"),
+            "tasks.2.dungeon: unknown id 'realmforge:cript'",
+        ),
+        (
+            lambda q: q.replace("role: treasure", "role: stairs"),
+            "no room of realmforge:crypt's pool has the role",
+        ),
+        (lambda q: q.replace("role: treasure", "role: wall"), "Input should be 'entrance'"),
+        (lambda q: q.replace("    boss: realmforge:test_titan\n", ""), "Field required"),
+        (lambda q: q.replace("level: 5\n", ""), "level"),
+    ],
+)
+def test_validation_refuses_a_broken_boss_or_dungeon_room_task(
+    repo: RepoPaths, change: Any, expected: str
+) -> None:
+    crypt(repo)
+    add_quests(repo, FIRST, SECOND, LAST, change(CONQUEST))
+    problems = problems_for(repo)
+    assert any(expected in p for p in problems), problems
+
+
 def test_our_tasks_are_titled_from_data(repo: RepoPaths) -> None:
     add_quests(repo, FIRST, SECOND, LAST, TRAINING)
     files = book(repo)
@@ -208,12 +309,20 @@ def test_our_tasks_are_titled_from_data(repo: RepoPaths) -> None:
     ]
     # FTB Quests titles the stat task itself.
     assert f"task.{tasks[3]['id']}.title" not in texts
-    assert task_title(DungeonTaskDef(type="dungeon", dungeon="realmforge:test_dungeon")) == {
+    content, _ = load_and_validate(repo)
+    names = _Names(content, repo)
+    assert task_title(DungeonTaskDef(type="dungeon", dungeon="realmforge:test_dungeon"), names) == {
         "translate": "quest.realmforge.task_dungeon",
         "with": [{"translate": "dungeon_type.realmforge.test_dungeon.name"}],
     }
-    assert task_title(SpellTaskDef(type="spell")) == {"translate": "quest.realmforge.task_any_spell"}
-    assert task_title(LevelTaskDef(type="level", level=12))["with"] == [12]
+    assert task_title(SpellTaskDef(type="spell"), names) == {"translate": "quest.realmforge.task_any_spell"}
+    assert task_title(LevelTaskDef(type="level", level=12), names)["with"] == [12]
+    assert task_title(BossTaskDef(type="boss", boss="realmforge:astone"), names)["with"] == [
+        {"translate": "entity.realmforge.astone"}
+    ]
+    assert task_title(FrameTaskDef(type="frame"), names) == {"translate": "quest.realmforge.task_frame"}
+    room = DungeonRoomTaskDef(type="dungeon_room", dungeon="realmforge:test_dungeon", role="boss")
+    assert task_title(room, names)["with"][0] == {"translate": "quest.realmforge.room_boss"}
 
 
 def test_every_text_our_titles_use_exists(repo: RepoPaths) -> None:
@@ -225,6 +334,10 @@ def test_every_text_our_titles_use_exists(repo: RepoPaths) -> None:
         "task_any_dungeon",
         "task_spell",
         "task_any_spell",
+        "task_boss",
+        "task_frame",
+        "task_dungeon_room",
+        *(f"room_{role}" for role in ROOM_ROLES),
         "level",
         "equipment",
     ):
@@ -277,9 +390,9 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
     files = generate(repo)
     samples = {path: json.loads(data) for path, data in files.items() if "/advancement/quest_task/" in path}
     root = f"{QA}/resources/data/realmforge_qa/advancement/quest_task"
-    # The test repository has no dungeon type (tests/conftest.py), so the typed dungeon sample is left out.
+    # The test repository has no dungeon type (tests/conftest.py), so the samples that name one are left out.
     assert sorted(samples) == [
-        f"{root}/{name}.json" for name in ("any_dungeon", "any_spell", "level", "spell")
+        f"{root}/{name}.json" for name in ("any_dungeon", "any_spell", "boss", "frame", "level", "spell")
     ]
     assert samples[f"{root}/spell.json"]["criteria"]["done"]["conditions"] == {
         "spell": "realmforge:battle_shout"

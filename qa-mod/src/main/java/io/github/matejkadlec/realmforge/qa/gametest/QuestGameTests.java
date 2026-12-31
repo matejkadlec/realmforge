@@ -1,10 +1,14 @@
 package io.github.matejkadlec.realmforge.qa.gametest;
 
 import io.github.matejkadlec.realmforge.character.Characters;
+import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
+import io.github.matejkadlec.realmforge.dungeon.instance.InstanceLayout;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceManager;
 import io.github.matejkadlec.realmforge.dungeon.instance.Plot;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotState;
 import io.github.matejkadlec.realmforge.dungeon.instance.PortalLink;
+import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.progression.ProgressionStats;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations;
@@ -20,6 +24,9 @@ import io.github.matejkadlec.realmforge.spell.Spells;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
@@ -35,7 +42,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Q1-2 (RLM-422): our mod reaches FTB Quests only through advancements and statistics (architecture 16, ADR 0006). The
@@ -124,6 +133,58 @@ public final class QuestGameTests {
                     CastGameTests.logout(outsider);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * RLM-713: a party member who stands in a room of the task's role, in a run of its dungeon type, completes the
+     * task; not in a room of another role, and not a player outside the party.
+     */
+    @QaGameTest(timeoutTicks = TIMEOUT)
+    public static void enteringARoomOfTheRoleCompletesDungeonRoomTasks(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        InstanceManager manager = InstanceManager.get(server);
+        ServerPlayer player = StatPointsGameTests.loginWithCharacter(helper, "qa-quest-room");
+        ServerPlayer outsider = StatPointsGameTests.loginWithCharacter(helper, "qa-quest-stranger");
+        TaskSample sample = sample(helper, "dungeon_room", true);
+        AdvancementHolder task = advancement(helper, sample);
+        String[] target = sample.target().split(" ");
+        RoomRole role = RoomRole.valueOf(target[1].toUpperCase(Locale.ROOT));
+        List<RoomPlacement> rooms = SpikeLayouts.spike().rooms();
+        InstanceLayout layout = new InstanceLayout(List.of(rooms.get(0).withRole(RoomRole.ENTRANCE),
+                rooms.get(1).withRole(RoomRole.HALLWAY), rooms.get(2).withRole(role)), Optional.empty());
+        PortalLink link = new PortalLink(Identifier.parse(target[0]),
+                GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(PORTAL)));
+        Plot run = manager.open(layout, List.of(player.getUUID()), link, TIMEOUT);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(run.state() == PlotState.READY, "plot is " + run.state()))
+                .thenExecute(() -> helper.assertTrue(manager.enter(player, run), "the party member entered"))
+                .thenExecuteAfter(25, () -> {
+                    helper.assertValueEqual(run.roleAt(player.blockPosition()), Optional.of(RoomRole.ENTRANCE),
+                            "the room players arrive in");
+                    helper.assertFalse(isDone(player, task), "the entrance is not the task's room");
+                    standIn(server, outsider, run.rooms().get(2));
+                    standIn(server, player, run.rooms().get(1));
+                })
+                .thenExecuteAfter(25, () -> {
+                    helper.assertFalse(isDone(player, task), "nor is the corridor");
+                    standIn(server, player, run.rooms().get(2));
+                })
+                .thenExecuteAfter(25, () -> {
+                    helper.assertTrue(isDone(player, task), "the room of the role is");
+                    helper.assertFalse(isDone(outsider, task), "a player outside the party gets nothing");
+                    manager.leave(player);
+                    CastGameTests.logout(player);
+                    CastGameTests.logout(outsider);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(run.state() == PlotState.FREE, "plot is " + run.state()))
+                .thenSucceed();
+    }
+
+    /** Puts the player into the middle of a run's room. */
+    private static void standIn(MinecraftServer server, ServerPlayer player, BoundingBox room) {
+        Vec3 at = Vec3.atBottomCenterOf(room.getCenter());
+        player.teleportTo(InstanceDimension.level(server), at.x, at.y, at.z, Set.of(), 0.0F, 0.0F, true);
     }
 
     /** An instant spell completes its spell's task and any spell's when it is cast. */

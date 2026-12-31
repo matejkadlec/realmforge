@@ -574,12 +574,15 @@ Rules:
   the `structure`: an id, a tag, `"#realmforge:ancient_city"` (of `structures/`) or `"#minecraft:village"`, or a list of
   them of which any one counts, at most one list per quest; titled "Visit <the place's name>" from the quest's
   `place`, or by its own `title`), `dimension`,
-  `checkmark`, and our own (Q1-2): `level` (reach `level` or more), `dungeon` (complete a run of the `dungeon` type, or
-  of any dungeon without one) and `spell` (cast the `spell`, or any spell: an instant one when cast, a cast time or
-  channel when it completes; never an `npc_only` or a passive spell). FTB Quests has no task type of ours, so each of
+  `checkmark`, and our own (Q1-2, RLM-713): `level` (reach `level` or more), `dungeon` (complete a run of the `dungeon` type, or
+  of any dungeon without one), `spell` (cast the `spell`, or any spell: an instant one when cast, a cast time or
+  channel when it completes; never an `npc_only` or a passive spell),
+  `boss` (defeat the `boss` of `bosses/`: damage it, or stand in its arena when it dies), `frame` (no fields: place the
+  block that completes a realm portal's frame, or light a portal) and `dungeon_room` (as a party member, stand in a room
+  of the `role`, one of the six room roles, in a run of the `dungeon` type, whose pool needs such a room). FTB Quests has no task type of ours, so each of
   these becomes an advancement without a display, `realmforge:quest/<quest>/<key with : as />`, that one of our
   triggers completes and FTB Quests' advancement task reads; it is titled from data ("Reach level 5", "Complete Prisoner's Kingdom", "Cast a
-  Spell"). Any task may give a `title` instead of FTB Quests' own or ours. A quest's data also
+  Spell", "Defeat Astone, the Unbroken", "Raise a Gatewright frame", "Reach the treasury of Prisoner's Kingdom"). Any task may give a `title` instead of FTB Quests' own or ours. A quest's data also
   names its `realm` (of `realms/`, `overworld` for the Overworld), optionally its `place` (a `structure`:
   an entry of `structures/`, `"#realmforge:<id>"`, which brings its name, or an id or tag of
   `minecraft:worldgen/structure` with the `name` a structure task's title calls it, as a structure has no name in the

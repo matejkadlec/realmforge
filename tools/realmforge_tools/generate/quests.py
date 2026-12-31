@@ -69,6 +69,7 @@ from realmforge_tools.id_universe import load_pack, load_vanilla
 from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
 from realmforge_tools.quest_words import Part, QuestWords
 from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
+from realmforge_tools.schema.mob import mob_description_id
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
@@ -78,9 +79,12 @@ from realmforge_tools.schema.quest import (
     PACK_KEYS,
     AdvancementRewardDef,
     AdvancementTaskDef,
+    BossTaskDef,
     CheckmarkTaskDef,
     DimensionTaskDef,
+    DungeonRoomTaskDef,
     DungeonTaskDef,
+    FrameTaskDef,
     ItemRewardDef,
     ItemTaskDef,
     KillTaskDef,
@@ -134,6 +138,11 @@ QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
 LEVEL_REACHED = f"{MOD_ID}:level_reached"
 DUNGEON_COMPLETED = f"{MOD_ID}:dungeon_completed"
 SPELL_CAST = f"{MOD_ID}:spell_cast"
+BOSS_DEFEATED = f"{MOD_ID}:boss_defeated"
+PORTAL_FRAME_BUILT = f"{MOD_ID}:portal_frame_built"
+DUNGEON_ROOM_REACHED = f"{MOD_ID}:dungeon_room_reached"
+# The boss of the sample boss task: the boss framework's test boss, which a GameTest can kill anywhere.
+SAMPLE_BOSS = "test_titan"
 # The look of a note in a description, gray and italic, as FTB Quests draws a quest's subtitle.
 NOTE_CODES = "&7&o"
 # The one criterion of a task's advancement.
@@ -333,22 +342,38 @@ def task_advancement(task: OwnTaskDef) -> dict[str, Any]:
             criterion = {"trigger": SPELL_CAST}
             if task.spell is not None:
                 criterion["conditions"] = {"spell": task.spell}
+        case BossTaskDef():
+            criterion = {"trigger": BOSS_DEFEATED, "conditions": {"boss": task.boss}}
+        case FrameTaskDef():
+            criterion = {"trigger": PORTAL_FRAME_BUILT}
+        case DungeonRoomTaskDef():
+            criterion = {
+                "trigger": DUNGEON_ROOM_REACHED,
+                "conditions": {"dungeon": task.dungeon, "role": task.role},
+            }
     return {"criteria": {CRITERION: criterion}, "requirements": [[CRITERION]]}
 
 
 def sample_tasks(content: Content) -> list[tuple[str, OwnTaskDef]]:
     """One task of each of our kinds, for the QA mod's advancements (``realmforge_qa:quest_task/<name>``) that a
     GameTest completes: a level, any dungeon and the first dungeon type, any spell and the first spell a player casts on
-    themselves at once (``castable_sample``), which a test casts without a target. Without a dungeon type or such a
-    spell, its sample is left out."""
+    themselves at once (``castable_sample``), which a test casts without a target, the test boss, a frame and the room
+    that ends a run of the first dungeon type. Without a dungeon type, such a spell or the test boss, its sample is left
+    out."""
     samples: list[tuple[str, OwnTaskDef]] = [
         ("quest_task/level", LevelTaskDef(type="level", level=5)),
         ("quest_task/any_dungeon", DungeonTaskDef(type="dungeon")),
         ("quest_task/any_spell", SpellTaskDef(type="spell")),
+        ("quest_task/frame", FrameTaskDef(type="frame")),
     ]
     if content.dungeons:
         dungeon = f"{MOD_ID}:{content.dungeons[0].model.id}"
         samples.append(("quest_task/dungeon", DungeonTaskDef(type="dungeon", dungeon=dungeon)))
+        role = content.dungeons[0].model.layout.ending
+        room = DungeonRoomTaskDef(type="dungeon_room", dungeon=dungeon, role=role)
+        samples.append(("quest_task/dungeon_room", room))
+    if any(entry.model.id == SAMPLE_BOSS for entry in content.bosses):
+        samples.append(("quest_task/boss", BossTaskDef(type="boss", boss=f"{MOD_ID}:{SAMPLE_BOSS}")))
     castable = [entry.model.id for entry in content.spells if castable_sample(entry.model)]
     if castable:
         samples.append(("quest_task/spell", SpellTaskDef(type="spell", spell=f"{MOD_ID}:{castable[0]}")))
@@ -483,12 +508,17 @@ class _Names:
         self._places = {
             world_structure_tag(entry.model.id): entry.model.name.en_us for entry in content.structures
         }
+        self._bosses = {f"{MOD_ID}:{entry.model.id}": entry.model.entity for entry in content.bosses}
         self._paths = paths
         self._block_items: set[str] | None = None
 
     def place(self, place: PlaceDef) -> str:
         """What the text calls a quest's place: its own name, or that of the entry of content/structures/ it names."""
         return place.name.en_us if place.name is not None else self._places[place.structure]
+
+    def boss(self, boss: str) -> dict[str, Any]:
+        """A boss's name: its body's, the entity type of content/mobs/ its fight runs on."""
+        return _translate(mob_description_id(self._bosses[boss].split(":", 1)[1]))
 
     def item(self, item: str) -> dict[str, Any]:
         """An item's name: ours from content, vanilla's under ``block.minecraft.<path>`` for a block item (its id is a
@@ -532,8 +562,9 @@ def _listed(components: list[dict[str, Any]]) -> list[Any]:
     return joined
 
 
-def task_title(task: OwnTaskDef) -> dict[str, Any]:
-    """The title of one of our own tasks, from data: "Reach level 5", "Complete Prisoner's Kingdom", "Cast a spell"."""
+def task_title(task: OwnTaskDef, names: _Names) -> dict[str, Any]:
+    """The title of one of our own tasks, from data: "Reach level 5", "Complete Prisoner's Kingdom", "Cast a Spell",
+    "Defeat Astone, the Unbroken"."""
     match task:
         case LevelTaskDef():
             return _text("task_level", task.level)
@@ -545,6 +576,16 @@ def task_title(task: OwnTaskDef) -> dict[str, Any]:
             if task.spell is None:
                 return _text("task_any_spell")
             return _text("task_spell", _translate(_registry_name("spell", task.spell)))
+        case BossTaskDef():
+            return _text("task_boss", names.boss(task.boss))
+        case FrameTaskDef():
+            return _text("task_frame")
+        case DungeonRoomTaskDef():
+            return _text(
+                "task_dungeon_room",
+                _text(f"room_{task.role}"),
+                _translate(_registry_name("dungeon_type", task.dungeon)),
+            )
 
 
 def _registry_name(registry: str, entry: str) -> str:
@@ -670,7 +711,14 @@ def _task(quest: QuestDef, task: TaskDef) -> dict[str, Any]:
             data |= {"type": "dimension", "dimension": task.dimension}
         case CheckmarkTaskDef():
             data |= {"type": "checkmark"}
-        case LevelTaskDef() | DungeonTaskDef() | SpellTaskDef():
+        case (
+            LevelTaskDef()
+            | DungeonTaskDef()
+            | SpellTaskDef()
+            | BossTaskDef()
+            | FrameTaskDef()
+            | DungeonRoomTaskDef()
+        ):
             data |= {
                 "type": "advancement",
                 "advancement": f"{MOD_ID}:{task_advancement_path(quest.id, task)}",
@@ -757,7 +805,7 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
         if task.title is not None:
             texts[title_key] = task.title.en_us
         elif isinstance(task, OWN_TASKS):
-            texts[title_key] = _component(task_title(task))
+            texts[title_key] = _component(task_title(task, names))
         elif isinstance(task, StructureTaskDef):
             # FTB Quests' own title would show the raw id. The schema wants a place when there is no title.
             assert quest.place is not None
@@ -867,7 +915,8 @@ def _expectations(
     source = (
         header(
             Path(__file__),
-            "content/quests/, content/quest_pages/, content/chapters/, content/dungeons/ and content/spells/",
+            "content/quests/, content/quest_pages/, content/chapters/, content/dungeons/, content/spells/ and "
+            "content/bosses/",
         )
         + f"package {QA_GENERATED_PACKAGE};\n"
         "\n"
@@ -909,8 +958,9 @@ def _expectations(
         "\n"
         "    /**\n"
         "     * A sample of one of our own quest tasks: the QA mod's advancement the pipeline wrote for it, its kind\n"
-        "     * ({@code level}, {@code dungeon}, {@code spell}) and its target: the level, or the dungeon type's or spell's id,\n"
-        "     * empty for any.\n"
+        "     * ({@code level}, {@code dungeon}, {@code spell}, {@code boss}, {@code frame}, {@code dungeon_room}) and its\n"
+        "     * target: the level, or the dungeon type's, spell's or boss's id, empty for any and for a frame; a dungeon\n"
+        "     * room's is the dungeon type's id, a space and the room's role.\n"
         "     */\n"
         "    public record TaskSample(String advancement, String kind, String target) {\n"
         "    }\n"
@@ -955,6 +1005,12 @@ def _target(task: OwnTaskDef) -> str:
             return string_literal(task.dungeon or "")
         case SpellTaskDef():
             return string_literal(task.spell or "")
+        case BossTaskDef():
+            return string_literal(task.boss)
+        case FrameTaskDef():
+            return string_literal("")
+        case DungeonRoomTaskDef():
+            return string_literal(f"{task.dungeon} {task.role}")
 
 
 def _structure_tags(quests: list[QuestDef]) -> str:
