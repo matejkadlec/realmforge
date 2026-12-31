@@ -144,9 +144,10 @@ public final class Leveling {
     /**
      * Brings the player's level cap, XP and level up to date with their chapters: the XP is cut to the cap
      * ({@link XpTable#capped}), which also cleans a save from before XP stopped at the cap, unless the character's
-     * level is already above the cap: then it keeps both (RLM-773). With {@code announce}, a level-up shows its effects and a raised cap its message; commands update silently. Either way a changed level
-     * returns the spent stat points it no longer earns ({@link StatPoints#fit}), recomputes the stats at once and fires
-     * {@code realmforge:level_reached}. A player without a character is left alone: they gain no XP, and creating the
+     * level is already above the cap: then it keeps both (RLM-773). With {@code announce}, a level-up shows its
+     * effects and a raised cap its message; commands update silently. Either way a changed level returns the spent
+     * stat points it no longer earns ({@link StatPoints#fit}), recomputes the stats at once and fires {@code
+     * realmforge:level_reached}. A player without a character is left alone: they gain no XP, and creating the
      * character updates them ({@link CharacterCreation}).
      */
     public static Change update(ServerPlayer player, boolean announce) {
