@@ -181,28 +181,33 @@ def rallied():
 
 
 def silenced():
-    """A mouth sewn shut."""
+    """A mouth under lock: a golden padlock hangs over it (Matěj, 2026-12-31, instead of a sewn one)."""
 
     def lips(c):
         shape = [
             (0.8, 9),
-            (5, 4.2),
-            (7, 4),
-            (9, 6.6),
-            (11, 4),
-            (13, 4.2),
+            (5, 3.2),
+            (7, 3),
+            (9, 5),
+            (11, 3),
+            (13, 3.2),
             (17.2, 9),
-            *bezier((17.2, 9), (13, 17.4), (5, 17.4), (0.8, 9)),
+            *bezier((17.2, 9), (13, 18.6), (5, 18.6), (0.8, 9)),
         ]
         c.polygon(shape, Along((5, 4), (12, 15), [0.9, 0.7, 0.52, 0.32]))
         c.line([(2, 9.2), (9, 9.8), (16, 9.2)], 1.3, 0.0)
-        c.line([(6, 12.8), (9, 13.4)], 1, 0.98)
+        c.line([(4, 12), (6, 14)], 1, 0.98)
 
-    def thread(c):
-        for x in (4.5, 8.5, 13.5):
-            c.line([(x, 6.6), (x, 12.4)], 1, 0.95)
+    def shackle(c):
+        arch = [(6.5, 10), (6.5, 6.5), (7.5, 5.5), (10.5, 5.5), (11.5, 6.5), (11.5, 10)]
+        c.line(arch, 1, Along((6, 5), (12, 9), [0.99, 0.75, 0.5]))
 
-    return part(part(ground(BLUE_GROUND, 9, 9, reach=0.8), lips, CLOTH), thread, MANA, None)
+    def body(c):
+        c.polygon([(5, 9), (13, 9), (13, 14), (5, 14)], Along((5, 9), (13, 14), [0.99, 0.8, 0.6, 0.4]))
+
+    icon = part(ground(BLUE_GROUND, 9, 9, reach=0.8), lips, CLOTH)
+    icon = part(part(icon, shackle, GOLD), body, GOLD)
+    return dots(icon, dwp.rgb(EDGE), (8, 10), (9, 10), (8, 11), (9, 11), (8, 12), (9, 12))
 
 
 def disarmed():
