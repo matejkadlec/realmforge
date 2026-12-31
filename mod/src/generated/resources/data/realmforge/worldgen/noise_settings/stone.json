@@ -42,8 +42,8 @@
             "type": "minecraft:add",
             "argument1": {
               "type": "minecraft:y_clamped_gradient",
-              "from_y": 24,
-              "to_y": 40,
+              "from_y": 44,
+              "to_y": 60,
               "from_value": 1.0,
               "to_value": -1.0
             },
@@ -88,10 +88,10 @@
               "argument1": {
                 "type": "minecraft:noise",
                 "noise": "realmforge:undervault_pillars",
-                "xz_scale": 1.0,
+                "xz_scale": 1.5,
                 "y_scale": 0.0
               },
-              "argument2": -0.35
+              "argument2": -0.22
             },
             "argument2": 8.0
           },
@@ -169,10 +169,10 @@
           "type": "minecraft:vertical_gradient",
           "random_name": "realmforge:undervault_coreslate",
           "true_at_and_below": {
-            "absolute": 22
+            "absolute": 42
           },
           "false_at_and_above": {
-            "absolute": 28
+            "absolute": 48
           }
         },
         "then_run": {

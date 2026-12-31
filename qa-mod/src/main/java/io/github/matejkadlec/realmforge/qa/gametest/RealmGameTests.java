@@ -14,12 +14,15 @@ import io.github.matejkadlec.realmforge.world.realm.Realm;
 import io.github.matejkadlec.realmforge.world.realm.Realms;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +46,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
@@ -65,6 +71,23 @@ public final class RealmGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Somewhere above the realm's floor near its origin; the trips here need no safe spot. */
     private static final Vec3 IN_REALM = new Vec3(8.5, 64, 8.5);
+    /** A height in the open cave everywhere but in a wall: above the highest floor, below the lowest ceiling. */
+    static final int OPEN_Y = 70;
+    /** The heights the walkable floor keeps in generated chunks (about y 52, RLM-893). */
+    static final int LOWEST_FLOOR = 44;
+    static final int HIGHEST_FLOOR = 62;
+    /** A column is open cave when its floor and ceiling lie further apart; the cave is about 48 blocks high. */
+    private static final int OPEN_HEIGHT = 20;
+    /** A wall column holds no air between these heights: above the floor's highest, below the ceiling's lowest. */
+    private static final int WALL_FROM_Y = 62;
+    private static final int WALL_TO_Y = 84;
+    /**
+     * The mean open run between two full-height walls before RLM-893, along x and along z, measured as
+     * {@link #assertWalls} does but from y 42, above the floor of that time (about y 32). Walls were 2.4 % of the
+     * columns then. Matěj, 2026-10-19: "the open areas should be smaller, by like 33% maybe in general".
+     */
+    private static final double OLD_RUN_X = 395;
+    private static final double OLD_RUN_Z = 363;
 
     private RealmGameTests() {
     }
@@ -304,9 +327,9 @@ public final class RealmGameTests {
 
     /**
      * The realm is one walkable cave floor under a ceiling (Matěj, 2026-10-15): bedrock at the bottom and the top,
-     * and in most columns around the origin a floor at about y 32 with tens of blocks of air above it; pillars fill the
-     * rest. Coreslate lies below the floor with the ancient debris, siltstone in the ceiling, mottlestone in patches.
-     * Logs the measured shape.
+     * and in most columns around the origin a floor at about y 52 (RLM-893) with tens of blocks of air above it; walls
+     * fill the rest. Coreslate lies below the floor with the ancient debris below it, siltstone in the ceiling,
+     * mottlestone in patches. Logs the measured shape.
      */
     @QaGameTest(timeoutTicks = 400)
     public static void theRealmIsOneCaveFloorUnderACeiling(GameTestHelper helper) {
@@ -318,8 +341,12 @@ public final class RealmGameTests {
         int debris = 0;
         int debrisAboveFloor = 0;
         int coreslateBelow = 0;
+        int coreslateAboveFloor = 0;
         int siltstoneAbove = 0;
         int mottlestone = 0;
+        // The other tests' bed and its stone, and the fossils on the floor, are not the realm's terrain.
+        Set<Block> stones = Set.of(GeneratedBlocks.VAULTSTONE.get(), GeneratedBlocks.CORESLATE.get(),
+                GeneratedBlocks.MOTTLESTONE.get(), GeneratedBlocks.SILTSTONE.get());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int chunkX = -2; chunkX < 2; chunkX++) {
             for (int chunkZ = -2; chunkZ < 2; chunkZ++) {
@@ -334,11 +361,12 @@ public final class RealmGameTests {
                                 "bedrock at the realm's bottom");
                         helper.assertTrue(chunk.getBlockState(pos.set(worldX, 127, worldZ)).is(Blocks.BEDROCK),
                                 "bedrock at the realm's top");
-                        int floor = -1;
-                        int air = 0;
                         for (int y = 1; y < 127; y++) {
                             BlockState state = chunk.getBlockState(pos.set(worldX, y, worldZ));
-                            coreslateBelow += y < 20 && state.is(GeneratedBlocks.CORESLATE.get()) ? 1 : 0;
+                            if (state.is(GeneratedBlocks.CORESLATE.get())) {
+                                coreslateBelow += y < 40 ? 1 : 0;
+                                coreslateAboveFloor += y > 50 ? 1 : 0;
+                            }
                             siltstoneAbove += y > 110 && state.is(GeneratedBlocks.SILTSTONE.get()) ? 1 : 0;
                             mottlestone += state.is(GeneratedBlocks.MOTTLESTONE.get()) ? 1 : 0;
                             if (state.is(Blocks.ANCIENT_DEBRIS)) {
@@ -347,14 +375,11 @@ public final class RealmGameTests {
                                     debrisAboveFloor++;
                                 }
                             }
-                            if (state.isAir()) {
-                                if (floor < 0) {
-                                    floor = y - 1;
-                                }
-                                air++;
-                            }
                         }
-                        if (floor >= 0 && air >= 40) {
+                        IntPredicate solid = y -> stones.contains(
+                                chunk.getBlockState(pos.set(worldX, y, worldZ)).getBlock());
+                        int floor = floorBelow(solid);
+                        if (floor >= 0 && ceilingAbove(solid) - floor > OPEN_HEIGHT) {
                             open++;
                             lowestFloor = Math.min(lowestFloor, floor);
                             highestFloor = Math.max(highestFloor, floor);
@@ -366,15 +391,41 @@ public final class RealmGameTests {
         LOGGER.info("Undervault around its origin: {} of {} columns open, floor at y {} to {}, {} ancient debris "
                 + "({} above y 30)", open, columns, lowestFloor, highestFloor, debris, debrisAboveFloor);
         helper.assertTrue(open * 2 >= columns, "at least half the columns are open cave: " + open + " of " + columns);
-        helper.assertTrue(lowestFloor >= 22 && highestFloor <= 42,
-                "the walkable floor lies at about y 32: y " + lowestFloor + " to " + highestFloor);
+        helper.assertTrue(lowestFloor >= LOWEST_FLOOR && highestFloor <= HIGHEST_FLOOR,
+                "the walkable floor lies at about y 52: y " + lowestFloor + " to " + highestFloor);
         helper.assertValueEqual(debrisAboveFloor, 0, "ancient debris above the floor");
         helper.assertTrue(debris > 0, "ancient debris lies below the floor");
-        helper.assertTrue(coreslateBelow > columns * 15, "coreslate below the floor: " + coreslateBelow + " blocks");
+        helper.assertTrue(coreslateBelow > columns * 25, "coreslate below the floor: " + coreslateBelow + " blocks");
+        helper.assertValueEqual(coreslateAboveFloor, 0, "coreslate above y 50");
         helper.assertTrue(siltstoneAbove > columns * 10, "siltstone in the ceiling: " + siltstoneAbove + " blocks");
         helper.assertTrue(mottlestone > 0, "patches of mottlestone");
         assertCaveShape(helper, realm);
+        assertWalls(helper, realm);
         helper.succeed();
+    }
+
+    /**
+     * The floor of a column: the first solid block going down from {@link #OPEN_Y}, or -1 where that height lies in a
+     * wall. Downwards, because caves under the floor are no floor (RLM-894).
+     */
+    static int floorBelow(IntPredicate solid) {
+        if (solid.test(OPEN_Y)) {
+            return -1;
+        }
+        int y = OPEN_Y;
+        while (y > 0 && !solid.test(y)) {
+            y--;
+        }
+        return y;
+    }
+
+    /** The ceiling of a column: the first solid block going up from {@link #OPEN_Y}. */
+    private static int ceilingAbove(IntPredicate solid) {
+        int y = OPEN_Y;
+        while (y < 127 && !solid.test(y)) {
+            y++;
+        }
+        return y;
     }
 
     /**
@@ -454,39 +505,155 @@ public final class RealmGameTests {
 
     /**
      * The terrain's density function over 2,048 by 2,048 blocks, one column every 16 blocks, without generating the
-     * chunks: most columns are open cave whose floor lies within a few blocks of y 32 under a ceiling at about y 100,
-     * and the rest are pillars from floor to ceiling.
+     * chunks: most columns are open cave whose floor lies within a few blocks of y 52 under a ceiling at about y 100,
+     * and the rest are walls from floor to ceiling, with their tunnels.
      */
     private static void assertCaveShape(GameTestHelper helper, ServerLevel realm) {
         DensityFunction density = realm.getChunkSource().randomState().router().finalDensity();
         int columns = 0;
         int open = 0;
-        int floorNear32 = 0;
+        int floorNear52 = 0;
         int ceilingHigh = 0;
         for (int x = -1024; x < 1024; x += 16) {
             for (int z = -1024; z < 1024; z += 16) {
                 columns++;
-                int floor = -1;
-                int ceiling = -1;
-                for (int y = 1; y < 127; y++) {
-                    if (density.compute(new DensityFunction.SinglePointContext(x, y, z)) <= 0) {
-                        floor = floor < 0 ? y - 1 : floor;
-                        ceiling = y + 1;
-                    }
-                }
-                if (floor >= 0 && ceiling - floor > 40) {
+                IntPredicate solid = solid(density, x, z);
+                int floor = floorBelow(solid);
+                int ceiling = ceilingAbove(solid);
+                if (floor >= 0 && ceiling - floor > OPEN_HEIGHT) {
                     open++;
-                    floorNear32 += floor >= 24 && floor <= 40 ? 1 : 0;
+                    floorNear52 += floor >= 46 && floor <= 60 ? 1 : 0;
                     ceilingHigh += ceiling >= 85 ? 1 : 0;
                 }
             }
         }
-        LOGGER.info("Undervault's density over 2,048 blocks: {} of {} columns open, {} with the floor at y 24 to 40, "
-                + "{} with the ceiling at y 85 or above", open, columns, floorNear32, ceilingHigh);
+        LOGGER.info("Undervault's density over 2,048 blocks: {} of {} columns open, {} with the floor at y 46 to 60, "
+                + "{} with the ceiling at y 85 or above", open, columns, floorNear52, ceilingHigh);
         helper.assertTrue(open >= columns * 3 / 4, "mostly open cave: " + open + " of " + columns + " columns");
-        helper.assertTrue(open < columns, "some pillars from floor to ceiling: " + open + " of " + columns + " open");
-        helper.assertTrue(floorNear32 >= open * 95 / 100, "one walkable floor near y 32: " + floorNear32 + " of " + open);
+        helper.assertTrue(floorNear52 >= open * 95 / 100, "one walkable floor near y 52: " + floorNear52 + " of " + open);
         helper.assertTrue(ceilingHigh >= open * 95 / 100, "a high ceiling: " + ceilingHigh + " of " + open);
+    }
+
+    /**
+     * The full-height walls over the same 2,048 by 2,048 blocks, one column every 4 blocks: 10 % to 16 % of the columns
+     * hold no air between {@link #WALL_FROM_Y} and {@link #WALL_TO_Y}, and the open runs between two such walls, along
+     * x and along z, are on average at most 0.70 of what they were before RLM-893. Logs both.
+     */
+    private static void assertWalls(GameTestHelper helper, ServerLevel realm) {
+        DensityFunction density = realm.getChunkSource().randomState().router().finalDensity();
+        int size = 2048 / 4;
+        boolean[][] wall = new boolean[size][size];
+        int walls = 0;
+        for (int i = 0; i < size; i++) {
+            for (int j = 0; j < size; j++) {
+                IntPredicate solid = solid(density, -1024 + 4 * i, -1024 + 4 * j);
+                int y = WALL_FROM_Y;
+                while (y <= WALL_TO_Y && solid.test(y)) {
+                    y++;
+                }
+                wall[i][j] = y > WALL_TO_Y;
+                walls += wall[i][j] ? 1 : 0;
+            }
+        }
+        double share = walls / (double) (size * size);
+        double runX = 4 * meanOpenRun(size, (row, at) -> wall[at][row]);
+        double runZ = 4 * meanOpenRun(size, (row, at) -> wall[row][at]);
+        String measured = String.format(Locale.ROOT,
+                "%.1f %% of the columns are wall, the mean open run is %.0f blocks along x and %.0f along z",
+                100 * share, runX, runZ);
+        LOGGER.info("Undervault's full-height walls over 2,048 blocks: {}", measured);
+        helper.assertTrue(share >= 0.10 && share <= 0.16, "10 % to 16 % full-height wall: " + measured);
+        helper.assertTrue(runX <= 0.70 * OLD_RUN_X && runZ <= 0.70 * OLD_RUN_Z,
+                "the walls stand at least 30 % closer than before RLM-893: " + measured);
+    }
+
+    /** The mean length of the open runs between two walls, over every row; runs cut off by the sample's edge don't count. */
+    private static double meanOpenRun(int size, WallGrid wall) {
+        int runs = 0;
+        int open = 0;
+        for (int row = 0; row < size; row++) {
+            int lastWall = -1;
+            for (int at = 0; at < size; at++) {
+                if (wall.isWall(row, at)) {
+                    if (lastWall >= 0 && at - lastWall > 1) {
+                        runs++;
+                        open += at - lastWall - 1;
+                    }
+                    lastWall = at;
+                }
+            }
+        }
+        return runs == 0 ? 0 : open / (double) runs;
+    }
+
+    @FunctionalInterface
+    private interface WallGrid {
+        boolean isWall(int row, int at);
+    }
+
+    /** Whether the terrain's density function puts rock at a height of the column at {@code x}, {@code z}. */
+    static IntPredicate solid(DensityFunction density, int x, int z) {
+        return y -> density.compute(new DensityFunction.SinglePointContext(x, y, z)) > 0;
+    }
+
+    /**
+     * Done when of RLM-893: a fossil that {@code /place structure} puts into the open cave stands on the walkable
+     * floor, in every chunk of a row that is open cave all over.
+     */
+    @QaGameTest(timeoutTicks = 200)
+    public static void aPlacedFossilStandsOnTheFloor(GameTestHelper helper) {
+        ServerLevel realm = realm(helper, stone());
+        DensityFunction density = realm.getChunkSource().randomState().router().finalDensity();
+        Holder.Reference<Structure> fossil = realm.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(ResourceKey.create(Registries.STRUCTURE,
+                        Identifier.parse("realmforge:undervault_fossil")));
+        int placed = 0;
+        for (int chunkX = -400; placed < 3 && chunkX < -340; chunkX += 4) {
+            ChunkPos chunk = new ChunkPos(chunkX, -400);
+            if (!isOpenCave(density, chunk)) {
+                continue;
+            }
+            ChunkPos.rangeClosed(chunk, 1).forEach(near -> realm.getChunk(near.x(), near.z()));
+            BlockPos middle = chunk.getMiddleBlockPosition(OPEN_Y);
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(
+                    helper.getLevel().getServer().createCommandSourceStack().withLevel(realm),
+                    String.format(Locale.ROOT, "place structure realmforge:undervault_fossil %d %d %d", middle.getX(),
+                            middle.getY(), middle.getZ()));
+            // The command's own start: the same seed and chunk give the same place.
+            StructureStart start = fossil.value().generate(fossil, realm.dimension(), realm.registryAccess(),
+                    realm.getChunkSource().getGenerator(), realm.getChunkSource().getGenerator().getBiomeSource(),
+                    realm.getChunkSource().randomState(), realm.getStructureManager(), realm.getSeed(), chunk, 0, realm,
+                    biome -> true);
+            helper.assertTrue(start.isValid(), "a fossil has a place in the open chunk " + chunk);
+            // The piece's own box: the start's is 12 blocks wider on every side, for the terrain adaptation.
+            BoundingBox box = start.getPieces().getFirst().getBoundingBox();
+            boolean bones = false;
+            boolean onTheFloor = false;
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.minY(),
+                    box.maxZ())) {
+                bones |= realm.getBlockState(pos).is(Blocks.BONE_BLOCK);
+                onTheFloor |= floorBelow(solid(density, pos.getX(), pos.getZ())) == pos.getY();
+            }
+            LOGGER.info("The fossil placed in chunk {} stands at y {} to {}", chunk, box.minY(), box.maxY());
+            helper.assertTrue(bones, "the command placed the fossil's bones at " + box);
+            helper.assertTrue(onTheFloor && box.minY() >= LOWEST_FLOOR && box.minY() <= HIGHEST_FLOOR,
+                    "the fossil's lowest layer is set into the walkable floor: " + box);
+            placed++;
+        }
+        helper.assertValueEqual(placed, 3, "fossils placed in chunks of open cave");
+        helper.succeed();
+    }
+
+    /** Whether the open cave fills a chunk: no wall at any of its corners or its middle. */
+    private static boolean isOpenCave(DensityFunction density, ChunkPos chunk) {
+        for (int[] column : new int[][] {{0, 0}, {15, 0}, {0, 15}, {15, 15}, {8, 8}}) {
+            IntPredicate solid = solid(density, chunk.getMinBlockX() + column[0], chunk.getMinBlockZ() + column[1]);
+            int floor = floorBelow(solid);
+            if (floor < 0 || ceilingAbove(solid) - floor <= OPEN_HEIGHT) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The realm's dimension: its type links at 1:8, as the Nether's, with no skylight; it is the content's realm. */

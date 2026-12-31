@@ -215,8 +215,8 @@ When the seventh wave falls, the spawner goes quiet, and so do the works, for th
 - **The structure:** Golem Dungeons' Abandoned Factory, placed under Undervault's floor with its stones swapped for
   Undervault's (RLM-316). **Decided (27 October):** its lowest part lies at about y 5–6, just above the bedrock and
   never in it. The factory is about 53 blocks tall, from its great room to the top of its garden, and Undervault's floor
-  lies at about y 32 (24 to 40), so its great room, halls and stairs sit in the rock, and its top (the upper part of the
-  elevator shaft, the garden and the pillar) rises out of the floor, as Matěj allowed. Its pieces are a top with a
+  lies at about y 52 (46 to 60; RLM-893, y 32 when this was decided), so nearly all of it sits in the rock, and only the
+  last blocks of its top rise out of the floor, as Matěj allowed. Its pieces are a top with a
   garden, an elevator, halls, stairs, crossings and dead ends, and one trial room with the golem spawner. The golems are
   mostly copper, iron and gold, from Modular Golems, with some random armor: big metal golems and humanoid golems with
   melee weapons, bows, tipped arrows and rocket crossbows, and in waves 6 and 7 the strongest mix. The trial reward

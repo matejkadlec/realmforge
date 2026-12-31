@@ -53,15 +53,15 @@ class PortalSpotsTest {
     @Test
     void aSpotStandsOnTheFloorNearestTheScaledPosition() {
         BlockPos origin = new BlockPos(40, 70, -12);
-        Optional<PortalFrame.Frame> spot = PortalSpots.find(cave(32), origin, 7, 20, 90, 70);
+        Optional<PortalFrame.Frame> spot = PortalSpots.find(cave(52), origin, 7, 46, 90, 70);
         assertTrue(spot.isPresent());
         // The bottom row replaces the floor's top block, so the opening is at floor level (Matěj, 2026-10-20: "the
         // bottom side in the floor … so player doesn't have to jump in order to get in, but can just walk").
-        assertEquals(new BlockPos(40, 32, -12), spot.get().sealstone());
+        assertEquals(new BlockPos(40, 52, -12), spot.get().sealstone());
         assertEquals(Direction.Axis.X, spot.get().axis());
         // The player arrives on the floor in front of the opening, at its height, and walks straight in.
-        assertEquals(Optional.of(new PortalSpots.Arrival(Direction.SOUTH, new BlockPos(40, 33, -11))),
-                PortalSpots.arrival(cave(32), spot.get()));
+        assertEquals(Optional.of(new PortalSpots.Arrival(Direction.SOUTH, new BlockPos(40, 53, -11))),
+                PortalSpots.arrival(cave(52), spot.get()));
     }
 
     /**
@@ -71,49 +71,49 @@ class PortalSpotsTest {
      */
     @Test
     void aPlayerArrivesOnTheFloorInFrontOfAFrameBuiltOnTopOfIt() {
-        PortalFrame.Frame onTop = new PortalFrame.Frame(new BlockPos(40, 33, -12), Direction.Axis.X);
-        assertEquals(Optional.of(new PortalSpots.Arrival(Direction.SOUTH, new BlockPos(40, 33, -11))),
-                PortalSpots.arrival(cave(32), onTop));
+        PortalFrame.Frame onTop = new PortalFrame.Frame(new BlockPos(40, 53, -12), Direction.Axis.X);
+        assertEquals(Optional.of(new PortalSpots.Arrival(Direction.SOUTH, new BlockPos(40, 53, -11))),
+                PortalSpots.arrival(cave(52), onTop));
     }
 
     @Test
     void aFrameNeedsItsWholeHeightAboveTheFloor() {
-        // Floor up to y 32: the frame takes y 32 (its bottom row, in the floor) to 37, so a ceiling at y 37 leaves no
-        // room and one at y 38 does.
-        assertEquals(Optional.empty(), PortalSpots.find(cave(32, 37), BlockPos.ZERO, 7, 20, 90, 64));
-        assertEquals(32, PortalSpots.find(cave(32, 38), BlockPos.ZERO, 7, 20, 90, 64).orElseThrow().sealstone()
+        // Floor up to y 52: the frame takes y 52 (its bottom row, in the floor) to 57, so a ceiling at y 57 leaves no
+        // room and one at y 58 does.
+        assertEquals(Optional.empty(), PortalSpots.find(cave(52, 57), BlockPos.ZERO, 7, 46, 90, 64));
+        assertEquals(52, PortalSpots.find(cave(52, 58), BlockPos.ZERO, 7, 46, 90, 64).orElseThrow().sealstone()
                 .getY());
     }
 
     @Test
     void aSpotStaysWithinTheBuildRadiusAndTheHeights() {
-        // A floor at y 10 lies below the arrival heights, 20 to 90.
-        assertEquals(Optional.empty(), PortalSpots.find(cave(10), BlockPos.ZERO, 7, 20, 90, 64));
+        // A floor at y 10 lies below the arrival heights, 46 to 90.
+        assertEquals(Optional.empty(), PortalSpots.find(cave(10), BlockPos.ZERO, 7, 46, 90, 64));
         // Floor only from x 9 on: beyond a radius of 7 from x 0, within one of 16.
-        Terrain shelf = new Terrain(pos -> pos.getX() >= 9 && pos.getY() <= 32, pos -> false, 1_000_000, 127);
-        assertEquals(Optional.empty(), PortalSpots.find(shelf, BlockPos.ZERO, 7, 20, 90, 64));
-        Optional<PortalFrame.Frame> spot = PortalSpots.find(shelf, BlockPos.ZERO, 16, 20, 90, 64);
+        Terrain shelf = new Terrain(pos -> pos.getX() >= 9 && pos.getY() <= 52, pos -> false, 1_000_000, 127);
+        assertEquals(Optional.empty(), PortalSpots.find(shelf, BlockPos.ZERO, 7, 46, 90, 64));
+        Optional<PortalFrame.Frame> spot = PortalSpots.find(shelf, BlockPos.ZERO, 16, 46, 90, 64);
         assertTrue(spot.isPresent());
         // The whole bottom row needs floor: on the shelf's edge only a frame across x fits, arrived at from the east.
-        assertEquals(new PortalFrame.Frame(new BlockPos(9, 32, 0), Direction.Axis.Z), spot.get());
+        assertEquals(new PortalFrame.Frame(new BlockPos(9, 52, 0), Direction.Axis.Z), spot.get());
         assertEquals(Optional.of(Direction.EAST),
                 PortalSpots.arrival(shelf, spot.get()).map(PortalSpots.Arrival::side));
     }
 
     @Test
     void theSourceHeightDecidesBetweenSpotsAsNear() {
-        // Two floors in one column: a ledge at y 50 above the cave floor at y 32.
-        Terrain ledges = new Terrain(pos -> pos.getY() <= 32 || pos.getY() == 50 || pos.getY() >= 100,
+        // Two floors in one column: a ledge at y 70 above the cave floor at y 52.
+        Terrain ledges = new Terrain(pos -> pos.getY() <= 52 || pos.getY() == 70 || pos.getY() >= 100,
                 pos -> false, 1_000_000, 127);
-        assertEquals(50, PortalSpots.find(ledges, BlockPos.ZERO, 7, 20, 90, 70).orElseThrow().sealstone().getY());
-        assertEquals(32, PortalSpots.find(ledges, BlockPos.ZERO, 7, 20, 90, 20).orElseThrow().sealstone().getY());
+        assertEquals(70, PortalSpots.find(ledges, BlockPos.ZERO, 7, 46, 90, 90).orElseThrow().sealstone().getY());
+        assertEquals(52, PortalSpots.find(ledges, BlockPos.ZERO, 7, 46, 90, 46).orElseThrow().sealstone().getY());
     }
 
     @Test
     void noSpotOutsideTheWorldBorder() {
         // A world 3 blocks wide each way: no frame, 5 wide, fits along either axis.
-        Terrain small = new Terrain(pos -> pos.getY() <= 32, pos -> false, 2, 127);
-        assertEquals(Optional.empty(), PortalSpots.find(small, BlockPos.ZERO, 7, 20, 90, 64));
+        Terrain small = new Terrain(pos -> pos.getY() <= 52, pos -> false, 2, 127);
+        assertEquals(Optional.empty(), PortalSpots.find(small, BlockPos.ZERO, 7, 46, 90, 64));
     }
 
     /**

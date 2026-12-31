@@ -69,7 +69,7 @@ def test_a_realm_becomes_its_entry_unlock_and_texts(repo: RepoPaths) -> None:
         "sound_pitch": 0.8,
         # The lit portal's look (RLM-300, RLM-301).
         "portal": {"animation": "stream", "storm": True, "frame": "stone"},
-        "arrival": {"y": [20, 90], "floor": "realmforge:vaultstone", "pocket_radius": 3},
+        "arrival": {"y": [46, 90], "floor": "realmforge:vaultstone", "pocket_radius": 3},
     }
     unlock = json.loads(files[f"{DATA}/advancement/realm/stone.json"])
     assert unlock["criteria"] == {"unlocked": {"trigger": "minecraft:impossible"}}
@@ -267,8 +267,8 @@ def test_a_signet_is_one_of_our_items_that_stacks_to_one(repo: RepoPaths) -> Non
     [
         ("particle: minecraft:ash", "particle: minecraft:dust", "particle: minecraft:dust is not a particle"),
         ("floor: realmforge:vaultstone", "floor: realmforge:vaultstne", "arrival.floor: unknown id"),
-        ("y: [20, 90]", "y: [20, 125]", "arrival.y: a built frame's bottom row stands at y 0 to 122"),
-        ("y: [20, 90]", "y: [90, 20]", "y is [lowest, highest]"),
+        ("y: [46, 90]", "y: [46, 125]", "arrival.y: a built frame's bottom row stands at y 0 to 122"),
+        ("y: [46, 90]", "y: [90, 46]", "y is [lowest, highest]"),
         ('colour: "#7A8FB0"', "colour: slate", "colour"),
     ],
 )

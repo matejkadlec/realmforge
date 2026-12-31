@@ -388,6 +388,9 @@ When no portal leads the right way within the search radius, the trip builds one
   `y` range of the dimension's realm entry (`arrival.y`, [Data](#data-contentrealms)), which keeps arrivals in the depth
   band of the realm's lowest levels. The source portal's height, clamped into that range, decides between spots at the
   same distance.
+- **The stone realm's `y` range** is 46 to 90 (RLM-893): Undervault's floor lies at about y 52, 46 to 60, so a frame
+  stands on the walkable floor. The nearest spot sideways wins before the nearest height, so with a lower limit a
+  cave under the floor would often win over the floor.
 - **Overworld's `y` range** is 63 to 310 (a proposal): the frame's bottom row, set into the ground, lies at
   least at sea level (63), the first block above the sea's top water block (62). Water is no floor, so a way back over
   deep ocean, from a realm portal at y 30 say, finds no floor in the spiral and builds on a platform at the surface
@@ -629,7 +632,7 @@ colour: "#7A8FB0"
 particle: minecraft:ash              # the extra particle next to the tinted dust
 sound_pitch: 0.8                     # until A3 brings our own sounds
 portal: {animation: stream, storm: true, frame: stone}   # the lit portal's look (RLM-300, RLM-301)
-arrival: {y: [20, 90], floor: realmforge:slate_bricks, pocket_radius: 3}   # where a built portal may stand
+arrival: {y: [46, 90], floor: realmforge:slate_bricks, pocket_radius: 3}   # where a built portal may stand
 ```
 
 ```yaml
