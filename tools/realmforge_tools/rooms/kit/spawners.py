@@ -1,0 +1,198 @@
+"""How many mobs a spawner gets out: the first wave of a room's spawners, worked out before anybody plays (RLM-819).
+
+A wave is ``SpawnCount`` tries (``BaseSpawner#serverTick``). Each one takes a point round the spawner, on x and z the
+difference of two random numbers times ``SpawnRange`` (so near the spawner more often than far from it), on y the
+spawner's own height or one block below or above it, and gives up when the mob's box meets a block there. Over a floor the
+lower third of the tries is therefore always lost, and whatever stands round the spawner costs more. ``first_wave`` adds up
+the rest. The mobs of a wave stand in each other's way too, which it leaves out, so a real wave is a little smaller:
+by a twentieth to a tenth for zombies and skeletons, by up to a fifth for the broad Hewn Sentinel (``RoomKitGameTests``
+measures it).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import cache
+from typing import Any
+
+from realmforge_tools.project import REPO_ROOT
+from realmforge_tools.rooms.block_states import ALL_OCTANTS, is_fence, is_wall, octants
+from realmforge_tools.rooms.kit.cells import RoomCells
+from realmforge_tools.rooms.structure import SPAWNER, BlockState, Pos, Structure
+from realmforge_tools.yamlio import load_yaml
+
+# A person's box, which most of vanilla's monsters share (a skeleton is four hundredths taller, which no block notices).
+PERSON = (0.6, 1.95)
+# The boxes of vanilla's other monsters: width and height as ``EntityTypes`` registers them, a slime's at its spawn scale.
+_VANILLA_SIZES = {
+    "blaze": (0.6, 1.8),
+    "breeze": (0.6, 1.77),
+    "camel_husk": (1.7, 2.375),
+    "cave_spider": (0.7, 0.5),
+    "creaking": (0.9, 2.7),
+    "creeper": (0.6, 1.7),
+    "elder_guardian": (1.9975, 1.9975),
+    "enderman": (0.6, 2.9),
+    "endermite": (0.4, 0.3),
+    "ghast": (4.0, 4.0),
+    "giant": (3.6, 12.0),
+    "guardian": (0.85, 0.85),
+    "hoglin": (1.3965, 1.4),
+    "magma_cube": (2.08, 2.08),
+    "phantom": (0.9, 0.5),
+    "ravager": (1.95, 2.2),
+    "shulker": (1.0, 1.0),
+    "silverfish": (0.4, 0.3),
+    "slime": (2.08, 2.08),
+    "spider": (1.4, 0.9),
+    "vex": (0.4, 0.8),
+    "warden": (0.9, 2.9),
+    "wither": (0.9, 3.5),
+    "wither_skeleton": (0.7, 2.4),
+    "zoglin": (1.3965, 1.4),
+    "zombie_horse": (1.3965, 1.6),
+}
+# Steps of the grid of points in a block.
+_STEPS = 4
+
+
+@dataclass(frozen=True)
+class Spawner:
+    """A spawner of a room as its block entity says it: the mob, the tries of a wave and how far they reach, and
+    whether the mob, and every one it turns to later, comes at any light (``custom_spawn_rules``)."""
+
+    pos: Pos
+    mob: str | None
+    count: int
+    spawn_range: int
+    any_light: bool
+
+
+def spawners(structure: Structure) -> list[Spawner]:
+    """The room's spawners, in template order. What the block entity does not say is vanilla's."""
+    found = []
+    for block in sorted(structure.blocks, key=lambda b: b.pos):
+        if block.state.name != SPAWNER:
+            continue
+        data = block.nbt or {}
+        first = data.get("SpawnData") or {}
+        potentials = data.get("SpawnPotentials")
+        later = [entry.get("data") or {} for entry in (potentials.items if potentials else ())]
+        found.append(
+            Spawner(
+                block.pos,
+                (first.get("entity") or {}).get("id"),
+                _int(data.get("SpawnCount"), 4),
+                _int(data.get("SpawnRange"), 4),
+                all(_any_light(each) for each in (first, *later)),
+            )
+        )
+    return found
+
+
+def _int(value: Any, usual: int) -> int:
+    return usual if value is None else int(getattr(value, "value", value))
+
+
+def _any_light(spawn_data: dict[str, Any]) -> bool:
+    """Whether spawn data lets its mob come at any light. A limit the rules leave out is vanilla's, 0 to 15."""
+    rules = spawn_data.get("custom_spawn_rules")
+    if rules is None:
+        return False
+    limits = [rules.get(name) for name in ("block_light_limit", "sky_light_limit")]
+    return all(
+        limit is None
+        or (_int(limit.get("min_inclusive"), 0), _int(limit.get("max_inclusive"), 15)) == (0, 15)
+        for limit in limits
+    )
+
+
+@cache
+def mob_size(mob: str) -> tuple[float, float]:
+    """A mob's width and height: ours from ``content/mobs/``, vanilla's from the table, and a person's for any other."""
+    namespace, _, name = mob.partition(":")
+    if namespace == "minecraft":
+        return _VANILLA_SIZES.get(name, PERSON)
+    file = REPO_ROOT / "content" / "mobs" / f"{name}.yaml"
+    if namespace != "realmforge" or not file.is_file():
+        return PERSON
+    size = load_yaml(file)["size"]
+    return float(size["width"]), float(size["height"])
+
+
+def first_wave(
+    structure: Structure, pos: Pos, count: int, spawn_range: int, size: tuple[float, float] = PERSON
+) -> float:
+    """How many mobs of ``size`` (width, height) the spawner at ``pos`` gets out in its first wave, on average:
+    ``count`` times the share of its points where the box is free, over a grid of a quarter block. A block that is
+    neither passable nor a slab or a stair counts as a full one, so a room full of candles gets out a little more."""
+    filled = _filled(structure)
+    width, height = size
+    # Along one axis: the middle of every step of the grid, and how likely the difference of two random numbers is there.
+    steps = [(i + 0.5) / _STEPS for i in range(-spawn_range * _STEPS, spawn_range * _STEPS)]
+    weights = [spawn_range - abs(step) for step in steps]
+    free = 0.0
+    for up in (-1, 0, 1):
+        for dx, wx in zip(steps, weights, strict=True):
+            for dz, wz in zip(steps, weights, strict=True):
+                low = (pos[0] + 0.5 + dx - width / 2, pos[1] + up, pos[2] + 0.5 + dz - width / 2)
+                if _is_free(filled, structure.size, low, (width, height, width)):
+                    free += wx * wz
+    return count * free / (3 * sum(weights) ** 2)
+
+
+def _filled(structure: Structure) -> set[Pos]:
+    """The half blocks something stands in, by their place on a grid twice as fine as the blocks'."""
+    cells = RoomCells.of(structure)
+    filled = set()
+    for pos, state in cells.states.items():
+        if cells.passable(pos):
+            continue
+        for x, y, z in octants(state) or ALL_OCTANTS:
+            filled.add((2 * pos[0] + x, 2 * pos[1] + y, 2 * pos[2] + z))
+        if _tall(state):
+            filled.update((2 * pos[0] + x, 2 * pos[1] + 2, 2 * pos[2] + z) for x in (0, 1) for z in (0, 1))
+    return filled
+
+
+def _tall(state: BlockState) -> bool:
+    """Whether a block stops a mob for half a block above it."""
+    return is_wall(state) or is_fence(state) or state.name.endswith("_fence_gate")
+
+
+def _is_free(
+    filled: set[Pos], room: Pos, low: tuple[float, float, float], size: tuple[float, float, float]
+) -> bool:
+    """Whether a box meets no half block. Outside the room is no free place, though the game finds the void there."""
+    spans = []
+    for start, length, end in zip(low, size, room, strict=True):
+        first, last = _floor(2 * start), _ceil(2 * (start + length))
+        if first < 0 or last > 2 * end:
+            return False
+        spans.append(range(first, last))
+    return not any((x, y, z) in filled for x in spans[0] for y in spans[1] for z in spans[2])
+
+
+def _floor(value: float) -> int:
+    return int(value // 1)
+
+
+def _ceil(value: float) -> int:
+    return -int(-value // 1)
+
+
+def spawner_views(structure: Structure) -> list[dict[str, object]]:
+    """What a room's ``.json`` says about its spawners."""
+    return [
+        {
+            "at": list(spawner.pos),
+            "mob": spawner.mob,
+            "first_wave": round(first_wave_of(structure, spawner), 2),
+        }
+        for spawner in spawners(structure)
+    ]
+
+
+def first_wave_of(structure: Structure, spawner: Spawner) -> float:
+    size = PERSON if spawner.mob is None else mob_size(spawner.mob)
+    return first_wave(structure, spawner.pos, spawner.count, spawner.spawn_range, size)

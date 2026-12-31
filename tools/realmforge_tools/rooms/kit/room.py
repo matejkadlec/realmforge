@@ -26,6 +26,8 @@ from realmforge_tools.rooms.block_states import (
 )
 from realmforge_tools.rooms.check import STRUCTURE_BLOCK
 from realmforge_tools.rooms.connectors import COMMON_DOOR, door_name
+from realmforge_tools.rooms.containers import BARREL, CHEST, TRAPPED_CHEST
+from realmforge_tools.rooms.importer import SPAWNER, spawner_data
 from realmforge_tools.rooms.kit.look import Look
 from realmforge_tools.rooms.kit.materials import Family, Material, block
 from realmforge_tools.rooms.kit.pictures import EMPTY, Picture
@@ -319,6 +321,62 @@ class Room:
             raise ValueError(f"{self.name}: the spot {name} at {pos} is no open cell, but {self[pos]}")
         self.spots[name] = Spot(name, kind, pos, facing)
         return self.spots[name]
+
+    def _place(self, at: str | Pos) -> tuple[Pos, str | None]:
+        """The cell of a spot or a position, and the way the spot's front looks."""
+        if not isinstance(at, str):
+            return at, None
+        if at not in self.spots:
+            raise ValueError(f"{self.name}: no spot {at}; there are: {', '.join(self.spots) or 'none'}")
+        return self.spots[at].pos, self.spots[at].facing
+
+    def spawner(
+        self,
+        at: str | Pos,
+        mob: str,
+        *,
+        count: int = 4,
+        nearby: int = 6,
+        delay: int = 20,
+        min_delay: int = 200,
+        max_delay: int = 800,
+        player_range: int = 16,
+        spawn_range: int = 4,
+    ) -> None:
+        """A spawner of ``mob`` at a spot (its name) or a position, with vanilla's settings unless told otherwise: a wave
+        is ``count`` tries within ``spawn_range`` blocks, the first one ``delay`` ticks after a player comes within
+        ``player_range`` and the next ones ``min_delay`` to ``max_delay`` ticks apart, none while ``nearby`` of its mobs
+        stand round it. Its mobs come at any light. The checks want two or more in the first wave (``spawners.py``);
+        against a wall that takes a higher ``count``."""
+        pos, _ = self._place(at)
+        settings = {
+            "Delay": delay,
+            "MinSpawnDelay": min_delay,
+            "MaxSpawnDelay": max_delay,
+            "SpawnCount": count,
+            "MaxNearbyEntities": nearby,
+            "RequiredPlayerRange": player_range,
+            "SpawnRange": spawn_range,
+        }
+        self.put(pos, SPAWNER, spawner_data(mob, DATA_VERSION, settings=settings, any_light=True))
+
+    def chest(self, at: str | Pos, facing: str | None = None, trapped: bool = False) -> None:
+        """A single chest at a spot (its name) or a position; its front looks to ``facing``, or the way its spot's does.
+        A run drops a chest by the chance table of its dungeon type (``containers.py``), a trapped one never."""
+        pos, usual = self._place(at)
+        facing = facing or usual
+        if facing not in DIRECTIONS:
+            raise ValueError(f"{self.name}: which way does the chest at {pos} face? Not {facing}")
+        name = TRAPPED_CHEST if trapped else CHEST
+        self.put(pos, f"{name}[facing={facing},type=single,waterlogged=false]", {"id": name})
+
+    def barrel(self, at: str | Pos, facing: str = "up") -> None:
+        """A barrel at a spot (its name) or a position: upright, or on its side with the lid towards ``facing``. A run
+        drops one like a chest."""
+        pos, _ = self._place(at)
+        if facing not in (*DIRECTIONS, "up", "down"):
+            raise ValueError(f"{self.name}: which way does the barrel at {pos} face? Not {facing}")
+        self.put(pos, f"{BARREL}[facing={facing},open=false]", {"id": BARREL})
 
     def entity(
         self, id_: str, pos: tuple[float, float, float], data: Mapping[str, Any] | None = None

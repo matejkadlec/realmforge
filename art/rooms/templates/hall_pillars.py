@@ -175,7 +175,12 @@ def floor(room: Room, look: Look, doors: tuple[str, ...]) -> None:
 
 
 def spots(room: Room) -> None:
-    for name, x, z in (("bay_northwest", 7, 7), ("bay_southwest", 7, 13), ("bay_southeast", 13, 13)):
+    for name, x, z in (
+        ("bay_northwest", 7, 7),
+        ("bay_southwest", 7, 13),
+        ("bay_southeast", 13, 13),
+        ("between_east_piers", 13, 10),
+    ):
         room.spot(name, "spawner", (x, FLOOR, z))
     room.spot("behind_the_fall", "chest", (19, FLOOR, 2), "west")
     room.spot("far_corner", "chest", (1, FLOOR, 18), "east")

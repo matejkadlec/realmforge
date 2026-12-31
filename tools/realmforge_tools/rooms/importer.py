@@ -51,6 +51,7 @@ import json
 import os
 import re
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -120,6 +121,11 @@ _SPAWNER_DEFAULTS = {
     "RequiredPlayerRange": 16,
     "SpawnRange": 4,
 }
+
+
+# A spawner's ``custom_spawn_rules`` for any light. Without them a monster asks for the darkness it wants
+# (``Monster#checkMonsterSpawnRules``), so in a lit room the spawner stands there and does nothing (RLM-705).
+_ANY_LIGHT = {"min_inclusive": nbt.Int(0), "max_inclusive": nbt.Int(15)}
 
 
 class RoomImportError(ValueError):
@@ -501,18 +507,34 @@ def place_blocks(structure: Structure, placed: PlacedBlocks) -> tuple[Structure,
     return replace(structure, blocks=tuple(blocks)), problems
 
 
-def spawner_data(mob: str, data_version: int | None, kept: dict[str, Any] | None = None) -> dict[str, Any]:
+def spawner_data(
+    mob: str,
+    data_version: int | None,
+    kept: dict[str, Any] | None = None,
+    *,
+    settings: Mapping[str, int] | None = None,
+    any_light: bool = False,
+) -> dict[str, Any]:
     """A spawner's block entity data that spawns only ``mob``: the settings of ``kept`` (a spawner's data already
     there) or vanilla's, with SpawnData and SpawnPotentials naming the mob in the form of ``data_version``. Both name it:
     vanilla spawns SpawnData first and then draws from SpawnPotentials after every spawn (BaseSpawner#delay), so a
-    stale potential turns the spawner into another mob's (Stonevaults' skeleton trap spawned pigs, RLM-412)."""
+    stale potential turns the spawner into another mob's (Stonevaults' skeleton trap spawned pigs, RLM-412).
+    ``settings`` replace vanilla's (``_SPAWNER_DEFAULTS``' names), and with ``any_light`` both carry the rules that let the
+    mob come in a lit room."""
     data = {key: value for key, value in (kept or {}).items() if key not in ("SpawnData", "SpawnPotentials")}
     if kept is None:
         data.update({key: nbt.Short(value) for key, value in _SPAWNER_DEFAULTS.items()})
+    data.update({key: nbt.Short(value) for key, value in (settings or {}).items()})
     data["id"] = _SPAWNER_ENTITY
     if data_version is not None and data_version >= _SPAWNER_DATA_FIX:
-        data["SpawnData"] = {"entity": {"id": mob}}
-        entry: dict[str, Any] = {"data": {"entity": {"id": mob}}, "weight": nbt.Int(1)}
+        spawn: dict[str, Any] = {"entity": {"id": mob}}
+        if any_light:
+            limits = ("block_light_limit", "sky_light_limit")
+            spawn["custom_spawn_rules"] = {limit: dict(_ANY_LIGHT) for limit in limits}
+        data["SpawnData"] = spawn
+        entry: dict[str, Any] = {"data": dict(spawn), "weight": nbt.Int(1)}
+    elif any_light:
+        raise ValueError(f"data version {data_version} knows no custom spawn rules")
     else:
         data["SpawnData"] = {"id": mob}
         entry = {"Entity": {"id": mob}, "Weight": nbt.Int(1)}

@@ -4,12 +4,13 @@ Every GameTest needs a structure template; tests then place whatever blocks they
 (``structure/spike/*.nbt``) are test fixtures for instanced dungeons (spike 3): small stone rooms with lanterns, a
 chest and openings that line up when placed in a row along x, and a data marker of each kind but the chest's (W4b:
 the entrance where players arrive, a mob spawn in the corridor, the exit in the hall), so the builder's markers are
-tested on rooms whose blocks are known.
+tested on rooms whose blocks are known. The spawner rooms (``structure/spawner/*.nbt``) are built with the room kit: a
+small lit room round a spawner as ``Room.spawner`` writes it, and the same without the rules for light (RLM-819).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,9 @@ from realmforge_tools.content import Content
 from realmforge_tools.formats import nbt
 from realmforge_tools.formats.deflate import gzip_stored
 from realmforge_tools.project import DATA_VERSION, QA_MOD_ID, RepoPaths
+from realmforge_tools.rooms.kit import Room as KitRoom
+from realmforge_tools.rooms.kit import box
+from realmforge_tools.rooms.structure import SPAWNER, Structure, write_structure
 
 # name -> (size x, size y, size z). Each template is a smooth stone floor (y = 0) with air above.
 PLATFORMS: dict[str, tuple[int, int, int]] = {
@@ -182,10 +186,46 @@ def _palette_entry(state: State) -> dict[str, Any]:
     return {"Name": name, "Properties": dict(properties)}
 
 
+def spawner_room() -> KitRoom:
+    """A lit room of 7 x 3 x 7 blocks with a zombie spawner in its middle. Its waves come a second apart instead of ten
+    or more: a wave of a single zombie is no rare thing, so a test that waits needs the second one."""
+    room = KitRoom("spawner", (9, 5, 9), rock="minecraft:stone_bricks")
+    room.carve(box((1, 1, 1), (7, 3, 7)))
+    for x in (2, 6):
+        for z in (2, 6):
+            room.put((x, 4, z), "minecraft:glowstone")
+    room.spawner((4, 1, 4), "minecraft:zombie", min_delay=20, max_delay=20)
+    return room
+
+
+def without_light_rules(structure: Structure) -> Structure:
+    """The structure with every spawner as one is without ``custom_spawn_rules``, as an import leaves it."""
+    blocks = []
+    for block in structure.blocks:
+        if block.state.name == SPAWNER and block.nbt is not None:
+            spawn = {"entity": block.nbt["SpawnData"]["entity"]}
+            entry = {"data": spawn, "weight": nbt.Int(1)}
+            potentials = nbt.NbtList(nbt.TAG_COMPOUND, (entry,))
+            block = replace(block, nbt={**block.nbt, "SpawnData": spawn, "SpawnPotentials": potentials})
+        blocks.append(block)
+    return replace(structure, blocks=tuple(blocks))
+
+
+def spawner_rooms() -> dict[str, Structure]:
+    room = spawner_room().structure()
+    return {"any_light": room, "no_rules": without_light_rules(room)}
+
+
 def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     structure_dir = paths.qa_generated / "resources" / "data" / QA_MOD_ID / "structure"
     files = {structure_dir / f"{name}.nbt": platform(*size) for name, size in PLATFORMS.items()}
     files.update(
         {structure_dir / "spike" / f"{name}.nbt": room_structure(room) for name, room in SPIKE_ROOMS.items()}
+    )
+    files.update(
+        {
+            structure_dir / "spawner" / f"{name}.nbt": write_structure(room)
+            for name, room in spawner_rooms().items()
+        }
     )
     return files

@@ -51,8 +51,8 @@ LOOKS = sorted(
 SPOTS = {
     "corridor_vaulted": {"prop": 2, "barrel": 1},
     "crossing_dome": {"prop": 5},
-    "hall_pillars": {"spawner": 3, "chest": 2, "barrel": 2, "prop": 4},
-    "treasure_strongroom": {"chest": 4, "barrel": 1, "prop": 3},
+    "hall_pillars": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
+    "treasure_strongroom": {"chest": 7, "barrel": 1, "prop": 3},
 }
 
 

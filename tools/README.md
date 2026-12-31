@@ -321,7 +321,7 @@ the gallery.
 The rooms that tell a dungeon's story are designed by agents as code
 ([ADR 0082](../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md), RLM-781):
 `art/rooms/<dungeon>/<room>.py` has a function `build()` that returns a `Room` of the same name. `rf rooms build` runs
-it, checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras); without a name it builds
+it, checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras and its spawners' first waves); without a name it builds
 every room, and with `--check` it writes nothing and fails when a file is out of date, as pytest does. The files are
 written even when a check fails, so an unfinished room can be looked at; the command then exits with 1. A file whose name
 starts with `_` is a part that rooms share, no room (`undervault/_first_forging.py`: four murals); a script gets it with
@@ -341,16 +341,40 @@ rock faces their material, and builds the parts in:
 | pictures | `room.hang(Picture.drawn(rows, palette, depth), wall, at)` or `Picture.from_png`: a block a pixel, with a depth of its own |
 | copies | `room.copy`, `room.mirrored` turn and mirror the blocks' states too |
 | dungeon | `room.doorway(side, y)` (the opening with its jigsaw, 3 x 3 or the look's `door`), `room.marker(name, pos)` (`boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
+| fights, loot | `room.spawner(at, mob, count=4, ...)`, `room.chest(at, facing, trapped)`, `room.barrel(at, facing)`, each at a position or a spot's name |
 | look | `room.camera(name, eye, at)`, and `room.cut`, the height above which the view from above leaves the room out |
 
 Everything random is a hash of the cell and a seed, so a second run writes the same bytes.
 
 **The checks** (`kit/checks.py`): at most 48 blocks per axis; no hole in the shell but the doorway; only vanilla's blocks
-and ours; no TNT, lava or dispensers; no floor where a mob could spawn in the dark; every floor of 9 cells or more can be
+and ours; no TNT, lava or dispensers; spawners and containers that work (below); no floor where a mob could spawn in the dark; every floor of 9 cells or more can be
 walked to from the doorway, unless the script names it with `room.out_of_reach(low, high, why)`; and `check_structure`'s
 rules for every room. A doorway is checked at the size its jigsaw's name gives, and nothing may stand in it. A chain
 hangs from a full block, never from a slab or a stair, under which a gap shows; `hanging_chain` and `hanging_lantern` put
 one there. Promises of one room, such as the free circle round a boss, are tests in `tests/test_room_kit.py`.
+
+**Spawners, chests and barrels** (RLM-819, `kit/spawners.py`):
+
+- **A spawner needs custom spawn rules.** By itself a spawner asks a monster's own spawn rules, and those want the dark,
+  so in a lit room, as all of ours are, every try fails and the spawner stands there and does nothing. `room.spawner`
+  writes `custom_spawn_rules` for block and sky light 0 to 15 into `SpawnData` and into its one `SpawnPotentials` entry
+  (the game draws the next mob from there after every wave). A spawner without them, or with them in one place alone, is
+  refused: "its first wave fails in a lit room". `RoomKitGameTests` runs one of each in the game.
+- **The first wave** is how many mobs a spawner's first wave brings on average, and the checks want 2 or more. A wave is
+  `count` tries; each takes a point within `spawn_range` blocks, more often near the spawner than far from it, a block
+  below it, level with it or a block above, and fails when the mob's box meets a block there. `first_wave` adds up the free
+  points of a quarter-block grid. With the usual 4 tries an open floor gives 2.5, a bay between piers about 2.2 and a place
+  against a wall 1.4: give the spawner more floor, or a higher `count` (6 against a wall gives 2.1). The box is the mob's
+  own: a Hewn Sentinel, 1.2 wide and 3 high, finds less room than a person. The number stands in the room's `.json`, and
+  a GameTest measures every one of them in the game (`[spawner]` lines in its log). The game brings a little fewer, since
+  the mobs of a wave stand in each other's way: a twentieth to a tenth for zombies and skeletons, up to a fifth for
+  Hewn Sentinels, so give broad mobs a number of 2.5 or more.
+- **Its place:** more than 6 blocks from every doorway, as its spot, and a player gets next to it, since breaking it is how
+  a fight ends ([what players break](../docs/design/instance-block-rules.md)).
+- **A chest or a barrel** is the real block, empty: a run makes it Lootr's container with the room's loot table. A single
+  chest and a barrel may be dropped by the dungeon type's chance tables (`rooms/containers.py`); a trapped chest always
+  stays. Each stands on something, a player reaches the cell in front of it (any side of an upright barrel), and no full
+  block lies on a chest, which could not open then.
 
 **Templates and looks** (RLM-816,
 [ADR 0091](../docs/decisions/0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md)). Dungeons share
@@ -381,13 +405,15 @@ def build() -> Room:
   (`realmforge:door_5x4`), so only doorways of one size join. A 3 x 3 one is plain `realmforge:door`, as in every other
   room.
 - **Spots:** `room.spot(name, kind, pos, facing)` keeps a place for a `chest`, a `barrel`, a `spawner` or a `prop`. A
-  room finds it in `room.spots`; a spot left alone stays empty. The checks want a floor under it, a player's reach beside
+  room finds it in `room.spots`, and `room.spawner`, `room.chest` and `room.barrel` take its name (a chest then faces the
+  spot's way); a spot left alone stays empty. The checks want a floor under it, a player's reach beside
   it, more than 2 blocks to every doorway and more than 6 for a spawner.
 - **What makes a good template:** every doorway at the same height of floor; more spots than one dungeon uses; two to
   four stretches of plain wall with free floor before them, where set pieces fit; bright enough with soul lanterns, the
   weakest; open floor round a spawner, and a chest one reaches from the front.
 - **Two dungeons with one template must not feel alike:** give each room two or three things of its own dungeon. What the
-  rooms of a dungeon share stands in its `_things.py`.
+  rooms of a dungeon share stands in its `_things.py`. Its spawners and chests take other spots than the other dungeon's,
+  and not the same ones mirrored.
 
 `tests/test_room_templates.py` builds every template in every look there is: the shape stays the same to the cell, and
 the checks pass.
@@ -410,8 +436,8 @@ while `show` builds it anew without your changes. Then
 uv run rf rooms adopt <name> --from-world run/client/saves/<world>
 ```
 
-takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it. A
-template is not taken in, since other rooms are built by its script: put the change into the script.
+takes it in: the saved file replaces the script's, and the script is marked `RETIRED`, so nothing builds over it. Its
+spawners ran while you were in the room, so each gets its first delay back. A template is not taken in, since other rooms are built by its script: put the change into the script.
 
 ## Set pieces
 

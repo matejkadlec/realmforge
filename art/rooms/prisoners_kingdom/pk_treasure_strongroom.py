@@ -22,5 +22,8 @@ def build() -> Room:
     for at in (10, 11):
         room.put((13, 3, at), "minecraft:tripwire_hook[attached=false,facing=west,powered=false]")
     room.skull((8, 1, 6), 9)
+    for name in ("niche", "hoard_west", "hoard_east", "guards"):
+        room.chest(name)
+    room.barrel("guards_barrel")
     room.camera("own-table", (8.4, 2.62, 11.2), (13.0, 2.0, 9.2))
     return room

@@ -5,7 +5,7 @@ Two things live here: the rooms we design, and the import rules of the third-par
 ## Designed rooms
 
 `<dungeon>/<room>.py` builds a room of one of our own dungeons with the room kit, and `uv run rf rooms build` writes
-`<room>.nbt` (the template) and `<room>.json` (its cameras) beside it: never edit those two by hand
+`<room>.nbt` (the template) and `<room>.json` (its cameras and its spawners' first waves) beside it: never edit those two by hand
 ([tools/README](../../tools/README.md#the-room-kit),
 [ADR 0082](../../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md)). A script marked `RETIRED` no
 longer builds its room: Matěj changed it in the game, and the `.nbt` counts. The rooms are not in the game yet; a dungeon's
@@ -31,6 +31,9 @@ says what the shapes are made of there, and its rooms add things of their own
 | `templates/corridor_vaulted_3x3` | the corridor with 3 x 3 doorways, to compare: Matěj chose 5 x 4 (RLM-814, question 3) |
 | `prisoners_kingdom/pk_*` | the four templates in Prisoner's Kingdom's look A, "The Old Gaol" (`_look.py`); `pk_corridor_vaulted_b` and `_c` are the corridor in looks B and C, to compare (RLM-814, question 2) |
 | `catacombs/cat_*` | the four templates in the stones of Undervault |
+
+The halls, strongrooms and Prisoner's Kingdom's corridor hold their spawners, chests and barrels (RLM-819), each dungeon's
+on spots of its own.
 
 `pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads
 them, and a room built again does not renew them (`REALMFORGE_QA_ROOM_SHOTS`,

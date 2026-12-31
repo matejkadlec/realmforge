@@ -31,7 +31,8 @@ from realmforge_tools.rooms.kit import (
     scripts,
     stairway,
 )
-from realmforge_tools.rooms.kit.checks import check_room, light_level
+from realmforge_tools.rooms.kit.cells import light_level
+from realmforge_tools.rooms.kit.checks import check_room
 from realmforge_tools.rooms.kit.materials import block
 from realmforge_tools.rooms.kit.room import opposite
 from realmforge_tools.rooms.set_pieces import transform_state
@@ -349,9 +350,7 @@ def test_the_marker_stands_where_players_get(universe: IdUniverse) -> None:
     assert "'throne', which is no marker" in problems(room, universe)
 
 
-@pytest.mark.parametrize(
-    "name", ["minecraft:tnt", "minecraft:lava", "minecraft:dispenser", "minecraft:spawner"]
-)
+@pytest.mark.parametrize("name", ["minecraft:tnt", "minecraft:lava", "minecraft:dispenser"])
 def test_no_hazard(name: str, universe: IdUniverse) -> None:
     room = hall()
     room.put((3, 0, 3), name)

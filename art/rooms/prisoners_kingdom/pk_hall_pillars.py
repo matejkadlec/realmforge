@@ -1,5 +1,6 @@
 """Prisoner's Kingdom: the great hall of the Old Gaol. A cage hangs over the bay where the pier came down, and the
-timbers of the arches lie in the heap."""
+timbers of the arches lie in the heap. The dead of the gaol rise in two bays that lie across from each other, so whoever
+turns to one has the other at the back."""
 
 from __future__ import annotations
 
@@ -27,6 +28,10 @@ def build() -> Room:
     room.pot((x + 1, y, z), "north")
     hanging_chain(room, (5, 3, 1))
     room.skull(spots["north_respond"].pos, 8)
+    room.spawner("bay_northwest", "minecraft:zombie")
+    room.spawner("bay_southeast", "minecraft:skeleton")
+    room.chest("behind_the_fall")
+    room.barrel("south_wall", "north")
     room.camera("own-cage", (9.2, 2.62, 10.2), (13.6, 5.4, 6.6))
     room.camera("own-corner", (3.4, 2.62, 8.6), (1.0, 1.8, 4.6))
     return room
