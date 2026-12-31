@@ -1,10 +1,12 @@
 """The room kit (RLM-781, ADR 0082): dungeon rooms designed and built in code.
 
-A room is a script ``art/rooms/<realm>/<room>.py`` with a function ``build() -> Room``; ``rf rooms build`` runs it,
-checks the result (``checks.py``) and writes ``<room>.nbt`` beside it, the same bytes on every run. tools/README.md
-("The room kit") explains how to work with it.
+A room is a script ``art/rooms/<dungeon>/<room>.py`` with a function ``build() -> Room``; ``rf rooms build`` runs it,
+checks the result (``checks.py``) and writes ``<room>.nbt`` beside it, the same bytes on every run. Most rooms are a
+template that every dungeon shares (``art/rooms/templates/``), built with the dungeon's ``Look`` (RLM-816, ADR 0091).
+tools/README.md ("The room kit") explains how to work with it.
 """
 
+from realmforge_tools.rooms.kit.look import QUARTZ, Look
 from realmforge_tools.rooms.kit.materials import (
     BRICK,
     COBBLED,
@@ -16,6 +18,7 @@ from realmforge_tools.rooms.kit.materials import (
     always,
     checker,
     high,
+    laid,
     low,
     near,
     noise,
@@ -25,9 +28,18 @@ from realmforge_tools.rooms.kit.materials import (
     speck,
     tiles,
 )
-from realmforge_tools.rooms.kit.parts import archway, column, niche, skirt, stairway
+from realmforge_tools.rooms.kit.parts import (
+    archway,
+    column,
+    door_frame,
+    hanging_lantern,
+    niche,
+    skirt,
+    stairway,
+)
 from realmforge_tools.rooms.kit.pictures import Ink, Picture
-from realmforge_tools.rooms.kit.room import Camera, Room
+from realmforge_tools.rooms.kit.room import Camera, Room, Spot, preview
+from realmforge_tools.rooms.kit.scripts import load
 from realmforge_tools.rooms.kit.shapes import (
     arch,
     barrel_vault,
@@ -48,14 +60,17 @@ __all__ = [
     "BRICK",
     "COBBLED",
     "POLISHED",
+    "QUARTZ",
     "TILE",
     "Camera",
     "Family",
     "Field",
     "Ink",
+    "Look",
     "Mix",
     "Picture",
     "Room",
+    "Spot",
     "always",
     "arch",
     "archway",
@@ -66,15 +81,20 @@ __all__ = [
     "crack",
     "disc",
     "dome",
+    "door_frame",
     "groin_vault",
+    "hanging_lantern",
     "high",
+    "laid",
     "line",
+    "load",
     "low",
     "near",
     "niche",
     "noise",
     "path",
     "polygon",
+    "preview",
     "ribs",
     "ring",
     "rings",

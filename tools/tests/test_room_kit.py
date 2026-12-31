@@ -344,6 +344,7 @@ def test_a_mirrored_half_follows_with_its_stairs() -> None:
 # --- the scripts ----------------------------------------------------------------------------------------------------
 
 SCRIPTS = scripts.scripts(REPO_ROOT)
+ROOMS = [script for script in SCRIPTS if not scripts.is_template(script)]
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=[script.stem for script in SCRIPTS])
@@ -394,7 +395,7 @@ def test_a_room_changed_in_the_game_retires_its_script(tmp_path: Path, universe:
     compile(text, str(script), "exec")
 
 
-@pytest.mark.parametrize("name", [script.stem for script in SCRIPTS])
+@pytest.mark.parametrize("name", [script.stem for script in ROOMS])
 def test_a_room_saved_as_it_was_built_is_taken_in_without_problems(
     name: str, tmp_path: Path, universe: IdUniverse
 ) -> None:
@@ -404,6 +405,27 @@ def test_a_room_saved_as_it_was_built_is_taken_in_without_problems(
     for suffix in (".py", ".json"):
         script.with_suffix(suffix).write_bytes(source.with_suffix(suffix).read_bytes())
     assert scripts.adopt(script, source.with_suffix(".nbt"), universe, "he liked it") == []
+
+
+def test_a_template_is_not_taken_in(tmp_path: Path, universe: IdUniverse) -> None:
+    """Every dungeon's rooms are built by its script, so what was changed in the game goes into the script."""
+    script = tmp_path / "templates" / "tiny.py"
+    script.parent.mkdir()
+    script.write_text(SCRIPT, encoding="utf-8")
+    with pytest.raises(scripts.RoomScriptError, match=r"put the change into tiny\.py"):
+        scripts.adopt(script, tmp_path / "saved.nbt", universe, "he moved a pier")
+    assert not scripts.retired(script)
+
+
+def test_scripts_share_what_they_load() -> None:
+    look = scripts.load("prisoners_kingdom/_look")
+    assert look.LOOK.name == "prisoners_kingdom" and scripts.load("prisoners_kingdom/_look") is look
+    with pytest.raises(
+        scripts.RoomScriptError, match=r"no art/rooms/templates/hall_pilars\.py.*templates/hall_pillars"
+    ):
+        scripts.load("templates/hall_pilars")
+    with pytest.raises(scripts.RoomScriptError, match="nowhere/ holds no script"):
+        scripts.load("nowhere/_look")
 
 
 # --- the rooms' own promises ----------------------------------------------------------------------------------------

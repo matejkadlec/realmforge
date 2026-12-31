@@ -80,6 +80,7 @@ _CLOSED_SUFFIXES = ("_door", "_sign", "_wall_sign", "_hanging_sign")
 SOLID_BLOCKS = frozenset(
     {
         "minecraft:stone",
+        "minecraft:bricks",
         "minecraft:cobblestone",
         "minecraft:mossy_cobblestone",
         "minecraft:smooth_stone",

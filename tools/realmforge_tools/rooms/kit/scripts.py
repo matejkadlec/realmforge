@@ -1,12 +1,15 @@
 """The room scripts of ``art/rooms/`` and the files they write (RLM-781).
 
-``art/rooms/<realm>/<room>.py`` has a function ``build() -> Room``. Building it writes two files beside it: ``<room>.nbt``,
+``art/rooms/<dungeon>/<room>.py`` has a function ``build() -> Room``. Building it writes two files beside it: ``<room>.nbt``,
 the template, and ``<room>.json``, what the template cannot say: its cameras for the screenshots and where players are
 not meant to walk. Both are the script's output and are committed, so
 the game and the reviewer read them without Python; ``rf rooms build --check`` (and pytest) holds them to the script.
 
 When Matěj changes a room in the game, the file he saved counts from then on: ``rf rooms adopt`` takes it in and marks
 the script as retired (``RETIRED = "..."``), and nothing builds over it any more.
+
+What rooms share is a script too (RLM-816): the templates in ``art/rooms/templates/`` and each dungeon's look,
+``art/rooms/<dungeon>/_look.py``. A room gets them with ``load``.
 """
 
 from __future__ import annotations
@@ -14,17 +17,23 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import sys
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
+from types import ModuleType
 
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.id_universe import IdUniverse
+from realmforge_tools.project import REPO_ROOT
 from realmforge_tools.rooms.kit.checks import check_built, check_room
 from realmforge_tools.rooms.kit.room import Room
 from realmforge_tools.rooms.structure import Pos, StructureError, read_structure, write_structure
 
-# Below the repository: the room scripts, one folder a realm.
+# Below the repository: the room scripts, one folder a dungeon.
 ROOM_SCRIPTS = "art/rooms"
+# The folder of the shapes every dungeon shares, whose rooms show their spots (``room.preview``).
+TEMPLATES = "templates"
 # Where /qa room save writes, below a world's folder (qa-mod, RoomCommands).
 WORLD_ROOMS = Path("generated") / "realmforge_qa" / "structure" / "room"
 _RETIRED = re.compile(r"^RETIRED\s*=", re.MULTILINE)
@@ -66,14 +75,43 @@ def retired(script: Path) -> bool:
     return _RETIRED.search(script.read_text(encoding="utf-8")) is not None
 
 
-def run(script: Path) -> Room:
-    """The room a script builds. Each run loads the script anew."""
-    spec = importlib.util.spec_from_file_location(f"realmforge_room_{script.stem}", script)
+@cache
+def load(path: str) -> ModuleType:
+    """The module ``art/rooms/<path>.py``, for a script that shares code with others: ``load("templates/hall_pillars")``,
+    ``load("catacombs/_look").LOOK``. Loaded once."""
+    folder = REPO_ROOT / ROOM_SCRIPTS
+    file = folder / f"{path}.py"
+    if not file.is_file():
+        beside = sorted(p.relative_to(folder).with_suffix("").as_posix() for p in file.parent.glob("*.py"))
+        raise RoomScriptError(
+            f"there is no {ROOM_SCRIPTS}/{path}.py; "
+            + (f"beside it are {', '.join(beside)}" if beside else f"{file.parent.name}/ holds no script")
+        )
+    return _module(file, "realmforge_rooms." + path.replace("/", "."))
+
+
+def _module(file: Path, name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, file)
     if spec is None or spec.loader is None:
-        raise RoomScriptError(f"{script}: not a Python file")
+        raise RoomScriptError(f"{file}: not a Python file")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    build = getattr(module, "build", None)
+    # Dataclasses look their module up by name.
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        del sys.modules[name]
+        raise
+    return module
+
+
+def is_template(script: Path) -> bool:
+    return script.parent.name == TEMPLATES
+
+
+def run(script: Path) -> Room:
+    """The room a script builds. Each run loads the script anew, but what it shares with others only once."""
+    build = getattr(_module(script, f"realmforge_room_{script.stem}"), "build", None)
     if build is None:
         raise RoomScriptError(f"{script.name}: has no function build()")
     room = build()
@@ -91,7 +129,7 @@ def build(script: Path, universe: IdUniverse) -> BuiltRoom:
         script.with_suffix(".nbt"): write_structure(room.structure()),
         script.with_suffix(".json"): dump_json(_views(room)),
     }
-    return BuiltRoom(script, room, files, check_room(room, universe))
+    return BuiltRoom(script, room, files, check_room(room, universe, is_template(script)))
 
 
 def _views(room: Room) -> dict[str, object]:
@@ -121,13 +159,19 @@ def check_retired(script: Path, universe: IdUniverse) -> list[tuple[str, str]]:
     data = script.with_suffix(".json")
     parts = json.loads(data.read_text(encoding="utf-8")).get("out_of_reach", []) if data.is_file() else []
     structure = read_structure(script.with_suffix(".nbt").read_bytes())
-    return check_built(structure, universe, [(_corner(p["from"]), _corner(p["to"])) for p in parts])
+    unreachable = [(_corner(p["from"]), _corner(p["to"])) for p in parts]
+    return check_built(structure, universe, unreachable, is_template(script))
 
 
 def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tuple[str, str]]:
     """Takes a room that was changed in the game in place of its script's: writes it normalized as the script's .nbt
     and marks the script as retired. Returns what the kit's checks say about it; the file is taken in anyway, since
-    it is Matěj's, and the caller reports them."""
+    it is Matěj's, and the caller reports them. A template is not taken in: the rooms of every dungeon are built by
+    its script, so what he changed there goes into the script."""
+    if is_template(script):
+        raise RoomScriptError(
+            f"{script.stem} is a template, and other rooms are built by its script: put the change into {script.name}"
+        )
     try:
         structure = read_structure(saved.read_bytes())
     except StructureError as e:

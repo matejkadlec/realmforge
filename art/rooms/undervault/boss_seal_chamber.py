@@ -13,8 +13,6 @@ What it tells, in the order a player meets it:
 from __future__ import annotations
 
 import math
-import sys
-from pathlib import Path
 
 from realmforge_tools.rooms.kit import (
     BRICK,
@@ -28,6 +26,7 @@ from realmforge_tools.rooms.kit import (
     barrel_vault,
     box,
     crack,
+    load,
     low,
     niche,
     rings,
@@ -38,8 +37,7 @@ from realmforge_tools.rooms.kit import (
     tiles,
 )
 
-sys.path.insert(0, str(Path(__file__).parent))
-import _first_forging
+_first_forging = load("undervault/_first_forging")
 
 VAULTSTONE = "realmforge:vaultstone"
 BRICKS = "realmforge:vaultstone_bricks"
