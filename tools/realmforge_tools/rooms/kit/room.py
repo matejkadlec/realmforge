@@ -328,6 +328,7 @@ class Room:
         self.entities.append(StructureEntity(pos, (at[0], at[1], at[2]), {"id": id_, **(data or {})}))
 
     def skull(self, pos: Pos, rotation: int = 0) -> None:
+        """A skull that looks north at ``rotation`` 0, east at 4, south at 8 and west at 12."""
         self.put(pos, f"minecraft:skeleton_skull[rotation={rotation}]", {"id": "minecraft:skull"})
 
     def pot(self, pos: Pos, facing: str, *sherds: str) -> None:

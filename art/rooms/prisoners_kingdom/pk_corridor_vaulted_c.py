@@ -17,8 +17,8 @@ def build() -> Room:
     x, y, z = spots["west_first"].pos
     room.put((x, y, z), "minecraft:bone_block[axis=z]")
     room.put((x, y, z - 1), "minecraft:bone_block[axis=z]")
-    room.skull((x, y + 1, z), 12)
+    room.skull((x, y + 1, z), 5)
     x, y, z = spots["east_last"].pos
     room.pot((x, y, z), "west", "skull", "mourner")
-    room.skull((1, y, 9), 13)
+    room.skull((1, y, 9), 3)
     return room

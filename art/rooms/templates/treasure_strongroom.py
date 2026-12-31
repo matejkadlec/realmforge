@@ -62,12 +62,17 @@ def walls(room: Room, look: Look) -> None:
 
 
 def vault(room: Room, look: Look) -> None:
+    """A tunnel over the whole room; its ribs come down on brackets, each before a pier that is flush with the wall."""
     cells = box((1, 3, 2), (13, 7, 13))
     room.sculpt(cells, barrel_vault(7.5, 4, arch(6.5, 3.9)), look.vault, carve=False)
     room.fill(box((1, 8, 1), (13, 8, 13)), look.ceiling)
     beam = look.ribs.laid("x")
     for z in (4, 10, 13):
         room.sculpt({c for c in cells if c[2] == z}, barrel_vault(7.5, 3, arch(6.5, 3.9)), beam, carve=False)
+        for x, outer, wall in ((1, 0, "west"), (13, 14, "east")):
+            room.fill(box((outer, FLOOR, z), (outer, 4, z)), look.pillar.full)
+            room.put((x, 4, z), beam.full)
+            room.put((x, 3, z), beam.stair(wall, "top"))
 
 
 def floor(room: Room, look: Look) -> None:

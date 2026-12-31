@@ -17,7 +17,7 @@ def build() -> Room:
     spots = room.spots
     room.put(spots["west_first"].pos, "minecraft:water_cauldron[level=3]")
     x, y, z = spots["east_last"].pos
-    room.skull((x, y, z), 6)
+    room.skull((x, y, z), 11)
     room.put((x, y, z - 1), CARPET)
     room.put((x, y + 2, z), f"{LOOK.chain}[axis=y]")
     room.put((x, y + 1, z), f"{LOOK.chain}[axis=y]")

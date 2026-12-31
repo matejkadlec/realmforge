@@ -17,7 +17,7 @@ def build() -> Room:
     spots = room.spots
     room.pot(spots["west_first"].pos, "east", "danger", "skull")
     x, y, z = spots["east_last"].pos
-    room.skull((x, y, z), 5)
+    room.skull((x, y, z), 11)
     THINGS.shackles(room, (x, y + 2, z))
     return room
 
