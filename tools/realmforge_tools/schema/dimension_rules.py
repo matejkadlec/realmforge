@@ -6,9 +6,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
-from realmforge_tools.schema.common import ContentId, ResourceId, StrictModel
+from realmforge_tools.schema.common import ContentId, ResourceId, StrictModel, require_unique
 from realmforge_tools.schema.requirement import RequirementDef
 
 # The game reads these numbers as Java ints (world/MobLevelRule).
@@ -27,9 +27,17 @@ StructureRef = Annotated[
     Field(
         description=(
             "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. "
+            "Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. "
             "Validated against the ID universe."
         )
     ),
+]
+
+# A list of structures and structure tags without repeats.
+UniqueStructureRefs = Annotated[
+    list[StructureRef],
+    AfterValidator(require_unique),
+    Field(json_schema_extra={"uniqueItems": True}),
 ]
 
 

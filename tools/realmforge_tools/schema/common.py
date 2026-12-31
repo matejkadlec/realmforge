@@ -28,7 +28,7 @@ ResourceId = Annotated[
 ]
 
 
-def _require_unique(values: list[str]) -> list[str]:
+def require_unique(values: list[str]) -> list[str]:
     duplicates = sorted({value for value in values if values.count(value) > 1})
     if duplicates:
         raise ValueError(f"duplicate entries: {', '.join(duplicates)}")
@@ -39,14 +39,14 @@ def _require_unique(values: list[str]) -> list[str]:
 # (adding an item to the same creative tab twice throws in BuildCreativeModeTabContentsEvent).
 UniqueResourceIds = Annotated[
     list[ResourceId],
-    AfterValidator(_require_unique),
+    AfterValidator(require_unique),
     Field(json_schema_extra={"uniqueItems": True}),
 ]
 
 # A list of ContentIds without repeats, such as the quests a quest depends on.
 UniqueContentIds = Annotated[
     list[ContentId],
-    AfterValidator(_require_unique),
+    AfterValidator(require_unique),
     Field(json_schema_extra={"uniqueItems": True}),
 ]
 

@@ -71,6 +71,7 @@ from realmforge_tools.schema import (
     StatDef,
     StatRuleDef,
     TextGroupDef,
+    WorldStructureDef,
 )
 from realmforge_tools.schema.brick_family import members
 from realmforge_tools.schema.coin import coin_chain
@@ -235,6 +236,7 @@ class Content:
     room_specs: tuple[Entry[RoomSpecDef], ...]
     room_themes: tuple[Entry[RoomThemeDef], ...]
     realms: tuple[Entry[RealmDef], ...]
+    structures: tuple[Entry[WorldStructureDef], ...]
     apotheosis_affixes: tuple[Entry[ApotheosisAffixDef], ...]
     apotheosis_new_affixes: tuple[Entry[ApotheosisNewAffixDef], ...]
     apotheosis_gems: tuple[Entry[ApotheosisGemDef], ...]
@@ -365,6 +367,7 @@ def load_content(
         room_specs=by_id(loaded["room_specs"]),
         room_themes=by_id(loaded["room_themes"]),
         realms=by_id(loaded["realms"]),
+        structures=by_id(loaded["structures"]),
         apotheosis_affixes=by_id(loaded["apotheosis_affixes"]),
         apotheosis_new_affixes=by_id(loaded["apotheosis_new_affixes"]),
         apotheosis_gems=by_id(loaded["apotheosis_gems"]),

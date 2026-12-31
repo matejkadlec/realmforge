@@ -58,8 +58,9 @@ from realmforge_tools.schema.common import (
     UniqueResourceIds,
 )
 from realmforge_tools.schema.curve import CurveDef
-from realmforge_tools.schema.dimension_rules import StructureRef
+from realmforge_tools.schema.dimension_rules import StructureRef, UniqueStructureRefs
 from realmforge_tools.schema.leveling import java_round
+from realmforge_tools.schema.world_structure import is_world_structure
 
 # FTB Quests reads a quest object's id as 16 hex digits into a Java long and rejects 0 and 1 (BaseQuestFile#readID;
 # 1 is the quest file itself), so ids are positive longs from 2 up.
@@ -246,13 +247,13 @@ class KillTaskDef(_TaskDef):
 
 class StructureTaskDef(_TaskDef):
     """Visit a structure: stand inside one of its pieces after the quest opens. Any structure of a tag or of a list
-    counts. Titled from the quest's ``place.name`` ("Visit the Trial Chambers") unless it has a ``title``."""
+    counts. Titled from the name of the quest's ``place`` ("Visit the Trial Chambers") unless it has a ``title``."""
 
     type: Literal["structure"]
-    structure: StructureRef | Annotated[UniqueResourceIds, Field(min_length=1)] = Field(
+    structure: StructureRef | Annotated[UniqueStructureRefs, Field(min_length=1)] = Field(
         description=(
             "The structure to visit, e.g. minecraft:trial_chambers, a structure tag after #, e.g. #minecraft:village, "
-            "or a list of structures of which any one counts, for which the pipeline writes the tag "
+            "or a list of them of which any one counts, for which the pipeline writes the tag "
             "realmforge:quest/<quest>."
         )
     )
@@ -419,14 +420,31 @@ RewardDef = Annotated[ItemRewardDef | XpRewardDef | AdvancementRewardDef, Field(
 class PlaceDef(StrictModel):
     """The structure in its realm the quest sends the player to, which titles its structure task."""
 
-    structure: ResourceId = Field(
-        description="A world structure (minecraft:worldgen/structure), e.g. minecraft:trial_chambers.",
-    )
-    name: LocalizedText = Field(
+    structure: StructureRef = Field(
         description=(
-            "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'."
+            "Our own name for a place, the tag of an entry of content/structures/ after #, e.g. "
+            "#realmforge:ancient_city, or a world structure (minecraft:worldgen/structure), e.g. "
+            "minecraft:trial_chambers, or another structure tag."
         ),
     )
+    name: LocalizedText | None = Field(
+        default=None,
+        description=(
+            "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'. "
+            "Required, except for an entry of content/structures/, which brings its own name."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _is_named_once(self) -> PlaceDef:
+        if is_world_structure(self.structure):
+            if self.name is not None:
+                raise ValueError(
+                    f"{self.structure} has its name in content/structures/: give the place no name of its own"
+                )
+        elif self.name is None:
+            raise ValueError(f"{self.structure} has no name in the game: give the place its name")
+        return self
 
 
 # What a paragraph of a description is. A story paragraph and a hint look the same, but only the story counts towards a
@@ -699,7 +717,7 @@ class QuestDef(StrictModel):
         structure_tasks = [task for task in self.tasks if isinstance(task, StructureTaskDef)]
         if any(task.title is None for task in structure_tasks) and self.place is None:
             raise ValueError(
-                "a structure task is titled from the quest's place.name ('Visit the Trial Chambers'): give the place "
+                "a structure task is titled from the name of the quest's place ('Visit the Trial Chambers'): give the place "
                 "its structure and name, or the task a title"
             )
         if sum(isinstance(task.structure, list) for task in structure_tasks) > 1:
@@ -771,7 +789,7 @@ class QuestDef(StrictModel):
         if self.subtitle is not None:
             texts.append(("subtitle", self.subtitle))
         texts += [(f"description.{i}", paragraph) for i, paragraph in enumerate(self.description)]
-        if self.place is not None:
+        if self.place is not None and self.place.name is not None:
             texts.append(("place.name", self.place.name))
         texts += [
             (f"tasks.{i}.title", task.title) for i, task in enumerate(self.tasks) if task.title is not None

@@ -350,7 +350,10 @@ def test_a_boss_quest_ends_with_its_level_and_equipment(repo: RepoPaths) -> None
         (lambda q: q.replace("level: 9\n", ""), "its item task sends the player somewhere"),
         (lambda q: q.replace("realm: overworld", "realm: skyhearth"), "unknown realm 'skyhearth'"),
         (lambda q: q.replace("level: 9", "level: 19"), "above chapter_1's cap once completed, 18"),
-        (lambda q: q.replace("  name: {en_us: the Trial Chambers}\n", ""), "place.name: Field required"),
+        (
+            lambda q: q.replace("  name: {en_us: the Trial Chambers}\n", ""),
+            "minecraft:trial_chambers has no name in the game: give the place its name",
+        ),
         (
             lambda q: q.replace("minecraft:trial_chambers", "minecraft:trial_chamber"),
             "place.structure: unknown id 'minecraft:trial_chamber'",

@@ -177,7 +177,7 @@ def test_the_overworlds_ancient_cities_are_level_40_and_more() -> None:
     (overworld,) = [e.model for e in content.dimensions if e.model.id == "overworld"]
     assert overworld.mob_levels is not None
     assert [(f.structure, f.level) for f in overworld.mob_levels.structure_floors or []] == [
-        ("minecraft:ancient_city", 40)
+        ("#realmforge:ancient_city", 40)
     ]
 
 
@@ -254,7 +254,7 @@ def test_rules_become_data_and_expectations(repo: RepoPaths) -> None:
             "entry_level": 1,
             "max_level": 60,
             "weights": [5, 10, 20, 30, 20, 10, 5],
-            "structure_floors": [{"structure": "minecraft:ancient_city", "level": 40}],
+            "structure_floors": [{"structure": "#realmforge:ancient_city", "level": 40}],
         },
     }
     stone = json.loads(files[f"{DATA}/stone.json"])["mob_levels"]
@@ -264,7 +264,7 @@ def test_rules_become_data_and_expectations(repo: RepoPaths) -> None:
     assert '"realmforge:overworld",\n                    "minecraft:overworld",' in expectations
     assert (
         "Optional.of(new MobLevelRule(1, 60, List.of(5, 10, 20, 30, 20, 10, 5),\n"
-        '                            List.of(new StructureFloor("minecraft:ancient_city", 40))))'
+        '                            List.of(new StructureFloor("#realmforge:ancient_city", 40))))'
     ) in expectations
     assert (
         "Optional.of(new MobLevelRule(6, 60, List.of(5, 10, 20, 30, 20, 10, 5),\n                            List.of()))"

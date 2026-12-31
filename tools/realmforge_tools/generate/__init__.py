@@ -47,6 +47,7 @@ from realmforge_tools.generate import (
     spells,
     stats,
     texts,
+    world_structures,
     worldgen,
 )
 from realmforge_tools.project import RepoPaths
@@ -66,6 +67,7 @@ def generate_all(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         characters.generate,
         leveling.generate,
         realms.generate,
+        world_structures.generate,
         quests.generate,
         apotheosis.generate,
         stats.generate,

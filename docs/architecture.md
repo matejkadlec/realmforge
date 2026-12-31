@@ -408,6 +408,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `loot/`, tags; the `recipe` of an item or block (exists, W4d); an item's `dropped_by` (RLM-172) | `data/realmforge/loot_table/`, `recipe/<id>.json` (vanilla's `crafting_shaped`, `crafting_shapeless` or `smithing_transform`, with item or tag ingredients, the result the entry itself), `tags/`; per `dropped_by` mob a loot table `loot_table/item_drops/<item>/<ns>/<entity>.json` and a NeoForge `neoforge:add_table` loot modifier `loot_modifiers/item_drops/<item>/<ns>/<entity>.json` that adds it to the mob's own table ([13](#13-items-gear-and-loot)) | reloadable vanilla data; global loot modifiers |
 | `chapters/`, `realms/`, `quests/` | `data/realmforge/advancement/` (a chapter's `chapter/<id>`, a realm's unlock `realm/<id>`, a quest task of ours `quest/<quest>/<key>`); `pack/config/ftbquests/quests/` (FTB Quests' JSON5, stable ids per ADR 0006; exists, Q1-1, [16](#16-progression-and-quests)) | advancements; the FTB Quests book |
 | `worldgen/<registry>/<id>.json` (JSON, [ADR 0012](decisions/0012-procedural-dungeons-and-dimensions.md)) | validated and copied unchanged to `data/realmforge/dimension/`, `dimension_type/`, `worldgen/<registry>/` | vanilla worldgen registries |
+| `structures/` (exists, RLM-858; [15.6](#156-world-structures-m2)) | the structure tag `data/realmforge/tags/worldgen/structure/<id>.json` | a vanilla structure tag |
 | `rooms/` (NBT plus a YAML sidecar; [15.4](#154-rooms)) | validated and copied, normalized, to `data/realmforge/structure/rooms/` | structure templates |
 | `room_specs/`, `room_themes/` (exist, A4d; [15.4](#154-rooms)) | each kept seed of a spec built by the room generator into `data/realmforge/structure/rooms/generated/<spec>/seed_<n>.nbt`; themes name the blocks it builds with | structure templates |
 | `set_pieces/` (NBT plus a YAML fit rule; exist, RLM-280; [15.4](#154-rooms)) | the template, normalized, at `data/realmforge/structure/set_pieces/<id>.nbt`; its spots, and the blocks of it that vary, in the dungeon type entries that place it ([ADR 0078](decisions/0078-a-set-pieces-variants-are-data-drawn-with-the-layout.md)); QA expectations | structure templates; the planner's set-piece draw |
@@ -3112,7 +3113,8 @@ and open-world dungeons (RLM-305) come later, and the party lock with the party 
   RLM-304. The party lock (while a run is active nobody joins its party) comes with the party system, RLM-68 (Matěj,
   2026-10-29: moved there from RLM-304).
 - **Structure floors** (Matěj, 2026-10-19, RLM-342): the rule's optional `structure_floors` name a world generation
-  structure (`minecraft:ancient_city`) or a structure tag (`#minecraft:village`, read with vanilla's
+  structure or a structure tag (our own name for a place, `#realmforge:ancient_city`,
+  [15.6](#156-world-structures-m2), or vanilla's `#minecraft:village`; read with vanilla's
   `ExtraCodecs.TAG_OR_ELEMENT_ID`), each with a floor above `entry_level` and at most `max_level`. A mob that gets its
   level inside one of such a structure's pieces takes the highest such floor instead of the realm's
   (`MobLevels#floorAt`, `MobLevelRule#chances(playerLevel, floor)`); the rest of the rule holds. Overworld's
@@ -4515,6 +4517,16 @@ starting with Undervault's dwarf-like fortress (RLM-317,
 (`JigsawStructure.MAX_DEPTH`) and 128 blocks from the start (`MAX_TOTAL_STRUCTURE_RANGE`); Lithostitched lifts the
 depth limit.
 
+**Our own names for places** (RLM-858, `content/structures/`, `generate/world_structures.py`). The structure mods may be
+replaced later (Matěj, 2026-12-30, RLM-315), so nothing of ours names another mod's structure by its id. An entry gives
+a place an id, a name for texts, its realm and the structures that are this place today, and the pipeline writes them as
+the structure tag `realmforge:<id>`. A quest's place and structure tasks and a dimension's structure floors
+([14.1](#141-mob-levels)) name `#realmforge:<id>`; a later replacement changes only the entry's list. A structure
+belongs to one entry at most, so a place's name and floor stay unambiguous. Another mod's structure is
+`"required": false` in the tag: the core mod also runs without the pack (the GameTest server, a lean dev client), where
+a required entry that does not exist would drop the whole tag. The first entry is the Overworld's Ancient City; the
+tickets that add the structure mods add theirs.
+
 ## 16. Progression and quests
 
 - `realmforge:chapter`: order and the level cap after completion. Content that a chapter unlocks (a dimension, a
@@ -4604,8 +4616,9 @@ depth limit.
   - **Structure tasks and kills by tag** (RLM-712): FTB Quests' structure task names one structure or one tag, so for a
     list the pipeline writes the structure tag `realmforge:quest/<quest>` into the core mod's data. A structure of
     another mod is `"required": false` there, since the core mod also runs without the pack. FTB Quests' own titles for
-    both would show raw ids, so a structure task is titled from the quest's `place.name` ("Visit a mineshaft",
-    `quest.realmforge.task_structure`) or by its own `title`, and a kill by tag needs a `title`.
+    both would show raw ids, so a structure task is titled from the name of the quest's `place` ("Visit a mineshaft",
+    `quest.realmforge.task_structure`), which an entry of `content/structures/` brings along (RLM-858), or by
+    its own `title`, and a kill by tag needs a `title`.
   - **Repeatable quests** (RLM-712): `repeatable` writes FTB Quests' `can_repeat`. The quest starts over when a player
     has claimed its last reward (`Quest#resetProgressIfRepeatable`), which resets its tasks and takes its completion back
     (`Quest#areDependenciesComplete` then locks what depends on it). Validation therefore wants item tasks that consume

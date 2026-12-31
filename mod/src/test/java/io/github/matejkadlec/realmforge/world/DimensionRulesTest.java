@@ -219,8 +219,8 @@ class DimensionRulesTest {
             DimensionRules rules = DimensionRules.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
             assertEquals(Level.OVERWORLD, rules.dimension());
             assertTrue(rules.mobLevels().isPresent(), "the Overworld has mob levels");
-            assertEquals(40, rules.mobLevels().get().floorOf(structure("minecraft:ancient_city")),
-                    "an Ancient City's mobs are level 40 and more (RLM-342)");
+            assertEquals(List.of(floor("#realmforge:ancient_city", 40)), rules.mobLevels().get().structureFloors(),
+                    "an Ancient City's mobs are level 40 and more (RLM-342), by our own name for the place (RLM-858)");
         }
     }
 

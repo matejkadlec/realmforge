@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Vanilla's Ancient Cities, kept for a later Overworld questline with a Warden (ADR 0044). The Overworld's rules give
+# their mobs a level floor (content/dimensions/overworld.yaml).
+id: ancient_city
+name: {en_us: an Ancient City}
+realm: overworld
+structures:
+  - minecraft:ancient_city

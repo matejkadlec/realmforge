@@ -50,6 +50,7 @@ from realmforge_tools.schema.spell_visuals import (
 from realmforge_tools.schema.stat import StatDef
 from realmforge_tools.schema.stat_rule import StatRuleDef
 from realmforge_tools.schema.text import TextGroupDef
+from realmforge_tools.schema.world_structure import WorldStructureDef
 
 # content/<directory> -> model. One YAML file per entry; the file name (without .yaml) must equal the id.
 CONTENT_TYPES: dict[str, type] = {
@@ -82,6 +83,7 @@ CONTENT_TYPES: dict[str, type] = {
     "room_themes": RoomThemeDef,
     "room_specs": RoomSpecDef,
     "realms": RealmDef,
+    "structures": WorldStructureDef,
     "apotheosis_affixes": ApotheosisAffixDef,
     "apotheosis_new_affixes": ApotheosisNewAffixDef,
     "apotheosis_gems": ApotheosisGemDef,
@@ -177,4 +179,5 @@ __all__ = [
     "StatDef",
     "StatRuleDef",
     "TextGroupDef",
+    "WorldStructureDef",
 ]

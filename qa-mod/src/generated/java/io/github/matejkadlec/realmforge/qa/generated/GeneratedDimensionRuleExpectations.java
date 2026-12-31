@@ -38,7 +38,7 @@ public final class GeneratedDimensionRuleExpectations {
                     "realmforge:overworld",
                     "minecraft:overworld",
                     Optional.of(new MobLevelRule(1, 60, List.of(5, 10, 20, 30, 20, 10, 5),
-                            List.of(new StructureFloor("minecraft:ancient_city", 40)))),
+                            List.of(new StructureFloor("#realmforge:ancient_city", 40)))),
                     List.of(
                             new Sample(1, 1, 1, List.of(30, 20, 10, 5)),
                             new Sample(2, 1, 1, List.of(20, 30, 20, 10, 5)),

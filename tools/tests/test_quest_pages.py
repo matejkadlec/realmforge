@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from realmforge_tools.generate.quests import structure_tag
+from realmforge_tools.generate.world_structures import structure_tag
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.quest import code_string, object_id
 from realmforge_tools.validate import load_and_validate
@@ -393,6 +393,49 @@ def test_a_list_of_structures_becomes_a_tag(repo: RepoPaths) -> None:
     assert task["id"] == code("realmforge:quest/old_mine/task/structures")
 
 
+NAMED = VISIT.replace(
+    "  structure: minecraft:mineshaft\n  name: {en_us: a mineshaft}\n",
+    "  structure: '#realmforge:ancient_city'\n",
+).replace("    structure: minecraft:mineshaft\n", "    structure: '#realmforge:ancient_city'\n")
+
+
+def test_a_place_of_content_structures_brings_its_name(repo: RepoPaths) -> None:
+    """RLM-858: the task names our tag, and its title calls the place what its entry does."""
+    add_everything(repo)
+    add_quests(repo, NAMED)
+    files = book(repo)
+    (task,) = quest_on(files, "basics", "old_mine")["tasks"]
+    assert task["structure"] == "#realmforge:ancient_city"
+    title = json.loads(files[f"{LANG}/chapters/basics.json5"][f"task.{task['id']}.title"])
+    assert title == {"translate": "quest.realmforge.task_structure", "with": [{"text": "an Ancient City"}]}
+
+
+def test_a_list_may_hold_places_of_content_structures(repo: RepoPaths) -> None:
+    add_everything(repo)
+    add_quests(repo, LISTED.replace("minecraft:mineshaft_mesa", "'#realmforge:ancient_city'"))
+    assert json.loads(generate(repo)[f"{TAGS}/quest/old_mine.json"]) == {
+        "values": ["#realmforge:ancient_city", "minecraft:mineshaft"]
+    }
+
+
+@pytest.mark.parametrize(
+    ("place", "expected"),
+    [
+        (
+            "{structure: '#realmforge:ancient_city', name: {en_us: a city}}",
+            "#realmforge:ancient_city has its name in content/structures/",
+        ),
+        ("{structure: '#realmforge:catacombs'}", "place.structure: unknown tag '#realmforge:catacombs'"),
+        ("{structure: minecraft:igloo}", "minecraft:igloo has no name in the game: give the place its name"),
+    ],
+)
+def test_validation_refuses_a_broken_place(repo: RepoPaths, place: str, expected: str) -> None:
+    add_everything(repo)
+    old = "place:\n  structure: minecraft:mineshaft\n  name: {en_us: a mineshaft}\n"
+    add_quests(repo, VISIT.replace(old, f"place: {place}\n"))
+    refuses(repo, expected)
+
+
 def test_another_mods_structure_is_optional_in_the_tag() -> None:
     """The core mod also runs without the pack, where the structure does not exist."""
     assert structure_tag(["towns:tower", "realmforge:hall", "minecraft:mineshaft"]) == {
@@ -418,12 +461,12 @@ def test_another_mods_structure_is_optional_in_the_tag() -> None:
         (LISTED.replace("mineshaft_mesa", "mineshaft"), "duplicate entries"),
         (LISTED.replace("[minecraft:mineshaft_mesa, minecraft:mineshaft]", "[]"), "at least 1 item"),
         (
-            LISTED.replace("[minecraft:mineshaft_mesa,", '["#minecraft:village",'),
-            "0: String should match pattern",
+            LISTED.replace("[minecraft:mineshaft_mesa,", '["#realmforge:catacombs",'),
+            "tasks.0.structure.0: unknown tag '#realmforge:catacombs'",
         ),
         (
             VISIT.replace("place:\n  structure: minecraft:mineshaft\n  name: {en_us: a mineshaft}\n", ""),
-            "a structure task is titled from the quest's place.name",
+            "a structure task is titled from the name of the quest's place",
         ),
         (
             LISTED + "  - {type: structure, key: other, structure: [minecraft:igloo]}\n",

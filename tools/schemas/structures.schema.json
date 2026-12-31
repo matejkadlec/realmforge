@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "LocalizedText": {
+      "additionalProperties": false,
+      "description": "A player-facing text, keyed by locale. Realmforge ships English only, so en_us is the one locale.",
+      "properties": {
+        "en_us": {
+          "description": "English (US). Required.",
+          "minLength": 1,
+          "title": "En Us",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en_us"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A place in the world with a name of our own, and the structures that are this place today.",
+  "properties": {
+    "id": {
+      "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedText",
+      "description": "What a text calls the place, with its article: 'the Catacombs', 'an Ancient City'."
+    },
+    "realm": {
+      "description": "The realm of content/realms/ the place is in, overworld for the Overworld.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Realm",
+      "type": "string"
+    },
+    "structures": {
+      "description": "The structures (minecraft:worldgen/structure) that are this place today, vanilla's, ours or another mod's, e.g. minecraft:ancient_city. A structure belongs to one entry at most.",
+      "items": {
+        "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Structures",
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "realm",
+    "structures"
+  ],
+  "title": "WorldStructureDef",
+  "type": "object"
+}
