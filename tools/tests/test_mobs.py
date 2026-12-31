@@ -487,7 +487,7 @@ def test_the_spec_and_the_expectations_carry_the_hands(repo: RepoPaths) -> None:
     files = generate(repo)
     ahead, up = placeholder_model(mob_model(model={"color": "#8C8577"})).hands()
     assert f"new CustomMobSpec.Hands({ahead!r}, {up!r}))" in files[REGISTRATIONS].decode()
-    assert f"{ahead!r}, {up!r})" in files[EXPECTATIONS].decode()
+    assert f"{ahead!r}, {up!r}," in files[EXPECTATIONS].decode()
 
 
 def test_the_slam_animation_beats_the_fists_once_a_slam() -> None:
@@ -595,8 +595,9 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
     drop_unused_mob_art(repo)
-    # Stoneform and Astone's boulder spare the Hewn's tag, which no mob would fill; Astone's kill XP rank names her.
-    for name in ("stoneform", "astone_boulder"):
+    # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; Astone's
+    # kill XP rank names her.
+    for name in ("stoneform", "stone_ward", "astone_boulder"):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     files = generate(repo)

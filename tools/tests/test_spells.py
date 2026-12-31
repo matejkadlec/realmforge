@@ -120,6 +120,7 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_astones
         "astone_shockwave",
         # The Hewn Chanter's (W3, RLM-33); the rest are the engine's tests.
         "stoneform",
+        "stone_ward",
         "test_blink",
         "test_bolt",
         "test_charge",
@@ -477,7 +478,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "ALL = List.of(ARCANE_MISSILES, ASTONE_BOULDER, ASTONE_CRACKED_STONE, ASTONE_QUAKE, ASTONE_ROCKFALL, "
         "ASTONE_SHOCKWAVE, BATTLE_SHOUT, BATTLE_STANCE, BLIZZARD, BLOODTHIRST, CHARGE, CONE_OF_COLD, DEEP_WOUNDS, EXECUTE, FIREBALL, FROST_NOVA, "
         "FROSTBITE, FROSTBOLT, ICE_BARRIER, ICE_LANCE, ICY_VEINS, IMPROVED_FROSTBOLT, OVERPOWER, RECKLESS_STRIKE, REND, "
-        "SHATTER, SHIELD_BASH, SLAM, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
+        "SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
         "TEST_CLEANSE, "
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "

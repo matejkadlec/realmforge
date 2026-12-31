@@ -1,8 +1,9 @@
 # yaml-language-server: $schema=../../tools/schemas/spells.schema.json
-# The Hewn Chanter's help for its kin (RLM-754): it hums for a second and hardens the skin of every other stone creature
-# it sees within 8 blocks, so their next 3 hits deal half damage, for at most 10 s (content/effects/stone_ward.yaml). It casts it
-# before Stoneform, but only while such a creature without the ward stands near it, never for itself. The cast is the
-# tell: a stun, a silence or its death stops it, and the ring shows whom it reaches.
+# The Hewn Chanter's help for its kin (RLM-754): it hums for a second and hardens the skin of every other stone
+# creature it sees within 8 blocks, so their next 3 hits deal half damage, for at most 10 s
+# (content/effects/stone_ward.yaml). It casts it before Stoneform, but only while such a creature without the ward
+# stands near it, never for itself. The cast is the tell: a stun, a silence or its death stops it, and the ring shows
+# whom it reaches.
 id: stone_ward
 name: {en_us: Stone Ward}
 description: {en_us: "Hardens the stone creatures within {radius} blocks: their next 3 hits deal half damage, for at most {duration} sec."}

@@ -262,8 +262,7 @@ def test_expectations(repo: RepoPaths) -> None:
 
 
 def test_no_effects_still_compile(repo: RepoPaths) -> None:
-    # The spells that apply them go too, with the class kits that teach some of them, and Astone, whose last phase
-    # casts one of them.
+    # The spells that apply them go too, with the class kits that teach some of them, and the mobs.
     for file in (repo.content / "effects").glob("*.yaml"):
         file.unlink()
     for name in (
@@ -300,11 +299,12 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
         "bloodthirst",
     ):
         (repo.content / "spells" / f"{name}.yaml").unlink()
-    titan = repo.content / "bosses" / "test_titan.yaml"
-    titan.write_text(titan.read_text().replace('immune_to: [realmforge:frozen, "#realmforge:bleeds"]\n', ""))
     drop_class_kits(repo.content)
-    for folder in ("bosses", "mobs", "kill_xp_multipliers"):
-        (repo.content / folder / "astone.yaml").unlink()
+    # The Hewn cast, or enrage with, some of them (RLM-754), and Astone's boulder spares their tag.
+    for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
+        file.unlink()
+    (repo.content / "spells" / "astone_boulder.yaml").unlink()
+    (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     drop_unused_mob_art(repo)
     files = generate(repo)
     assert "ALL = List.of();" in files[REGISTRATIONS].decode()
