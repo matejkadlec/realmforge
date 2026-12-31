@@ -333,6 +333,31 @@ neoForge {
     }
 }
 
+// Hands every dev run its classpath in an argument file (`java @file`) instead of on the command line. The pack's mods
+// make the classpath about 30,000 characters long, and Windows allows 32,766 for a whole command: past that, Gradle
+// silently packs the classpath into one jar, FML then finds no mod that needs an early service, and the client stops
+// with "sodium is not installed" (RLM-860). An argument file has no such limit. Every system uses it, so CI tests it.
+// `-Dorg.gradle.internal.cmdline.max.length=20000` gives Gradle a shorter limit to try this on Linux.
+// Configuration-cache safe: the action uses only the files captured here, never `project`.
+afterEvaluate {
+    ['runClient', 'runServer', 'runGameTestServer'].each { name ->
+        tasks.named(name) {
+            def runClasspath = files(classpathProvider.from.toList())
+            classpathProvider.setFrom()
+            inputs.files(runClasspath).withPropertyName('runClasspath').withNormalizer(ClasspathNormalizer)
+            def argFile = layout.buildDirectory.file("run-classpath/${name}.txt").get().asFile
+            jvmArgs "@${argFile.absolutePath}"
+            doFirst {
+                // Quoted for spaces in a path; a backslash escapes inside the quotes. `java` reads the file in the
+                // system's own encoding.
+                def value = runClasspath.files.join(File.pathSeparator).replace('\\', '\\\\')
+                argFile.parentFile.mkdirs()
+                argFile.setText("-cp\n\"${value}\"\n", System.getProperty('native.encoding') ?: 'UTF-8')
+            }
+        }
+    }
+}
+
 repositories {
     // Modrinth's Maven endpoint (maven.modrinth.com is an alias of it), only for the `maven.modrinth` group below.
     exclusiveContent {
