@@ -4121,6 +4121,15 @@ def _check_apotheosis(content: Content, universe: IdUniverse, paths: RepoPaths) 
             removed.setdefault(recipe, entry.source)
             if recipe in replaced:
                 problems.append(Problem(entry.source, location, f"{replaced[recipe]} replaces {recipe}"))
+        for n, item in enumerate(entry.model.hide_items):
+            if item.startswith(f"{MOD_ID}:"):
+                problems.append(
+                    Problem(entry.source, f"hide_items.{n}", f"{item} is our own: remove it from content/")
+                )
+            elif not universe.contains(ITEM_REGISTRY, item):
+                problems.append(
+                    Problem(entry.source, f"hide_items.{n}", _unknown(item, ITEM_REGISTRY, universe))
+                )
     return problems
 
 

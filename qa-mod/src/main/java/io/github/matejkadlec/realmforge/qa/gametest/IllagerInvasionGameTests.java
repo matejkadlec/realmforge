@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.neoforged.neoforge.common.Tags;
 
 /**
  * RLM-875: with Illager Invasion in the pack, raids stay vanilla's (docs/lore/practices.md) and its illagers level like
@@ -95,7 +96,7 @@ public final class IllagerInvasionGameTests {
         helper.succeed();
     }
 
-    /** RLM-985: the Imbuing Table cannot be crafted, while the Hallowed Gem and the Horn of Sight still can. */
+    /** RLM-985: the Imbuing Table cannot be crafted and is hidden from JEI, while the Hallowed Gem and the Horn of Sight still can. */
     @QaGameTest
     public static void theImbuingTableCannotBeCrafted(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getServer().getRecipeManager();
@@ -103,6 +104,8 @@ public final class IllagerInvasionGameTests {
         for (String kept : List.of("hallowed_gem", "horn_of_sight")) {
             helper.assertTrue(recipes.byKey(recipe(kept)).isPresent(), kept + " can still be crafted");
         }
+        helper.assertTrue(BuiltInRegistries.ITEM.getValue(id("imbuing_table")).getDefaultInstance()
+                .is(Tags.Items.HIDDEN_FROM_RECIPE_VIEWERS), "JEI leaves the Imbuing Table out");
         helper.succeed();
     }
 

@@ -538,3 +538,10 @@ class RecipeRemovalDef(StrictModel):
             "another mod's (the pack snapshot), never our own."
         )
     )
+    hide_items: UniqueResourceIds = Field(
+        default_factory=list,
+        description=(
+            "Items nobody can get any more, e.g. illagerinvasion:imbuing_table, which JEI then leaves out of its list "
+            "(the tag c:hidden_from_recipe_viewers). The creative menu keeps them. Never our own."
+        ),
+    )

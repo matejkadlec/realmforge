@@ -647,6 +647,34 @@ def test_a_removed_recipe_is_checked(repo: RepoPaths, recipes: str, message: str
     assert_problem(repo, message)
 
 
+def test_a_removal_hides_items_from_recipe_viewers(repo: RepoPaths) -> None:
+    write(
+        repo.content / "recipe_removals" / "test.yaml",
+        "id: test\nrecipes: [minecraft:lodestone]\nhide_items: [minecraft:lodestone]\n",
+    )
+    assert generated_json(generated(repo), DATA + "c/tags/item/hidden_from_recipe_viewers.json") == {
+        "values": [
+            {"id": "illagerinvasion:imbuing_table", "required": False},
+            {"id": "minecraft:lodestone", "required": False},
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("item", "message"),
+    [
+        ("realmforge:copper_wand", "realmforge:copper_wand is our own"),
+        ("illagerinvasion:imbuing_tables", "illagerinvasion:imbuing_tables"),
+    ],
+)
+def test_a_hidden_item_is_checked(repo: RepoPaths, item: str, message: str) -> None:
+    write(
+        repo.content / "recipe_removals" / "test.yaml",
+        f"id: test\nrecipes: [minecraft:lodestone]\nhide_items: [{item}]\n",
+    )
+    assert_problem(repo, message)
+
+
 def test_a_removal_names_recipes() -> None:
     with pytest.raises(ValidationError, match="at least 1 item"):
         RecipeRemovalDef.model_validate({"id": "test", "recipes": []})

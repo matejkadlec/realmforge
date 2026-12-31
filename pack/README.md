@@ -291,9 +291,9 @@ textures and the particles on a container a player has not opened yet stay on.
 - **Illager Invasion's Imbuing Table is off** (RLM-985, Matěj's decision on RLM-969): it raised one enchantment by a
   level, some of them past Apothic Enchanting's maximum, and enchanting is Apotheosis's
   ([ADR 0038](../docs/decisions/0038-apotheosis-carries-gear-rarity-affixes-gems-and-enchanting.md)). The core mod
-  removes its recipe (`content/recipe_removals/`), the only way to get one, and gives the Invoker an Apotheosis gem on
-  every kill in place of Primal Essence, which nothing else used (`content/mob_loot/`). The Hallowed Gem and its dusts
-  stay: the Horn of Sight is made with one.
+  removes its recipe (`content/recipe_removals/`), the only way to get one, hides the table from JEI, and gives the
+  Invoker an Apotheosis gem on every kill in place of Primal Essence, which nothing else used (`content/mob_loot/`).
+  The Hallowed Gem and its dusts stay: the Horn of Sight is made with one.
 - **Illager Warship** (RLM-875) adds one structure, a ship on the oceans with vanilla's illagers, and nothing else.
 - **MmmMmmMmmMmm's target dummies are for everyone** (RLM-393): a dummy with a hay-bale head that shows the damage it
   takes through our combat text (its own numbers are off, [Configuration](#configuration)), which Maren's Trial

@@ -5,3 +5,5 @@
 id: imbuing_table
 recipes:
   - illagerinvasion:imbuing_table
+hide_items: # out of JEI too (Matěj, 2026-12-31)
+  - illagerinvasion:imbuing_table
