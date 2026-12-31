@@ -14,6 +14,7 @@ TEMPLATE = load("templates/hall_pillars")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["combat", "straight"])
     room.put((13, 5, 7), "minecraft:air")
     THINGS.cage(room, (13, 7), 4)
     THINGS.timber(room, (12, 1, 3), "x", 3)

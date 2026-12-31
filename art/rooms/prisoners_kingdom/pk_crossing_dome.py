@@ -13,6 +13,7 @@ TEMPLATE = load("templates/crossing_dome")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["hallway", "crossing"])
     spots = room.spots
     room.put(
         spots["middle"].pos, "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]"

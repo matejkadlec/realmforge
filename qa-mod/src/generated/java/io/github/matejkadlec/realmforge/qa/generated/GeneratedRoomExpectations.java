@@ -15,6 +15,14 @@ public final class GeneratedRoomExpectations {
     }
 
     public static final List<RoomExpectation> ROOMS = List.of(
+            new RoomExpectation("realmforge:rooms/catacombs/cat_corridor_vaulted", 7, 7, 13, 2, 215),
+            new RoomExpectation("realmforge:rooms/catacombs/cat_crossing_dome", 15, 10, 15, 4, 1006),
+            new RoomExpectation("realmforge:rooms/catacombs/cat_hall_pillars", 21, 10, 21, 2, 2214),
+            new RoomExpectation("realmforge:rooms/catacombs/cat_treasure_strongroom", 15, 9, 15, 1, 748),
+            new RoomExpectation("realmforge:rooms/prisoners_kingdom/pk_corridor_vaulted", 7, 7, 13, 2, 217),
+            new RoomExpectation("realmforge:rooms/prisoners_kingdom/pk_crossing_dome", 15, 10, 15, 4, 1013),
+            new RoomExpectation("realmforge:rooms/prisoners_kingdom/pk_hall_pillars", 21, 10, 21, 2, 2177),
+            new RoomExpectation("realmforge:rooms/prisoners_kingdom/pk_treasure_strongroom", 15, 9, 15, 1, 735),
             new RoomExpectation("realmforge:rooms/third_party/desert_dungeon/desert_dungeon_first_hallway", 10, 9, 14, 2, 653),
             new RoomExpectation("realmforge:rooms/third_party/desert_dungeon/desert_dungeon_left_tomb", 22, 9, 11, 1, 957),
             new RoomExpectation("realmforge:rooms/third_party/desert_dungeon/desert_dungeon_left_tomb2", 22, 9, 11, 1, 956),

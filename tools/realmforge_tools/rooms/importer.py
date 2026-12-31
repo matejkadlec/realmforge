@@ -667,14 +667,18 @@ def _map_jigsaw_names(data: dict[str, Any], rules: ImportRules, unmapped: set[st
     return mapped
 
 
-def sidecar_text(room: RoomDef, sidecar: Path, paths: RepoPaths) -> str:
+IMPORTED = "Imported by `rf rooms import`: draft tags from the connectors and the name, pools with the dungeons (W4)."
+
+
+def sidecar_text(room: RoomDef, sidecar: Path, paths: RepoPaths, comment: str = IMPORTED) -> str:
+    """The sidecar's YAML, under a comment that says who writes it."""
     lines = []
     if sidecar.resolve().is_relative_to(paths.root.resolve()):
         schema = os.path.relpath(paths.schemas / "rooms.schema.json", sidecar.parent).replace(os.sep, "/")
         lines.append(f"# yaml-language-server: $schema={schema}")
     source = room.source
     lines += [
-        "# Imported by `rf rooms import`: draft tags from the connectors and the name, pools with the dungeons (W4).",
+        f"# {comment}",
         _yaml_list("pools", room.pools),
         _yaml_list("tags", room.tags),
         f"weight: {room.weight}",

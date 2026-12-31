@@ -13,6 +13,7 @@ TEMPLATE = load("templates/crossing_dome")
 
 def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
+    room.content(pools=[], tags=["hallway", "crossing"])
     spots = room.spots
     x, y, z = spots["middle"].pos
     THINGS.crystal(room, (x, y, z), 4)

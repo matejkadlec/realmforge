@@ -5,8 +5,12 @@ the template, and ``<room>.json``, what the template cannot say: its cameras for
 not meant to walk and how many mobs each spawner's first wave brings. Both are the script's output and are committed, so
 the game and the reviewer read them without Python; ``rf rooms build --check`` (and pytest) holds them to the script.
 
+A room whose script calls ``Room.content`` is in the game: building it also writes ``content/rooms/<dungeon>/<room>.nbt``,
+the same bytes, and its sidecar ``<room>.yaml``, and ``rf gen`` ships it as ``realmforge:rooms/<dungeon>/<room>``.
+
 When Matěj changes a room in the game, the file he saved counts from then on: ``rf rooms adopt`` takes it in and marks
-the script as retired (``RETIRED = "..."``), and nothing builds over it any more.
+the script as retired (``RETIRED = "..."``), and nothing builds over it any more. A room that is in the game then follows
+its .nbt, and its sidecar is edited by hand.
 
 What rooms share is a script too (RLM-816): the templates in ``art/rooms/templates/`` and each dungeon's look,
 ``art/rooms/<dungeon>/_look.py``. A room gets them with ``load``.
@@ -26,8 +30,9 @@ from types import ModuleType
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.formats.nbt import Short
 from realmforge_tools.id_universe import IdUniverse
-from realmforge_tools.project import REPO_ROOT
-from realmforge_tools.rooms.kit.checks import check_built, check_room
+from realmforge_tools.project import REPO_ROOT, RepoPaths
+from realmforge_tools.rooms.importer import sidecar_text
+from realmforge_tools.rooms.kit.checks import check_built, check_content, check_room
 from realmforge_tools.rooms.kit.room import Room
 from realmforge_tools.rooms.kit.spawners import spawner_views
 from realmforge_tools.rooms.structure import (
@@ -38,16 +43,24 @@ from realmforge_tools.rooms.structure import (
     read_structure,
     write_structure,
 )
+from realmforge_tools.schema.room import ROOMS_DIR, RoomSource
 
 # Below the repository: the room scripts, one folder a dungeon.
 ROOM_SCRIPTS = "art/rooms"
 # The folder of the shapes every dungeon shares, whose rooms show their spots (``room.preview``).
 TEMPLATES = "templates"
+# Folders whose rooms belong to no dungeon and never go into the game.
+NOT_IN_THE_GAME = (TEMPLATES, "samples")
 # Where /qa room save writes, below a world's folder (qa-mod, RoomCommands).
 WORLD_ROOMS = Path("generated") / "realmforge_qa" / "structure" / "room"
 # The ticks a spawner waits for its first wave when nothing says otherwise (``Room.spawner``, vanilla's too).
 _FIRST_DELAY = Short(20)
 _RETIRED = re.compile(r"^RETIRED\s*=", re.MULTILINE)
+# The comment in the sidecar of a room in the game: whose it is, the script's or, once that is retired, a person's.
+_WRITTEN = "Written by `rf rooms build` from {}: edit the script"
+_BY_HAND = "Edited by hand: its script is retired ({})"
+_WRITTEN_LINE = re.compile(r"^# Written by `rf rooms build` from (\S+): edit the script$", re.MULTILINE)
+_DATA_VERSION_LINE = re.compile(r"^  data_version: \d+$", re.MULTILINE)
 
 
 class RoomScriptError(ValueError):
@@ -133,14 +146,82 @@ def run(script: Path) -> Room:
     return room
 
 
+def _repository(script: Path) -> Path | None:
+    """The checkout a script lies in, or None for one outside ``art/rooms/<folder>/``."""
+    return script.parents[3] if script.parent.parent.as_posix().endswith(f"/{ROOM_SCRIPTS}") else None
+
+
+def content_file(script: Path) -> Path | None:
+    """The sidecar of the room in ``content/rooms/``, whether or not the room is there; its template lies beside it."""
+    root = _repository(script)
+    if root is None:
+        return None
+    return RepoPaths(root).content / ROOMS_DIR / script.parent.name / f"{script.stem}.yaml"
+
+
 def build(script: Path, universe: IdUniverse) -> BuiltRoom:
-    """Runs a script and checks its room; writes nothing."""
+    """Runs a script and checks its room; writes nothing. A room with problems gets no files in ``content/rooms/``: it
+    can be looked at, but not go into the game."""
     room = run(script)
-    files = {
-        script.with_suffix(".nbt"): write_structure(room.structure()),
-        script.with_suffix(".json"): dump_json(_views(room)),
-    }
-    return BuiltRoom(script, room, files, check_room(room, universe, is_template(script)))
+    structure = room.structure()
+    template = write_structure(structure)
+    files = {script.with_suffix(".nbt"): template, script.with_suffix(".json"): dump_json(_views(room))}
+    problems = check_room(room, universe, is_template(script))
+    sidecar = content_file(script)
+    if room.sidecar is None:
+        if sidecar is not None and _written_by(sidecar) is not None:
+            problems.append(
+                (
+                    "content",
+                    f"the script no longer calls Room.content: delete {sidecar.name} and its .nbt there",
+                )
+            )
+        return BuiltRoom(script, room, files, problems)
+    if sidecar is None or script.parent.name in NOT_IN_THE_GAME:
+        problems.append(
+            ("content", f"only a dungeon's room goes into the game, none of {script.parent.name}/")
+        )
+        return BuiltRoom(script, room, files, problems)
+    problems += check_content(structure)
+    if not problems:
+        files[sidecar.with_suffix(".nbt")] = template
+        files[sidecar] = _sidecar(room, script, sidecar, structure)
+    return BuiltRoom(script, room, files, problems)
+
+
+def _sidecar(room: Room, script: Path, sidecar: Path, structure: Structure) -> bytes:
+    assert room.sidecar is not None and structure.data_version is not None
+    source = RoomSource(
+        file=f"{script.stem}.nbt", format="nbt", data_version=structure.data_version, ours=True
+    )
+    model = room.sidecar.model_copy(update={"source": source})
+    paths = RepoPaths(script.parents[3])
+    return sidecar_text(model, sidecar, paths, _WRITTEN.format(paths.rel(script))).encode("utf-8")
+
+
+def retired_files(script: Path) -> dict[Path, bytes]:
+    """What building a retired room writes: a room that is in the game follows the .nbt that counts, and its sidecar
+    stays as it is."""
+    sidecar = content_file(script)
+    if sidecar is None or not sidecar.is_file():
+        return {}
+    return {sidecar.with_suffix(".nbt"): script.with_suffix(".nbt").read_bytes()}
+
+
+def _written_by(sidecar: Path) -> str | None:
+    """The script a sidecar says it was written by, or None when there is no such sidecar or a person edits it."""
+    written = _WRITTEN_LINE.search(sidecar.read_text(encoding="utf-8")) if sidecar.is_file() else None
+    return written[1] if written else None
+
+
+def orphans(root: Path) -> list[Path]:
+    """Sidecars in ``content/rooms/`` written by a script that is gone or has another name now."""
+    sidecars = sorted((RepoPaths(root).content / ROOMS_DIR).glob("*/*.yaml"))
+    return [
+        sidecar
+        for sidecar in sidecars
+        if (script := _written_by(sidecar)) is not None and not (root / script).is_file()
+    ]
 
 
 def _views(room: Room) -> dict[str, object]:
@@ -174,7 +255,8 @@ def check_retired(script: Path, universe: IdUniverse) -> list[tuple[str, str]]:
     parts = json.loads(data.read_text(encoding="utf-8")).get("out_of_reach", []) if data.is_file() else []
     structure = read_structure(script.with_suffix(".nbt").read_bytes())
     unreachable = [(_corner(p["from"]), _corner(p["to"])) for p in parts]
-    return check_built(structure, universe, unreachable, is_template(script))
+    problems = check_built(structure, universe, unreachable, is_template(script))
+    return problems + check_content(structure) if retired_files(script) else problems
 
 
 def _keep_views(file: Path, structure: Structure) -> None:
@@ -206,6 +288,21 @@ def _rewound(structure: Structure, before: Path) -> Structure:
     )
 
 
+def _hand_over(script: Path, structure: Structure) -> None:
+    """Brings the room's files in ``content/rooms/``, if it has any, to the template that now counts, and marks the
+    sidecar as edited by hand."""
+    files = retired_files(script)
+    if not files:
+        return
+    for path, data in files.items():
+        path.write_bytes(data)
+    sidecar = content_file(script)
+    assert sidecar is not None
+    text = _WRITTEN_LINE.sub(lambda m: f"# {_BY_HAND.format(m[1])}", sidecar.read_text(encoding="utf-8"))
+    text = _DATA_VERSION_LINE.sub(f"  data_version: {structure.data_version}", text)
+    sidecar.write_text(text, encoding="utf-8", newline="\n")
+
+
 def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tuple[str, str]]:
     """Takes a room that was changed in the game in place of its script's: writes it normalized as the script's .nbt
     and marks the script as retired. Returns what the kit's checks say about it; the file is taken in anyway, since
@@ -231,4 +328,5 @@ def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tu
         gap = "\n\n" if first and first.group().startswith(("def", "class", "@")) else ""
         line = f"RETIRED = {json.dumps(note, ensure_ascii=False)}\n"
         script.write_text(text[:at] + line + gap + text[at:], encoding="utf-8", newline="\n")
+    _hand_over(script, structure)
     return check_retired(script, universe)

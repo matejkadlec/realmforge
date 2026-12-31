@@ -26,7 +26,7 @@ from collections.abc import Iterable, Sequence
 
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.rooms.block_states import DIRECTIONS, is_full
-from realmforge_tools.rooms.check import ENTITY_REGISTRY, MARKERS, check_structure
+from realmforge_tools.rooms.check import ENTITY_REGISTRY, MARKERS, check_structure, markers
 from realmforge_tools.rooms.connectors import Connector, connectors, door_cells, door_size, doorway_gap
 from realmforge_tools.rooms.containers import BARREL, LOOT_CONTAINERS
 from realmforge_tools.rooms.kit.cells import RoomCells
@@ -43,7 +43,8 @@ from realmforge_tools.rooms.walk import (
     walkable,
 )
 
-# Markers a designed room may hold beside the ones the game knows today: the altar and the boss come with RLM-741.
+# Markers a designed room may hold beside the ones the game knows today: the altar and the boss come with RLM-741. A
+# room that goes into the game waits for them (``check_content``).
 KIT_MARKERS = (*MARKERS, "boss", "altar")
 # What ``preview`` puts on the spots of a template, in ``art/rooms/templates/`` alone.
 SPOT_MARKERS = tuple(f"spot_{kind}" for kind in SPOT_KINDS)
@@ -121,6 +122,16 @@ def check_built(
         shown = ", ".join(_fmt(pos) for pos in dark[:4])
         problems.append(("light", f"a mob could spawn in the dark in {len(dark)} cell(s): {shown}"))
     return problems
+
+
+def check_content(structure: Structure) -> list[tuple[str, str]]:
+    """What keeps a room that passes ``check_built`` out of the game (``Room.content``): a marker the game does not know
+    yet, or one that only shows a template's spot."""
+    return [
+        (f"marker {name} at {_fmt(pos)}", f"the game does not know it, only {', '.join(MARKERS)}")
+        for name, pos in markers(structure)
+        if name not in MARKERS
+    ]
 
 
 def _blocks(structure: Structure) -> list[tuple[str, str]]:

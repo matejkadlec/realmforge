@@ -218,7 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     rooms_build = rooms_commands.add_parser(
-        "build", help="run the room scripts of art/rooms/, check their rooms and write each one's .nbt"
+        "build",
+        help="run the room scripts of art/rooms/, check their rooms and write each one's files, also into content/rooms/",
     )
     rooms_build.add_argument("rooms", nargs="*", help="rooms by name or script path (default: every script)")
     rooms_build.add_argument(
@@ -510,23 +511,35 @@ def _rooms_build(args: argparse.Namespace, paths: RepoPaths) -> int:
     for script in chosen:
         if room_scripts.retired(script):
             print(f"{script.stem}: retired, its .nbt was changed in the game and counts")
+            failed |= _write_room_files(room_scripts.retired_files(script), args.check, paths)
             continue
         built = room_scripts.build(script, universe)
         for where, what in built.problems:
             print(f"{script.stem}: {where}: {what}", file=sys.stderr)
         failed |= bool(built.problems)
-        for path, data in built.files.items():
-            stale = not path.is_file() or path.read_bytes() != data
-            if args.check and stale:
-                print(f"{paths.rel(path)} is out of date: run uv run rf rooms build", file=sys.stderr)
-                failed = True
-            elif stale:
-                path.write_bytes(data)
+        failed |= _write_room_files(built.files, args.check, paths)
         size = " x ".join(str(axis) for axis in built.room.size)
         markers = ", ".join(sorted(name for name, _ in built.room.markers)) or "none"
         state = "has problems" if built.problems else "passes the checks"
-        print(f"{script.stem}: {size}, markers: {markers}; {state}")
+        game = ", in the game" if built.room.sidecar is not None else ""
+        print(f"{script.stem}: {size}, markers: {markers}; {state}{game}")
+    if not args.rooms:
+        for sidecar in room_scripts.orphans(paths.root):
+            print(f"{paths.rel(sidecar)}: its script is gone; delete it and its .nbt", file=sys.stderr)
+            failed = True
     return 1 if failed else 0
+
+
+def _write_room_files(files: dict[Path, bytes], check: bool, paths: RepoPaths) -> bool:
+    """Writes the files that changed; with ``check`` it only names them. Whether ``check`` found any."""
+    stale = [path for path, data in files.items() if not path.is_file() or path.read_bytes() != data]
+    for path in stale:
+        if check:
+            print(f"{paths.rel(path)} is out of date: run uv run rf rooms build", file=sys.stderr)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(files[path])
+    return check and bool(stale)
 
 
 def _rooms_adopt(args: argparse.Namespace, paths: RepoPaths) -> int:

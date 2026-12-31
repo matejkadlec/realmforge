@@ -5,11 +5,12 @@ Two things live here: the rooms we design, and the import rules of the third-par
 ## Designed rooms
 
 `<dungeon>/<room>.py` builds a room of one of our own dungeons with the room kit, and `uv run rf rooms build` writes
-`<room>.nbt` (the template) and `<room>.json` (its cameras and its spawners' first waves) beside it: never edit those two by hand
-([tools/README](../../tools/README.md#the-room-kit),
+`<room>.nbt` (the template) and `<room>.json` (its cameras and its spawners' first waves) beside it: never edit those
+two by hand ([tools/README](../../tools/README.md#the-room-kit),
 [ADR 0082](../../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md)). A script marked `RETIRED` no
-longer builds its room: Matěj changed it in the game, and the `.nbt` counts. The rooms are not in the game yet; a dungeon's
-task takes them into `content/rooms/`.
+longer builds its room: Matěj changed it in the game, and the `.nbt` counts. A script that calls `room.content(...)`
+puts its room into the game: the build then writes it and its sidecar into `content/rooms/<dungeon>/` too (RLM-825). The
+four rooms each of Prisoner's Kingdom and the catacombs are there, in no dungeon's pool yet.
 
 `templates/` holds the shapes all dungeons share, shown in quartz with a stand-in on every spot. A dungeon's `_look.py`
 says what the shapes are made of there, and its rooms add things of their own
