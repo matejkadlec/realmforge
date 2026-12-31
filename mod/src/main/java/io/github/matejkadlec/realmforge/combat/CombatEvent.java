@@ -92,7 +92,10 @@ public abstract class CombatEvent extends LivingEvent {
         }
     }
 
-    /** A hit the entity dodged: it dealt nothing, and its damage events stopped at {@code LivingIncomingDamageEvent}. */
+    /**
+     * A hit the entity dodged, or one that missed it because its attacker is disarmed (RLM-754): it dealt nothing, and
+     * its damage events stopped at {@code LivingIncomingDamageEvent}.
+     */
     public static final class Dodge extends CombatEvent {
         public Dodge(LivingEntity entity, DamageSource source) {
             super(entity, source);

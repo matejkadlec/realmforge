@@ -66,6 +66,25 @@ public final class BossControlGameTests {
         assertHalfThenImmunity(helper, GeneratedEffects.FROZEN, GeneratedEffects.FROZEN_IMMUNITY, "Frozen Immunity");
     }
 
+    /** RLM-754: the same for Petrified, and below for Silenced and Disarmed, each with its own immunity. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 320)
+    public static void petrifiedLastsHalfOnABossThenItsImmunityRuns(GameTestHelper helper) {
+        assertHalfThenImmunity(helper, GeneratedEffects.PETRIFIED, GeneratedEffects.PETRIFIED_IMMUNITY,
+                "Petrified Immunity");
+    }
+
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 320)
+    public static void aSilenceLastsHalfOnABossThenItsImmunityRuns(GameTestHelper helper) {
+        assertHalfThenImmunity(helper, GeneratedEffects.SILENCED, GeneratedEffects.SILENCED_IMMUNITY,
+                "Silenced Immunity");
+    }
+
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 320)
+    public static void disarmedLastsHalfOnABossThenItsImmunityRuns(GameTestHelper helper) {
+        assertHalfThenImmunity(helper, GeneratedEffects.DISARMED, GeneratedEffects.DISARMED_IMMUNITY,
+                "Disarmed Immunity");
+    }
+
     /**
      * Each effect has its own immunity: during Stun Immunity a freeze still lands (for 2 s), and during Frozen Immunity
      * a stun does; both immunities then show on her bar.

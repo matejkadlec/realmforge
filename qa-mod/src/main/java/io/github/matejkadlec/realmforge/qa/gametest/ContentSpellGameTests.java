@@ -309,6 +309,7 @@ public final class ContentSpellGameTests {
     /** An area's names; its ring's colour, "#RRGGBB", only when it has one, as the data names it only then. */
     private static Map<String, String> areaNames(AreaEffect area) {
         Map<String, String> names = new HashMap<>(Map.of("affects", area.affects().getSerializedName()));
+        area.kin().ifPresent(kin -> names.put("kin", kin.location().toString()));
         area.ringColor().ifPresent(color -> names.put("ring_color",
                 String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF)));
         return Map.copyOf(names);

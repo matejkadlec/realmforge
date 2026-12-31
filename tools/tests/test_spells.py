@@ -120,6 +120,7 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_astones
         "astone_shockwave",
         # The Hewn Chanter's (W3, RLM-33); the rest are the engine's tests.
         "stoneform",
+        "stone_ward",
         "test_blink",
         "test_bolt",
         "test_charge",
@@ -477,7 +478,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "ALL = List.of(ARCANE_MISSILES, ASTONE_BOULDER, ASTONE_CRACKED_STONE, ASTONE_QUAKE, ASTONE_ROCKFALL, "
         "ASTONE_SHOCKWAVE, BATTLE_SHOUT, BATTLE_STANCE, BLIZZARD, BLOODTHIRST, CHARGE, CONE_OF_COLD, DEEP_WOUNDS, EXECUTE, FIREBALL, FROST_NOVA, "
         "FROSTBITE, FROSTBOLT, ICE_BARRIER, ICE_LANCE, ICY_VEINS, IMPROVED_FROSTBOLT, OVERPOWER, RECKLESS_STRIKE, REND, "
-        "SHATTER, SHIELD_BASH, SLAM, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
+        "SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
         "TEST_CLEANSE, "
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
@@ -919,6 +920,22 @@ def test_expectations_of_spell_entities_hold_their_effects(repo: RepoPaths) -> N
     ) in expectations
     assert 'Map.of("affects", "allies")' in expectations
     assert 'new EffectExpectation("realmforge:teleport", Map.of(), Map.of(), List.of())' in expectations
+
+
+# RLM-754: an area that helps a tag of creatures
+
+
+def test_an_areas_kin_are_allies_of_a_known_tag(repo: RepoPaths) -> None:
+    ward = repo.content / "spells" / "stone_ward.yaml"
+    text = ward.read_text()
+    area = json.loads(generate(repo)[f"{SPELL_DATA}/stone_ward.json"])["effects"][0]
+    assert (area["affects"], area["kin"]) == ("allies", "realmforge:stone_creatures")
+    ward.write_text(text.replace("kin: realmforge:stone_creatures", "kin: minecraft:illager"))
+    load_and_validate(repo)
+    ward.write_text(text.replace("kin: realmforge:stone_creatures", "kin: realmforge:glass_creatures"))
+    assert_problem(repo, "effects.0.kin: no mob in content/mobs/ is tagged realmforge:glass_creatures")
+    ward.write_text(text.replace("affects: allies", "affects: enemies"))
+    assert_problem(repo, "kin names whom an area helps: give it affects: allies")
 
 
 # C3a-4 (RLM-212): the NPC targeting types

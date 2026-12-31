@@ -99,7 +99,7 @@ def test_a_mobs_own_art_takes_the_placeholders_place(repo: RepoPaths) -> None:
     ahead, up = raised_hands(30, 6)
     assert (ahead, up) == (round(24 * math.sin(math.radians(120)) / 16, 4), round((30 + 24 * 0.5) / 16, 4))
     assert f"new CustomMobSpec.Hands({ahead!r}, {up!r}))" in files[REGISTRATIONS].decode()
-    assert f"{ahead!r}, {up!r})" in files[EXPECTATIONS].decode()
+    assert f"{ahead!r}, {up!r}," in files[EXPECTATIONS].decode()
 
 
 def test_every_variant_has_a_texture_of_its_own(repo: RepoPaths) -> None:

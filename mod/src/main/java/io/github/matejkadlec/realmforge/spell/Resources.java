@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.spell;
 
+import io.github.matejkadlec.realmforge.effect.Effects;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -72,6 +73,14 @@ public final class Resources {
      */
     public static float add(LivingEntity holder, Holder<ResourceType> type, double amount) {
         return set(holder, type, amount(holder, type) + amount);
+    }
+
+    /**
+     * Adds {@code amount} that {@code holder} gained in the fight (a hit's rage, Charge's), as {@link #add} does: of
+     * rage only the share its effects leave it (RLM-754: half while Dampened).
+     */
+    static float gain(LivingEntity holder, Holder<ResourceType> type, double amount) {
+        return add(holder, type, type.is(ResourceTypes.RAGE.getKey()) ? amount * Effects.rageGained(holder) : amount);
     }
 
     /**

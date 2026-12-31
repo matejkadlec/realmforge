@@ -562,6 +562,12 @@ class AreaEffectDef(StrictModel):
     affects: Literal["enemies", "allies"] = Field(
         default="enemies", description="Whom its effects act on: the caster's enemies or its allies."
     )
+    kin: ResourceId | None = Field(
+        default=None,
+        description="An entity type tag, e.g. realmforge:stone_creatures: with affects: allies, its effects act on "
+        "the entities of the tag in the caster's sight, not on the caster itself, instead of on its team (RLM-754: a mob has no team; "
+        "the Hewn Chanter's Stone Ward).",
+    )
     effects: list[EntityEffectDef] = Field(
         min_length=1, description="What it does to each entity inside each time it acts, in order."
     )
@@ -570,6 +576,12 @@ class AreaEffectDef(StrictModel):
         description='The colour of the ring of dust that shows its edge, "#RRGGBB"; without it, a ring of purple '
         "sparks (until C6, RLM-29).",
     )
+
+    @model_validator(mode="after")
+    def _kin_are_allies(self) -> AreaEffectDef:
+        if self.kin is not None and self.affects != "allies":
+            raise ValueError("kin names whom an area helps: give it affects: allies")
+        return self
 
     @model_validator(mode="after")
     def _ticks(self) -> AreaEffectDef:

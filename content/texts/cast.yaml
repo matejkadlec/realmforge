@@ -37,6 +37,9 @@ texts:
   # A stun (C4) keeps every spell but Will To Survive from being cast.
   stunned:
     en_us: You are stunned
+  # A silence (Silenced, RLM-754) keeps every spell but Will To Survive from being cast; weapons still work.
+  silenced:
+    en_us: You are silenced
   # A melee spell without a melee weapon in the main hand (Matěj, 2026-10-29, RLM-499).
   no_melee_weapon:
     en_us: You need a melee weapon in your main hand

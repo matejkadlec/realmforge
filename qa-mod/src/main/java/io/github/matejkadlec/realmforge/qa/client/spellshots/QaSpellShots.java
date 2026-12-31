@@ -206,6 +206,15 @@ public final class QaSpellShots {
             new Scene("stone-forming", List.of(NO_MOBS, CHANTER, VILLAGER.replace("~ ~ ~5", "~2 ~ ~7")),
                     "execute as @e[type=realmforge:hewn_chanter,limit=1] run qa spell cast realmforge:stoneform "
                             + "@e[type=minecraft:villager,limit=1,sort=nearest]", 44, false),
+            // Status effects (RLM-754): the stone a petrified mob and player are drawn in, and a silenced player's bar.
+            new Scene("status-petrified-mob", List.of(NO_MOBS, VILLAGER),
+                    "effect give @e[type=minecraft:villager,distance=..16] realmforge:petrified 10", 20, 10, View.FLIGHT,
+                    40, 0),
+            new Scene("status-petrified-player", List.of(NO_MOBS), "effect give @s realmforge:petrified 3", 20, 10,
+                    View.HANDS, 90, 0),
+            new Scene("status-silenced-before", List.of(NO_MOBS), "effect clear @s", 20, 10, View.EYES, 70, 0, true),
+            new Scene("status-silenced", List.of(NO_MOBS), "effect give @s realmforge:silenced 10", 20, 10, View.EYES,
+                    70, 0, true),
             // The arms' animations (RLM-641). An instant spell's push: 10 ticks, with no cast bar.
             Scene.animation("instant", ICE_BARRIER, 16, 1, false),
             Scene.animation("instant", ICE_BARRIER, 16, 1, true),

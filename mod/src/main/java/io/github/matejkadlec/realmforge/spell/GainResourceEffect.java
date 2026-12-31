@@ -37,7 +37,7 @@ public record GainResourceEffect(Holder<ResourceType> resource, double amount, d
     @Override
     public void apply(EffectContext context, SpellTarget target) {
         if (context.caster() instanceof Player player && player.isAlive()) {
-            Resources.add(player, resource, amountAt(context.spellLevel()));
+            Resources.gain(player, resource, amountAt(context.spellLevel()));
         }
     }
 }

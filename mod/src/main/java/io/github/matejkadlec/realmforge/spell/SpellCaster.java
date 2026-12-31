@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
  *   <li>the spell does not exist;</li>
  *   <li>a player casts an {@code npc_only} spell, or one their spellbook does not know;</li>
  *   <li>a cast-time or channelled spell of the caster is still in progress;</li>
- *   <li>the caster is stunned, and the spell is not one cast while stunned (C4);</li>
+ *   <li>the caster is stunned or silenced (RLM-754), and the spell is not one cast while stunned (C4);</li>
  *   <li>the spell's own cooldown runs, or the global cooldown runs and the spell is on it;</li>
  *   <li>a player lacks what the spell needs in hand: a melee weapon in the main hand, a shield in either hand
  *   ({@link SpellRequirement}, RLM-499);</li>
@@ -157,6 +157,9 @@ public final class SpellCaster {
         }
         if (!value.castableWhileStunned() && Effects.isStunned(caster)) {
             return CastResult.refused(CastFailure.STUNNED);
+        }
+        if (!value.castableWhileStunned() && Effects.isSilenced(caster)) {
+            return CastResult.refused(CastFailure.SILENCED);
         }
         long now = serverLevel.getGameTime();
         if (state.isOnCooldown(spell.key(), now)) {

@@ -25,7 +25,8 @@ public final class GeneratedMobExpectations {
 
     /**
      * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its
-     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet).
+     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), and the
+     * effect it gives itself once below a share of its health (RLM-754).
      */
     public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,
             double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,
@@ -34,7 +35,8 @@ public final class GeneratedMobExpectations {
             String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,
             String deathParticles,
             List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,
-            double handsAhead, double handsUp) {
+            double handsAhead, double handsUp, String enrageEffect, double enrageBelow,
+            int enrageLevel) {
     }
 
     public static final List<MobExpectation> MOBS = List.of(
@@ -58,7 +60,8 @@ public final class GeneratedMobExpectations {
                             new DropExpectation("realmforge:sun_signet_shard", 1, 1, 1.0, 0, 0.0),
                             new DropExpectation("realmforge:ice_signet_shard", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
-                    2.5439, 5.0312),
+                    2.5439, 5.0312,
+                    "", 0.0, 0),
             new MobExpectation(
                     "realmforge:hewn_chanter",
                     "entity.realmforge.hewn_chanter",
@@ -68,7 +71,7 @@ public final class GeneratedMobExpectations {
                     0.25, 24.0, 0.0,
                     "stroll",
                     20, 0.0,
-                    List.of("realmforge:stoneform"),
+                    List.of("realmforge:stone_ward", "realmforge:stoneform"),
                     2.0, 1.5,
                     "realmforge:entity.hewn_chanter.ambient", "realmforge:entity.hewn_chanter.hurt", "realmforge:entity.hewn_chanter.death",
                     "", true, "",
@@ -79,7 +82,8 @@ public final class GeneratedMobExpectations {
                             new DropExpectation("realmforge:vaultstone", 1, 3, 1.0, 1, 0.0),
                             new DropExpectation("realmforge:arcane_dust", 0, 1, 1.0, 1, 0.0)),
                     List.of(),
-                    1.1908, 3.0),
+                    1.1908, 3.0,
+                    "", 0.0, 0),
             new MobExpectation(
                     "realmforge:hewn_sentinel",
                     "entity.realmforge.hewn_sentinel",
@@ -107,7 +111,8 @@ public final class GeneratedMobExpectations {
                             new VariantExpectation("topaz", 1, "realmforge:entities/hewn_sentinel/topaz",
                                     List.of(new DropExpectation("realmforge:vaultstone_bricks", 1, 2, 0.75, 1, 0.0),
                                     new DropExpectation("realmforge:topaz", 1, 1, 0.2, 0, 0.05)))),
-                    1.5155, 3.0),
+                    1.5155, 3.0,
+                    "realmforge:enraged", 0.3, 2),
             new MobExpectation(
                     "realmforge:test_titan",
                     "entity.realmforge.test_titan",
@@ -126,7 +131,8 @@ public final class GeneratedMobExpectations {
                     "realmforge:entities/test_titan",
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
-                    1.6238, 3.1875));
+                    1.6238, 3.1875,
+                    "", 0.0, 0));
 
     private GeneratedMobExpectations() {
     }

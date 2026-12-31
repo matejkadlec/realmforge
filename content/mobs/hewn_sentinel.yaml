@@ -18,6 +18,8 @@ attributes:
   follow_range: 20
   knockback_resistance_percent: 60
 melee: {attack_interval_seconds: 1.5, knock_up_blocks: 0.5}
+# Once in its life, on its last strength (RLM-754): Enraged II, 25 % more damage and 15 % faster until it dies.
+enrage: {effect: realmforge:enraged, level: 2, below_health_percent: 30}
 sounds:
   ambient: realmforge:entity.hewn_sentinel.ambient
   hurt: realmforge:entity.hewn_sentinel.hurt

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../tools/schemas/effects.schema.json
+# No spells (RLM-754, table B): a cast in progress breaks off, a new one is refused, and weapons, food and potions still
+# work. Will To Survive, which may be cast while stunned, may be cast here too and breaks it. On a boss it lasts half as
+# long, and then the boss is immune to it for 10 s, the rule of Stunned and Frozen (RLM-615). The Ominous Chief will cast
+# it (RLM-321).
+id: silenced
+name: {en_us: Silenced}
+category: harmful
+color: "#4F6FB0"
+silence: true
+on_bosses: {duration_percent: 50, immunity: realmforge:silenced_immunity, immunity_seconds: 10}

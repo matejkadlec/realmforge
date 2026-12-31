@@ -151,7 +151,9 @@ class CasterDef(StrictModel):
 
     spells: UniqueResourceIds = Field(
         min_length=1,
-        description="Its spells, by id (realmforge:<id>), most important first. Each targets an enemy.",
+        description="Its spells, by id (realmforge:<id>), most important first. Each targets an enemy, or is an area "
+        "round itself that helps its kin (an area's kin, RLM-754), which it casts only while one near it lacks the "
+        "help; at least one targets an enemy.",
     )
     kiting: KitingDef | None = Field(
         default=None, description="Its step between two casts; without it, it stands where it cast."
@@ -180,6 +182,25 @@ class MeleeDef(StrictModel):
                 f"attack_interval_seconds is {MIN_ATTACK_INTERVAL:g} to {MAX_ATTACK_INTERVAL:g} seconds"
             )
         return self
+
+
+class EnrageDef(StrictModel):
+    """An effect the mob gives itself once in its life, when its health falls below a share (RLM-754; the Hewn
+    Sentinel's Enraged). It lasts until the mob dies."""
+
+    effect: ResourceId = Field(description="The status effect it gets, e.g. realmforge:enraged.")
+    below_health_percent: float = Field(
+        gt=0,
+        lt=100,
+        allow_inf_nan=False,
+        description="The share of its max health below which it gets the effect, in percent.",
+    )
+    level: int = Field(
+        default=1,
+        ge=1,
+        le=10,
+        description="The effect's level, 1 for the first (the Hewn Sentinel: 2, Enraged II).",
+    )
 
 
 class DropCountDef(StrictModel):
@@ -353,6 +374,11 @@ class MobDef(StrictModel):
     caster: CasterDef | None = Field(
         default=None, description="A caster's spells and steps; only for archetype caster."
     )
+    enrage: EnrageDef | None = Field(
+        default=None,
+        description="An effect it gives itself once, when its health falls below a share (RLM-754). Not for a boss, "
+        "whose phases do that.",
+    )
     sounds: MobSoundsDef = Field(default=MobSoundsDef(), description="Its sounds.")
     death_particles: ResourceId | None = Field(
         default=None,
@@ -380,6 +406,8 @@ class MobDef(StrictModel):
             raise ValueError("melee is only for archetypes melee and boss, not caster")
         if self.archetype == "caster" and self.sounds.attack is not None:
             raise ValueError("sounds.attack is only for archetypes melee and boss: a caster never swings")
+        if self.archetype == BOSS and self.enrage is not None:
+            raise ValueError("a boss has phases instead of enrage (content/bosses/)")
         if self.archetype == BOSS and "idle" in self.model_fields_set:
             raise ValueError("a boss guards its arena: leave idle out")
         ids = [variant.id for variant in self.variants]

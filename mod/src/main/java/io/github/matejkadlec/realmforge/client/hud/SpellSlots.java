@@ -20,7 +20,8 @@ import net.minecraft.util.ARGB;
  * the cooldown sweep ({@link CooldownSweep}) with the seconds left of a long cooldown, a gold frame while it is being
  * cast, and the slot's key in the corner. A spell usable only in its window (RLM-540: Overpower, Victory Rush) is greyed out while the
  * window is closed, and glows with the seconds left in its lower corner while it is open; a spell with a target health
- * condition (Execute, RLM-543) the same while the player's current target meets it, without seconds. An aura spell that
+ * condition (Execute, RLM-543) the same while the player's current target meets it, without seconds. While the
+ * player is silenced (RLM-754), every spell but Will To Survive is dark grey in a grey frame. An aura spell that
  * is on (RLM-595) has a bright green frame inside its own, grey-green while its weapon condition pauses it.
  */
 public final class SpellSlots {
@@ -35,6 +36,8 @@ public final class SpellSlots {
     private static final int UNAFFORDABLE = 0x903048C8;
     /** A closed window (RLM-540): grey over the slot. */
     private static final int WINDOW_CLOSED = 0xA0303030;
+    /** A silenced player's spell (RLM-754): so dark a grey that only a trace of the icon is left. */
+    private static final int SILENCED = 0xC8262626;
     /** An aura that is on (RLM-595): a bright green frame two pixels wide inside the school's. */
     private static final int AURA_ON = 0xFF7CFF5C;
     /** An aura that is on but paused by its weapon condition: the same frame, dimmed to grey-green. */
@@ -104,14 +107,17 @@ public final class SpellSlots {
                 label(graphics, font, Component.literal(seconds), x + size / 2 + 1 - font.width(seconds) / 2, textY, 1,
                         COOLDOWN_TEXT);
             }
+            if (slot.silenced()) {
+                graphics.fill(x + 1, y + 1, x + size - 1, y + size - 1, SILENCED);
+            }
         }
-        frame(graphics, x, y, size, cut, slot.casting() ? CASTING_FRAME : frame);
+        frame(graphics, x, y, size, cut, slot.casting() ? CASTING_FRAME : slot.silenced() ? EMPTY_FRAME : frame);
         if (slot.aura() == SpellBarView.AuraState.ON || slot.aura() == SpellBarView.AuraState.PAUSED) {
             int aura = slot.aura() == SpellBarView.AuraState.ON ? AURA_ON : AURA_PAUSED;
             graphics.outline(x + 1, y + 1, size - 2, size - 2, aura);
             graphics.outline(x + 2, y + 2, size - 4, size - 4, aura);
         }
-        if (slot.windowTicks() > 0) {
+        if (slot.windowTicks() > 0 && !slot.silenced()) {
             graphics.outline(x + 1, y + 1, size - 2, size - 2, WINDOW_GLOW);
             // A target health condition (Execute) glows while the target meets it: no seconds to count down.
             if (spell.flatMap(value -> value.conditions().window()).isPresent()) {

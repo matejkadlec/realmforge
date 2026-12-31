@@ -1307,6 +1307,8 @@ def _check_spells(content: Content, universe: IdUniverse) -> list[Problem]:
                 problems += _check_projectile(entry.source, path, effect, mob_tags, universe)
             if effect.type == CONE:
                 problems += _check_cone(entry.source, path, effect, universe)
+            if effect.type == AREA and effect.kin is not None:
+                problems += _check_kin(entry.source, path, effect.kin, mob_tags, universe)
             if (
                 effect.type == MELEE
                 and effect.sound is not None
@@ -1720,6 +1722,15 @@ def _check_bonus_placeholder(
     return problems
 
 
+def _check_kin(source: str, path: str, kin: str, mob_tags: set[str], universe: IdUniverse) -> list[Problem]:
+    """An area's kin (RLM-754) are a tag that our mobs fill or another entity type tag that exists (illagers)."""
+    if kin in mob_tags or universe.contains_tag(ENTITY_TYPE_REGISTRY, kin):
+        return []
+    return [
+        Problem(source, f"{path}.kin", f"no mob in content/mobs/ is tagged {kin}, nor does such a tag exist")
+    ]
+
+
 def _check_projectile(
     source: str, path: str, projectile: BaseModel, mob_tags: set[str], universe: IdUniverse
 ) -> list[Problem]:
@@ -1941,6 +1952,16 @@ ENTITY_TEXT_GROUP = "entity"
 # The targeting types a mob's AI casts with: at its target, or at a player it picks itself (architecture 11.2).
 MOB_SPELL_TARGETING = (ENEMY, CURRENT_TARGET, RANDOM_PLAYER, FARTHEST_PLAYER)
 
+
+def _helps_kin(spell: SpellDef) -> bool:
+    """Whether the spell is an area round its caster that helps its kin (RLM-754: Stone Ward), and nothing else."""
+    return (
+        spell.targeting.type == SELF
+        and bool(spell.effects)
+        and all(effect.type == AREA and effect.kin is not None for effect in spell.effects)
+    )
+
+
 # A melee spell's reach (``melee: true``, RLM-399) when no caster is at hand: vanilla's default melee reach, a mob's.
 DEFAULT_MELEE_REACH = 3.0
 
@@ -1954,7 +1975,7 @@ def _reach(targeting: object) -> float:
 def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
     """A mob's loot (its own and its variants') names items that exist and are worth having (no trash loot, principle
     10), its sounds and death particles exist, and a caster's spells exist, target an enemy and reach farther than one
-    step of its kiting."""
+    step of its kiting, or help its kin round it (RLM-754), and the effect it enrages with exists."""
     problems: list[Problem] = []
     spells = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
     # content/texts/entity.yaml names the hand-written entity types (the spell entities) with the same keys.
@@ -2008,13 +2029,30 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
                     entry.source, "death_particles", _unknown(mob.death_particles, BLOCK_REGISTRY, universe)
                 )
             )
+        if mob.enrage is not None and not universe.contains(MOB_EFFECT_REGISTRY, mob.enrage.effect):
+            problems.append(
+                Problem(
+                    entry.source, "enrage.effect", _unknown(mob.enrage.effect, MOB_EFFECT_REGISTRY, universe)
+                )
+            )
         if mob.caster is None:
             continue
+        cast = [spells[spell_id] for spell_id in mob.caster.spells if spell_id in spells]
+        if cast and all(_helps_kin(spell) for spell in cast):
+            problems.append(
+                Problem(
+                    entry.source,
+                    "caster.spells",
+                    "every spell helps its kin: a caster needs one that targets an enemy, whose range it fights at",
+                )
+            )
         for n, spell_id in enumerate(mob.caster.spells):
             path = f"caster.spells.{n}"
             spell = spells.get(spell_id)
             if spell is None:
                 problems.append(Problem(entry.source, path, _unknown(spell_id, SPELL_REGISTRY, universe)))
+                continue
+            if _helps_kin(spell):
                 continue
             if spell.targeting.type not in MOB_SPELL_TARGETING:
                 problems.append(
@@ -2022,7 +2060,7 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
                         entry.source,
                         path,
                         f"{spell_id} targets {spell.targeting.type}; a mob casts at an enemy: "
-                        f"{', '.join(MOB_SPELL_TARGETING)}",
+                        f"{', '.join(MOB_SPELL_TARGETING)}, or helps its kin with an area round itself",
                     )
                 )
             elif mob.caster.kiting is not None and _reach(spell.targeting) <= mob.caster.kiting.step_blocks:

@@ -827,8 +827,18 @@ def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
         f"            new CustomMobSpec.Melee({seconds_to_ticks(melee.attack_interval_seconds)}, "
         f"{_double(melee.knock_up_blocks)}),\n"
         f"            List.of({spells}), {kiting},\n"
-        f"            List.of({variants}),\n"
+        f"            List.of({variants}), {_enrage(mob)},\n"
         f"            new CustomMobSpec.Hands({_double(ahead)}, {_double(up)}))"
+    )
+
+
+def _enrage(mob: MobDef) -> str:
+    """The effect ``mob`` gives itself once below a share of its health (RLM-754), as Java."""
+    if mob.enrage is None:
+        return "Optional.empty()"
+    return (
+        f"Optional.of(CustomMobSpec.Enrage.of({string_literal(mob.enrage.effect)}, "
+        f"{_double(percent_to_fraction(mob.enrage.below_health_percent))}, {mob.enrage.level}))"
     )
 
 
@@ -999,7 +1009,10 @@ def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
         f"                    {string_literal(mob_loot_table(mob.id))},\n"
         f"                    {_drops(mob.loot, '                            ')},\n"
         f"                    List.of({chr(10) + variants if variants else ''}),\n"
-        f"                    {_double(ahead)}, {_double(up)})"
+        f"                    {_double(ahead)}, {_double(up)},\n"
+        f"                    {_string(mob.enrage.effect if mob.enrage else None)}, "
+        f"{_double(percent_to_fraction(mob.enrage.below_health_percent) if mob.enrage else 0)}, "
+        f"{mob.enrage.level if mob.enrage else 0})"
     )
 
 
@@ -1031,7 +1044,8 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "\n"
         "    /**\n"
         "     * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its\n"
-        "     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet).\n"
+        "     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), and the\n"
+        "     * effect it gives itself once below a share of its health (RLM-754).\n"
         "     */\n"
         "    public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,\n"
         "            double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,\n"
@@ -1040,7 +1054,8 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "            String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,\n"
         "            String deathParticles,\n"
         "            List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,\n"
-        "            double handsAhead, double handsUp) {\n"
+        "            double handsAhead, double handsUp, String enrageEffect, double enrageBelow,\n"
+        "            int enrageLevel) {\n"
         "    }\n"
         "\n"
         f"    public static final List<MobExpectation> MOBS = {mobs};\n"

@@ -125,14 +125,8 @@ public final class SpellArea extends Entity {
 
     /** Runs the area's effects on every entity inside it that it affects. */
     private void pulse(ServerLevel level, EffectContext context, AreaEffect area) {
-        LivingEntity caster = context.caster();
-        double radius = area.radius();
         Vec3 middle = position();
-        AABB box = new AABB(middle.x - radius, middle.y - BELOW, middle.z - radius, middle.x + radius,
-                middle.y + ABOVE, middle.z + radius);
-        List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity.isAlive()
-                && !entity.isSpectator() && affects(caster, entity, area.affects())
-                && reaches(middle, radius, entity));
+        List<LivingEntity> inside = inside(level, context.caster(), middle, area);
         EffectContext through = context.through(level, this);
         for (LivingEntity entity : inside) {
             Vec3 out = entity.position().subtract(middle);
@@ -154,7 +148,46 @@ public final class SpellArea extends Entity {
                 && hitbox.maxY > middle.y - BELOW && hitbox.minY < middle.y + ABOVE;
     }
 
-    /** Whether an area of {@code caster}'s that affects {@code affects} acts on {@code entity}. */
+    /** Whom {@code area} of {@code caster}'s acts on round {@code middle} now. */
+    private static List<LivingEntity> inside(ServerLevel level, LivingEntity caster, Vec3 middle, AreaEffect area) {
+        double radius = area.radius();
+        AABB box = new AABB(middle.x - radius, middle.y - BELOW, middle.z - radius, middle.x + radius,
+                middle.y + ABOVE, middle.z + radius);
+        return level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity.isAlive() && !entity.isSpectator()
+                && affects(caster, entity, area) && reaches(middle, radius, entity));
+    }
+
+    /**
+     * Whether {@code spell} is an area round its caster that helps its kin (RLM-754: Stone Ward), which a mob casts
+     * only while {@link #hasKinToHelp someone needs it}.
+     */
+    public static boolean helpsKin(Spell spell) {
+        return spell.targeting() instanceof SelfTargeting && !spell.effects().isEmpty() && spell.effects().stream()
+                .allMatch(effect -> effect instanceof AreaEffect area && area.kin().isPresent());
+    }
+
+    /**
+     * Whether {@code caster}'s {@code spell}, which {@link #helpsKin helps its kin}, would give one of them near it a
+     * status effect that it lacks. A mob asks it before it begins the cast.
+     */
+    public static boolean hasKinToHelp(LivingEntity caster, Spell spell) {
+        return caster.level() instanceof ServerLevel level && spell.effects().stream()
+                .filter(AreaEffect.class::isInstance).map(AreaEffect.class::cast)
+                .anyMatch(area -> inside(level, caster, caster.position(), area).stream()
+                        .anyMatch(kin -> area.effects().stream().anyMatch(effect ->
+                                !(effect instanceof ApplyEffectEffect applied) || !kin.hasEffect(applied.effect()))));
+    }
+
+    /** Whether {@code area} of {@code caster}'s acts on {@code entity}. */
+    private static boolean affects(LivingEntity caster, LivingEntity entity, AreaEffect area) {
+        if (area.kin().isPresent()) {
+            // In the caster's sight: a mob neither wards through a wall nor begins a cast for someone behind one.
+            return entity != caster && entity.is(area.kin().get()) && caster.hasLineOfSight(entity);
+        }
+        return affects(caster, entity, area.affects());
+    }
+
+    /** Whether an area of {@code caster}'s that affects {@code affects}, without kin, acts on {@code entity}. */
     static boolean affects(LivingEntity caster, LivingEntity entity, AreaEffect.Affects affects) {
         boolean allied = Targets.allied(caster, entity);
         return affects == AreaEffect.Affects.ALLIES

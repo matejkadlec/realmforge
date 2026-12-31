@@ -102,7 +102,7 @@ public final class Rage {
 
     private static void gain(LivingEntity holder, double rage) {
         if (rage > 0 && holder.isAlive()) {
-            Resources.add(holder, ResourceTypes.RAGE, rage);
+            Resources.gain(holder, ResourceTypes.RAGE, rage);
         }
     }
 }

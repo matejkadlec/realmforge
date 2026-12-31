@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.spell;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.matejkadlec.realmforge.Realmforge;
@@ -64,10 +65,31 @@ class SpellBarViewTest {
         SpellBarView view = SpellBarView.of(on, combat, 1000, key -> Optional.of(aura()), 0.5, 10);
         assertEquals(SpellBarView.AuraState.ON, view.slots().get(0).aura());
         assertEquals(0.5F, view.slots().get(0).cooldown(), 1e-6, "half of the 3 minutes, Cooldown Reduction or not");
-        SpellBarView paused = SpellBarView.of(on, combat, 1000, key -> Optional.of(aura()), 0, 10, aura -> false);
+        SpellBarView paused = SpellBarView.of(on, combat, 1000, key -> Optional.of(aura()), 0, 10, aura -> false,
+                false);
         assertEquals(SpellBarView.AuraState.PAUSED, paused.slots().get(0).aura());
         assertEquals(SpellBarView.AuraState.NONE, SpellBarView.of(new Spellbook(Map.of(BOLT, 1), Map.of(0, BOLT)),
                 combat, 1000, key -> Optional.of(spell(key)), 0, 10).slots().get(0).aura(), "an active spell");
+    }
+
+    /** RLM-754: a silence greys out every spell but one castable while stunned (Will To Survive). */
+    @Test
+    void aSilenceMarksEverySpellButOneCastableWhileStunned() {
+        ResourceKey<Spell> survive = ResourceKey.create(SpellRegistries.SPELL, Realmforge.id("survive"));
+        Spell breaksFree = new Spell("n", "d", Optional.empty(), Scaling.SPELL_POWER, SelfTargeting.INSTANCE,
+                SpellCast.INSTANT, Optional.empty(), 0, Spell.DEFAULT_GLOBAL_COOLDOWN_TICKS, 1, CritRule.DEFAULT, false,
+                List.of(), true, List.of(), Optional.empty(), SpellConditions.NONE, 0, Optional.empty());
+        Spellbook book = new Spellbook(Map.of(BOLT, 1, STANCE, 1, survive, 1),
+                Map.of(0, BOLT, 1, STANCE, Spellbook.RACIAL_SLOT, survive));
+        Map<ResourceKey<Spell>, Spell> spells = Map.of(BOLT, spell(BOLT), STANCE, aura(), survive, breaksFree);
+        for (boolean silenced : new boolean[] {true, false}) {
+            List<SpellBarView.Slot> slots = SpellBarView.of(book, new CombatState(), 0,
+                    key -> Optional.of(spells.get(key)), 0, 10, aura -> true, silenced).slots();
+            assertEquals(silenced, slots.get(0).silenced(), "a bolt");
+            assertEquals(silenced, slots.get(1).silenced(), "an aura");
+            assertFalse(slots.get(Spellbook.RACIAL_SLOT).silenced(), "Will To Survive");
+            assertFalse(slots.get(2).silenced(), "an empty slot");
+        }
     }
 
     @Test

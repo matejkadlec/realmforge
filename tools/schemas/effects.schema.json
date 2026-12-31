@@ -1,8 +1,41 @@
 {
   "$defs": {
+    "DamageTakenDef": {
+      "additionalProperties": false,
+      "description": "A share of the damage its holder takes (RLM-754), after armor and resistances. With ``hits`` it is a ward\n(Stone Ward): only an attacker's hits that land are lowered and counted, never the ticks of a damage over time nor\nthe world's damage, and it ends after the last of them. Without ``hits`` (Petrified) it lowers every damage.",
+      "properties": {
+        "hits": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The hits it lowers before it ends (Stone Ward: 3); applying it again starts the count again. Without it, it lowers all damage as long as it lasts.",
+          "title": "Hits"
+        },
+        "percent": {
+          "description": "How much of the damage its holder still takes, in percent (Stone Ward and Petrified: 50).",
+          "exclusiveMaximum": 100,
+          "minimum": 0,
+          "title": "Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "percent"
+      ],
+      "title": "DamageTakenDef",
+      "type": "object"
+    },
     "EffectModifierDef": {
       "additionalProperties": false,
-      "description": "An attribute modifier the effect gives while it lasts. The amount is the first level's: vanilla multiplies it\nby the amplifier + 1, so Slowness II (amplifier 1) slows twice as much as Slowness I, unless ``per_amplifier`` (or\n``per_amplifier_percent``) gives what each level above the first adds instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on\none of our stats takes its unit.",
+      "description": "An attribute modifier the effect gives while it lasts. The amount is the first level's: vanilla multiplies it\nby the amplifier + 1, so Slowness II (amplifier 1) slows twice as much as Slowness I, unless ``per_amplifier`` (or\n``per_amplifier_percent``) gives what each level above the first adds, or ``higher_levels_percent`` lists every\nlevel's own amount, instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on\none of our stats takes its unit.",
       "properties": {
         "amount": {
           "anyOf": [
@@ -35,6 +68,15 @@
           "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
           "title": "Attribute",
           "type": "string"
+        },
+        "higher_levels_percent": {
+          "description": "The amounts of the levels above the first, in percent, for an amount_percent whose levels follow no rule (RLM-754; Rallied: amount_percent 10, then [20, 40, 80]). A level above the last keeps the last.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 20,
+          "title": "Higher Levels Percent",
+          "type": "array"
         },
         "operation": {
           "description": "How the amount applies (vanilla's attribute modifier operations).",
@@ -251,6 +293,24 @@
       "title": "Color",
       "type": "string"
     },
+    "damage_taken": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DamageTakenDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Its holder takes only a share of the damage, of a number of hits or of all of it (RLM-754; Stone Ward, Petrified)."
+    },
+    "disarm": {
+      "default": false,
+      "description": "A disarm (RLM-754; Disarmed): its holder's weapon hits, melee and projectiles, all miss, with the \"Miss!\" of a dodged hit; its spells hit, physical ones too. Harmful only.",
+      "title": "Disarm",
+      "type": "boolean"
+    },
     "id": {
       "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
       "maxLength": 64,
@@ -276,7 +336,10 @@
     "look": {
       "anyOf": [
         {
-          "const": "ice",
+          "enum": [
+            "ice",
+            "stone"
+          ],
           "type": "string"
         },
         {
@@ -284,7 +347,7 @@
         }
       ],
       "default": null,
-      "description": "How clients draw its holder: ice covers its body in Packed Ice and makes it shiver (Frozen, RLM-539).",
+      "description": "How clients draw its holder: ice covers its body in Packed Ice and makes it shiver (Frozen, RLM-539); stone covers it in stone (Petrified, RLM-754).",
       "title": "Look"
     },
     "modifiers": {
@@ -298,6 +361,12 @@
     "name": {
       "$ref": "#/$defs/LocalizedText",
       "description": "The effect's name, shown with its icon."
+    },
+    "no_sprint": {
+      "default": false,
+      "description": "Its holder cannot sprint (RLM-754; Weight of Stone). Harmful only.",
+      "title": "No Sprint",
+      "type": "boolean"
     },
     "on_bosses": {
       "anyOf": [
@@ -322,6 +391,27 @@
       ],
       "default": null,
       "description": "Damage or healing at the end of every interval while it lasts."
+    },
+    "rage_gained_percent": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The share of the rage it would gain that its holder gains, in percent (RLM-754; Dampened: 50). Harmful only. Mana regeneration is a stat: lower it with a modifier.",
+      "title": "Rage Gained Percent"
+    },
+    "silence": {
+      "default": false,
+      "description": "A silence (RLM-754; Silenced): its holder casts no spell, and a cast in progress is interrupted; weapons, food and potions still work. Harmful only.",
+      "title": "Silence",
+      "type": "boolean"
     },
     "stacks": {
       "anyOf": [

@@ -71,6 +71,21 @@ public final class Effects {
         return Stuns.isStun(effect);
     }
 
+    /** Whether {@code entity} is silenced now ({@link Hindrances}, RLM-754). */
+    public static boolean isSilenced(LivingEntity entity) {
+        return Hindrances.isSilenced(entity);
+    }
+
+    /** Whether {@code effect} is a silence ({@link Hindrances}, RLM-754). */
+    public static boolean isSilence(Holder<MobEffect> effect) {
+        return Hindrances.isSilence(effect);
+    }
+
+    /** The share of the rage it would gain that {@code entity} gains now, 1 for all of it (RLM-754: Dampened). */
+    public static double rageGained(LivingEntity entity) {
+        return Hindrances.rageGained(entity);
+    }
+
     /** Who applied {@code effect} to {@code entity}, while it has the effect and a spell applied it. */
     public static Optional<EffectSource> source(LivingEntity entity, Holder<MobEffect> effect) {
         if (!entity.hasEffect(effect)) {

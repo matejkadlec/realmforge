@@ -19,6 +19,9 @@ from realmforge_tools.schema.spell_school import HexColor
 
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
+# A share its holder keeps of something, in percent: less than all of it.
+Share = Annotated[float, Field(ge=0, lt=100, allow_inf_nan=False)]
+
 # What a stun's modifiers bring to a halt (C4): walking and jumping.
 STUN_STOPS: tuple[str, ...] = ("minecraft:movement_speed", "minecraft:jump_strength")
 
@@ -36,7 +39,8 @@ MAX_INTERVAL_SECONDS = 10.0
 class EffectModifierDef(CharacterModifierDef):
     """An attribute modifier the effect gives while it lasts. The amount is the first level's: vanilla multiplies it
     by the amplifier + 1, so Slowness II (amplifier 1) slows twice as much as Slowness I, unless ``per_amplifier`` (or
-    ``per_amplifier_percent``) gives what each level above the first adds instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on
+    ``per_amplifier_percent``) gives what each level above the first adds, or ``higher_levels_percent`` lists every
+    level's own amount, instead (NeoForge's attribute curve). Units follow the stat rules: multiplied operations take ``amount_percent``; ``add_value`` on
     one of our stats takes its unit."""
 
     per_amplifier: FiniteNumber | None = Field(
@@ -47,6 +51,12 @@ class EffectModifierDef(CharacterModifierDef):
     per_amplifier_percent: FiniteNumber | None = Field(
         default=None, description="per_amplifier in percent, for an amount_percent."
     )
+    higher_levels_percent: list[FiniteNumber] = Field(
+        default_factory=list,
+        max_length=20,
+        description="The amounts of the levels above the first, in percent, for an amount_percent whose levels follow "
+        "no rule (RLM-754; Rallied: amount_percent 10, then [20, 40, 80]). A level above the last keeps the last.",
+    )
 
     @model_validator(mode="after")
     def _per_amplifier(self) -> EffectModifierDef:
@@ -56,6 +66,10 @@ class EffectModifierDef(CharacterModifierDef):
             raise ValueError("the amount is amount_percent: write its growth as per_amplifier_percent")
         if self.per_amplifier_percent is not None and not self.is_percent:
             raise ValueError("the amount is amount: write its growth as per_amplifier")
+        if self.higher_levels_percent and not self.is_percent:
+            raise ValueError("higher_levels_percent goes with an amount_percent")
+        if self.higher_levels_percent and self.game_per_amplifier is not None:
+            raise ValueError("set at most one of higher_levels_percent and a per_amplifier")
         return self
 
     @property
@@ -65,8 +79,15 @@ class EffectModifierDef(CharacterModifierDef):
             return self.per_amplifier_percent / 100
         return self.per_amplifier
 
+    @property
+    def game_levels(self) -> list[float]:
+        """Every level's own amount, in game units; just the first without ``higher_levels_percent``."""
+        return [self.game_amount, *(percent / 100 for percent in self.higher_levels_percent)]
+
     def game_amount_at(self, amplifier: int) -> float:
         """The amount at ``amplifier`` (0 for the first level), as the game gives it."""
+        if self.higher_levels_percent:
+            return self.game_levels[min(amplifier, len(self.higher_levels_percent))]
         per_amplifier = self.game_per_amplifier
         if per_amplifier is None:
             return self.game_amount * (amplifier + 1)
@@ -147,6 +168,21 @@ class OnBossesDef(StrictModel):
         return self
 
 
+class DamageTakenDef(StrictModel):
+    """A share of the damage its holder takes (RLM-754), after armor and resistances. With ``hits`` it is a ward
+    (Stone Ward): only an attacker's hits that land are lowered and counted, never the ticks of a damage over time nor
+    the world's damage, and it ends after the last of them. Without ``hits`` (Petrified) it lowers every damage."""
+
+    percent: Share = Field(
+        description="How much of the damage its holder still takes, in percent (Stone Ward and Petrified: 50)."
+    )
+    hits: Annotated[int, Field(ge=1, le=100)] | None = Field(
+        default=None,
+        description="The hits it lowers before it ends (Stone Ward: 3); applying it again starts the count again. "
+        "Without it, it lowers all damage as long as it lasts.",
+    )
+
+
 class EffectDef(StrictModel):
     """A status effect of ours, ``realmforge:<id>``: harmful, beneficial or neutral, with attribute modifiers, damage
     or healing over time, or both. Its name is the effect's translation, ``effect.realmforge.<id>``, shown in the
@@ -176,10 +212,10 @@ class EffectDef(StrictModel):
         f"new effect of that kind only joins it. Every effect of {BLEEDS_TAG} is a bleed: stacks of {BLEED_SCHOOL} "
         "damage that ignore armor.",
     )
-    look: Literal["ice"] | None = Field(
+    look: Literal["ice", "stone"] | None = Field(
         default=None,
         description="How clients draw its holder: ice covers its body in Packed Ice and makes it shiver (Frozen, "
-        "RLM-539).",
+        "RLM-539); stone covers it in stone (Petrified, RLM-754).",
     )
     breaks_on_damage_percent: Annotated[float, Field(gt=0, le=100, allow_inf_nan=False)] | None = Field(
         default=None,
@@ -202,10 +238,57 @@ class EffectDef(StrictModel):
         "-100 % add_multiplied_total).",
     )
 
+    silence: bool = Field(
+        default=False,
+        description="A silence (RLM-754; Silenced): its holder casts no spell, and a cast in progress is "
+        "interrupted; weapons, food and potions still work. Harmful only.",
+    )
+    damage_taken: DamageTakenDef | None = Field(
+        default=None,
+        description="Its holder takes only a share of the damage, of a number of hits or of all of it (RLM-754; "
+        "Stone Ward, Petrified).",
+    )
+    disarm: bool = Field(
+        default=False,
+        description="A disarm (RLM-754; Disarmed): its holder's weapon hits, melee and projectiles, all miss, with the "
+        '"Miss!" of a dodged hit; its spells hit, physical ones too. Harmful only.',
+    )
+    rage_gained_percent: Share | None = Field(
+        default=None,
+        description="The share of the rage it would gain that its holder gains, in percent (RLM-754; Dampened: 50). "
+        "Harmful only. Mana regeneration is a stat: lower it with a modifier.",
+    )
+    no_sprint: bool = Field(
+        default=False,
+        description="Its holder cannot sprint (RLM-754; Weight of Stone). Harmful only.",
+    )
+
     @model_validator(mode="after")
     def _does_something(self) -> EffectDef:
-        if not self.modifiers and self.periodic is None and self.stacks is None and self.immune_to is None:
-            raise ValueError("an effect gives modifiers, periodic damage or healing, stacks or an immunity")
+        if not (
+            self.modifiers
+            or self.periodic is not None
+            or self.stacks is not None
+            or self.immune_to is not None
+            or self.silence
+            or self.damage_taken is not None
+            or self.disarm
+            or self.rage_gained_percent is not None
+            or self.no_sprint
+        ):
+            raise ValueError(
+                "an effect gives modifiers, periodic damage or healing, stacks, an immunity or one of the rules "
+                "silence, damage_taken, disarm, rage_gained_percent and no_sprint"
+            )
+        hindrances = {
+            "silence": self.silence,
+            "disarm": self.disarm,
+            "rage_gained_percent": self.rage_gained_percent is not None,
+            "no_sprint": self.no_sprint,
+        }
+        hindering = [name for name, given in hindrances.items() if given]
+        if hindering and self.category != "harmful":
+            raise ValueError(f"{', '.join(hindering)}: it hinders its holder, so the effect is harmful")
         if self.immune_to is not None and self.category == "harmful":
             raise ValueError("an immunity protects its holder, so it is beneficial or neutral")
         if self.periodic is not None and self.stacks is not None:

@@ -24,6 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -475,11 +476,12 @@ public final class Casting {
     }
 
     /**
-     * A swing that a stun or death stopped before its hit moment gives half its cost and half its cooldown back (Matěj,
+     * A swing that a stun, a silence (RLM-754) or death stopped before its hit moment gives half its cost and half its cooldown back (Matěj,
      * 2026-10-29: a light penalty, not a full one).
      */
     private static void refundSwing(Running running, CastEnd end, CombatState state) {
-        if (!running.cast().swing() || running.hit || end != CastEnd.STUNNED && end != CastEnd.DIED) {
+        if (!running.cast().swing() || running.hit
+                || end != CastEnd.STUNNED && end != CastEnd.SILENCED && end != CastEnd.DIED) {
             return;
         }
         LivingEntity caster = running.caster();
@@ -654,12 +656,13 @@ public final class Casting {
 
     /**
      * Whether an end makes the interrupt sound (RLM-445: what gathered for a cast-time or channelled spell fades, so the
-     * sound is a fade, not a burst): a stun, a knockback or another cast cutting it. A swing has nothing gathering, and
+     * sound is a fade, not a burst): a stun, a silence, a knockback or another cast cutting it. A swing has nothing gathering, and
      * a death, a logout or a dimension change leaves nobody there to hear it.
      */
     private static boolean fizzles(Running running, CastEnd end) {
         return !running.cast().swing()
-                && (end == CastEnd.STUNNED || end == CastEnd.KNOCKED_BACK || end == CastEnd.CANCELLED);
+                && (end == CastEnd.STUNNED || end == CastEnd.SILENCED || end == CastEnd.KNOCKED_BACK
+                        || end == CastEnd.CANCELLED);
     }
 
     /** Removes Better Combat's disable tag if a cast or an instant spell's animation added it; an operator's own stays. */
@@ -680,10 +683,16 @@ public final class Casting {
         }
     }
 
-    /** A stun (C4) interrupts the cast in progress, whatever its spell. */
+    /** A stun (C4) or a silence (RLM-754) interrupts the cast in progress, whatever its spell. */
     private static void onEffectAdded(MobEffectEvent.Added event) {
-        if (!event.getEntity().level().isClientSide() && Effects.isStun(event.getEffectInstance().getEffect())) {
+        if (event.getEntity().level().isClientSide()) {
+            return;
+        }
+        Holder<MobEffect> effect = event.getEffectInstance().getEffect();
+        if (Effects.isStun(effect)) {
             end(event.getEntity(), CastEnd.STUNNED);
+        } else if (Effects.isSilence(effect)) {
+            end(event.getEntity(), CastEnd.SILENCED);
         }
     }
 

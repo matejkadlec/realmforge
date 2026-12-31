@@ -9,7 +9,7 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 /**
  * Our status effects (architecture 11.4): the generated registrations from {@code content/effects/}, their damage and
  * healing over time at the pace of their first application (RLM-487), the stacks of damage over time spells keep
- * (RLM-539), stuns, immunities (RLM-615), how clients draw their holders, and who applied each one.
+ * (RLM-539), stuns, silences and the other hindrances, shares of damage (RLM-754), immunities (RLM-615), how clients draw their holders, and who applied each one.
  */
 public final class EffectFeature {
     private EffectFeature() {
@@ -31,8 +31,13 @@ public final class EffectFeature {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobEffectEvent.Remove.class, EffectLooks::onEffectRemoved);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobEffectEvent.Expired.class,
                 EffectLooks::onEffectExpired);
+        NeoForge.EVENT_BUS.addListener(MobEffectEvent.Added.class, EffectHits::onEffectAdded);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobEffectEvent.Remove.class, EffectHits::onEffectRemoved);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobEffectEvent.Expired.class, EffectHits::onEffectExpired);
         Stuns.register();
+        Disarms.register();
         DamageBreaks.register();
         Immunities.register();
+        DamageShares.register();
     }
 }

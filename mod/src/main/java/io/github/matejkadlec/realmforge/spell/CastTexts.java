@@ -32,6 +32,7 @@ public final class CastTexts {
             case NO_LINE_OF_SIGHT -> GeneratedTexts.CAST_NO_LINE_OF_SIGHT;
             case NOT_ENOUGH_RESOURCE -> GeneratedTexts.CAST_NOT_ENOUGH_RESOURCE;
             case STUNNED -> GeneratedTexts.CAST_STUNNED;
+            case SILENCED -> GeneratedTexts.CAST_SILENCED;
             case NO_MELEE_WEAPON -> GeneratedTexts.CAST_NO_MELEE_WEAPON;
             case NO_SHIELD -> GeneratedTexts.CAST_NO_SHIELD;
             case PASSIVE -> GeneratedTexts.CAST_PASSIVE;
@@ -50,7 +51,7 @@ public final class CastTexts {
     public static Optional<Component> end(CastEnd end, Optional<Spell> spell) {
         return switch (end) {
             case COMPLETED -> Optional.empty();
-            case KNOCKED_BACK, CANCELLED, DIED, CHANGED_DIMENSION, LOGGED_OUT, STUNNED ->
+            case KNOCKED_BACK, CANCELLED, DIED, CHANGED_DIMENSION, LOGGED_OUT, STUNNED, SILENCED ->
                     Optional.of(Component.translatable(GeneratedTexts.CAST_INTERRUPTED));
             case TARGET_LOST -> Optional.of(Component.translatable(GeneratedTexts.CAST_TARGET_LOST));
             case OUT_OF_RANGE -> Optional.of(failure(CastFailure.OUT_OF_RANGE, spell));

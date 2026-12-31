@@ -19,7 +19,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * Status effects generated from {@code content/effects/} (architecture 11.4): attribute modifiers, damage or
  * healing over time ({@link Periodic}), damage over time kept per caster's spell (stacks), stuns,
- * immunities and their rules on bosses. NeoForge registers attributes before status effects, so a
+ * immunities, their rules on bosses, silences and shares of damage and rage (RLM-754). NeoForge registers attributes before status effects, so a
  * modifier finds its attribute, ours included, when its effect is built.
  */
 public final class GeneratedEffects {
@@ -46,11 +46,38 @@ public final class GeneratedEffects {
                     .modifier("minecraft:movement_speed", "realmforge:effect.cracked_stone.minecraft.movement_speed", 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
                     .modifier("minecraft:armor", "realmforge:effect.cracked_stone.minecraft.armor", -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    /** {@code realmforge:dampened} from {@code content/effects/dampened.yaml}: harmful, "Dampened". */
+    public static final DeferredHolder<MobEffect, MobEffect> DAMPENED =
+            EFFECTS.register("dampened", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0x6C5C8E,
+                    Optional.empty())
+                    .rageGained(0.5)
+                    .modifier("realmforge:mana_regeneration", "realmforge:effect.dampened.realmforge.mana_regeneration", -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     /** {@code realmforge:deep_wounds} from {@code content/effects/deep_wounds.yaml}: harmful, "Deep Wounds". */
     public static final DeferredHolder<MobEffect, MobEffect> DEEP_WOUNDS =
             EFFECTS.register("deep_wounds", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0x551416,
                     Optional.empty())
                     .stacks("realmforge:physical", 10, true));
+
+    /** {@code realmforge:disarmed} from {@code content/effects/disarmed.yaml}: harmful, "Disarmed". */
+    public static final DeferredHolder<MobEffect, MobEffect> DISARMED =
+            EFFECTS.register("disarmed", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0xA9A9B5,
+                    Optional.empty())
+                    .disarms()
+                    .onBosses(0.5, "realmforge:disarmed_immunity", 200));
+
+    /** {@code realmforge:disarmed_immunity} from {@code content/effects/disarmed_immunity.yaml}: beneficial, "Disarmed Immunity". */
+    public static final DeferredHolder<MobEffect, MobEffect> DISARMED_IMMUNITY =
+            EFFECTS.register("disarmed_immunity", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xDCDCE6,
+                    Optional.empty())
+                    .immuneTo("realmforge:disarmed"));
+
+    /** {@code realmforge:enraged} from {@code content/effects/enraged.yaml}: beneficial, "Enraged". */
+    public static final DeferredHolder<MobEffect, MobEffect> ENRAGED =
+            EFFECTS.register("enraged", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xD8331F,
+                    Optional.empty())
+                    .modifier("minecraft:attack_damage", "realmforge:effect.enraged.minecraft.attack_damage", 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, new double[] {0.15, 0.25, 0.35})
+                    .modifier("minecraft:movement_speed", "realmforge:effect.enraged.minecraft.movement_speed", 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, new double[] {0.05, 0.15, 0.25}));
 
     /** {@code realmforge:frozen} from {@code content/effects/frozen.yaml}: harmful, "Frozen". */
     public static final DeferredHolder<MobEffect, MobEffect> FROZEN =
@@ -80,11 +107,53 @@ public final class GeneratedEffects {
                     Optional.empty())
                     .modifier("realmforge:spell_power", "realmforge:effect.icy_veins.realmforge.spell_power", 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 0.05));
 
+    /** {@code realmforge:petrified} from {@code content/effects/petrified.yaml}: harmful, "Petrified". */
+    public static final DeferredHolder<MobEffect, MobEffect> PETRIFIED =
+            EFFECTS.register("petrified", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0x7D7D7D,
+                    Optional.empty())
+                    .stuns()
+                    .looks(StatusEffect.Look.STONE)
+                    .damageTaken(0.5, 0)
+                    .onBosses(0.5, "realmforge:petrified_immunity", 200)
+                    .modifier("minecraft:movement_speed", "realmforge:effect.petrified.minecraft.movement_speed", -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                    .modifier("minecraft:jump_strength", "realmforge:effect.petrified.minecraft.jump_strength", -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+    /** {@code realmforge:petrified_immunity} from {@code content/effects/petrified_immunity.yaml}: beneficial, "Petrified Immunity". */
+    public static final DeferredHolder<MobEffect, MobEffect> PETRIFIED_IMMUNITY =
+            EFFECTS.register("petrified_immunity", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xC4C4C4,
+                    Optional.empty())
+                    .immuneTo("realmforge:petrified"));
+
+    /** {@code realmforge:rallied} from {@code content/effects/rallied.yaml}: beneficial, "Rallied". */
+    public static final DeferredHolder<MobEffect, MobEffect> RALLIED =
+            EFFECTS.register("rallied", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xE0A030,
+                    Optional.empty())
+                    .modifier("minecraft:attack_speed", "realmforge:effect.rallied.minecraft.attack_speed", 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, new double[] {0.1, 0.2, 0.4, 0.8}));
+
     /** {@code realmforge:rend} from {@code content/effects/rend.yaml}: harmful, "Rend". */
     public static final DeferredHolder<MobEffect, MobEffect> REND =
             EFFECTS.register("rend", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0x8A0303,
                     Optional.empty())
                     .stacks("realmforge:physical", 10, true));
+
+    /** {@code realmforge:silenced} from {@code content/effects/silenced.yaml}: harmful, "Silenced". */
+    public static final DeferredHolder<MobEffect, MobEffect> SILENCED =
+            EFFECTS.register("silenced", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0x4F6FB0,
+                    Optional.empty())
+                    .silences()
+                    .onBosses(0.5, "realmforge:silenced_immunity", 200));
+
+    /** {@code realmforge:silenced_immunity} from {@code content/effects/silenced_immunity.yaml}: beneficial, "Silenced Immunity". */
+    public static final DeferredHolder<MobEffect, MobEffect> SILENCED_IMMUNITY =
+            EFFECTS.register("silenced_immunity", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xB8C8EC,
+                    Optional.empty())
+                    .immuneTo("realmforge:silenced"));
+
+    /** {@code realmforge:stone_ward} from {@code content/effects/stone_ward.yaml}: beneficial, "Stone Ward". */
+    public static final DeferredHolder<MobEffect, MobEffect> STONE_WARD =
+            EFFECTS.register("stone_ward", () -> new StatusEffect(MobEffectCategory.BENEFICIAL, 0xB9A98C,
+                    Optional.empty())
+                    .damageTaken(0.5, 3));
 
     /** {@code realmforge:stun_immunity} from {@code content/effects/stun_immunity.yaml}: beneficial, "Stun Immunity". */
     public static final DeferredHolder<MobEffect, MobEffect> STUN_IMMUNITY =
@@ -118,8 +187,16 @@ public final class GeneratedEffects {
                     .modifier("minecraft:movement_speed", "realmforge:effect.test_sapped.minecraft.movement_speed", -0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
                     .modifier("realmforge:spell_power", "realmforge:effect.test_sapped.realmforge.spell_power", -1.0, AttributeModifier.Operation.ADD_VALUE));
 
+    /** {@code realmforge:weight_of_stone} from {@code content/effects/weight_of_stone.yaml}: harmful, "Weight of Stone". */
+    public static final DeferredHolder<MobEffect, MobEffect> WEIGHT_OF_STONE =
+            EFFECTS.register("weight_of_stone", () -> new StatusEffect(MobEffectCategory.HARMFUL, 0x8A8378,
+                    Optional.empty())
+                    .noSprint()
+                    .modifier("minecraft:movement_speed", "realmforge:effect.weight_of_stone.minecraft.movement_speed", -0.4, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                    .modifier("minecraft:jump_strength", "realmforge:effect.weight_of_stone.minecraft.jump_strength", -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     /** Every effect above, in id order. */
-    public static final List<DeferredHolder<MobEffect, MobEffect>> ALL = List.of(BATTLE_SHOUT, BURNING, CRACKED_STONE, DEEP_WOUNDS, FROZEN, FROZEN_IMMUNITY, ICE_BARRIER, ICY_VEINS, REND, STUN_IMMUNITY, STUNNED, TEST_BURNING, TEST_REGROWTH, TEST_SAPPED);
+    public static final List<DeferredHolder<MobEffect, MobEffect>> ALL = List.of(BATTLE_SHOUT, BURNING, CRACKED_STONE, DAMPENED, DEEP_WOUNDS, DISARMED, DISARMED_IMMUNITY, ENRAGED, FROZEN, FROZEN_IMMUNITY, ICE_BARRIER, ICY_VEINS, PETRIFIED, PETRIFIED_IMMUNITY, RALLIED, REND, SILENCED, SILENCED_IMMUNITY, STONE_WARD, STUN_IMMUNITY, STUNNED, TEST_BURNING, TEST_REGROWTH, TEST_SAPPED, WEIGHT_OF_STONE);
 
     private GeneratedEffects() {
     }

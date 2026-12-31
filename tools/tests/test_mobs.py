@@ -395,6 +395,36 @@ def test_a_caster_kites(repo: RepoPaths) -> None:
     assert "List.of(GeneratedSpells.STONEFORM), Optional.of(new KiteRules(2.0, 1.5))" in registrations
 
 
+def test_a_caster_may_help_its_kin_beside_a_spell_at_an_enemy(repo: RepoPaths) -> None:
+    """RLM-754: Stone Ward is an area round its caster that helps creatures of a tag."""
+    mob(repo, "hewn_brute", caster("realmforge:stone_ward, realmforge:stoneform"))
+    registrations = generate(repo)[REGISTRATIONS].decode()
+    assert "List.of(GeneratedSpells.STONE_WARD, GeneratedSpells.STONEFORM)" in registrations
+    mob(repo, "hewn_brute", caster("realmforge:stone_ward"))
+    assert_problem(repo, "caster.spells: every spell helps its kin: a caster needs one that targets an enemy")
+
+
+def test_a_mob_enrages_with_an_effect(repo: RepoPaths) -> None:
+    mob(repo, "hewn_brute", MELEE + "enrage: {effect: realmforge:enraged, below_health_percent: 30}\n")
+    files = generate(repo)
+    registrations = files[REGISTRATIONS].decode()
+    assert 'Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 1))' in registrations
+    assert '"realmforge:enraged", 0.3, 1)' in files[EXPECTATIONS].decode()
+    mob(
+        repo,
+        "hewn_brute",
+        MELEE + "enrage: {effect: realmforge:enraged, level: 2, below_health_percent: 30}\n",
+    )
+    assert 'Enrage.of("realmforge:enraged", 0.3, 2)' in generate(repo)[REGISTRATIONS].decode()
+    mob(repo, "hewn_brute", MELEE + "enrage: {effect: realmforge:furious, below_health_percent: 30}\n")
+    assert_problem(repo, "enrage.effect: unknown id 'realmforge:furious'")
+
+
+def test_a_boss_does_not_enrage() -> None:
+    with pytest.raises(ValueError, match="a boss has phases instead of enrage"):
+        mob_model(archetype="boss", enrage={"effect": "realmforge:enraged", "below_health_percent": 30})
+
+
 @pytest.mark.parametrize("build", ["humanoid", "slim", "golem"])
 @pytest.mark.parametrize(
     "size", [{"width": 0.3, "height": 0.3}, {"width": 0.9, "height": 2.2}, {"width": 4, "height": 6}]
@@ -463,7 +493,7 @@ def test_the_spec_and_the_expectations_carry_the_hands(repo: RepoPaths) -> None:
     files = generate(repo)
     ahead, up = placeholder_model(mob_model(model={"color": "#8C8577"})).hands()
     assert f"new CustomMobSpec.Hands({ahead!r}, {up!r}))" in files[REGISTRATIONS].decode()
-    assert f"{ahead!r}, {up!r})" in files[EXPECTATIONS].decode()
+    assert f"{ahead!r}, {up!r}," in files[EXPECTATIONS].decode()
 
 
 def test_the_slam_animation_beats_the_fists_once_a_slam() -> None:
@@ -571,8 +601,9 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
     drop_unused_mob_art(repo)
-    # Stoneform and Astone's boulder spare the Hewn's tag, which no mob would fill; Astone's kill XP rank names her.
-    for name in ("stoneform", "astone_boulder"):
+    # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; Astone's
+    # kill XP rank names her.
+    for name in ("stoneform", "stone_ward", "astone_boulder"):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     files = generate(repo)

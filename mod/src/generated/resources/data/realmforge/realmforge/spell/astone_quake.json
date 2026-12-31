@@ -44,8 +44,8 @@
         },
         {
           "type": "realmforge:apply_effect",
-          "effect": "minecraft:slowness",
-          "duration_ticks": 30,
+          "effect": "realmforge:weight_of_stone",
+          "duration_ticks": 40,
           "amplifier": 0,
           "stronger_at_levels": []
         }

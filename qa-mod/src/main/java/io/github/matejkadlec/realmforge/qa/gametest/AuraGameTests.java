@@ -283,7 +283,7 @@ public final class AuraGameTests {
         SpellBarView view = SpellBarView.of(book, player.getData(SpellAttachments.COMBAT),
                 player.level().getGameTime(), key -> Spells.get(player.registryAccess(), key).map(Holder::value),
                 DamagePipeline.stat(player, GeneratedStats.COOLDOWN_REDUCTION), 10,
-                aura -> aura.bonus().appliesWith(player.getMainHandItem()));
+                aura -> aura.bonus().appliesWith(player.getMainHandItem()), false);
         return view.slots().get(book.barSlotOf(spell));
     }
 
