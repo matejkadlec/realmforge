@@ -22,10 +22,11 @@ from realmforge_tools.rooms.check import CHEST_MARKER, LOOT_TABLE, REWARD_MARKER
 from realmforge_tools.rooms.structure import AIR, BlockState, Pos, Structure, count_chests
 
 CHEST = "minecraft:chest"
+TRAPPED_CHEST = "minecraft:trapped_chest"
 BARREL = "minecraft:barrel"
 # The blocks a dungeon makes loot containers when it builds a room or places a set piece (RLM-290; the game's
 # ``LootContainers``): every chest, a double chest's halves and trapped chests included, and every barrel.
-LOOT_CONTAINERS = (CHEST, "minecraft:trapped_chest", BARREL)
+LOOT_CONTAINERS = (CHEST, TRAPPED_CHEST, BARREL)
 Kind = Literal["chest", "barrel"]
 KINDS: tuple[Kind, ...] = ("chest", "barrel")
 # A neighbour counts as full unless its name holds one of these (the dressing's own list, rooms/dress.py).

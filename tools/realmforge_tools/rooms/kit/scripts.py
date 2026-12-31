@@ -1,8 +1,8 @@
 """The room scripts of ``art/rooms/`` and the files they write (RLM-781).
 
 ``art/rooms/<dungeon>/<room>.py`` has a function ``build() -> Room``. Building it writes two files beside it: ``<room>.nbt``,
-the template, and ``<room>.json``, what the template cannot say: its cameras for the screenshots and where players are
-not meant to walk. Both are the script's output and are committed, so
+the template, and ``<room>.json``, what the template cannot say: its cameras for the screenshots, where players are
+not meant to walk and how many mobs each spawner's first wave brings. Both are the script's output and are committed, so
 the game and the reviewer read them without Python; ``rf rooms build --check`` (and pytest) holds them to the script.
 
 When Matěj changes a room in the game, the file he saved counts from then on: ``rf rooms adopt`` takes it in and marks
@@ -28,7 +28,8 @@ from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.project import REPO_ROOT
 from realmforge_tools.rooms.kit.checks import check_built, check_room
 from realmforge_tools.rooms.kit.room import Room
-from realmforge_tools.rooms.structure import Pos, StructureError, read_structure, write_structure
+from realmforge_tools.rooms.kit.spawners import spawner_views
+from realmforge_tools.rooms.structure import Pos, Structure, StructureError, read_structure, write_structure
 
 # Below the repository: the room scripts, one folder a dungeon.
 ROOM_SCRIPTS = "art/rooms"
@@ -145,6 +146,9 @@ def _views(room: Room) -> dict[str, object]:
         views["out_of_reach"] = [
             {"from": list(part.low), "to": list(part.high), "why": part.why} for part in room.unreachable
         ]
+    waves = spawner_views(room.structure())
+    if waves:
+        views["spawners"] = waves
     return views
 
 
@@ -163,6 +167,14 @@ def check_retired(script: Path, universe: IdUniverse) -> list[tuple[str, str]]:
     return check_built(structure, universe, unreachable, is_template(script))
 
 
+def _keep_views(file: Path, structure: Structure) -> None:
+    """Brings what a room's .json says about its spawners in step with the template that now counts."""
+    views = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+    waves = spawner_views(structure)
+    if waves != views.pop("spawners", []):
+        file.write_bytes(dump_json({**views, "spawners": waves} if waves else views))
+
+
 def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tuple[str, str]]:
     """Takes a room that was changed in the game in place of its script's: writes it normalized as the script's .nbt
     and marks the script as retired. Returns what the kit's checks say about it; the file is taken in anyway, since
@@ -177,6 +189,7 @@ def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tu
     except StructureError as e:
         raise RoomScriptError(f"{saved}: {e}") from e
     script.with_suffix(".nbt").write_bytes(write_structure(structure))
+    _keep_views(script.with_suffix(".json"), structure)
     if not retired(script):
         text = script.read_text(encoding="utf-8")
         # Before the first definition, so the imports stay on top.

@@ -26,4 +26,8 @@ def build() -> Room:
         THINGS.candles(room, (x - 1 if x < 7 else x + 1, y, z), 3)
     x, y, z = spots["screen_east"].pos
     room.pot((x, y, z), "south", "brewer", "friend")
+    # The best piece stands before its niche, which is left to the lights.
+    THINGS.candles(room, spots["niche"].pos, 4)
+    for name in ("step_middle", "back_west", "screen_west"):
+        room.chest(name)
     return room

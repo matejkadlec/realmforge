@@ -85,5 +85,25 @@
       "fov": 70
     }
   ],
-  "cut": 5
+  "cut": 5,
+  "spawners": [
+    {
+      "at": [
+        7,
+        1,
+        7
+      ],
+      "mob": "minecraft:zombie",
+      "first_wave": 2.17
+    },
+    {
+      "at": [
+        13,
+        1,
+        13
+      ],
+      "mob": "minecraft:skeleton",
+      "first_wave": 2.16
+    }
+  ]
 }

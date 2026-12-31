@@ -3,7 +3,7 @@
 The rules of ``rooms/check.py`` (size, ids, connectors, markers) and of ``rooms/walk.py`` (no dark cell a mob could
 spawn in), and the kit's own:
 
-- only vanilla's blocks and ours, no TNT, lava or dispenser, no spawner, and only decorations among the entities;
+- only vanilla's blocks and ours, no TNT, lava or dispenser, and only decorations among the entities;
 - at least one doorway with a floor under it and a wall round it, of the size its jigsaw's name gives
   (``connectors.door_size``);
 - no hole: a run's rooms stand in the void, so nothing open on the inside reaches the room's outer faces but the
@@ -13,7 +13,10 @@ spawn in), and the kit's own:
 - every lantern has something to stand on or to hang from: the game drops one that has not;
 - every chain hangs from a full block: under a slab or a stair a gap shows (Matěj's walk, RLM-816);
 - every spot a template keeps for a dungeon (``Room.spot``) can be used: on a floor, beside a cell players reach, out of
-  the doorways' way, and a spawner's far enough from them that nothing waits on the doorstep.
+  the doorways' way, and a spawner's far enough from them that nothing waits on the doorstep;
+- every spawner (``Room.spawner``) spawns in the light, gets two mobs or more out in its first wave on average
+  (``spawners.py``), stands as far from the doorways as its spot must, and can be broken by a player who gets next to it;
+- every chest and barrel stands on something and can be opened from the front.
 """
 
 from __future__ import annotations
@@ -22,17 +25,18 @@ from collections import deque
 from collections.abc import Iterable, Sequence
 
 from realmforge_tools.id_universe import IdUniverse
-from realmforge_tools.rooms.block_states import is_full
-from realmforge_tools.rooms.check import MARKERS, check_structure
+from realmforge_tools.rooms.block_states import DIRECTIONS, is_full
+from realmforge_tools.rooms.check import ENTITY_REGISTRY, MARKERS, check_structure
 from realmforge_tools.rooms.connectors import Connector, connectors, door_cells, door_size, doorway_gap
+from realmforge_tools.rooms.containers import BARREL, LOOT_CONTAINERS
+from realmforge_tools.rooms.kit.cells import RoomCells
 from realmforge_tools.rooms.kit.room import SPOT_KINDS, Room
 from realmforge_tools.rooms.kit.shapes import box
+from realmforge_tools.rooms.kit.spawners import first_wave_of, spawners
 from realmforge_tools.rooms.set_pieces import DECORATIVE_ENTITIES
-from realmforge_tools.rooms.structure import AIR, HAZARDS, SPAWNER, STRUCTURE_VOID, BlockState, Pos, Structure
+from realmforge_tools.rooms.structure import AIR, HAZARDS, STRUCTURE_VOID, BlockState, Pos, Structure
 from realmforge_tools.rooms.walk import (
     HEADROOM,
-    LIGHT_SOURCES,
-    Cells,
     dark_cells,
     light_levels,
     reach,
@@ -47,87 +51,14 @@ SPOT_MARKERS = tuple(f"spot_{kind}" for kind in SPOT_KINDS)
 SPOT_CLEARANCE = 2
 SPAWNER_CLEARANCE = 6
 NAMESPACES = ("minecraft", "realmforge")
-FORBIDDEN = (*HAZARDS, SPAWNER)
+FORBIDDEN = HAZARDS
+# The mobs a spawner's first wave must bring, on average (``spawners.first_wave``).
+FIRST_WAVE = 2.0
 # Unreachable cells side by side that count as a floor somebody forgot, not as the top of a tomb.
 ISLAND = 9
 # Full blocks one sees through: they close no wall against the void.
-_CLEAR_SUFFIXES = ("_glass", "minecraft:glass", "minecraft:ice", "_leaves", "_grate")
-# Blocks nothing stands on: too thin, or only a decoration.
-_THIN_SUFFIXES = (
-    "_chain",
-    "lantern",
-    "_bars",
-    "_pane",
-    "candle",
-    "_skull",
-    "_head",
-    "_pot",
-    "amethyst_cluster",
-    "_amethyst_bud",
-    "pointed_dripstone",
-    "end_rod",
-    "_button",
-    "_carpet",
-    "glow_lichen",
-    "minecraft:lever",
-    "minecraft:tripwire_hook",
-    "minecraft:soul_fire",
-)
-# Of those, the ones a player walks through.
-_WALKED_THROUGH = ("_button", "_carpet", "glow_lichen", "minecraft:lever", "minecraft:tripwire_hook")
+_CLEAR_SUFFIXES = ("_glass", "minecraft:glass", "minecraft:ice", "_leaves", "_grate", "minecraft:spawner")
 _SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))
-
-
-class RoomCells(Cells):
-    """A room's cells with the thin blocks a designed room is dressed with: nothing stands on a chain or a candle,
-    and light passes them."""
-
-    def __init__(self, size: Pos, states: dict[Pos, BlockState]):
-        super().__init__(size, {pos: state.name for pos, state in states.items()})
-        self.states = states
-
-    @classmethod
-    def of(cls, structure: Structure) -> RoomCells:
-        return cls(structure.size, {block.pos: block.state for block in structure.blocks})
-
-    def passable(self, pos: Pos) -> bool:
-        return super().passable(pos) or (self.inside(pos) and self.name(pos).endswith(_WALKED_THROUGH))
-
-    def holds(self, pos: Pos) -> bool:
-        return super().holds(pos) and not self.name(pos).endswith(_THIN_SUFFIXES)
-
-    def lets_light(self, pos: Pos) -> bool:
-        return super().lets_light(pos) or self.name(pos).endswith(_THIN_SUFFIXES)
-
-    def light_sources(self) -> list[tuple[Pos, int]]:
-        """The room's light blocks with their level: by name, and for candles, campfires, lamps and copper bulbs by
-        their state too."""
-        found = []
-        for pos, state in self.states.items():
-            level = light_level(state)
-            if level:
-                found.append((pos, level))
-        return found
-
-
-def light_level(state: BlockState) -> int:
-    """The block light a block gives off, as ``Blocks`` registers it."""
-    name, lit = state.name, state.get("lit") == "true"
-    if name in LIGHT_SOURCES:
-        return LIGHT_SOURCES[name]
-    if name == "minecraft:light":
-        return int(state.get("level") or 15)
-    if name.endswith("candle"):
-        return 3 * int(state.get("candles") or 1) if lit else 0
-    if name == "minecraft:campfire":
-        return 15 if state.get("lit") != "false" else 0
-    if name == "minecraft:soul_campfire":
-        return 10 if state.get("lit") != "false" else 0
-    if name == "minecraft:redstone_lamp":
-        return 15 if lit else 0
-    if name == "realmforge:gatewright_sealstone":
-        return int(state.get("glow") or 0)
-    return 0
 
 
 def light_of(cells: RoomCells) -> dict[Pos, int]:
@@ -183,6 +114,8 @@ def check_built(
     problems += _reach(structure, cells, doors, {pos for low, high in unreachable for pos in box(low, high)})
     problems += _lanterns(cells)
     problems += _chains(cells)
+    problems += _spawners(structure, cells, universe)
+    problems += _containers(structure, cells)
     dark = dark_cells(cells, light_of(cells))
     if dark:
         shown = ", ".join(_fmt(pos) for pos in dark[:4])
@@ -266,27 +199,107 @@ def _spots(room: Room, structure: Structure) -> list[tuple[str, str]]:
         return []
     problems = []
     cells = RoomCells.of(structure)
-    stands = walkable(cells)
-    found = connectors(structure)
-    starts = [connector.pos for connector in found if connector.pos in stands]
-    reached = reach(cells, starts[0], stands) if starts else set()
-    entries = [
-        pos for connector in found for pos in door_cells(connector, *(door_size(connector.name) or (1, 1)))
-    ]
+    reached, entries = _reached(structure, cells), _entries(structure)
     for spot in room.spots.values():
         x, y, z = spot.pos
         where = f"spot {spot.name} at {_fmt(spot.pos)}"
         if not cells.holds((x, y - 1, z)):
             problems.append((where, "stands on nothing"))
-        beside = {(x + dx, y + dy, z + dz) for dx, dz in _SIDES for dy in (-1, 0, 1)}
-        if not beside & reached:
+        if not _beside(spot.pos) & reached:
             problems.append((where, "no player gets next to it"))
         clearance = SPAWNER_CLEARANCE if spot.kind == "spawner" else SPOT_CLEARANCE
-        nearest = _nearest(spot.pos, entries)
-        if nearest <= clearance:
+        problems += _clearance(where, spot.kind, _nearest(spot.pos, entries), clearance)
+    return problems
+
+
+def _clearance(where: str, kind: str, nearest: int, clearance: int) -> list[tuple[str, str]]:
+    if nearest > clearance:
+        return []
+    return [(where, f"only {nearest} from a doorway: a {kind} keeps more than {clearance} away")]
+
+
+def _reached(structure: Structure, cells: RoomCells) -> set[Pos]:
+    """The standing cells a player gets to from the first doorway nothing stands in."""
+    stands = walkable(cells)
+    start = next((door.pos for door in connectors(structure) if door.pos in stands), None)
+    return set() if start is None else reach(cells, start, stands)
+
+
+def _entries(structure: Structure) -> list[Pos]:
+    """The cells of every doorway's opening."""
+    return [
+        pos
+        for connector in connectors(structure)
+        for pos in door_cells(connector, *(door_size(connector.name) or (1, 1)))
+    ]
+
+
+def _beside(pos: Pos) -> set[Pos]:
+    """The cells a player stands in who is next to ``pos``: on its four sides, a block higher or lower at most."""
+    x, y, z = pos
+    return {(x + dx, y + dy, z + dz) for dx, dz in _SIDES for dy in (-1, 0, 1)}
+
+
+def _spawners(structure: Structure, cells: RoomCells, universe: IdUniverse) -> list[tuple[str, str]]:
+    """What keeps a spawner from being a fight: vanilla lets one stand in a lit room and do nothing."""
+    placed = spawners(structure)
+    if not placed:
+        return []
+    problems = []
+    reached, entries = _reached(structure, cells), _entries(structure)
+    for spawner in placed:
+        where = f"spawner at {_fmt(spawner.pos)}"
+        if spawner.mob is None:
+            problems.append((where, "spawns nothing: Room.spawner names its mob"))
+            continue
+        if not universe.contains(ENTITY_REGISTRY, spawner.mob):
+            problems.append((where, f"there is no entity type {spawner.mob}"))
+            continue
+        if not spawner.any_light:
             problems.append(
-                (where, f"only {nearest} from a doorway: a {spot.kind} keeps more than {clearance} away")
+                (
+                    where,
+                    "its first wave fails in a lit room: SpawnData and every one of SpawnPotentials need "
+                    "custom_spawn_rules for light 0 to 15 (Room.spawner writes them)",
+                )
             )
+        if not _beside(spawner.pos) & reached:
+            problems.append((where, "no player gets next to it to break it"))
+        wave = first_wave_of(structure, spawner)
+        if wave < FIRST_WAVE:
+            problems.append(
+                (
+                    where,
+                    f"its first wave brings {wave:.2f} {spawner.mob} on average, fewer than {FIRST_WAVE:g}: "
+                    "give it more open floor or a higher count",
+                )
+            )
+        problems += _clearance(where, "spawner", _nearest(spawner.pos, entries), SPAWNER_CLEARANCE)
+    return problems
+
+
+def _containers(structure: Structure, cells: RoomCells) -> list[tuple[str, str]]:
+    """Chests and barrels a player cannot open, or that hang in the air."""
+    placed = [(pos, state) for pos, state in sorted(cells.states.items()) if state.name in LOOT_CONTAINERS]
+    if not placed:
+        return []
+    problems = []
+    reached = _reached(structure, cells)
+    for (x, y, z), state in placed:
+        kind = state.name.partition(":")[2].replace("_", " ")
+        where = f"{kind} at {_fmt((x, y, z))}"
+        if not cells.holds((x, y - 1, z)):
+            problems.append((where, "stands on nothing"))
+        facing = state.get("facing") or ""
+        if facing in DIRECTIONS:
+            dx, dz = DIRECTIONS[facing]
+            if not {(x + dx, y, z + dz), (x + dx, y - 1, z + dz)} & reached:
+                problems.append((where, f"no player gets in front of it, on its {facing} side"))
+        elif not _beside((x, y, z)) & reached:
+            problems.append((where, "no player gets next to it"))
+        above = cells.name((x, y + 1, z))
+        if state.name != BARREL and is_full(above) and not above.endswith(_CLEAR_SUFFIXES):
+            problems.append((where, f"cannot be opened under {above}"))
     return problems
 
 
