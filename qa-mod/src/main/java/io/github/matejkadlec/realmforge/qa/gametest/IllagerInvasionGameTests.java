@@ -5,26 +5,37 @@ import io.github.matejkadlec.realmforge.mob.MobScaling;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import io.github.matejkadlec.realmforge.stats.StatsAttachments;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * RLM-875: with Illager Invasion in the pack, raids stay vanilla's (docs/lore/practices.md) and its illagers level like
- * every other hostile mob.
+ * every other hostile mob. RLM-985: its Imbuing Table is off, and its Invoker drops a gem instead of Primal Essence.
  */
 public final class IllagerInvasionGameTests {
     private static final String MOD = "illagerinvasion";
@@ -35,6 +46,9 @@ public final class IllagerInvasionGameTests {
     private static final List<String> MOBS = List.of("alchemist", "archivist", "basher", "firecaller", "inquisitor",
             "invoker", "marauder", "necromancer", "provoker", "sorcerer", "surrendered");
     private static final int PLAYER_LEVEL = 10;
+    private static final int KILLS = 50;
+    private static final Identifier GEM = Identifier.fromNamespaceAndPath("apotheosis", "gem");
+    private static final Identifier EMERALD = Identifier.withDefaultNamespace("emerald");
 
     private IllagerInvasionGameTests() {
     }
@@ -79,6 +93,80 @@ public final class IllagerInvasionGameTests {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
         helper.succeed();
+    }
+
+    /** RLM-985: the Imbuing Table cannot be crafted, while the Hallowed Gem and the Horn of Sight still can. */
+    @QaGameTest
+    public static void theImbuingTableCannotBeCrafted(GameTestHelper helper) {
+        RecipeManager recipes = helper.getLevel().getServer().getRecipeManager();
+        helper.assertTrue(recipes.byKey(recipe("imbuing_table")).isEmpty(), "the Imbuing Table's recipe is removed");
+        for (String kept : List.of("hallowed_gem", "horn_of_sight")) {
+            helper.assertTrue(recipes.byKey(recipe(kept)).isPresent(), kept + " can still be crafted");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * RLM-985: every Invoker a player kills drops exactly one Apotheosis gem and its 3 to 5 emeralds, never Primal
+     * Essence; one that no player killed drops nothing.
+     */
+    @QaGameTest
+    public static void theInvokerDropsAGemAndNoPrimalEssence(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-invoker");
+        try {
+            Mob invoker = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(id("invoker"))
+                    .spawn(level, helper.absolutePos(new BlockPos(2, 1, 2)), EntitySpawnReason.SPAWN_ITEM_USE);
+            ResourceKey<LootTable> table = invoker.getLootTable().orElseThrow();
+            // What the game reads as "killed by a player" is the player who last hurt the mob.
+            invoker.setLastHurtByPlayer(player, 100);
+            for (int kill = 0; kill < KILLS; kill++) {
+                Map<Identifier, Integer> drops = new HashMap<>();
+                invoker.dropFromLootTable(level, level.damageSources().playerAttack(player), true, table,
+                        stack -> drops.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(),
+                                Integer::sum));
+                helper.assertValueEqual(drops.keySet(), Set.of(GEM, EMERALD), "what a killed Invoker drops");
+                helper.assertValueEqual(drops.get(GEM), 1, "its gems");
+                int emeralds = drops.get(EMERALD);
+                helper.assertTrue(emeralds >= 3 && emeralds <= 5, "3 to 5 emeralds, not " + emeralds);
+            }
+            List<ItemStack> unkilled = new ArrayList<>();
+            invoker.dropFromLootTable(level, level.damageSources().generic(), false, table, unkilled::add);
+            helper.assertTrue(unkilled.isEmpty(), "without a player's kill it drops nothing, not " + unkilled);
+            invoker.discard();
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    /** RLM-985: a player's killing blow leaves the gem on the ground. */
+    @QaGameTest
+    public static void aKilledInvokerLeavesItsGem(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-invoker-kill");
+        try {
+            Mob invoker = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(id("invoker"))
+                    .spawn(level, helper.absolutePos(new BlockPos(2, 1, 2)), EntitySpawnReason.SPAWN_ITEM_USE);
+            invoker.hurtServer(level, level.damageSources().playerAttack(player), 100_000);
+            helper.assertTrue(invoker.isDeadOrDying(), "the blow killed it, health " + invoker.getHealth());
+            List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, invoker.getBoundingBox().inflate(3));
+            helper.assertValueEqual(drops.stream()
+                    .filter(drop -> BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()).equals(GEM)).count(), 1L,
+                    "gems on the ground");
+            drops.forEach(ItemEntity::discard);
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD, path);
+    }
+
+    private static ResourceKey<Recipe<?>> recipe(String path) {
+        return ResourceKey.create(Registries.RECIPE, id(path));
     }
 
     private static void assertLeveled(GameTestHelper helper, String name, Mob mob) {

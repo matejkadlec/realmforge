@@ -51,6 +51,7 @@ from realmforge_tools.schema import (
     KillXpMultiplierDef,
     MerchantDef,
     MobDef,
+    MobLootDef,
     NetheriteUpgradeDef,
     ParticleDef,
     QuestDef,
@@ -231,6 +232,7 @@ class Content:
     spell_trajectories: tuple[Entry[SpellTrajectoryDef], ...]
     particles: tuple[Entry[ParticleDef], ...]
     mobs: tuple[Entry[MobDef], ...]
+    mob_loot: tuple[Entry[MobLootDef], ...]
     bosses: tuple[Entry[BossDef], ...]
     sounds: tuple[Entry[SoundGroupDef], ...]
     room_specs: tuple[Entry[RoomSpecDef], ...]
@@ -362,6 +364,7 @@ def load_content(
         spell_trajectories=by_id(loaded["spell_trajectories"]),
         particles=by_id(loaded["particles"]),
         mobs=by_id(loaded["mobs"]),
+        mob_loot=by_id(loaded["mob_loot"]),
         bosses=by_id(loaded["bosses"]),
         sounds=by_id(loaded["sounds"]),
         room_specs=by_id(loaded["room_specs"]),

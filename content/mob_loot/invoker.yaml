@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../tools/schemas/mob_loot.schema.json
+# Illager Invasion's Invoker, a rare boss of woodland mansions (RLM-985; Matěj's picks of 2026-12-31): one gem on every
+# kill, the purest of three rolls as in our treasure chests, in place of the Primal Essence, which only the removed
+# recipe of the Imbuing Table used (content/recipe_removals/imbuing_table.yaml). The emeralds are the mod's own.
+id: invoker
+entity: illagerinvasion:invoker
+loot:
+  - {item: minecraft:emerald, count: {min: 3, max: 5}, looting_count: 2}
+gem: {rolls: 3}

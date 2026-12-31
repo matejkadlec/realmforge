@@ -379,7 +379,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 
 1. **Schema:** one pydantic model per content type (`tools/realmforge_tools/schema/`).
 2. **Ids and references** against the ID universe: the vanilla snapshot, NeoForge's own attributes
-   (`id_universe.NEOFORGE_ATTRIBUTES`, [ADR 0064](decisions/0064-neoforges-attributes-join-the-id-universe.md)) , our
+   (`id_universe.NEOFORGE_ATTRIBUTES`, [ADR 0064](decisions/0064-neoforges-attributes-join-the-id-universe.md)), our
    content, and the ids of other pack mods from the snapshot of their jars (`SNAPSHOT_MODS`, `rf ids pack`,
    [ADR 0088](decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)), except their blocks.
 3. **Semantic rules:** the ADR 0005 rules (every item obtainable, rewards usable and repairable in their chapter,
@@ -422,6 +422,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `apotheosis_affixes/` (exists, RLM-271), `apotheosis_gems/`, `apotheosis_tier_augments/`, `apotheosis_rarities/`, `apotheosis_stat_remaps/` (exist, RLM-272), `apotheosis_rarity_overrides/` (exists, RLM-232) | each Apotheosis entry they change, from its snapshot, at Apotheosis's own path `data/apotheosis/apotheosis/<kind>/<path>.json`, and Apotheosis's MIT `LICENSE` with our `NOTICE` in `META-INF/third_party/apotheosis/` ([19.4](#194-optional-integrations)) | Apotheosis's affix, gem, tier augment, rarity and rarity override registries |
 | `enchantments/` (exists, RLM-537) | `data/realmforge/enchantment/<id>.json`, the vanilla enchantment tags it joins, its highest level with Apothic Enchanting (`data/apothic_enchanting/data_maps/enchantment/enchantment_info.json`), `#realmforge:protections` and `#minecraft:exclusive_set/armor` without Fire, Blast and Projectile Protection, `GeneratedEnchantments` keys, lang ([13](#13-items-gear-and-loot)) | vanilla's enchantment registry (datapack) |
 | `recipe_removals/` (exists, RLM-272) | `data/<namespace>/recipe/<path>.json` per recipe, a file NeoForge skips (`neoforge:never`) | reloadable vanilla data |
+| `mob_loot/` (exists, RLM-985) | `data/<namespace>/loot_table/entities/<path>.json`: the whole loot of a mob that is not ours, in place of its own, for a player's kill only; an Apotheosis gem through `realmforge:tier_gem` ([13](#13-items-gear-and-loot)) | a vanilla loot table |
 | `recipes/` (exists, RLM-447) | `data/minecraft/recipe/<path>.json`, replacing the vanilla recipe at that path, since the core mod's data pack sits above vanilla's (`generate/recipes.py`) | reloadable vanilla data |
 | `container_loot/` (exists, RLM-289; [13](#13-items-gear-and-loot)) | `data/realmforge/loot_table/containers/<id>.json`: a chest loot table whose one entry is our `realmforge:budget`, with a coins option written once per world tier; QA expectations | a loot table Lootr rolls once per player |
 | every type | `tools/schemas/<type>.schema.json` | editor completion |

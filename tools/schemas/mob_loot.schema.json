@@ -1,0 +1,137 @@
+{
+  "$defs": {
+    "DropCountDef": {
+      "additionalProperties": false,
+      "description": "How many of the item one drop gives: a whole number from ``min`` to ``max``, each as likely. A ``min`` of 0\nsometimes gives none, as vanilla's witch drops 0 to 2 glowstone dust; Looting's extra still counts then.",
+      "properties": {
+        "max": {
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Max",
+          "type": "integer"
+        },
+        "min": {
+          "maximum": 64,
+          "minimum": 0,
+          "title": "Min",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "DropCountDef",
+      "type": "object"
+    },
+    "GemDropDef": {
+      "additionalProperties": false,
+      "description": "One Apotheosis gem of the killer's world tier on every kill, as container loot gives them.",
+      "properties": {
+        "rolls": {
+          "default": 1,
+          "description": "The gem is the purest of this many rolls: 3 in our treasure chests.",
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Rolls",
+          "type": "integer"
+        }
+      },
+      "title": "GemDropDef",
+      "type": "object"
+    },
+    "MobDropDef": {
+      "additionalProperties": false,
+      "description": "One item the mob may drop when it dies. Every drop is worth having (the vision: no trash loot).",
+      "properties": {
+        "chance_percent": {
+          "default": 100,
+          "description": "The chance it drops at all, in percent: 100 by default.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Chance Percent",
+          "type": "number"
+        },
+        "count": {
+          "$ref": "#/$defs/DropCountDef",
+          "default": {
+            "max": 1,
+            "min": 1
+          },
+          "description": "How many: from min to max, 1 by default."
+        },
+        "item": {
+          "description": "The item, e.g. minecraft:iron_ingot.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Item",
+          "type": "string"
+        },
+        "looting_chance_percent": {
+          "default": 0,
+          "description": "Each level of Looting adds this much to the chance, in percent points.",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Looting Chance Percent",
+          "type": "number"
+        },
+        "looting_count": {
+          "default": 0,
+          "description": "Each level of Looting adds 0 to this many more of the item (vanilla's 0 to 1 for most drops).",
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Looting Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "MobDropDef",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a mob that is not ours drops, in place of its own loot, and only when a player killed it.",
+  "properties": {
+    "entity": {
+      "description": "The mob, e.g. illagerinvasion:invoker.",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+      "title": "Entity",
+      "type": "string"
+    },
+    "gem": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GemDropDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "An Apotheosis gem on every kill."
+    },
+    "id": {
+      "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "loot": {
+      "description": "Its item drops; each rolls on its own.",
+      "items": {
+        "$ref": "#/$defs/MobDropDef"
+      },
+      "title": "Loot",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "entity"
+  ],
+  "title": "MobLootDef",
+  "type": "object"
+}

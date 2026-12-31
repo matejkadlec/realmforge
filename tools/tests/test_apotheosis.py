@@ -614,12 +614,13 @@ def test_source_base_cannot_convert_one_stat_of_an_all_stats_bonus(repo: RepoPat
 # Recipe removals
 
 
-def test_vanilla_and_apotheosis_recipes_can_be_removed(repo: RepoPaths) -> None:
+def test_vanilla_apotheosis_and_pack_mod_recipes_can_be_removed(repo: RepoPaths) -> None:
     write(
         repo.content / "recipe_removals" / "test.yaml",
-        "id: test\nrecipes: [minecraft:lodestone, apotheosis:gem_case]\n",
+        "id: test\nrecipes: [minecraft:lodestone, apotheosis:gem_case, illagerinvasion:platinum_sheet]\n",
     )
     files = generated(repo)
+    assert generated_json(files, DATA + "illagerinvasion/recipe/platinum_sheet.json") == DISABLED
     assert generated_json(files, DATA + "minecraft/recipe/lodestone.json") == DISABLED
     assert generated_json(files, DATA + "apotheosis/recipe/gem_case.json") == DISABLED
 
@@ -629,8 +630,10 @@ def test_vanilla_and_apotheosis_recipes_can_be_removed(repo: RepoPaths) -> None:
     [
         (
             "[apotheosis:potion_charms]",
-            "neither vanilla nor Apotheosis 9.1.0 has a recipe apotheosis:potion_charms",
+            "neither vanilla, Apotheosis 9.1.0 nor a mod of the pack snapshot has a recipe apotheosis:potion_charms",
         ),
+        ("[illagerinvasion:imbuing_tables]", "has a recipe illagerinvasion:imbuing_tables"),
+        ("[illagerinvasion:imbuing_table]", "illagerinvasion:imbuing_table is already removed by"),
         ("[realmforge:copper_wand]", "realmforge:copper_wand is our own"),
         ("[apotheosis:potion_charm]", "apotheosis:potion_charm is already removed by"),
         (

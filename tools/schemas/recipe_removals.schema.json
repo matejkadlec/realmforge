@@ -11,7 +11,7 @@
       "type": "string"
     },
     "recipes": {
-      "description": "The recipes to remove, e.g. apotheosis:potion_charm: vanilla's or Apotheosis's (its snapshot), never our own.",
+      "description": "The recipes to remove, e.g. apotheosis:potion_charm: vanilla's, Apotheosis's (its snapshot) or another mod's (the pack snapshot), never our own.",
       "items": {
         "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
         "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
