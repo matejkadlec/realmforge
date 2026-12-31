@@ -120,6 +120,7 @@ public final class QaGameTests {
             QaCastGameTests.class,
             QaCommandGameTests.class,
             QuestGameTests.class,
+            QuestlineGameTests.class,
             RageGameTests.class,
             RealmGameTests.class,
             RealmPortalGameTests.class,

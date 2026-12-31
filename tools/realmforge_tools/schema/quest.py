@@ -126,6 +126,10 @@ CUSTOM_STATS = ("dungeons_completed",)
 XP_REWARD_KEY = "xp"
 # A level typed into a quest's text: "level 12", "Lv. 12", "lvl 12". A quest names levels only through its data.
 TYPED_LEVEL = re.compile(r"\b(?:level|lvl|lv)\.?\s*\d", re.IGNORECASE)
+# A key in a quest's description, {key:spellbook}: a key mapping of content/texts/key.yaml, which the text shows as the
+# player's own binding (docs/lore/style.md: never a literal letter).
+KEY_PLACEHOLDER = re.compile(r"\{key:([a-z][a-z0-9_.]*)\}")
+KEY_TEXT_GROUP = "key"
 
 
 class PositionDef(StrictModel):
@@ -526,7 +530,11 @@ class QuestDef(StrictModel):
     title: LocalizedText
     subtitle: LocalizedText | None = Field(default=None, description="One line under the title.")
     description: list[LocalizedText] = Field(
-        default_factory=list, description="The quest's text, one entry per paragraph."
+        default_factory=list,
+        description=(
+            "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key "
+            "mapping of content/texts/key.yaml."
+        ),
     )
     icon: ResourceId | None = Field(
         default=None,
@@ -638,6 +646,12 @@ class QuestDef(StrictModel):
                 raise ValueError(
                     f"{field} types a level by hand ({text.en_us!r}): levels come from data (the quest's level, our "
                     "level tasks), which the generated text names"
+                )
+            rest = KEY_PLACEHOLDER.sub("", text.en_us) if field.startswith("description.") else text.en_us
+            if "{" in rest or "}" in rest:
+                raise ValueError(
+                    f"{field} has a brace that is no placeholder ({text.en_us!r}): only a description takes one, "
+                    "{key:<name>}, a key mapping of content/texts/key.yaml"
                 )
         structure_tasks = [task for task in self.tasks if isinstance(task, StructureTaskDef)]
         if any(task.title is None for task in structure_tasks) and (

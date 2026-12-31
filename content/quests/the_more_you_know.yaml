@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# Chapter 1, Part 1 in v0.1.0 (RLM-718): Maren's talk about why it has to be the player ("Why It Has to Be You"), told in
+# the quest book.
+id: the_more_you_know
+chapter: chapter_1
+realm: overworld
+level: 2
+type: small
+title: {en_us: The More You Know}
+subtitle: {en_us: Why it has to be you}
+description:
+  - en_us: >-
+      Why you, a stranger? My people pass every gate, and the trials stand aside for us, so the road never changes us.
+      You grow with every trial you pass, and when you fall, the world pulls you home.
+  - {en_us: "From now on, the Lodge calls you a Wayfarer."}
+icon: realmforge:skyhearths_mirror
+position: {x: 4, y: 0}
+dependencies: [first_steps]
+tasks:
+  - type: checkmark
+    title: {en_us: Hear Maren out}
+rewards:
+  - type: item
+    item: sophisticatedbackpacks:crafting_upgrade

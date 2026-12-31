@@ -577,6 +577,14 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:skyhearths_mirror",
+                    "item.realmforge.skyhearths_mirror",
+                    1,
+                    List.of("minecraft:tools_and_utilities"),
+                    "",
+                    Optional.empty(),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:spellweave",
                     "item.realmforge.spellweave",
                     64,

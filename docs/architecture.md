@@ -4534,13 +4534,14 @@ depth limit.
     saves it: chapter titles with their level range, "The Ominous Tale (Lv. 1 - 10)", from the band of the chapter's
     `realm` (RLM-334), and quest pages' titles and subtitles in `chapter.json5`, groups' titles in
     `chapter_group.json5`, quest titles, subtitles, descriptions and task titles in `chapters/<page>.json5`, reward titles in `reward.json5`, under the keys `<type>.<id>.<field>`). The generator
-    writes JSON after a comment header, which JSON5 allows. A page is written once it has a quest, and nothing
-    while `content/quests/` is empty. A GameTest server loaded a generated book of three quests without a problem
+    writes JSON after a comment header, which JSON5 allows. A page is written once it has a quest. The
+    first quests are chapter 1's opening (RLM-718). A GameTest server loaded a generated book of three quests without a problem
     (2026-10-25). FTB Quests rewrites any book it loads (`Chapter#addQuest` marks it changed), in its own JSON5 style
     and with its defaults added, keeping every id and value; packwiz-installer brings our files back at the next
     launch.
   - **Quest pages** (RLM-712, `content/quest_pages/`, `generate/quests.book_pages`): FTB Quests calls every page a
-    chapter, but a story chapter of ours sets level caps, has an advancement and exactly one quest that completes it. A
+    chapter, but a story chapter of ours sets level caps, has an advancement and exactly one quest that completes it (none
+    while it says `quests_unfinished`, below). A
     page for anything else (dungeons outside the main storyline, the quest shop, the basics) is therefore a content type
     of its own, which no code of the game reads. A quest names its `page` and keeps its `chapter`, by which everything
     but its place on a page is decided: its level check, the mandatory quests and the chapter's last quest. FTB Quests
@@ -4600,6 +4601,8 @@ depth limit.
     recipe, a quest that buys it or gives it repeatedly, or the drop at 100 % of a boss's mob. Until a quest gives a signet, it is not in
     play and is not checked. A chapter's last quest says
     `completes_chapter: true` and gets the chapter's advancement; validation wants exactly one per chapter with quests,
+    or none while the chapter says `quests_unfinished: true`, because its last quest is not written yet (RLM-718; chapter
+    1's comes with RLM-729, which removes the line: validation refuses both together). It also
     refuses dependency cycles and two quests on one place of a page, and checks every id against the ID universe.
   - **Where, how, with what** (Q1-3, research notes 3: "find X" quests with no location or recipe): every quest names
     its `realm` and may name a `place` (a world structure with the name the text gives it, a biome, or both); the how
@@ -4617,21 +4620,25 @@ depth limit.
     item, except wheat, nether wart and resin clump, which `Items` registers as items, and `item.minecraft.<path>`
     otherwise, checked in the 26.1.2 sources). Levels come from data only: validation refuses a level typed into a
     quest's own text ("level 12", "Lv. 12").
+  - **Keys in a description** (RLM-718): `{key:<name>}` names a key mapping of `content/texts/key.yaml`, which
+    validation checks. The generator writes that paragraph as a text component with a `keybind` part, which FTB Quests
+    parses (`TextUtils#parseRawText`), so it shows the player's own binding, never a typed letter (lore style guide).
   - **Mandatory quests** (RLM-367): a realm's final boss quest says `requires_mandatory`, and its dependencies then
     include every mandatory (non-optional) quest of its realm in its chapter (`schema/quest.quest_dependencies`),
     except the quests that come after it and any other such quest, so the rule closes no cycle; the cycle check runs on
     these dependencies too. Killing the boss early still drops its items, but its quest, and with it the next realm and
     cap, waits.
   - **Checked in the game:** the pipeline writes `GeneratedQuestBookExpectations` (every group, page, quest, task and
-    reward with its FTB Quests id and type, a kill or structure task's target, each reward's team flag and auto-claim as FTB Quests resolves them, and
-    our custom statistics) and, from sample tasks, advancements in the QA mod's data
+    reward with its FTB Quests id and type, a kill or structure task's target, each reward's team flag and auto-claim as FTB Quests resolves them, an item
+    reward's item and count, and our custom statistics) and, from sample tasks, advancements in the QA mod's data
     (`realmforge_qa:quest_task/<name>`; the spell sample is the first spell a bare caster casts at once: a player's,
     instant without a swing, on themselves, without a weapon or a window, free or for mana, RLM-472). `QuestGameTests` completes the samples through a level-up, a dungeon run and
     casts, counts the statistic, and compares the book FTB Quests loaded in the GameTest server (which gets the pack's
-    config, `seedPackConfig`) with the expectations: while `content/quests/` is empty, it holds no chapter. A small sample
-    book (`generate/quests.sample_book`: a grouped page, a repeatable quest, structure tasks and kills by tag), written
-    by the same code into the QA mod's data, is therefore read into a quest file of its own and compared the same way
-    (RLM-712). The
+    config, `seedPackConfig`) with the expectations. A small sample
+    book (`generate/quests.sample_book`: a grouped page, a repeatable quest, structure tasks and kills by tag, which no
+    quest of ours uses yet), written by the same code into the QA mod's data, is read into a quest file of its own and
+    compared the same way (RLM-712). `QuestlineGameTests` plays the story's quests through FTB Quests' team data: what
+    opens each, what completes it, and that its rewards come once. The
     comparison's FTB Quests types live in `QuestBook`, out of every GameTest class: the QA mod lists those classes'
     methods when it is constructed, which resolves the types in their signatures, and the lean dev client has no FTB
     mod (a GameTest checks that no GameTest class names a `dev.ftb` or `dev.shadowsoffire` type there; Apotheosis's

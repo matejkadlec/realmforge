@@ -239,7 +239,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   [tools/README](tools/README.md#the-room-kit)): `REALMFORGE_QA_ROOM_SHOTS` takes screenshots of them from inside, and
   `/qa room show <name>` puts Matěj into one. The first two, Undervault's seal chamber and treasury (RLM-750), wait in
   `art/rooms/undervault/` for RLM-751 to take them into the game.
-  The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (no quests yet), with
+  The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
+  three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
   stable ids, tasks of our own (a level, a dungeon, a spell) through our criteria triggers, every quest's where and
   with what from data, a quest's character XP computed from its level and type and paid through

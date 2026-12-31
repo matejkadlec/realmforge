@@ -570,7 +570,8 @@ Rules:
   completed. The generator ends the description with "Where: Undervault, the Trial Chambers in Dripstone Caves",
   "Recommended level: 9", "Bring: ..." and "Craft: ..." lines from these fields, in our `texts/quest.yaml`, so no text
   types a level by hand: validation refuses "level 12", "Lv. 12" or "lvl 12" in a title, subtitle, description, place
-  name or task title. A realm's final boss quest says `requires_mandatory: true` (RLM-367): it also waits for every
+  name or task title. A key in a description is written `{key:spellbook}`, a name of `texts/key.yaml`, and shows the
+  player's own binding (RLM-718); any other brace is refused. A realm's final boss quest says `requires_mandatory: true` (RLM-367): it also waits for every
   mandatory (non-optional) quest of its realm in its chapter, except the quests after it and other such quests, so
   killing the boss alone opens nothing (it cannot be optional). Rewards: `item` (`item`, `count` up to 8192) and `advancement` (our own, such as a realm's unlock
   `realmforge:realm/<id>`; per player and claimed by itself). Character XP is never written as a reward (RLM-189):
@@ -590,7 +591,8 @@ Rules:
   it either. `hide_until_dependencies_complete: true` hides any quest until the quests it waits for are done. A
   realm's signet that a quest gives as a reward also needs a renewable source: its recipe, a `buy` or repeatable quest,
   or a boss's drop at 100 % (the signet source check). A chapter's last quest says `completes_chapter: true`, which grants the chapter's
-  advancement `realmforge:chapter/<id>`, so each chapter with quests has exactly one (never optional). Every
+  advancement `realmforge:chapter/<id>`, so each chapter with quests has exactly one (never optional). Until
+  that quest is written, the chapter says `quests_unfinished: true` in `chapters/` and has none (RLM-718). Every
   chapter, quest page, page group, quest, task and reward keeps its FTB Quests id across regenerations, because the id comes from a key:
   the content id, or for a task or reward its `key`, which defaults to its type and target
   (`item:minecraft:cobblestone`; a structure list's is `structures`, so the list may grow). Give a `key` only to tell two tasks or rewards of one quest apart, or to keep an

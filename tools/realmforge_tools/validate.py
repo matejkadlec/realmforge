@@ -94,6 +94,8 @@ from realmforge_tools.schema.merchant import MAX_COST_SLOTS
 from realmforge_tools.schema.mob import BOSS, TRASH_LOOT, mob_description_id, mob_id
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
+    KEY_PLACEHOLDER,
+    KEY_TEXT_GROUP,
     PURCHASE_SPACING,
     AdvancementRewardDef,
     AdvancementTaskDef,
@@ -3382,8 +3384,8 @@ def _check_quest_pages(content: Content, universe: IdUniverse) -> list[Problem]:
 
 def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
     """A quest's chapter, page, dependencies, icon, tasks and rewards exist; dependencies form no cycle and lead to no
-    repeatable quest; the quests of a page stand apart; a chapter with quests has exactly one quest that completes it;
-    and no two objects of the quest book share an id, which would cost a player's progress (architecture 16)."""
+    repeatable quest; the quests of a page stand apart; a chapter with quests has exactly one quest that completes it, or
+    none while it says quests_unfinished; a description's keys are ours; and no two objects of the quest book share an id, which would cost a player's progress (architecture 16)."""
     problems: list[Problem] = []
     chapters = {entry.model.id: entry.model for entry in content.chapters}
     pages = {entry.model.id: entry.model for entry in content.quest_pages}
@@ -3392,6 +3394,9 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
     npc_spells = {f"{MOD_ID}:{entry.model.id}" for entry in content.spells if entry.model.npc_only}
     passive_spells = {f"{MOD_ID}:{entry.model.id}" for entry in content.spells if entry.model.is_passive}
     quest_ids = set(quests)
+    key_texts = {
+        name for entry in content.texts if entry.model.id == KEY_TEXT_GROUP for name in entry.model.texts
+    }
     for entry in content.quests:
         quest = entry.model
         if quest.chapter not in chapters:
@@ -3407,6 +3412,16 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                 Problem(entry.source, "realm", f"unknown realm {quest.realm!r} (content/realms/)")
             )
         problems += _quest_where_and_with_what(entry.source, quest, content, universe)
+        for i, paragraph in enumerate(quest.description):
+            for key in dict.fromkeys(KEY_PLACEHOLDER.findall(paragraph.en_us)):
+                if key not in key_texts:
+                    problems.append(
+                        Problem(
+                            entry.source,
+                            f"description.{i}",
+                            f"unknown key {{key:{key}}}: {key} is no key of content/texts/{KEY_TEXT_GROUP}.yaml",
+                        )
+                    )
         for i, dependency in enumerate(quest.dependencies):
             if dependency not in quests:
                 problems.append(
@@ -3481,7 +3496,17 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
             placed.setdefault(position, quest.id)
     for chapter, chapter_quests in sorted(by_chapter.items()):
         completing = [quest.id for quest in chapter_quests if quest.completes_chapter]
-        if len(completing) != 1:
+        if chapter in chapters and chapters[chapter].quests_unfinished:
+            if completing:
+                problems.append(
+                    Problem(
+                        "content/quests/",
+                        "",
+                        f"{', '.join(completing)} completes the chapter {chapter!r}, which says quests_unfinished: "
+                        f"remove that line from content/chapters/{chapter}.yaml",
+                    )
+                )
+        elif len(completing) != 1:
             found = ", ".join(completing) if completing else "none"
             problems.append(
                 Problem(

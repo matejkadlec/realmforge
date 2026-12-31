@@ -35,7 +35,8 @@ public final class GeneratedQuestBookExpectations {
     public record TaskExpectation(String code, String type, String target) {
     }
 
-    public record RewardExpectation(String code, String type, boolean team, String autoClaim) {
+    /** A reward; its target is what an item reward gives, as in 4 minecraft:bread, or empty. */
+    public record RewardExpectation(String code, String type, boolean team, String autoClaim, String target) {
     }
 
     /**
@@ -50,7 +51,26 @@ public final class GeneratedQuestBookExpectations {
     public static final List<GroupExpectation> GROUPS = List.of();
 
     /** The pages of ours, in the order the book shows them; empty while {@code content/quests/} is. */
-    public static final List<ChapterExpectation> CHAPTERS = List.of();
+    public static final List<ChapterExpectation> CHAPTERS = List.of(
+            new ChapterExpectation(
+                    "realmforge:chapter_1", "5CAF44F33D37A4F5",
+                    "The Ominous Tale (Lv. 1 - 10)", "", "",
+                    List.of(
+                    new QuestExpectation(
+                            "realmforge:a_letter_from_the_sky", "6AC06422D6370A45", false, false,
+                            List.of(),
+                            List.of(new TaskExpectation("46D1C3CA46460E8B", "checkmark", "")),
+                            List.of(new RewardExpectation("6CC7C357CC2D99C2", "item", false, "disabled", "1 realmforge:skyhearths_mirror"), new RewardExpectation("59EA152430DAA6CC", "command", false, "disabled", ""))),
+                    new QuestExpectation(
+                            "realmforge:first_steps", "6D5CA6BB6C3E7C1D", false, false,
+                            List.of("6AC06422D6370A45"),
+                            List.of(new TaskExpectation("4DE41B3A88FEF70A", "advancement", ""), new TaskExpectation("79E0B43DBB9AB245", "advancement", "")),
+                            List.of(new RewardExpectation("4AACBFD1DB4BA260", "item", false, "disabled", "1 sophisticatedbackpacks:backpack"), new RewardExpectation("188CF3CD3428887B", "command", false, "disabled", ""))),
+                    new QuestExpectation(
+                            "realmforge:the_more_you_know", "7032C08ADF89E3D3", false, false,
+                            List.of("6D5CA6BB6C3E7C1D"),
+                            List.of(new TaskExpectation("4179C3DE508979AC", "checkmark", "")),
+                            List.of(new RewardExpectation("5A5F05D7F9F664CE", "item", false, "disabled", "1 sophisticatedbackpacks:crafting_upgrade"), new RewardExpectation("569FE436BA634870", "command", false, "disabled", ""))))));
 
     /** The folder of the sample quest book in the QA mod's data. */
     public static final String SAMPLE_BOOK = "sample_quest_book";
@@ -87,7 +107,7 @@ public final class GeneratedQuestBookExpectations {
                             "realmforge:sample_trade", "3F0876F6EF3566E4", false, true,
                             List.of("17790BE197B344AA"),
                             List.of(new TaskExpectation("0FCFA8E0ED71E504", "item", "")),
-                            List.of(new RewardExpectation("1395C91EC350A24F", "item", false, "disabled"))),
+                            List.of(new RewardExpectation("1395C91EC350A24F", "item", false, "disabled", "1 minecraft:emerald"))),
                     new QuestExpectation(
                             "realmforge:sample_undead", "17790BE197B344AA", false, false,
                             List.of(),

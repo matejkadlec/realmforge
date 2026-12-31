@@ -17,6 +17,30 @@ file = "config/dummmmmmy-client.toml"
 hash = "d4053daa6079c98f47beeda2ab6d953d0a2737fed9ba2c49a0559d793d3cec26"
 
 [[files]]
+file = "config/ftbquests/quests/chapter_groups.json5"
+hash = "a6bb361d735f2d24ea5b59308706c977db4028138d55f1f2bbfeedc5254e7e3c"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/chapter_1.json5"
+hash = "3eccd5d916e90f2a4a508995d79234fee92b89fee9a4919675ceecf3fc43dcb7"
+
+[[files]]
+file = "config/ftbquests/quests/data.json5"
+hash = "8033d36aea223b06a3f1b99f62a71d01de39f2881d55b2884bca7d7007415169"
+
+[[files]]
+file = "config/ftbquests/quests/lang/en_us/chapter.json5"
+hash = "9f34baf5e0a4b1b0b1a93d82b9dbd31e2ccd26b3ec7239fb9002845c3a82b41a"
+
+[[files]]
+file = "config/ftbquests/quests/lang/en_us/chapters/chapter_1.json5"
+hash = "ae04cc960c7b68b0e39abf1aed93437362be84821a5eff26a7dc87cf5a1a39f3"
+
+[[files]]
+file = "config/ftbquests/quests/lang/en_us/reward.json5"
+hash = "1eb59b84ebbc374990b135d1388c457fb2fdce2b71e56a1e4db80ae4c8fa1e56"
+
+[[files]]
 file = "config/lootr-common.jsonc"
 hash = "c6e685e3137db278733d4cbc42c188edc0b6c8e96536de8c8e5f2d9d9f5dbd45"
 

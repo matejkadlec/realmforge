@@ -190,8 +190,8 @@ public final class QuestGameTests {
     /**
      * The quest book FTB Quests loaded is the pipeline's: the same pages, each with its quests, and each quest with its
      * dependencies, tasks and rewards, by id and type, every reward per player and auto-claimed as the pipeline
-     * says (architecture 16). While {@code content/quests/} is empty, no chapter is loaded at all. The comparison and
-     * its FTB Quests types live in {@link QuestBook}.
+     * says and every item reward with its item (architecture 16). The comparison and its FTB Quests types live in
+     * {@link QuestBook}.
      */
     @QaGameTest
     public static void theLoadedQuestBookMatchesThePipeline(GameTestHelper helper) {
@@ -202,7 +202,7 @@ public final class QuestGameTests {
     /**
      * FTB Quests reads what the pipeline writes for a page in a group, a page without one, a repeatable quest,
      * structure tasks (a structure, a tag, a list) and kills by entity tag (RLM-712): it loads the pipeline's sample
-     * book, since {@code content/quests/} has no quest yet.
+     * book, since no quest of {@code content/quests/} uses them yet.
      */
     @QaGameTest
     public static void ftbQuestsReadsTheSampleBook(GameTestHelper helper) {

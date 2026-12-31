@@ -916,7 +916,7 @@
       "uniqueItems": true
     },
     "description": {
-      "description": "The quest's text, one entry per paragraph.",
+      "description": "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key mapping of content/texts/key.yaml.",
       "items": {
         "$ref": "#/$defs/LocalizedText"
       },

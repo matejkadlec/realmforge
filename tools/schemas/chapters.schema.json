@@ -54,6 +54,12 @@
       "title": "Order",
       "type": "integer"
     },
+    "quests_unfinished": {
+      "default": false,
+      "description": "The chapter's quests are still being written and its last one, which completes the chapter, does not exist yet: validation then wants no quest with completes_chapter instead of exactly one. Remove it with the pull request that adds the last quest.",
+      "title": "Quests Unfinished",
+      "type": "boolean"
+    },
     "realm": {
       "description": "The realm the chapter plays in (content/realms/): its level band is the chapter's level range.",
       "maxLength": 64,

@@ -15,8 +15,7 @@ SNBT. Every file here is JSON after a comment header, which JSON5 allows, in ``p
   the tasks' titles in ``chapters/<page>.json5``, the rewards' titles in ``reward.json5``. A key is
   ``<type>.<id>.<field>`` (``TranslationManager#makeKey``).
 
-A page is written once it has a quest, and nothing at all while content/quests/ is empty, so the pack keeps no quest
-book of ours until Q2 adds quests. FTB Quests rewrites the book in the instance whenever it loads it
+A page is written once it has a quest, and nothing at all while content/quests/ is empty. FTB Quests rewrites the book in the instance whenever it loads it
 (``Chapter#addQuest`` marks it changed), in its own JSON5 style and with its defaults added, keeping every id and value
 written here (checked with a GameTest server, 2026-10-25); packwiz-installer brings these files back at the next
 launch. Ids come from ``schema/quest.object_id``. A character XP reward is a ``CommandReward`` that runs ``/realmforge
@@ -31,7 +30,8 @@ entry. Each has one criterion of our triggers, and the quest's task is FTB Quest
 data ("Reach level 5", "Complete Prisoner's Kingdom", "Cast Firebolt"). FTB Quests reads a title or a description line
 that is a JSON text component as one (``TextUtils#parseRawText``), so these titles and the description's generated
 "where, with what" block (Q1-3) are components that translate through our own texts (``content/texts/quest.yaml``) and
-the game's names of realms, items, biomes, dungeons and spells. A final boss quest's dependencies include its realm's
+the game's names of realms, items, biomes, dungeons and spells, and a paragraph that names a key (``{key:spellbook}``)
+is one that shows the player's own binding. A final boss quest's dependencies include its realm's
 mandatory quests (``schema/quest.quest_dependencies``, RLM-367).
 
 The generator writes the book's quests (``Content.book_quests``), not the files' one to one: a quest's character XP
@@ -45,8 +45,9 @@ FTB Quests' structure task names (``structure_tag``).
 
 For the QA mod it writes ``GeneratedQuestBookExpectations`` (every chapter, quest, task and reward, which a GameTest
 compares with the book FTB Quests loaded) and, from sample tasks, advancements in the QA mod's own data that a
-GameTest completes through the triggers. While no real quest exists, a small sample book (``sample_book``), written by
-the same code into the QA mod's data, shows that FTB Quests reads what this file writes.
+GameTest completes through the triggers. A small sample book (``sample_book``), written by the same code into the QA
+mod's data, shows that FTB Quests reads what our quests do not use yet: pages in groups, repeatable quests, structures
+and kills by tag.
 """
 
 from __future__ import annotations
@@ -67,6 +68,8 @@ from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPat
 from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
+    KEY_PLACEHOLDER,
+    KEY_TEXT_GROUP,
     OWN_TASKS,
     AdvancementRewardDef,
     AdvancementTaskDef,
@@ -717,6 +720,22 @@ def xp_command(reward: XpRewardDef) -> str:
     return f"/realmforge xp quest {{p}} {reward.amount} {reward.level}"
 
 
+def _paragraph(text: str) -> str:
+    """A paragraph of a description: as written, or, when it names a key ({key:spellbook}), a text component whose
+    keybind parts show the player's own binding (``TextUtils#parseRawText`` reads a line that is a JSON array as one)."""
+    # split with one group: the texts at the even places, the keys' names at the odd ones. The first text, empty or
+    # not, is the parent of the rest and has no style.
+    parts = KEY_PLACEHOLDER.split(text)
+    if len(parts) == 1:
+        return text
+    component = [
+        {"keybind": text_key(KEY_TEXT_GROUP, part)} if i % 2 else part
+        for i, part in enumerate(parts)
+        if i == 0 or part
+    ]
+    return json.dumps(component, ensure_ascii=False, separators=(",", ":"))
+
+
 def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
     key = quest_key(quest.id)
     texts: dict[str, Any] = {_translation_key("quest", key, "title"): quest.title.en_us}
@@ -725,7 +744,7 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
     # One line per paragraph, an empty line between two paragraphs, then the generated block.
     lines: list[str] = []
     for paragraph in quest.description:
-        lines += [*([""] if lines else []), paragraph.en_us]
+        lines += [*([""] if lines else []), _paragraph(paragraph.en_us)]
     generated = purchase_lines(quest) if quest.buy is not None else where_with_what(quest, names)
     if generated:
         lines += [*([""] if lines else []), *(_component(line) for line in generated)]
@@ -763,6 +782,11 @@ def _ftb_reward_type(reward: RewardDef) -> str:
     return "command" if isinstance(reward, XpRewardDef) else reward.type
 
 
+def _reward_target(reward: RewardDef) -> str:
+    """What an item reward gives, ``4 minecraft:bread``, which the GameTest reads back; empty for the rest."""
+    return f"{reward.count} {reward.item}" if isinstance(reward, ItemRewardDef) else ""
+
+
 def _ftb_target(quest: QuestDef, task: TaskDef) -> str:
     """What a kill or structure task is about, a tag after ``#``, which the GameTest reads back; empty for the rest."""
     match task:
@@ -790,7 +814,8 @@ def _page_rows(pages: list[BookPage], every_quest: list[QuestDef]) -> list[str]:
                 auto = AUTO_CLAIM_ENABLED if isinstance(reward, AdvancementRewardDef) else AUTO_CLAIM_DISABLED
                 rewards.append(
                     f"new RewardExpectation({string_literal(_code(reward_key(quest.id, reward.effective_key())))}, "
-                    f"{string_literal(_ftb_reward_type(reward))}, false, {string_literal(auto)})"
+                    f"{string_literal(_ftb_reward_type(reward))}, false, {string_literal(auto)}, "
+                    f"{string_literal(_reward_target(reward))})"
                 )
             dependencies = [
                 _code(quest_key(dependency)) for dependency in quest_dependencies(quest, every_quest)
@@ -875,7 +900,8 @@ def _expectations(
         "    public record TaskExpectation(String code, String type, String target) {\n"
         "    }\n"
         "\n"
-        "    public record RewardExpectation(String code, String type, boolean team, String autoClaim) {\n"
+        "    /** A reward; its target is what an item reward gives, as in 4 minecraft:bread, or empty. */\n"
+        "    public record RewardExpectation(String code, String type, boolean team, String autoClaim, String target) {\n"
         "    }\n"
         "\n"
         "    /**\n"

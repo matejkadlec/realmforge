@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# Chapter 1, Part 1 in v0.1.0 (RLM-718): the raven's letter, the book's first quest. It gives the Mirror as an item,
+# without Maren's Image.
+id: a_letter_from_the_sky
+chapter: chapter_1
+realm: overworld
+level: 1
+type: small
+title: {en_us: A Letter From the Sky}
+subtitle: {en_us: "One raven, one letter, one small round mirror"}
+description:
+  - en_us: >-
+      My name is Maren Vell. I keep the archive of the Wayfarers' Lodge, in Skyhearth, which you have probably never
+      heard of. Few have.
+  - {en_us: "Keep the mirror close: my words will reach you through it."}
+icon: minecraft:paper
+position: {x: 0, y: 0}
+tasks:
+  - type: checkmark
+    title: {en_us: "Read Maren's letter"}
+rewards:
+  - type: item
+    item: realmforge:skyhearths_mirror

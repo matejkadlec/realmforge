@@ -303,11 +303,12 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
         in (expectations)
     )
     xp = code("realmforge:quest/first_steps/reward/xp")
-    assert f'new RewardExpectation("{xp}", "command", false, "disabled")' in expectations
+    assert f'new RewardExpectation("{xp}", "command", false, "disabled", "")' in expectations
     chapter_reward = code(
         "realmforge:quest/into_the_undervault/reward/advancement:realmforge:chapter/chapter_1"
     )
-    assert f'new RewardExpectation("{chapter_reward}", "advancement", false, "enabled")' in expectations
+    assert f'new RewardExpectation("{chapter_reward}", "advancement", false, "enabled", "")' in expectations
+    assert '"item", false, "disabled", "4 minecraft:bread")' in expectations
     dimension = code("realmforge:quest/into_the_undervault/task/dimension:realmforge:stone")
     assert f'new TaskExpectation("{dimension}", "dimension", "")' in expectations
 

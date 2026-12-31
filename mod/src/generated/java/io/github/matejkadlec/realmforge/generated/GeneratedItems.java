@@ -683,6 +683,12 @@ public final class GeneratedItems {
                                     .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false)),
                             Component.translatable("item.realmforge.silver_coin.flavor")))));
 
+    /** {@code realmforge:skyhearths_mirror} from {@code content/items/skyhearths_mirror.yaml}. */
+    public static final DeferredItem<Item> SKYHEARTHS_MIRROR =
+            ITEMS.registerSimpleItem("skyhearths_mirror", properties -> properties.stacksTo(1).fireResistant()
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.translatable("item.realmforge.skyhearths_mirror.flavor")))));
+
     /** {@code realmforge:spellweave} from {@code content/items/spellweave.yaml}. */
     public static final DeferredItem<Item> SPELLWEAVE =
             ITEMS.registerSimpleItem("spellweave");
@@ -1007,6 +1013,7 @@ public final class GeneratedItems {
             }
             case "minecraft:tools_and_utilities" -> {
                 event.accept(OBLIVION_SCROLL);
+                event.accept(SKYHEARTHS_MIRROR);
                 event.accept(TEST_DUNGEON_KEY);
                 event.accept(UNDERVAULT_SIGNET);
             }
