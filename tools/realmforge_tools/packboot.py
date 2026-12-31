@@ -34,13 +34,13 @@ import subprocess
 import threading
 import time
 import tomllib
-import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
+from realmforge_tools.download import DownloadError, fetch_bytes
 from realmforge_tools.gamelog import APOTHEOSIS_FAILING_WARNINGS, matching, parse_log, unexpected_errors
 from realmforge_tools.project import RepoPaths
 
@@ -629,8 +629,10 @@ def fetch(download: PinnedDownload, cache_dir: Path) -> Path:
     target = cache_dir / download.name
     if target.is_file() and _sha256(target.read_bytes()) == download.sha256:
         return target
-    with urllib.request.urlopen(download.url, timeout=120) as response:
-        data = response.read()
+    try:
+        data = fetch_bytes(download.url)
+    except DownloadError as e:
+        raise PackBootError(str(e)) from e
     actual = _sha256(data)
     if actual != download.sha256:
         raise PackBootError(f"{download.url}: sha256 {actual} does not match the pinned {download.sha256}")

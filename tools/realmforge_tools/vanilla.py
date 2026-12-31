@@ -15,10 +15,10 @@ import json
 import os
 import shutil
 import subprocess
-import urllib.request
 import zipfile
 from pathlib import Path
 
+from realmforge_tools.download import fetch_bytes
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.project import RepoPaths
 
@@ -98,16 +98,16 @@ def fetch_client_jar(version: str, cache_dir: Path) -> Path:
 
 
 def _fetch_jar(version: str, side: str, cache_dir: Path) -> Path:
-    manifest = json.loads(_download(VERSION_MANIFEST_URL))
+    manifest = json.loads(fetch_bytes(VERSION_MANIFEST_URL))
     entry = next((v for v in manifest["versions"] if v["id"] == version), None)
     if entry is None:
         raise ValueError(f"unknown Minecraft version {version}")
-    download = json.loads(_download(entry["url"]))["downloads"][side]
+    download = json.loads(fetch_bytes(entry["url"]))["downloads"][side]
 
     target = cache_dir / f"{side}.jar"
     if target.exists() and _sha1(target.read_bytes()) == download["sha1"]:
         return target
-    data = _download(download["url"])
+    data = fetch_bytes(download["url"])
     if _sha1(data) != download["sha1"]:
         raise RuntimeError(f"{side} jar sha1 mismatch")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -205,11 +205,6 @@ def extract(version: str, paths: RepoPaths) -> Path:
 
 def _match(path: str, folders: list[str]) -> str | None:
     return next((folder for folder in folders if path.startswith(folder + "/")), None)
-
-
-def _download(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=120) as response:
-        return response.read()
 
 
 def _sha1(data: bytes) -> str:

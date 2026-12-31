@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from realmforge_tools import packboot
+from realmforge_tools.download import DownloadError
 from realmforge_tools.packboot import ALLOWED_ERRORS, BootOutcome, boot_problems, parse_log, unexpected_errors
 from realmforge_tools.project import REPO_ROOT, RepoPaths
 from tests.conftest import write
@@ -252,6 +253,17 @@ def test_serve_directory_serves_the_pack(tmp_path: Path) -> None:
         urllib.request.urlopen(f"{url}/pack.toml", timeout=5) as response,
     ):
         assert response.read() == b'name = "Test"\n'
+
+
+def test_a_failed_download_is_a_pack_boot_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(url: str) -> bytes:
+        raise DownloadError(f"download failed: {url}: HTTP Error 404: Not Found")
+
+    monkeypatch.setattr(packboot, "fetch_bytes", refuse)
+    with pytest.raises(packboot.PackBootError, match=r"https://jar\.example/file\.jar: HTTP Error 404"):
+        packboot.fetch(
+            packboot.PinnedDownload("file.jar", "https://jar.example/file.jar", "0" * 64), tmp_path / "cache"
+        )
 
 
 def test_a_download_with_the_wrong_hash_is_refused(tmp_path: Path) -> None:

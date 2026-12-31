@@ -6,13 +6,14 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from realmforge_tools import pack_ids
+from realmforge_tools import download, pack_ids
 from realmforge_tools.content import load_content
 from realmforge_tools.generate import generate_all
 from realmforge_tools.id_universe import IdUniverse, load_pack, pack_snapshot_path
@@ -180,7 +181,7 @@ def test_the_command_writes_the_same_bytes_twice_and_downloads_once(
     for stem in ("delver", "a-second-delver"):
         modrinth_metafile(repo, stem, jar)
     downloads = Downloads({f"https://jar.example/{stem}.jar": jar for stem in ("delver", "a-second-delver")})
-    monkeypatch.setattr(pack_ids.urllib.request, "urlopen", downloads)
+    monkeypatch.setattr(urllib.request, "urlopen", downloads)
     monkeypatch.setattr(pack_ids, "SNAPSHOT_MODS", ("delver", "a-second-delver"))
     first = pack_ids.extract(repo).read_bytes()
     assert pack_ids.extract(repo).read_bytes() == first
@@ -190,8 +191,8 @@ def test_the_command_writes_the_same_bytes_twice_and_downloads_once(
     assert list(snapshot["mods"]) == ["a-second-delver", "delver"]
     # Once each, with a timeout, so a stalled host cannot hold CI's required job (RLM-584).
     assert downloads.calls == [
-        ("https://jar.example/a-second-delver.jar", pack_ids.DOWNLOAD_TIMEOUT_S),
-        ("https://jar.example/delver.jar", pack_ids.DOWNLOAD_TIMEOUT_S),
+        ("https://jar.example/a-second-delver.jar", download.TIMEOUT_S),
+        ("https://jar.example/delver.jar", download.TIMEOUT_S),
     ]
 
 
@@ -201,7 +202,7 @@ def test_a_jar_with_another_hash_is_refused_and_a_damaged_cache_is_replaced(
     jar = jar_bytes(FILES)
     modrinth_metafile(repo, "delver", jar)
     pinned, cache = pack_jar(repo, "delver"), repo.cache / "pack_ids"
-    monkeypatch.setattr(pack_ids.urllib.request, "urlopen", Downloads({pinned.url: b"another jar"}))
+    monkeypatch.setattr(urllib.request, "urlopen", Downloads({pinned.url: b"another jar"}))
     with pytest.raises(
         RuntimeError, match=r"delver\.jar: sha512 mismatch against pack/mods/delver\.pw\.toml"
     ):
@@ -209,7 +210,7 @@ def test_a_jar_with_another_hash_is_refused_and_a_damaged_cache_is_replaced(
     assert not (cache / "delver.jar").exists()
     cache.mkdir(parents=True)
     (cache / "delver.jar").write_bytes(b"half a jar")
-    monkeypatch.setattr(pack_ids.urllib.request, "urlopen", Downloads({pinned.url: jar}))
+    monkeypatch.setattr(urllib.request, "urlopen", Downloads({pinned.url: jar}))
     assert pack_ids.fetch(pinned, cache).read_bytes() == jar
 
 

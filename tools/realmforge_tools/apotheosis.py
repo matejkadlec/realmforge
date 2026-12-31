@@ -26,13 +26,13 @@ import hashlib
 import json
 import re
 import tomllib
-import urllib.request
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from realmforge_tools.content import Content, Entry
+from realmforge_tools.download import fetch_bytes
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.problems import Problem
 from realmforge_tools.project import MOD_ID, RepoPaths
@@ -68,9 +68,6 @@ SOURCE = "https://github.com/Shadows-of-Fire/Apotheosis"
 SOURCE_COMMIT = "f2e7686"
 LICENSE_URL = f"https://raw.githubusercontent.com/Shadows-of-Fire/Apotheosis/{SOURCE_COMMIT}/LICENSE"
 LICENSE_SPDX = "MIT"
-# Seconds a download may stall before `rf ids apotheosis` fails, as in vanilla.py and packboot.py: the required CI job
-# "Vanilla ID universe is reproducible" runs it on every pull request (RLM-584).
-DOWNLOAD_TIMEOUT_S = 120
 
 # What a switched-off entry or a removed recipe becomes: NeoForge skips a file whose conditions fail.
 DISABLED: dict[str, Any] = {"neoforge:conditions": [{"type": "neoforge:never"}]}
@@ -139,14 +136,12 @@ def extract(paths: RepoPaths) -> Path:
     jar = pack_jar(paths)
     cached = paths.cache / "apotheosis" / jar["file"]
     if not cached.exists() or _sha512(cached.read_bytes()) != jar["sha512"]:
-        with urllib.request.urlopen(jar["url"], timeout=DOWNLOAD_TIMEOUT_S) as response:
-            data = response.read()
+        data = fetch_bytes(jar["url"])
         if _sha512(data) != jar["sha512"]:
             raise RuntimeError(f"{jar['file']}: sha512 mismatch against {PACK_METAFILE}")
         cached.parent.mkdir(parents=True, exist_ok=True)
         cached.write_bytes(data)
-    with urllib.request.urlopen(LICENSE_URL, timeout=DOWNLOAD_TIMEOUT_S) as response:
-        license_text = response.read().decode("utf-8")
+    license_text = fetch_bytes(LICENSE_URL).decode("utf-8")
     snapshot = build_snapshot(cached, jar, license_text)
     for old in snapshot_files(paths):
         old.unlink()
