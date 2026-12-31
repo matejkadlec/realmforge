@@ -21,6 +21,15 @@ public final class ProgressionTriggers {
     /** {@code realmforge:spell_cast}: the player's cast of a spell went off. */
     public static final DeferredHolder<CriterionTrigger<?>, SpellCastTrigger> SPELL_CAST =
             TRIGGERS.register("spell_cast", SpellCastTrigger::new);
+    /** {@code realmforge:boss_defeated}: a boss the player damaged, or in whose arena they stood, died. */
+    public static final DeferredHolder<CriterionTrigger<?>, BossDefeatedTrigger> BOSS_DEFEATED =
+            TRIGGERS.register("boss_defeated", BossDefeatedTrigger::new);
+    /** {@code realmforge:portal_frame_built}: the player completed a realm portal's frame, or lit a portal. */
+    public static final DeferredHolder<CriterionTrigger<?>, PortalFrameBuiltTrigger> PORTAL_FRAME_BUILT =
+            TRIGGERS.register("portal_frame_built", PortalFrameBuiltTrigger::new);
+    /** {@code realmforge:dungeon_room_reached}: the player stands in a room of their dungeon run. */
+    public static final DeferredHolder<CriterionTrigger<?>, DungeonRoomReachedTrigger> DUNGEON_ROOM_REACHED =
+            TRIGGERS.register("dungeon_room_reached", DungeonRoomReachedTrigger::new);
 
     private ProgressionTriggers() {
     }

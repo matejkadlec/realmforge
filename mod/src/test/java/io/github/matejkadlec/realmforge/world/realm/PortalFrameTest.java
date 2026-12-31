@@ -138,4 +138,20 @@ class PortalFrameTest {
         assertEquals(Optional.empty(), PortalFrame.ofPortal(world, frame.at(2, 3), Direction.Axis.Z),
                 "a broken frame holds no portal");
     }
+
+    /** RLM-713: every required block finds the frame it completes; a corner and a brick beside it find none. */
+    @Test
+    void everyRequiredBlockFindsTheFrameItCompletes() {
+        for (Direction.Axis axis : List.of(Direction.Axis.X, Direction.Axis.Z)) {
+            World world = new World().frame(SEALSTONE, axis, true);
+            Frame frame = new Frame(SEALSTONE, axis);
+            assertEquals(Optional.of(frame), PortalFrame.with(world, SEALSTONE));
+            frame.bricks().forEach(pos -> assertEquals(Optional.of(frame), PortalFrame.with(world, pos)));
+            frame.corners().forEach(pos -> assertEquals(Optional.empty(), PortalFrame.with(world, pos)));
+            world.put(frame.at(1, 1), Part.OTHER);
+            assertEquals(Optional.empty(), PortalFrame.with(world, frame.at(3, 2)), "a blocked opening");
+            world.put(frame.at(1, 1), Part.PORTAL).put(frame.at(0, -1), Part.OPEN);
+            assertEquals(Optional.empty(), PortalFrame.with(world, frame.at(3, 2)), "a missing brick");
+        }
+    }
 }

@@ -172,6 +172,22 @@ public final class PortalFrame {
     }
 
     /**
+     * The frame that can light and has the block at {@code pos} among its 14 required ones, the sealstone or a brick,
+     * along either axis: what a player who places that block completes. Empty for a corner, which no frame needs.
+     */
+    public static Optional<Frame> with(Lookup lookup, BlockPos pos) {
+        return Stream.of(Direction.Axis.X, Direction.Axis.Z)
+                // Its sealstone is pos itself, or lies as far from pos as a brick of a frame round pos does, the
+                // other way: pos - (brick - pos).
+                .flatMap(axis -> Stream.concat(Stream.of(pos), new Frame(pos, axis).bricks().stream()
+                                .map(brick -> pos.subtract(brick.subtract(pos))))
+                        .filter(sealstone -> lookup.at(sealstone) == Part.SEALSTONE)
+                        .map(sealstone -> new Frame(sealstone, axis)))
+                .filter(frame -> check(lookup, frame).canLight())
+                .findFirst();
+    }
+
+    /**
      * The complete frame whose opening holds the portal block at {@code portal}, along {@code axis}, the portal's
      * axis: below the opening's bottom row of portal blocks, one of the three positions there is its sealstone.
      */

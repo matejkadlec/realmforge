@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.world.realm;
 
 import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
+import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
 import io.github.matejkadlec.realmforge.world.WorldRegistries;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -214,7 +215,15 @@ public final class RealmPortals {
             return;
         }
         light(level, check.frame(), entry.key().identifier());
+        ProgressionTriggers.PORTAL_FRAME_BUILT.get().trigger(player);
         tell(player, Component.translatable(GeneratedTexts.MESSAGE_REALM_PORTAL_OPENS_ONTO, name));
+    }
+
+    /** A player placed the frame block at {@code pos}: whoever completes a frame with it raised that frame (RLM-713). */
+    static void placed(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (PortalFrame.with(lookup(level), pos).isPresent()) {
+            ProgressionTriggers.PORTAL_FRAME_BUILT.get().trigger(player);
+        }
     }
 
     /**

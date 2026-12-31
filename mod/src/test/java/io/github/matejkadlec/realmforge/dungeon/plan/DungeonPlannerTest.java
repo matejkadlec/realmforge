@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.matejkadlec.realmforge.dungeon.DungeonType;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceLayout;
+import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
 import java.io.IOException;
 import java.io.InputStream;
@@ -325,6 +326,8 @@ class DungeonPlannerTest {
             assertEquals(Slot.ENDING, plan.rooms().get(ending.room()).slot(), "seed " + seed);
             assertEquals(type.layout().ending(), ending.role(), "seed " + seed);
             assertEquals(type.reward(), ending.reward(), "seed " + seed);
+            assertEquals(plan.rooms().stream().map(planned -> Optional.of(planned.room().role())).toList(),
+                    plan.toInstanceLayout().rooms().stream().map(RoomPlacement::role).toList(), "seed " + seed);
             assertEquals(reward, plan.withReward(reward).toInstanceLayout().ending().orElseThrow().reward());
         }
     }
