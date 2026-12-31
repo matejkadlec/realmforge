@@ -31,7 +31,10 @@ import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.neoforged.neoforge.common.Tags;
 
 /**
@@ -96,7 +99,10 @@ public final class IllagerInvasionGameTests {
         helper.succeed();
     }
 
-    /** RLM-985: the Imbuing Table cannot be crafted and is hidden from JEI, while the Hallowed Gem and the Horn of Sight still can. */
+    /**
+     * RLM-985: the Imbuing Table cannot be crafted and is hidden from JEI, while the Hallowed Gem and the Horn of
+     * Sight can still be crafted.
+     */
     @QaGameTest
     public static void theImbuingTableCannotBeCrafted(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getServer().getRecipeManager();
@@ -111,7 +117,8 @@ public final class IllagerInvasionGameTests {
 
     /**
      * RLM-985: every Invoker a player kills drops exactly one Apotheosis gem and its 3 to 5 emeralds, never Primal
-     * Essence; one that no player killed drops nothing.
+     * Essence; one that no player killed drops nothing. The rolls are our table's alone (raw): Apotheosis's loot
+     * modifiers now and then add a gem of their own to any monster a player kills.
      */
     @QaGameTest
     public static void theInvokerDropsAGemAndNoPrimalEssence(GameTestHelper helper) {
@@ -121,20 +128,28 @@ public final class IllagerInvasionGameTests {
             Mob invoker = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(id("invoker"))
                     .spawn(level, helper.absolutePos(new BlockPos(2, 1, 2)), EntitySpawnReason.SPAWN_ITEM_USE);
             ResourceKey<LootTable> table = invoker.getLootTable().orElseThrow();
-            // What the game reads as "killed by a player" is the player who last hurt the mob.
-            invoker.setLastHurtByPlayer(player, 100);
+            LootTable loot = level.getServer().reloadableRegistries().getLootTable(table);
+            LootParams byPlayer = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, invoker)
+                    .withParameter(LootContextParams.ORIGIN, invoker.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(player))
+                    .withParameter(LootContextParams.LAST_DAMAGE_PLAYER, player)
+                    .create(LootContextParamSets.ENTITY);
             for (int kill = 0; kill < KILLS; kill++) {
                 Map<Identifier, Integer> drops = new HashMap<>();
-                invoker.dropFromLootTable(level, level.damageSources().playerAttack(player), true, table,
-                        stack -> drops.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(),
-                                Integer::sum));
+                loot.getRandomItemsRaw(byPlayer, stack -> drops.merge(
+                        BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(), Integer::sum));
                 helper.assertValueEqual(drops.keySet(), Set.of(GEM, EMERALD), "what a killed Invoker drops");
                 helper.assertValueEqual(drops.get(GEM), 1, "its gems");
                 int emeralds = drops.get(EMERALD);
                 helper.assertTrue(emeralds >= 3 && emeralds <= 5, "3 to 5 emeralds, not " + emeralds);
             }
             List<ItemStack> unkilled = new ArrayList<>();
-            invoker.dropFromLootTable(level, level.damageSources().generic(), false, table, unkilled::add);
+            loot.getRandomItemsRaw(new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, invoker)
+                    .withParameter(LootContextParams.ORIGIN, invoker.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY), unkilled::add);
             helper.assertTrue(unkilled.isEmpty(), "without a player's kill it drops nothing, not " + unkilled);
             invoker.discard();
         } finally {
@@ -143,7 +158,7 @@ public final class IllagerInvasionGameTests {
         helper.succeed();
     }
 
-    /** RLM-985: a player's killing blow leaves the gem on the ground. */
+    /** RLM-985: a player's killing blow leaves the gem on the ground, now and then with one of Apotheosis's own. */
     @QaGameTest
     public static void aKilledInvokerLeavesItsGem(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -154,9 +169,9 @@ public final class IllagerInvasionGameTests {
             invoker.hurtServer(level, level.damageSources().playerAttack(player), 100_000);
             helper.assertTrue(invoker.isDeadOrDying(), "the blow killed it, health " + invoker.getHealth());
             List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, invoker.getBoundingBox().inflate(3));
-            helper.assertValueEqual(drops.stream()
-                    .filter(drop -> BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()).equals(GEM)).count(), 1L,
-                    "gems on the ground");
+            helper.assertTrue(drops.stream()
+                    .anyMatch(drop -> BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()).equals(GEM)),
+                    "a gem on the ground");
             drops.forEach(ItemEntity::discard);
         } finally {
             level.getServer().getPlayerList().remove(player);
