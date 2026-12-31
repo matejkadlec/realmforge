@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realmforge:block/siltstone_brick_slab"
+    },
+    "type=double": {
+      "model": "realmforge:block/siltstone_bricks"
+    },
+    "type=top": {
+      "model": "realmforge:block/siltstone_brick_slab_top"
+    }
+  }
+}

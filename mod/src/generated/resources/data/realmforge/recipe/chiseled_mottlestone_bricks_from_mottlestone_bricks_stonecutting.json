@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:mottlestone_bricks",
+  "result": {
+    "id": "realmforge:chiseled_mottlestone_bricks"
+  }
+}

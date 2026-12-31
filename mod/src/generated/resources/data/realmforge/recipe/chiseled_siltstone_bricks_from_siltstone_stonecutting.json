@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "realmforge:siltstone",
+  "result": {
+    "id": "realmforge:chiseled_siltstone_bricks"
+  }
+}

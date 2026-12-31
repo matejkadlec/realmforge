@@ -3,7 +3,8 @@
 A block with its block item: hardness, blast resistance, the tool that mines it, its sound and map colour, and an
 optional crafting recipe. It drops itself when mined with the right tool. Generates its registration, blockstate,
 models, loot table, mining tags, lang entry, recipe and (for now) placeholder textures. A kind without an item (the realm
-portal's portal block) has no block item, no loot table and no recipe.
+portal's portal block) has no block item, no loot table and no recipe. A stone's one entry also makes its whole Bricks
+family (``brick_family``, ``schema/brick_family.py``).
 
 Its kind says what it does: a simple full block, or a block whose behavior is game code in the feature that owns the
 kind (architecture 6.2). The generated registration asks ``world/BlockKinds`` for a kind's block, which that feature
@@ -63,6 +64,9 @@ REALM_PORTAL_KINDS = ("gatewright_bricks", "gatewright_sealstone", "realm_portal
 GENERATED_FLAG_KINDS = ("gatewright_bricks", "gatewright_sealstone")
 # Kinds without a block item: no item, no loot table, no recipe and no creative tab.
 ITEMLESS_KINDS = ("realm_portal",)
+# The creative tab of the realms' terrain. A simple block in it that a pickaxe mines is a custom stone, which says
+# whether it has a Bricks family (``brick_family``).
+NATURAL_BLOCKS_TAB = "minecraft:natural_blocks"
 # The hardness of a block nothing can break, as vanilla's bedrock and portals.
 UNBREAKABLE = -1.0
 
@@ -116,6 +120,15 @@ class BlockDef(StrictModel):
         default=None,
         description="Optional: the recipe that makes the block's item: shaped, shapeless or a smithing upgrade.",
     )
+    brick_family: bool | None = Field(
+        default=None,
+        description=(
+            "Custom stones only: true makes the stone's whole Bricks family from this one entry, as vanilla's Stone has "
+            "it (Bricks, Cracked Bricks, Brick Stairs, Brick Slab, Brick Wall, Chiseled Bricks, Mossy Bricks) with "
+            "every recipe and the stonecutter's. A simple block a pickaxe mines in minecraft:natural_blocks must say "
+            "true, or false when it has no Bricks (an ore)."
+        ),
+    )
 
     @model_validator(mode="after")
     def _tool(self) -> BlockDef:
@@ -129,4 +142,16 @@ class BlockDef(StrictModel):
             raise ValueError("requires_tool and tool_tier need a tool")
         if self.tool_tier is not None and not self.requires_tool:
             raise ValueError("a tool_tier only matters when requires_tool is true")
+        if self.brick_family and self.kind != "simple":
+            raise ValueError(f"only a simple block has a brick_family, not a {self.kind}")
+        if self.brick_family is None and self.is_stone:
+            raise ValueError(
+                "a custom stone (a simple block of minecraft:natural_blocks that a pickaxe mines) needs its Bricks: "
+                "brick_family: true makes the whole family, false says that it has none"
+            )
         return self
+
+    @property
+    def is_stone(self) -> bool:
+        """Whether the block is a custom stone: a simple block of the realms' terrain that a pickaxe mines."""
+        return self.kind == "simple" and self.tool == "pickaxe" and NATURAL_BLOCKS_TAB in self.creative_tabs

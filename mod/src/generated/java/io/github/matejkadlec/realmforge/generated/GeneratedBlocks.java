@@ -7,7 +7,10 @@ import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.world.BlockKinds;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -63,6 +66,90 @@ public final class GeneratedBlocks {
 
     /** The block item of {@link #CORESLATE}. */
     public static final DeferredItem<BlockItem> CORESLATE_ITEM = ITEMS.registerSimpleBlockItem(CORESLATE);
+
+    /** {@code realmforge:coreslate_bricks} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> CORESLATE_BRICKS =
+            BLOCKS.registerSimpleBlock("coreslate_bricks", properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CORESLATE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CORESLATE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CORESLATE_BRICKS);
+
+    /** {@code realmforge:cracked_coreslate_bricks} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> CRACKED_CORESLATE_BRICKS =
+            BLOCKS.registerSimpleBlock("cracked_coreslate_bricks", properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CRACKED_CORESLATE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CRACKED_CORESLATE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_CORESLATE_BRICKS);
+
+    /** {@code realmforge:coreslate_brick_stairs} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> CORESLATE_BRICK_STAIRS =
+            BLOCKS.registerBlock("coreslate_brick_stairs",
+                    properties -> new StairBlock(CORESLATE_BRICKS.get().defaultBlockState(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CORESLATE_BRICK_STAIRS}. */
+    public static final DeferredItem<BlockItem> CORESLATE_BRICK_STAIRS_ITEM = ITEMS.registerSimpleBlockItem(CORESLATE_BRICK_STAIRS);
+
+    /** {@code realmforge:coreslate_brick_slab} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> CORESLATE_BRICK_SLAB =
+            BLOCKS.registerBlock("coreslate_brick_slab",
+                    SlabBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CORESLATE_BRICK_SLAB}. */
+    public static final DeferredItem<BlockItem> CORESLATE_BRICK_SLAB_ITEM = ITEMS.registerSimpleBlockItem(CORESLATE_BRICK_SLAB);
+
+    /** {@code realmforge:coreslate_brick_wall} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> CORESLATE_BRICK_WALL =
+            BLOCKS.registerBlock("coreslate_brick_wall",
+                    WallBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops()
+                    .forceSolidOn());
+
+    /** The block item of {@link #CORESLATE_BRICK_WALL}. */
+    public static final DeferredItem<BlockItem> CORESLATE_BRICK_WALL_ITEM = ITEMS.registerSimpleBlockItem(CORESLATE_BRICK_WALL);
+
+    /** {@code realmforge:chiseled_coreslate_bricks} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> CHISELED_CORESLATE_BRICKS =
+            BLOCKS.registerSimpleBlock("chiseled_coreslate_bricks", properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CHISELED_CORESLATE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CHISELED_CORESLATE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CHISELED_CORESLATE_BRICKS);
+
+    /** {@code realmforge:mossy_coreslate_bricks} from {@code content/blocks/coreslate.yaml}. */
+    public static final DeferredBlock<Block> MOSSY_CORESLATE_BRICKS =
+            BLOCKS.registerSimpleBlock("mossy_coreslate_bricks", properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(5.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOSSY_CORESLATE_BRICKS}. */
+    public static final DeferredItem<BlockItem> MOSSY_CORESLATE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_CORESLATE_BRICKS);
 
     /** {@code realmforge:diorite_bricks} from {@code content/blocks/diorite_bricks.yaml}. */
     public static final DeferredBlock<Block> DIORITE_BRICKS =
@@ -148,6 +235,90 @@ public final class GeneratedBlocks {
     /** The block item of {@link #MOTTLESTONE}. */
     public static final DeferredItem<BlockItem> MOTTLESTONE_ITEM = ITEMS.registerSimpleBlockItem(MOTTLESTONE);
 
+    /** {@code realmforge:mottlestone_bricks} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> MOTTLESTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("mottlestone_bricks", properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOTTLESTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> MOTTLESTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOTTLESTONE_BRICKS);
+
+    /** {@code realmforge:cracked_mottlestone_bricks} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> CRACKED_MOTTLESTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("cracked_mottlestone_bricks", properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CRACKED_MOTTLESTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CRACKED_MOTTLESTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_MOTTLESTONE_BRICKS);
+
+    /** {@code realmforge:mottlestone_brick_stairs} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> MOTTLESTONE_BRICK_STAIRS =
+            BLOCKS.registerBlock("mottlestone_brick_stairs",
+                    properties -> new StairBlock(MOTTLESTONE_BRICKS.get().defaultBlockState(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOTTLESTONE_BRICK_STAIRS}. */
+    public static final DeferredItem<BlockItem> MOTTLESTONE_BRICK_STAIRS_ITEM = ITEMS.registerSimpleBlockItem(MOTTLESTONE_BRICK_STAIRS);
+
+    /** {@code realmforge:mottlestone_brick_slab} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> MOTTLESTONE_BRICK_SLAB =
+            BLOCKS.registerBlock("mottlestone_brick_slab",
+                    SlabBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOTTLESTONE_BRICK_SLAB}. */
+    public static final DeferredItem<BlockItem> MOTTLESTONE_BRICK_SLAB_ITEM = ITEMS.registerSimpleBlockItem(MOTTLESTONE_BRICK_SLAB);
+
+    /** {@code realmforge:mottlestone_brick_wall} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> MOTTLESTONE_BRICK_WALL =
+            BLOCKS.registerBlock("mottlestone_brick_wall",
+                    WallBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops()
+                    .forceSolidOn());
+
+    /** The block item of {@link #MOTTLESTONE_BRICK_WALL}. */
+    public static final DeferredItem<BlockItem> MOTTLESTONE_BRICK_WALL_ITEM = ITEMS.registerSimpleBlockItem(MOTTLESTONE_BRICK_WALL);
+
+    /** {@code realmforge:chiseled_mottlestone_bricks} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> CHISELED_MOTTLESTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("chiseled_mottlestone_bricks", properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CHISELED_MOTTLESTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CHISELED_MOTTLESTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CHISELED_MOTTLESTONE_BRICKS);
+
+    /** {@code realmforge:mossy_mottlestone_bricks} from {@code content/blocks/mottlestone.yaml}. */
+    public static final DeferredBlock<Block> MOSSY_MOTTLESTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("mossy_mottlestone_bricks", properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.5F, 6.0F)
+                    .sound(SoundType.TUFF)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOSSY_MOTTLESTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> MOSSY_MOTTLESTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_MOTTLESTONE_BRICKS);
+
     /** {@code realmforge:realm_portal} from {@code content/blocks/realm_portal.yaml}. */
     public static final DeferredBlock<Block> REALM_PORTAL =
             BLOCKS.registerBlock("realm_portal",
@@ -169,6 +340,90 @@ public final class GeneratedBlocks {
     /** The block item of {@link #SILTSTONE}. */
     public static final DeferredItem<BlockItem> SILTSTONE_ITEM = ITEMS.registerSimpleBlockItem(SILTSTONE);
 
+    /** {@code realmforge:siltstone_bricks} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> SILTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("siltstone_bricks", properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #SILTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> SILTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(SILTSTONE_BRICKS);
+
+    /** {@code realmforge:cracked_siltstone_bricks} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> CRACKED_SILTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("cracked_siltstone_bricks", properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CRACKED_SILTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CRACKED_SILTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_SILTSTONE_BRICKS);
+
+    /** {@code realmforge:siltstone_brick_stairs} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> SILTSTONE_BRICK_STAIRS =
+            BLOCKS.registerBlock("siltstone_brick_stairs",
+                    properties -> new StairBlock(SILTSTONE_BRICKS.get().defaultBlockState(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #SILTSTONE_BRICK_STAIRS}. */
+    public static final DeferredItem<BlockItem> SILTSTONE_BRICK_STAIRS_ITEM = ITEMS.registerSimpleBlockItem(SILTSTONE_BRICK_STAIRS);
+
+    /** {@code realmforge:siltstone_brick_slab} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> SILTSTONE_BRICK_SLAB =
+            BLOCKS.registerBlock("siltstone_brick_slab",
+                    SlabBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #SILTSTONE_BRICK_SLAB}. */
+    public static final DeferredItem<BlockItem> SILTSTONE_BRICK_SLAB_ITEM = ITEMS.registerSimpleBlockItem(SILTSTONE_BRICK_SLAB);
+
+    /** {@code realmforge:siltstone_brick_wall} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> SILTSTONE_BRICK_WALL =
+            BLOCKS.registerBlock("siltstone_brick_wall",
+                    WallBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops()
+                    .forceSolidOn());
+
+    /** The block item of {@link #SILTSTONE_BRICK_WALL}. */
+    public static final DeferredItem<BlockItem> SILTSTONE_BRICK_WALL_ITEM = ITEMS.registerSimpleBlockItem(SILTSTONE_BRICK_WALL);
+
+    /** {@code realmforge:chiseled_siltstone_bricks} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> CHISELED_SILTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("chiseled_siltstone_bricks", properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CHISELED_SILTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CHISELED_SILTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CHISELED_SILTSTONE_BRICKS);
+
+    /** {@code realmforge:mossy_siltstone_bricks} from {@code content/blocks/siltstone.yaml}. */
+    public static final DeferredBlock<Block> MOSSY_SILTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("mossy_siltstone_bricks", properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.CALCITE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOSSY_SILTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> MOSSY_SILTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_SILTSTONE_BRICKS);
+
     /** {@code realmforge:vaultstone} from {@code content/blocks/vaultstone.yaml}. */
     public static final DeferredBlock<Block> VAULTSTONE =
             BLOCKS.registerSimpleBlock("vaultstone", properties -> properties
@@ -180,7 +435,7 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTSTONE}. */
     public static final DeferredItem<BlockItem> VAULTSTONE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE);
 
-    /** {@code realmforge:vaultstone_bricks} from {@code content/blocks/vaultstone_bricks.yaml}. */
+    /** {@code realmforge:vaultstone_bricks} from {@code content/blocks/vaultstone.yaml}. */
     public static final DeferredBlock<Block> VAULTSTONE_BRICKS =
             BLOCKS.registerSimpleBlock("vaultstone_bricks", properties -> properties
                     .mapColor(MapColor.STONE)
@@ -190,6 +445,79 @@ public final class GeneratedBlocks {
 
     /** The block item of {@link #VAULTSTONE_BRICKS}. */
     public static final DeferredItem<BlockItem> VAULTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_BRICKS);
+
+    /** {@code realmforge:cracked_vaultstone_bricks} from {@code content/blocks/vaultstone.yaml}. */
+    public static final DeferredBlock<Block> CRACKED_VAULTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("cracked_vaultstone_bricks", properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(6.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CRACKED_VAULTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CRACKED_VAULTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_VAULTSTONE_BRICKS);
+
+    /** {@code realmforge:vaultstone_brick_stairs} from {@code content/blocks/vaultstone.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_BRICK_STAIRS =
+            BLOCKS.registerBlock("vaultstone_brick_stairs",
+                    properties -> new StairBlock(VAULTSTONE_BRICKS.get().defaultBlockState(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(6.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_BRICK_STAIRS}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_BRICK_STAIRS_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_BRICK_STAIRS);
+
+    /** {@code realmforge:vaultstone_brick_slab} from {@code content/blocks/vaultstone.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_BRICK_SLAB =
+            BLOCKS.registerBlock("vaultstone_brick_slab",
+                    SlabBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(6.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_BRICK_SLAB}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_BRICK_SLAB_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_BRICK_SLAB);
+
+    /** {@code realmforge:vaultstone_brick_wall} from {@code content/blocks/vaultstone.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_BRICK_WALL =
+            BLOCKS.registerBlock("vaultstone_brick_wall",
+                    WallBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(6.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()
+                    .forceSolidOn());
+
+    /** The block item of {@link #VAULTSTONE_BRICK_WALL}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_BRICK_WALL_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_BRICK_WALL);
+
+    /** {@code realmforge:chiseled_vaultstone_bricks} from {@code content/blocks/vaultstone.yaml}. */
+    public static final DeferredBlock<Block> CHISELED_VAULTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("chiseled_vaultstone_bricks", properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(6.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #CHISELED_VAULTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> CHISELED_VAULTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(CHISELED_VAULTSTONE_BRICKS);
+
+    /** {@code realmforge:mossy_vaultstone_bricks} from {@code content/blocks/vaultstone.yaml}. */
+    public static final DeferredBlock<Block> MOSSY_VAULTSTONE_BRICKS =
+            BLOCKS.registerSimpleBlock("mossy_vaultstone_bricks", properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(6.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #MOSSY_VAULTSTONE_BRICKS}. */
+    public static final DeferredItem<BlockItem> MOSSY_VAULTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_VAULTSTONE_BRICKS);
 
     private GeneratedBlocks() {
     }
@@ -205,9 +533,36 @@ public final class GeneratedBlocks {
         switch (event.getTabKey().identifier().toString()) {
             case "minecraft:building_blocks" -> {
                 event.accept(ANDESITE_BRICKS_ITEM);
+                event.accept(CORESLATE_BRICKS_ITEM);
+                event.accept(CRACKED_CORESLATE_BRICKS_ITEM);
+                event.accept(CORESLATE_BRICK_STAIRS_ITEM);
+                event.accept(CORESLATE_BRICK_SLAB_ITEM);
+                event.accept(CORESLATE_BRICK_WALL_ITEM);
+                event.accept(CHISELED_CORESLATE_BRICKS_ITEM);
+                event.accept(MOSSY_CORESLATE_BRICKS_ITEM);
                 event.accept(DIORITE_BRICKS_ITEM);
                 event.accept(GRANITE_BRICKS_ITEM);
+                event.accept(MOTTLESTONE_BRICKS_ITEM);
+                event.accept(CRACKED_MOTTLESTONE_BRICKS_ITEM);
+                event.accept(MOTTLESTONE_BRICK_STAIRS_ITEM);
+                event.accept(MOTTLESTONE_BRICK_SLAB_ITEM);
+                event.accept(MOTTLESTONE_BRICK_WALL_ITEM);
+                event.accept(CHISELED_MOTTLESTONE_BRICKS_ITEM);
+                event.accept(MOSSY_MOTTLESTONE_BRICKS_ITEM);
+                event.accept(SILTSTONE_BRICKS_ITEM);
+                event.accept(CRACKED_SILTSTONE_BRICKS_ITEM);
+                event.accept(SILTSTONE_BRICK_STAIRS_ITEM);
+                event.accept(SILTSTONE_BRICK_SLAB_ITEM);
+                event.accept(SILTSTONE_BRICK_WALL_ITEM);
+                event.accept(CHISELED_SILTSTONE_BRICKS_ITEM);
+                event.accept(MOSSY_SILTSTONE_BRICKS_ITEM);
                 event.accept(VAULTSTONE_BRICKS_ITEM);
+                event.accept(CRACKED_VAULTSTONE_BRICKS_ITEM);
+                event.accept(VAULTSTONE_BRICK_STAIRS_ITEM);
+                event.accept(VAULTSTONE_BRICK_SLAB_ITEM);
+                event.accept(VAULTSTONE_BRICK_WALL_ITEM);
+                event.accept(CHISELED_VAULTSTONE_BRICKS_ITEM);
+                event.accept(MOSSY_VAULTSTONE_BRICKS_ITEM);
             }
             case "minecraft:functional_blocks" -> {
                 event.accept(ANCIENT_CASTING_ITEM);

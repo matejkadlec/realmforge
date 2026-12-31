@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "realmforge:block/vaultstone_bricks",
+    "side": "realmforge:block/vaultstone_bricks",
+    "top": "realmforge:block/vaultstone_bricks"
+  }
+}

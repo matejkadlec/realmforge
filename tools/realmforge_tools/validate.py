@@ -52,6 +52,7 @@ from realmforge_tools.schema.apotheosis import (
     GemClassDef,
 )
 from realmforge_tools.schema.block import ITEMLESS_KINDS, REALM_PORTAL_KINDS, SINGLE_BLOCK_KINDS
+from realmforge_tools.schema.brick_family import FamilyBlockDef
 from realmforge_tools.schema.chapter import advancement_id as chapter_advancement
 from realmforge_tools.schema.character import (
     STARTING_BREAD,
@@ -899,7 +900,8 @@ def _check_ids(content: Content) -> list[Problem]:
         for entry in content.entries(type_dir):
             entry_id = entry.model.id
             stem = PurePosixPath(entry.source).stem
-            if entry_id != stem:
+            # A stone's Bricks family has no files of its own: its source is the stone's (schema/brick_family.py).
+            if entry_id != stem and not isinstance(entry.model, FamilyBlockDef):
                 problems.append(
                     Problem(entry.source, "id", f"{entry_id!r} must equal the file name {stem!r}")
                 )
@@ -3668,14 +3670,15 @@ def _named_biomes(content: Content) -> set[str]:
 
 
 def _has_recipe(item: str, content: Content, universe: IdUniverse) -> bool:
-    """Whether a recipe makes the item: our item's or block's own recipe, a content/recipes/ override's result, or a
+    """Whether a recipe makes the item: our item's or block's own recipe, a stone's Bricks family, a content/recipes/ override's result, or a
     vanilla recipe named after it: the item's own id (``minecraft:iron_pickaxe``), ``<item>_from_...``
     (``minecraft:iron_ingot_from_smelting_iron_ore``) or ``<item>_smithing``, the smithing table's upgrade
     (``minecraft:netherite_sword_smithing``, the only recipe of every netherite tool and armor piece; RLM-472)."""
     namespace, path = item.split(":", 1)
     if namespace == MOD_ID:
         return any(
-            entry.model.id == path and entry.model.recipe is not None
+            entry.model.id == path
+            and (entry.model.recipe is not None or isinstance(entry.model, FamilyBlockDef))
             for entry in (*content.items, *content.blocks)
         )
     if any(entry.model.result == item for entry in content.recipes):

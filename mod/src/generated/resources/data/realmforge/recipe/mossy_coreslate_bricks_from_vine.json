@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "mossy_coreslate_bricks",
+  "ingredients": [
+    "realmforge:coreslate_bricks",
+    "minecraft:vine"
+  ],
+  "result": {
+    "id": "realmforge:mossy_coreslate_bricks"
+  }
+}

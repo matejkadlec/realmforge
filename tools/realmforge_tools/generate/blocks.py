@@ -1,7 +1,8 @@
 """Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot
 tables (the block drops itself), the vanilla mining tags, and the QA mod's expectations (architecture 6.2). A block's
 kind decides its Java class (a kind other than simple comes from ``world/BlockKinds``, which the feature owning the
-kind fills), its blockstate and its models, and whether it has an item and a loot table.
+kind fills), its blockstate and its models, and whether it has an item and a loot table. The stairs, slab and wall of a
+custom stone's Bricks family are vanilla's own classes, models and tags (``brick_family.py``).
 
 A block's texture is its tile from the approved art (``art/textures/block/<id>.png``, ``art/approved.py``) where its
 kind takes one, a placeholder until then. The realm portal's are made here: the frame's looks from the bricks' tile
@@ -14,12 +15,13 @@ from pathlib import Path
 from realmforge_tools.art import approved
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
-from realmforge_tools.generate import portal_frame, portal_textures
+from realmforge_tools.generate import brick_family, portal_frame, portal_textures
 from realmforge_tools.generate.datapack import data_dir
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
 from realmforge_tools.generate.textures import placeholder_block_texture
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.schema.block import GENERATED_FLAG_KINDS, ITEMLESS_KINDS, BlockDef
+from realmforge_tools.schema.brick_family import FamilyBlockDef, member_id
 from realmforge_tools.schema.realm import FRAME_LOOKS, PORTAL_ANIMATIONS
 
 # The blockstate property of GENERATED_FLAG_KINDS: true on the blocks of a frame a trip built.
@@ -34,6 +36,11 @@ SEALSTONE_KIND = "gatewright_sealstone"
 GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
 SOURCES = "content/blocks/"
+
+# Vanilla's block classes of a Bricks family's shapes, and vanilla's block and item tag of each: a wall connects only to
+# blocks of the tag.
+SHAPE_CLASSES = {"slab": "SlabBlock", "stairs": "StairBlock", "wall": "WallBlock"}
+SHAPE_TAGS = {"slab": "minecraft:slabs", "stairs": "minecraft:stairs", "wall": "minecraft:walls"}
 
 
 def translation_key(block_id: str) -> str:
@@ -64,6 +71,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
 
     assets = paths.mod_generated / "resources" / "assets" / MOD_ID
     tags: dict[str, list[str]] = {}
+    item_tags: dict[str, list[str]] = {}
     # The frame's bricks, whose textures the sealstone's sides show too (validation: one block of each kind).
     bricks = next((entry.model.id for entry in content.blocks if entry.model.kind == BRICKS_KIND), None)
     sealstone = next((entry.model.id for entry in content.blocks if entry.model.kind == SEALSTONE_KIND), None)
@@ -72,21 +80,25 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             files[assets / "textures" / "block" / f"{name}.png"] = data
     for entry in content.blocks:
         block_id = entry.model.id
-        model = f"{MOD_ID}:block/{block_id}"
         for path, data in _models(entry.model, paths, bricks).items():
             files[assets / path] = data
         if entry.model.kind in ITEMLESS_KINDS:
             continue
         files[assets / "items" / f"{block_id}.json"] = dump_json(
-            {"model": {"type": "minecraft:model", "model": model}}
+            {"model": {"type": "minecraft:model", "model": brick_family.item_model(entry.model)}}
         )
         files[data_dir(paths) / "loot_table" / "blocks" / f"{block_id}.json"] = dump_json(_loot(entry.model))
         for tag in mining_tags(entry.model):
             tags.setdefault(tag, []).append(f"{MOD_ID}:{block_id}")
+        if entry.model.kind in SHAPE_TAGS:
+            tag = SHAPE_TAGS[entry.model.kind]
+            tags.setdefault(tag, []).append(f"{MOD_ID}:{block_id}")
+            item_tags.setdefault(tag, []).append(f"{MOD_ID}:{block_id}")
     minecraft_data = paths.mod_generated / "resources" / "data" / "minecraft"
-    for tag, blocks in sorted(tags.items()):
-        path = tag.removeprefix("minecraft:")
-        files[minecraft_data / "tags" / "block" / f"{path}.json"] = dump_json({"values": sorted(blocks)})
+    for registry, members in (("block", tags), ("item", item_tags)):
+        for tag, ids in sorted(members.items()):
+            path = tag.removeprefix("minecraft:")
+            files[minecraft_data / "tags" / registry / f"{path}.json"] = dump_json({"values": sorted(ids)})
 
     qa_java = paths.qa_generated / "java"
     files[java_file_path(qa_java, QA_GENERATED_PACKAGE, "GeneratedBlockExpectations")] = _expectations(
@@ -111,10 +123,13 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
       (``animation=<animation>,axis=x``: the model ``<texture>_ns``, ``axis=z``: ``<texture>_ew``, as vanilla's nether
       portal), tinted on the client (tint index 0) with the colour of the realm it opens onto, from a greyscale,
       see-through animated texture (``portal_textures``: the frames under each other and a ``.png.mcmeta``).
+    - slab, stairs, wall: vanilla's shapes with the texture of their family's Bricks (``brick_family.models``).
     """
     block_id = block.id
     model = f"{MOD_ID}:block/{block_id}"
     files: dict[str, bytes] = {}
+    if isinstance(block, FamilyBlockDef) and block.kind in SHAPE_CLASSES:
+        return brick_family.models(block)
     if block.kind == "realm_portal":
         variants: dict[str, dict[str, str]] = {}
         for animation in PORTAL_ANIMATIONS:
@@ -167,7 +182,11 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
         files[f"models/block/{block_id}.json"] = dump_json(
             {"parent": "minecraft:block/cube_all", "textures": {"all": model}}
         )
-    placeholder = placeholder_block_texture(f"{MOD_ID}:{block_id}")
+    placeholder = (
+        brick_family.placeholder(block)
+        if isinstance(block, FamilyBlockDef)
+        else placeholder_block_texture(f"{MOD_ID}:{block_id}")
+    )
     files[f"textures/block/{block_id}.png"] = (
         approved.placeholder_or_approved(paths, approved.BLOCK, block_id, placeholder)
         if block.kind in approved.BLOCK_TILE_KINDS
@@ -186,7 +205,10 @@ def _portal_pane(axis: str) -> dict[str, object]:
 
 def _loot(block: BlockDef) -> dict[str, object]:
     """One copy of the block, unless an explosion destroyed it, as vanilla's own simple blocks drop; a block with the
-    ``generated`` flag only when the flag is false, so a frame a trip built drops nothing."""
+    ``generated`` flag only when the flag is false, so a frame a trip built drops nothing. A double slab drops two, each
+    on its own chance in an explosion, as vanilla's."""
+    if block.kind == "slab":
+        return _slab_loot(block)
     conditions: list[dict[str, object]] = [{"condition": "minecraft:survives_explosion"}]
     if block.kind in GENERATED_FLAG_KINDS:
         conditions.append(
@@ -203,6 +225,30 @@ def _loot(block: BlockDef) -> dict[str, object]:
                 "bonus_rolls": 0.0,
                 "conditions": conditions,
                 "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:{block.id}"}],
+                "rolls": 1.0,
+            }
+        ],
+        "random_sequence": loot_table(block),
+    }
+
+
+def _slab_loot(block: BlockDef) -> dict[str, object]:
+    slab = f"{MOD_ID}:{block.id}"
+    double = {
+        "block": slab,
+        "condition": "minecraft:block_state_property",
+        "properties": {"type": "double"},
+    }
+    functions = [
+        {"add": False, "conditions": [double], "count": 2.0, "function": "minecraft:set_count"},
+        {"function": "minecraft:explosion_decay"},
+    ]
+    return {
+        "type": "minecraft:block",
+        "pools": [
+            {
+                "bonus_rolls": 0.0,
+                "entries": [{"type": "minecraft:item", "functions": functions, "name": slab}],
                 "rolls": 1.0,
             }
         ],
@@ -231,7 +277,20 @@ def _registrations(content: Content) -> bytes:
             properties += "\n                    .requiresCorrectToolForDrops()"
         if block.kind in ITEMLESS_KINDS:
             properties += "\n                    .noLootTable()"
-        if block.kind == "simple":
+        if block.kind == "wall":
+            # As vanilla's walls: solid to fluids and pathfinding whatever their shape.
+            properties += "\n                    .forceSolidOn()"
+        if isinstance(block, FamilyBlockDef) and block.kind in SHAPE_CLASSES:
+            factory = f"{SHAPE_CLASSES[block.kind]}::new"
+            if block.kind == "stairs":
+                bricks = constant_name(member_id(block.stone, "bricks"))
+                factory = f"properties -> new StairBlock({bricks}.get().defaultBlockState(), properties)"
+            register = (
+                f"BLOCKS.registerBlock({string_literal(block.id)},\n"
+                f"                    {factory},\n"
+                f"                    {properties})"
+            )
+        elif block.kind == "simple":
             register = f"BLOCKS.registerSimpleBlock({string_literal(block.id)}, {properties})"
         else:
             # The feature that owns the kind provides its block class (world/BlockKinds).
@@ -267,13 +326,24 @@ def _registrations(content: Content) -> bytes:
         f"import {JAVA_PACKAGE}.Realmforge;\n"
         + (
             f"import {JAVA_PACKAGE}.world.BlockKinds;\n"
-            if any(e.model.kind != "simple" for e in content.blocks)
+            if any(e.model.kind not in ("simple", *SHAPE_CLASSES) for e in content.blocks)
             else ""
         )
         + "import net.minecraft.world.item.BlockItem;\n"
         "import net.minecraft.world.level.block.Block;\n"
-        "import net.minecraft.world.level.block.SoundType;\n"
-        "import net.minecraft.world.level.material.MapColor;\n"
+        + "".join(
+            f"import net.minecraft.world.level.block.{name};\n"
+            for name in sorted(
+                {
+                    "SoundType",
+                    *(
+                        SHAPE_CLASSES[k]
+                        for k in {e.model.kind for e in content.blocks} & SHAPE_CLASSES.keys()
+                    ),
+                }
+            )
+        )
+        + "import net.minecraft.world.level.material.MapColor;\n"
         "import net.neoforged.bus.api.IEventBus;\n"
         "import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;\n"
         "import net.neoforged.neoforge.registries.DeferredBlock;\n"

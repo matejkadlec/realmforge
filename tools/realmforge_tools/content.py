@@ -71,6 +71,7 @@ from realmforge_tools.schema import (
     StatRuleDef,
     TextGroupDef,
 )
+from realmforge_tools.schema.brick_family import members
 from realmforge_tools.schema.coin import coin_chain
 from realmforge_tools.schema.container_loot import LikeError, resolve
 from realmforge_tools.schema.leveling import KILL_XP
@@ -334,7 +335,7 @@ def load_content(
 
     return Content(
         items=by_id(loaded["items"]),
-        blocks=by_id(loaded["blocks"]),
+        blocks=_with_brick_families(by_id(loaded["blocks"])),
         curves=by_id(loaded["curves"]),
         stats=by_id(loaded["stats"]),
         stat_rules=by_id(loaded["stat_rules"]),
@@ -398,6 +399,15 @@ def _load_entry(file: Path, rel: str, model: type[BaseModel], problems: list[Pro
             location = ".".join(str(part) for part in err["loc"])
             problems.append(Problem(rel, location, err["msg"]))
         return None
+
+
+def _with_brick_families(written: tuple[Entry[BlockDef], ...]) -> tuple[Entry[BlockDef], ...]:
+    """The blocks with every custom stone's Bricks family right after the stone, from the stone's file (RLM-619)."""
+    blocks: list[Entry[BlockDef]] = []
+    for entry in written:
+        blocks.append(entry)
+        blocks += [Entry(entry.source, member) for member in members(entry.model)]
+    return tuple(blocks)
 
 
 def _container_loot(

@@ -10,5 +10,6 @@ tool: pickaxe
 requires_tool: true
 sound: calcite
 map_color: terracotta_white
+brick_family: true
 creative_tabs:
   - minecraft:natural_blocks

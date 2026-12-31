@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "realmforge:block/chiseled_mottlestone_bricks"
+  }
+}

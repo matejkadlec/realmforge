@@ -60,28 +60,16 @@
     "misc": [],
     "monster": [
       {
-        "type": "minecraft:zombie",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 100
+        "type": "realmforge:hewn_sentinel",
+        "maxCount": 3,
+        "minCount": 1,
+        "weight": 250
       },
       {
-        "type": "minecraft:skeleton",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 100
-      },
-      {
-        "type": "minecraft:spider",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 80
-      },
-      {
-        "type": "minecraft:creeper",
+        "type": "realmforge:hewn_chanter",
         "maxCount": 2,
         "minCount": 1,
-        "weight": 50
+        "weight": 100
       }
     ],
     "underground_water_creature": [],
