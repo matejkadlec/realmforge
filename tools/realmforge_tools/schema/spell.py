@@ -87,6 +87,9 @@ MIN_SUMMON_RADIUS = 1.0
 MAX_SUMMON_RADIUS = 16.0
 MAX_SUMMONS_ALIVE = 16
 MAX_SUMMON_LIFETIME = 600.0
+MIN_BLINK_RADIUS = 2.0
+MAX_BLINK_RADIUS = 32.0
+MAX_BLINK_MIN_DISTANCE = 16.0
 
 # What a player's cast needs in hand (RLM-499); mobs and bosses cast without it. melee_weapon: an item of
 # realmforge:melee_weapons in the main hand; shield: a shield (c:tools/shield) in either hand.
@@ -110,6 +113,7 @@ CONE = f"{MOD_ID}:cone"
 CHARGE = f"{MOD_ID}:charge"
 GAIN_RESOURCE = f"{MOD_ID}:gain_resource"
 SUMMON = f"{MOD_ID}:summon"
+BLINK = f"{MOD_ID}:blink"
 SELF = f"{MOD_ID}:self"
 ENEMY = f"{MOD_ID}:enemy"
 ALLY = f"{MOD_ID}:ally"
@@ -745,6 +749,36 @@ class SummonEffectDef(StrictModel):
     )
 
 
+class BlinkEffectDef(StrictModel):
+    """Moves the caster at once to a random free spot (RLM-821), whatever the spell targets: another block than its own
+    with a solid floor and room for the caster, at most 3 blocks above or below where the radius is counted from, and
+    in sight, so never through a wall, floor or roof. For a boss it lies inside its arena. The spell's look bursts, and
+    its sound plays, where the caster left and where it lands. With no free spot the caster stays, and the spell still
+    goes on cooldown (architecture 11.3)."""
+
+    type: Literal["realmforge:blink"]
+    radius: float = Field(
+        ge=MIN_BLINK_RADIUS,
+        le=MAX_BLINK_RADIUS,
+        allow_inf_nan=False,
+        description="How far the spot may lie, in blocks across the ground, 2 to 32: from a boss's home, or from the "
+        "caster itself for anyone else.",
+    )
+    min_distance: float = Field(
+        default=4,
+        ge=0,
+        le=MAX_BLINK_MIN_DISTANCE,
+        allow_inf_nan=False,
+        description="How far from the caster's current target, and from every player in a boss's arena, it lands at "
+        "least, in blocks, 0 to 16; 4 by default. When none of up to 32 random free spots is that far, it takes the "
+        "one farthest from its target.",
+    )
+    with_summons: bool = Field(
+        default=False,
+        description="true: every living summon of the caster jumps in the same cast, each to a free spot of its own.",
+    )
+
+
 SpellEffectDef = Annotated[
     DamageEffectDef
     | HealEffectDef
@@ -761,7 +795,8 @@ SpellEffectDef = Annotated[
     | DashEffectDef
     | ChargeEffectDef
     | GainResourceEffectDef
-    | SummonEffectDef,
+    | SummonEffectDef
+    | BlinkEffectDef,
     Field(discriminator="type"),
 ]
 

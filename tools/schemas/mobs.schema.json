@@ -459,7 +459,7 @@
             }
           ],
           "default": null,
-          "description": "Each melee attack, as it swings (a melee mob's or a boss's); none when left out (RLM-621).",
+          "description": "Each melee attack, as it swings (a melee mob's or a boss's with melee); none when left out (RLM-621).",
           "title": "Attack"
         },
         "death": {
@@ -563,6 +563,24 @@
       ],
       "title": "MobVariantDef",
       "type": "object"
+    },
+    "RangedDef": {
+      "additionalProperties": false,
+      "description": "How a boss that fights from a distance keeps it (RLM-821): it never hits in melee. It stands and faces its\ntarget while it sees it within ``reach_blocks``, and walks towards one out of sight or farther away, never out of\nits arena.",
+      "properties": {
+        "reach_blocks": {
+          "description": "How near its target it stands and casts, in blocks, 4 to 32: no farther than its abilities reach.",
+          "maximum": 32.0,
+          "minimum": 4.0,
+          "title": "Reach Blocks",
+          "type": "number"
+        }
+      },
+      "required": [
+        "reach_blocks"
+      ],
+      "title": "RangedDef",
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -570,7 +588,7 @@
   "description": "A custom mob, ``realmforge:<id>``: an entity type of one archetype with its data. Its name is the entity\ntype's translation, ``entity.realmforge.<id>``, shown in Neat's card, Jade's tooltip and death messages.",
   "properties": {
     "archetype": {
-      "description": "melee: walks up to its target and hits it; caster: casts its spells from a distance; boss: the body of a boss, which hits in melee and casts its phases' abilities (content/bosses/).",
+      "description": "melee: walks up to its target and hits it; caster: casts its spells from a distance; boss: the body of a boss, which hits in melee or keeps its distance (ranged) and casts its phases' abilities (content/bosses/).",
       "enum": [
         "melee",
         "caster",
@@ -656,7 +674,7 @@
         }
       ],
       "default": null,
-      "description": "How a melee mob or a boss hits; only for archetypes melee and boss."
+      "description": "How a melee mob or a boss hits; only for archetypes melee and boss. A boss names exactly one of melee and ranged."
     },
     "model": {
       "$ref": "#/$defs/MobModelDef",
@@ -665,6 +683,18 @@
     "name": {
       "$ref": "#/$defs/LocalizedText",
       "description": "The mob's name, Title Case (lore style guide)."
+    },
+    "ranged": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RangedDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "How a boss that fights from a distance keeps it, instead of melee (RLM-821); only for archetype boss."
     },
     "size": {
       "$ref": "#/$defs/MobSizeDef"

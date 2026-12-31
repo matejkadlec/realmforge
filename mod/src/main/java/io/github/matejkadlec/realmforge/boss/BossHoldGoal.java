@@ -8,7 +8,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
  * A boss stands while it casts, facing its target, and while it changes phase (architecture 14.3). It takes the
- * movement and look from its melee goal, so a boss never hits in melee during a cast.
+ * movement and look from its fighting goal (vanilla's melee, or {@link BossRangedGoal}), so a boss never hits in melee
+ * during a cast.
  */
 final class BossHoldGoal extends Goal {
     private final BossMob boss;

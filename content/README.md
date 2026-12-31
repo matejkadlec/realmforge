@@ -273,9 +273,12 @@ Rules:
   `loot` instead.
 - `mobs/` defines our custom mobs ([architecture 14.2](../docs/architecture.md#142-custom-mobs)); Matěj's rules for them
   are the Realmforge Mobs Guideline, read it first (its Jira copy is RLM-491 comment 23008). A mob picks an `archetype`,
-  `melee`, `caster` or `boss` (the body of a boss in `bosses/`, which hits in melee, guards its arena instead of an
-  `idle` and joins `c:bosses` by itself). A melee mob's or a boss's `melee` sets its `attack_interval_seconds` (1 by
-  default, vanilla's) and `knock_up_blocks`, how high each hit throws its target; a caster names its `spells` (each one
+  `melee`, `caster` or `boss` (the body of a boss in `bosses/`, which hits in melee or keeps its distance, guards its
+  arena instead of an `idle` and joins `c:bosses` by itself). A melee mob's or a boss's `melee` sets its
+  `attack_interval_seconds` (1 by default, vanilla's) and `knock_up_blocks`, how high each hit throws its target. A boss
+  names either `melee` or `ranged` (RLM-821): `ranged` with `reach_blocks`, 4 to 32, never hits in melee, stands and
+  casts while it sees its target within that many blocks, no more than its abilities reach, and walks towards it
+  otherwise, never out of its arena. A caster names its `spells` (each one
   that targets an enemy and reaches farther than one kiting step, or an area round itself with `kin`, which it casts
   only while one of them lacks its effect, RLM-754) and its `kiting` (`step_blocks`, `speed_percent` of
   its walking speed: the quick step it takes between casts) under `caster`. `attributes` are its numbers at level 1,
@@ -288,8 +291,8 @@ Rules:
   Zombified Piglin's speed, so its `movement_speed` is how fast it fights) or `guard` (stands at the spot where it first
   stood and walks back to it); `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
-  (RLM-621), and a caster, which never swings, may not name one; `death_particles` names the block it breaks
-  apart into when it dies (its body gone at once); `tags` puts it in our entity type tags (`realmforge:stone_creatures`, which a projectile
+  (RLM-621), and a caster or a ranged boss, which never swings, may not name one; `death_particles` names the block it
+  breaks apart into when it dies (its body gone at once); `tags` puts it in our entity type tags (`realmforge:stone_creatures`, which a projectile
   may spare). Each entry of `loot` drops on its own: an `item`, its `count` (`min` to `max`, 1 by default; a `min` of 0
   sometimes gives none, as vanilla's witch drops 0 to 2 glowstone dust), its `chance_percent` (100 by default), and what
   each level of Looting adds: `looting_count` more at most (0 to that many) and `looting_chance_percent` to the chance.
@@ -319,8 +322,8 @@ Rules:
   phase lasts (`spell`, and its own `cooldown_seconds` on top of the spell's), at its target, or at a player or itself
   when the spell picks so (no `ally` spells, and no passive spells, which are never cast). An ability on the boss itself
   whose first effect is an area (a quake) is cast only while its target stands inside it, and while any area spell is
-  cast a ring marks where it lands. `astone` is Undervault's guardian (W5b); the `test_titan` boss is test content
-  (like `items/test_item`) for the boss GameTests.
+  cast a ring marks where it lands. `astone` is Undervault's guardian (W5b); the `test_titan` boss and the ranged
+  `test_oracle` are test content (like `items/test_item`) for the boss GameTests.
 - **The spell visuals kit** (RLM-439, [ADR 0073](../docs/decisions/0073-spell-visuals-are-reusable-parts-in-data.md),
   [architecture 11.3](../docs/architecture.md#113-spell-entities), [design](../docs/design/spell-visuals.md)): a
   spell's look is combined from parts that are defined once and named by id, so two spells can share a model and a
@@ -828,12 +831,16 @@ Rules:
   charge came from, never through it, then hops a block back; at the closest point its own
   `effects` run on every enemy within `landing_radius` of where it lands: Charge's stun);
   `realmforge:gain_resource` (RLM-543: `resource`, `amount` and `per_level` the caster gains, whatever the spell targets;
-  players only; a class's spell gains the class's resource); and `realmforge:summon` (RLM-818: `count` mobs, 1 to 8, of
+  players only; a class's spell gains the class's resource); `realmforge:summon` (RLM-818: `count` mobs, 1 to 8, of
   the entity type `entity`, ours or vanilla's, on free spots within `radius` blocks, 1 to 16, of the caster's feet, an
   enemy's or a ground point; `max_alive`, 1 to 16 and `count` by default, is how many of the spell's summons one caster
   may have alive, and the spell is not ready while none more fits; `lifetime_seconds`, at most 600, ends each, which
   otherwise stays until its caster is gone; they have their caster's level, fight for it and pay nothing for their
-  death; at most one per spell). The effects of a projectile or an
+  death; at most one per spell); and `realmforge:blink` (RLM-821, whatever the spell targets: the caster jumps to a
+  random free spot in sight within `radius` blocks, 2 to 32, of itself or, for a boss, of its home and inside its arena;
+  `min_distance`, 0 to 16 and 4 by default, is how far from its target and from the players in its arena it lands when
+  it can; `with_summons: true` makes its living summons jump too; the spell's look bursts and its `cast.sound` plays at
+  both ends). The effects of a projectile or an
   area must fit whom they reach: no heal on a projectile, no damage in an area for allies
   ([architecture 11.3](../docs/architecture.md#113-spell-entities)). A
   `per_level` needs a `max_level` above 1, on the effects of a projectile or an area too, and so does any other

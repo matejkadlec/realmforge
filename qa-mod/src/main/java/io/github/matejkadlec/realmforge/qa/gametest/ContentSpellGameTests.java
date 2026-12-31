@@ -9,6 +9,7 @@ import io.github.matejkadlec.realmforge.spell.AllyTargeting;
 import io.github.matejkadlec.realmforge.spell.ApplyEffectEffect;
 import io.github.matejkadlec.realmforge.spell.AreaEffect;
 import io.github.matejkadlec.realmforge.spell.Aura;
+import io.github.matejkadlec.realmforge.spell.BlinkEffect;
 import io.github.matejkadlec.realmforge.spell.ChargeEffect;
 import io.github.matejkadlec.realmforge.spell.Coefficient;
 import io.github.matejkadlec.realmforge.spell.ConeEffect;
@@ -215,6 +216,8 @@ public final class ContentSpellGameTests {
                     areaNames(area), area.effects().stream().map(ContentSpellGameTests::effect).toList());
             case SummonEffect summon -> new EffectExpectation(type, summonNumbers(summon), Map.of("entity",
                     EntityType.getKey(summon.entity()).toString()), List.of());
+            case BlinkEffect blink -> new EffectExpectation(type, Map.of("radius", blink.radius(), "min_distance",
+                    blink.minDistance()), Map.of(), List.of());
             default -> new EffectExpectation(type, Map.of(), Map.of(), List.of());
         };
     }

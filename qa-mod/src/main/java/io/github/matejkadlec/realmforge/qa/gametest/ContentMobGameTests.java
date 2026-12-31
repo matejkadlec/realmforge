@@ -79,6 +79,8 @@ public final class ContentMobGameTests {
             helper.assertValueEqual(spec.melee().attackIntervalTicks(), expected.attackIntervalTicks(),
                     id + " attack interval");
             assertClose(helper, spec.melee().knockUpBlocks(), expected.knockUpBlocks(), id + " knock-up");
+            assertClose(helper, spec.ranged().map(CustomMobSpec.Ranged::reachBlocks).orElse(0.0),
+                    expected.rangedReachBlocks(), id + " ranged reach");
             helper.assertValueEqual(spec.spells().stream().map(spell -> spell.identifier().toString()).toList(),
                     expected.spells(), id + " spells");
             assertClose(helper, spec.kiting().map(KiteRules::stepBlocks).orElse(0.0), expected.kitingStepBlocks(),

@@ -9,6 +9,7 @@ import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
 import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
 import io.github.matejkadlec.realmforge.spell.AreaEffect;
+import io.github.matejkadlec.realmforge.spell.CasterBounds;
 import io.github.matejkadlec.realmforge.spell.CombatState;
 import io.github.matejkadlec.realmforge.spell.FarthestPlayerTargeting;
 import io.github.matejkadlec.realmforge.spell.RandomPlayerTargeting;
@@ -60,9 +61,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The body of a boss (architecture 14.3), the custom mob archetype {@code boss}: a melee mob ({@link MeleeMob}) that
- * runs the fight of its entry in {@code realmforge:boss} ({@link Boss}, found by its entity type through
- * {@link Bosses}).
+ * The body of a boss (architecture 14.3), the custom mob archetype {@code boss}: a melee mob ({@link MeleeMob}), or
+ * one that keeps its distance and never hits in melee ({@code ranged}, {@link BossRangedGoal}, RLM-821), that runs the
+ * fight of its entry in {@code realmforge:boss} ({@link Boss}, found by its entity type through {@link Bosses}).
  *
  * <ul>
  *   <li><b>Phases:</b> once a fight has begun (it has had a target since its last reset), {@link BossPhaseMachine}
@@ -74,9 +75,9 @@ import net.minecraft.world.phys.Vec3;
  *   <li><b>Abilities:</b> while it has a target, it casts its phase's abilities through {@link SpellCaster}, the
  *   first one ready that the engine lets it cast, so every attack is a readable cast. It aims at its target, unless
  *   the spell picks its own ({@code random_player}, {@code farthest_player}) or acts on itself; an area round itself
- *   it casts only while its target stands inside it. Between casts it fights in melee; while a cast runs it stands
- *   and faces its target ({@link BossHoldGoal}), and a ring of particles marks where the cast's area will land, so a
- *   player can step out of it (research BM-2).</li>
+ *   it casts only while its target stands inside it. Between casts it fights in melee or keeps its distance; while a
+ *   cast runs it stands and faces its target ({@link BossHoldGoal}), and a ring of particles marks where the cast's
+ *   area will land, so a player can step out of it (research BM-2).</li>
  *   <li><b>Arena:</b> its home is the spot where it first stood on the ground. It attacks only what stands within the
  *   arena's radius of home ({@link #canAttack}, which vanilla's target goals and {@code Mob#getTarget} ask, so they
  *   let go of a target that leaves it), and takes no hurt from outside it. Pulled out of it, it resets: back home, at full
@@ -94,7 +95,7 @@ import net.minecraft.world.phys.Vec3;
  *   goes through a portal, as the Wither does not: its arena and home belong to the dimension it stands in.</li>
  * </ul>
  */
-public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.Bounds {
+public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBounds {
     private static final String PHASE = "realmforge:boss_phase";
     private static final String PHASE_TICKS = "realmforge:boss_phase_ticks";
     private static final String PHASE_CHANGE = "realmforge:boss_phase_change";
@@ -197,16 +198,21 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
 
     /** Whether {@code entity} stands in its arena; anything does before the boss has a home. */
     public boolean inArena(Entity entity) {
-        return inArena(entity.position());
+        return holds(entity.position());
     }
 
-    /** Its summons appear only inside its arena (RLM-818). */
+    /** Its arena's middle: its home. */
     @Override
-    public boolean allowsSummonAt(Vec3 spot) {
-        return inArena(spot);
+    public Optional<Vec3> middle() {
+        return home().map(Vec3::atBottomCenterOf);
     }
 
-    private boolean inArena(Vec3 spot) {
+    /**
+     * Whether {@code spot} lies in its arena; anywhere does before the boss has a home. Its summons appear (RLM-818),
+     * it blinks (RLM-821) and, when it is ranged, it walks only inside.
+     */
+    @Override
+    public boolean holds(Vec3 spot) {
         Optional<BlockPos> home = home();
         if (home.isEmpty() || definition().isEmpty()) {
             return true;
@@ -218,7 +224,9 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, Summons.B
     @Override
     protected void addFightGoals() {
         goalSelector.addGoal(1, new BossHoldGoal(this));
-        super.addFightGoals();
+        spec().ranged().ifPresentOrElse(
+                ranged -> goalSelector.addGoal(2, new BossRangedGoal(this, ranged.reachBlocks())),
+                super::addFightGoals);
     }
 
     /**

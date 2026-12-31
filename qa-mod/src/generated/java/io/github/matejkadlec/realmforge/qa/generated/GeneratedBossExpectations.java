@@ -53,6 +53,23 @@ public final class GeneratedBossExpectations {
                                     List.of("realmforge:astone_cracked_stone"),
                                     List.of(new AbilityExpectation("realmforge:astone_cracked_stone", 0), new AbilityExpectation("realmforge:astone_quake", 0), new AbilityExpectation("realmforge:astone_rockfall", 0), new AbilityExpectation("realmforge:astone_boulder", 0))))),
             new BossExpectation(
+                    "realmforge:test_oracle",
+                    "realmforge:test_oracle",
+                    5, 12.0, "blue", 20,
+                    List.of(
+                            new PhaseExpectation(
+                                    "gazing",
+                                    "boss.realmforge.test_oracle.phases.0.name",
+                                    "", 0.0,
+                                    List.of(),
+                                    List.of(new AbilityExpectation("realmforge:test_npc_target_bolt", 40))),
+                            new PhaseExpectation(
+                                    "flickering",
+                                    "boss.realmforge.test_oracle.phases.1.name",
+                                    "realmforge:health_below", 0.5,
+                                    List.of(),
+                                    List.of(new AbilityExpectation("realmforge:test_oracle_blink", 60), new AbilityExpectation("realmforge:test_npc_target_bolt", 40))))),
+            new BossExpectation(
                     "realmforge:test_titan",
                     "realmforge:test_titan",
                     5, 12.0, "purple", 20,

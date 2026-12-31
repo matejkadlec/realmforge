@@ -97,15 +97,20 @@ def boss_model(**fields: object) -> BossDef:
     return BossDef.model_validate(data)
 
 
-def test_the_repository_has_the_test_titan_and_astone() -> None:
+def test_the_repository_has_the_test_bosses_and_astone() -> None:
     content, _ = load_and_validate(RepoPaths())
     bosses = {entry.model.id: entry.model for entry in content.bosses}
-    assert set(bosses) == {"astone", "test_titan"}
+    assert set(bosses) == {"astone", "test_oracle", "test_titan"}
     titan = bosses["test_titan"]
     assert titan.entity == "realmforge:test_titan"
     assert [phase.id for phase in titan.phases] == ["awakening", "fury", "frenzy"]
     archetypes = {entry.model.id: entry.model.archetype for entry in content.mobs}
     assert archetypes["test_titan"] == "boss"
+    # RLM-821: the ranged one, whose second phase blinks.
+    oracle = bosses["test_oracle"]
+    assert oracle.phases[1].abilities[0].spell == "realmforge:test_oracle_blink"
+    ranged = {entry.model.id: entry.model.ranged for entry in content.mobs if entry.model.ranged is not None}
+    assert {mob: how.reach_blocks for mob, how in ranged.items()} == {"test_oracle": 10}
     # W5b (RLM-491): Undervault's guardian, three phases by health, an on_enter spell for each later one.
     astone = bosses["astone"]
     assert astone.entity == "realmforge:astone"
@@ -237,6 +242,7 @@ def test_a_boss_body_guards_its_arena() -> None:
         "archetype": "boss",
         "size": {"width": 1.6, "height": 4.0},
         "attributes": {"max_health": 300, "attack_damage": 8, "movement_speed": 0.22},
+        "melee": {"attack_interval_seconds": 2},
         "model": {"color": "#8C8577"},
     }
     assert MobDef.model_validate(data).archetype == "boss"
@@ -413,7 +419,7 @@ def test_generation_writes_the_fight_the_body_and_the_expectations(repo: RepoPat
 
 
 def test_no_bosses_still_compile(repo: RepoPaths) -> None:
-    for name in ("astone", "test_titan"):
+    for name in ("astone", "test_oracle", "test_titan"):
         (repo.content / "bosses" / f"{name}.yaml").unlink()
         (repo.content / "mobs" / f"{name}.yaml").unlink()
     # Astone's kill XP rank names her body.
@@ -423,3 +429,38 @@ def test_no_bosses_still_compile(repo: RepoPaths) -> None:
     assert "BOSSES = List.of();" in files[BOSS_EXPECTATIONS].decode()
     assert not any(path.startswith(BOSS_DATA) for path in files)
     assert BOSSES_TAG not in files
+
+
+# RLM-821: a boss that fights from a distance
+
+RANGED = BODY.replace("melee: {attack_interval_seconds: 2}", "ranged: {reach_blocks: 12}")
+
+
+def test_a_ranged_boss_reaches_the_game(repo: RepoPaths) -> None:
+    body(repo, text=RANGED)
+    fight(repo)
+    files = generate(repo)
+    registrations = files[REGISTRATIONS].decode()
+    # The test oracle and this one; the melee bosses have none.
+    assert registrations.count("Optional.of(new CustomMobSpec.Ranged(12.0)),") == 1
+    assert registrations.count("new CustomMobSpec.Ranged(") == 2
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (BODY + "ranged: {reach_blocks: 12}\n", "a boss names exactly one of melee and ranged"),
+        (RANGED.replace("ranged: {reach_blocks: 12}\n", ""), "a boss names exactly one of melee and ranged"),
+        (RANGED + "sounds: {attack: minecraft:entity.iron_golem.attack}\n", "a ranged one never swings"),
+        (
+            RANGED.replace("archetype: boss", "archetype: melee"),
+            "ranged is only for archetype boss, not melee",
+        ),
+        (RANGED.replace("reach_blocks: 12", "reach_blocks: 3.5"), "ranged.reach_blocks"),
+        (RANGED.replace("reach_blocks: 12", "reach_blocks: 32.5"), "ranged.reach_blocks"),
+    ],
+)
+def test_a_boss_is_melee_or_ranged(repo: RepoPaths, text: str, expected: str) -> None:
+    body(repo, text=text)
+    fight(repo)
+    assert any(expected in problem for problem in problems_for(repo)), problems_for(repo)

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Blink effect test (RLM-821): the caster and its summons each jump to a random free spot within 8 blocks, at least 4
+# from its target. Not gameplay content; the GameTests in the QA mod cast it as the test oracle, a mob and a player.
+id: test_oracle_blink
+name: {en_us: Test Oracle Blink}
+description: {en_us: "Moves you and your summons to random places near you."}
+school: realmforge:arcane
+scales_with: spell_power
+targeting: {type: realmforge:self}
+cast: {type: instant, sound: minecraft:entity.illusioner.mirror_move}
+cooldown_seconds: 2
+visuals: {look: realmforge:arcane}
+effects:
+  - {type: realmforge:blink, radius: 8, min_distance: 4, with_summons: true}

@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
  * @param deathParticles the block whose break particles it bursts into when it dies, its body gone at once; empty
  *                       for vanilla's death (it falls over and vanishes in smoke)
  * @param melee how a melee mob hits; vanilla's defaults for every other archetype
+ * @param ranged how a boss that fights from a distance keeps it (RLM-821); empty for every other mob
  * @param spells a caster's spells, most important first; empty for every other archetype
  * @param kiting a caster's step between two casts; empty when it stands where it cast
  * @param variants its kinds, one rolled when it spawns; empty for a mob of one kind
@@ -24,8 +25,8 @@ import net.minecraft.resources.ResourceKey;
  * @param hands where its raised hands are while it casts, from its model: a projectile its spell forms grows there
  */
 public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> deathParticles, Melee melee,
-        List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting, List<Variant> variants,
-        Optional<Enrage> enrage, Hands hands) {
+        Optional<Ranged> ranged, List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting,
+        List<Variant> variants, Optional<Enrage> enrage, Hands hands) {
     /** What a custom mob does while it has no target. */
     public enum Idle {
         /** Wanders around, as vanilla's mobs do, at the Zombified Piglin's speed ({@code mob/ai/Wandering}). */
@@ -57,6 +58,14 @@ public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> death
     public record Melee(int attackIntervalTicks, double knockUpBlocks) {
         /** Vanilla's melee monsters: a hit a second, no throw. */
         public static final Melee VANILLA = new Melee(20, 0);
+    }
+
+    /**
+     * How a boss that fights from a distance keeps it (RLM-821, {@code boss/BossRangedGoal}): it never hits in melee.
+     *
+     * @param reachBlocks how near its target it stands and casts, in blocks; farther away, it walks towards it
+     */
+    public record Ranged(double reachBlocks) {
     }
 
     /**

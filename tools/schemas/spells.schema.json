@@ -333,6 +333,44 @@
       "title": "AuraDef",
       "type": "object"
     },
+    "BlinkEffectDef": {
+      "additionalProperties": false,
+      "description": "Moves the caster at once to a random free spot (RLM-821), whatever the spell targets: another block than its own\nwith a solid floor and room for the caster, at most 3 blocks above or below where the radius is counted from, and\nin sight, so never through a wall, floor or roof. For a boss it lies inside its arena. The spell's look bursts, and\nits sound plays, where the caster left and where it lands. With no free spot the caster stays, and the spell still\ngoes on cooldown (architecture 11.3).",
+      "properties": {
+        "min_distance": {
+          "default": 4,
+          "description": "How far from the caster's current target, and from every player in a boss's arena, it lands at least, in blocks, 0 to 16; 4 by default. When none of up to 32 random free spots is that far, it takes the one farthest from its target.",
+          "maximum": 16.0,
+          "minimum": 0,
+          "title": "Min Distance",
+          "type": "number"
+        },
+        "radius": {
+          "description": "How far the spot may lie, in blocks across the ground, 2 to 32: from a boss's home, or from the caster itself for anyone else.",
+          "maximum": 32.0,
+          "minimum": 2.0,
+          "title": "Radius",
+          "type": "number"
+        },
+        "type": {
+          "const": "realmforge:blink",
+          "title": "Type",
+          "type": "string"
+        },
+        "with_summons": {
+          "default": false,
+          "description": "true: every living summon of the caster jumps in the same cast, each to a free spot of its own.",
+          "title": "With Summons",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "radius"
+      ],
+      "title": "BlinkEffectDef",
+      "type": "object"
+    },
     "BlockCooldownDef": {
       "additionalProperties": false,
       "description": "A raised two-handed weapon's cooldown after a block or after lowering it (architecture 9.3), shorter from a rank\non (RLM-541: Two-Handed Specialization's 0.25 s at rank 3).",
@@ -2887,6 +2925,7 @@
           "mapping": {
             "realmforge:apply_effect": "#/$defs/ApplyEffectEffectDef",
             "realmforge:area": "#/$defs/AreaEffectDef",
+            "realmforge:blink": "#/$defs/BlinkEffectDef",
             "realmforge:charge": "#/$defs/ChargeEffectDef",
             "realmforge:cleanse": "#/$defs/CleanseEffectDef",
             "realmforge:cone": "#/$defs/ConeEffectDef",
@@ -2952,6 +2991,9 @@
           },
           {
             "$ref": "#/$defs/SummonEffectDef"
+          },
+          {
+            "$ref": "#/$defs/BlinkEffectDef"
           }
         ]
       },

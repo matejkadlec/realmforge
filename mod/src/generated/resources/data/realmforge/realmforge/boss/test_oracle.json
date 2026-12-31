@@ -1,0 +1,42 @@
+{
+  "entity": "realmforge:test_oracle",
+  "level": 5,
+  "arena": {
+    "radius": 12.0
+  },
+  "bar_color": "blue",
+  "phase_change_ticks": 20,
+  "immune_to": [],
+  "phases": [
+    {
+      "id": "gazing",
+      "name": "boss.realmforge.test_oracle.phases.0.name",
+      "on_enter": [],
+      "abilities": [
+        {
+          "spell": "realmforge:test_npc_target_bolt",
+          "cooldown_ticks": 40
+        }
+      ]
+    },
+    {
+      "id": "flickering",
+      "name": "boss.realmforge.test_oracle.phases.1.name",
+      "enter_when": {
+        "type": "realmforge:health_below",
+        "health": 0.5
+      },
+      "on_enter": [],
+      "abilities": [
+        {
+          "spell": "realmforge:test_oracle_blink",
+          "cooldown_ticks": 60
+        },
+        {
+          "spell": "realmforge:test_npc_target_bolt",
+          "cooldown_ticks": 40
+        }
+      ]
+    }
+  ]
+}

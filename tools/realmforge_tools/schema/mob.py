@@ -2,8 +2,8 @@
 
 Entity types are a static registry, so each mob becomes a generated registration of the archetype it picks, a Java
 class with its AI (``mob/custom/``): ``melee`` fights in melee, ``caster`` casts its spells through the spell engine
-and steps between its casts, and ``boss`` is the body of a boss (``boss/BossMob``), which fights in melee and casts
-the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3). Everything else is the
+and steps between its casts, and ``boss`` is the body of a boss (``boss/BossMob``), which fights in melee or keeps
+its distance and casts the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3). Everything else is the
 mob's data: its name, size, attributes, how it idles and hits, its sounds, how it breaks apart, its loot (a vanilla
 loot table, ``data/realmforge/loot_table/entities/<id>.json``, one per variant), its variants and its look: its own
 model and textures from ``art/models/entity/`` (``model.art``, RLM-743), or a placeholder's build, surface and colours
@@ -40,6 +40,8 @@ MAX_LOOTING_COUNT = 8
 MAX_KNOCK_UP = 3.0
 MIN_ATTACK_INTERVAL = 0.25
 MAX_ATTACK_INTERVAL = 5.0
+MIN_RANGED_REACH = 4.0
+MAX_RANGED_REACH = 32.0
 
 # Loot that is there only so a drop does not look empty (the vision's "trash loot like iron nuggets"): a mob never
 # drops it (architecture principle 10). Validation refuses these items in a mob's loot.
@@ -184,6 +186,19 @@ class MeleeDef(StrictModel):
         return self
 
 
+class RangedDef(StrictModel):
+    """How a boss that fights from a distance keeps it (RLM-821): it never hits in melee. It stands and faces its
+    target while it sees it within ``reach_blocks``, and walks towards one out of sight or farther away, never out of
+    its arena."""
+
+    reach_blocks: float = Field(
+        ge=MIN_RANGED_REACH,
+        le=MAX_RANGED_REACH,
+        allow_inf_nan=False,
+        description="How near its target it stands and casts, in blocks, 4 to 32: no farther than its abilities reach.",
+    )
+
+
 class EnrageDef(StrictModel):
     """An effect the mob gives itself once in its life, when its health falls below a share (RLM-754; the Hewn
     Sentinel's Enraged). It lasts until the mob dies."""
@@ -270,7 +285,7 @@ class MobSoundsDef(StrictModel):
     )
     attack: ResourceId | None = Field(
         default=None,
-        description="Each melee attack, as it swings (a melee mob's or a boss's); none when left out (RLM-621).",
+        description="Each melee attack, as it swings (a melee mob's or a boss's with melee); none when left out (RLM-621).",
     )
 
 
@@ -358,7 +373,7 @@ class MobDef(StrictModel):
     name: LocalizedText = Field(description="The mob's name, Title Case (lore style guide).")
     archetype: Literal["melee", "caster", "boss"] = Field(
         description="melee: walks up to its target and hits it; caster: casts its spells from a distance; boss: the "
-        "body of a boss, which hits in melee and casts its phases' abilities (content/bosses/)."
+        "body of a boss, which hits in melee or keeps its distance (ranged) and casts its phases' abilities (content/bosses/)."
     )
     size: MobSizeDef
     attributes: MobAttributesDef
@@ -369,7 +384,14 @@ class MobDef(StrictModel):
         "boss always guards its arena, so it leaves this out.",
     )
     melee: MeleeDef | None = Field(
-        default=None, description="How a melee mob or a boss hits; only for archetypes melee and boss."
+        default=None,
+        description="How a melee mob or a boss hits; only for archetypes melee and boss. A boss names exactly one of "
+        "melee and ranged.",
+    )
+    ranged: RangedDef | None = Field(
+        default=None,
+        description="How a boss that fights from a distance keeps it, instead of melee (RLM-821); only for archetype "
+        "boss.",
     )
     caster: CasterDef | None = Field(
         default=None, description="A caster's spells and steps; only for archetype caster."
@@ -406,10 +428,18 @@ class MobDef(StrictModel):
             raise ValueError("melee is only for archetypes melee and boss, not caster")
         if self.archetype == "caster" and self.sounds.attack is not None:
             raise ValueError("sounds.attack is only for archetypes melee and boss: a caster never swings")
+        if self.archetype != BOSS and self.ranged is not None:
+            raise ValueError(f"ranged is only for archetype boss, not {self.archetype}")
+        if self.ranged is not None and self.sounds.attack is not None:
+            raise ValueError("sounds.attack is only for a boss with melee: a ranged one never swings")
         if self.archetype == BOSS and self.enrage is not None:
             raise ValueError("a boss has phases instead of enrage (content/bosses/)")
         if self.archetype == BOSS and "idle" in self.model_fields_set:
             raise ValueError("a boss guards its arena: leave idle out")
+        if self.archetype == BOSS and (self.melee is None) == (self.ranged is None):
+            raise ValueError(
+                "a boss names exactly one of melee and ranged: how it hits, or how it keeps its distance"
+            )
         ids = [variant.id for variant in self.variants]
         repeated = sorted({variant for variant in ids if ids.count(variant) > 1})
         if repeated:
