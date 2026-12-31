@@ -42,7 +42,8 @@ STRUCTURE_BLOCK = "minecraft:structure_block"
 # stands there. The builder records them and never places them; the names are DataMarker.Kind in the core mod.
 ENTRANCE_MARKER = "entrance"
 CHEST_MARKER = "chest"
-MARKERS = (ENTRANCE_MARKER, "exit", "mob", CHEST_MARKER)
+REWARD_MARKER = "reward"
+MARKERS = (ENTRANCE_MARKER, "exit", "mob", CHEST_MARKER, REWARD_MARKER)
 # The structure block mode of a data marker, as its block entity data names it (StructureMode.DATA).
 DATA_MODE = "DATA"
 

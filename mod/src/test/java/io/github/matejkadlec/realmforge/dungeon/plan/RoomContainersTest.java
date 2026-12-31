@@ -57,6 +57,29 @@ class RoomContainersTest {
         assertEquals(0.40, keptChests.get(3) / (double) draws, 0.015, "3 chests kept");
     }
 
+    /** RLM-744: the room that ends the run keeps its reward chest as one of the count; any other room may drop it. */
+    @Test
+    void theRoomThatEndsTheRunAlwaysKeepsItsRewardChest() {
+        List<RoomContainers.Spot> spots = spots(5, 0);
+        BlockPos reward = spots.get(2).pos();
+        spots.set(2, new RoomContainers.Spot(reward, RoomContainers.Kind.CHEST, Blocks.AIR.defaultBlockState(), true));
+        RoomContainers two = new RoomContainers(spots, List.of(0, 0, 100), List.of());
+        RoomContainers none = new RoomContainers(spots, List.of(100), List.of());
+        RandomSource random = RandomSource.create(11);
+        int dropped = 0;
+        java.util.Set<BlockPos> others = new java.util.HashSet<>();
+        for (int i = 0; i < 1_000; i++) {
+            List<BlockPos> ending = two.draw(random, true).stream().map(RoomPlacement.Swap::pos).toList();
+            assertEquals(3, ending.size(), "the reward chest counts as one of the two");
+            assertTrue(!ending.contains(reward), "the reward chest stays");
+            others.addAll(ending);
+            assertEquals(4, none.draw(random, true).size(), "a table that keeps none keeps the reward chest");
+            dropped += two.draw(random).stream().anyMatch(swap -> swap.pos().equals(reward)) ? 1 : 0;
+        }
+        assertEquals(4, others.size(), "which other chest stays is drawn");
+        assertEquals(600, dropped, 60, "elsewhere it is a chest like the others: 3 of 5 go");
+    }
+
     @Test
     void aRoomWithFewerContainersKeepsAllItHas() {
         // The treasure table asks for 2 to 5 chests; the egg room holds 2 (RLM-361), so both always stay.
@@ -93,12 +116,13 @@ class RoomContainersTest {
     void theGeneratedEntryReadsAndAPlacementKeepsItsSwaps() {
         String json = """
                 {"spots": [
-                  {"pos": [6, 2, 1], "kind": "chest", "instead": {"Name": "minecraft:air"}},
+                  {"pos": [6, 2, 1], "kind": "chest", "instead": {"Name": "minecraft:air"}, "reward": true},
                   {"pos": [7, 2, 6], "kind": "barrel", "instead": {"Name": "minecraft:stone_bricks"}}],
                  "chests": [0, 75, 20, 5], "barrels": [40, 40, 20]}""";
         RoomContainers containers = RoomContainers.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json))
                 .getOrThrow();
         assertEquals(RoomContainers.Kind.BARREL, containers.spots().get(1).kind());
+        assertEquals(List.of(true, false), containers.spots().stream().map(RoomContainers.Spot::reward).toList());
         assertEquals(Blocks.STONE_BRICKS.defaultBlockState(), containers.spots().get(1).instead());
         assertEquals(List.of(0, 75, 20, 5), containers.chests());
 

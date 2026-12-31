@@ -66,6 +66,16 @@ def loot_table_id(table_id: str) -> str:
     return f"{MOD_ID}:{loot_table_path(table_id)}"
 
 
+def reward_table_path(dungeon_id: str) -> str:
+    """The path of the loot table of a dungeon type's reward chest (RLM-744), outside ``chests/`` too."""
+    return f"dungeon/{dungeon_id}/reward"
+
+
+def reward_table_id(dungeon_id: str) -> str:
+    """The id of the loot table of a dungeon type's reward chest: ``realmforge:dungeon/<id>/reward``."""
+    return f"{MOD_ID}:{reward_table_path(dungeon_id)}"
+
+
 class BudgetDef(StrictModel):
     """The points a container may draw: half of all rolls lie between ``min`` and ``medium``, the other half between
     ``medium`` and ``max``, each half evenly, so a high roll is rare."""

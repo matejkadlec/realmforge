@@ -192,6 +192,31 @@
       "title": "PacingDef",
       "type": "object"
     },
+    "RewardDef": {
+      "additionalProperties": false,
+      "description": "An item every player finds in the reward chest of a run (RLM-744), each time.",
+      "properties": {
+        "count": {
+          "default": 1,
+          "description": "How many of it.",
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "item": {
+          "description": "The item, e.g. the key of the next dungeon.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "RewardDef",
+      "type": "object"
+    },
     "SetPiecesDef": {
       "additionalProperties": false,
       "description": "The set pieces a dungeon of this type places (RLM-282, ADR 0050): which pieces, and how many of a room's spot\npatterns a run fills. A run fills a pattern with one piece, picked by weight among those that fit it, or leaves\nit empty.",
@@ -347,6 +372,15 @@
       "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
       "title": "Pool",
       "type": "string"
+    },
+    "reward": {
+      "description": "What the reward chest holds for every player, every time, on top of the treasure loot of its room (RLM-744): the chest at the `reward` marker of the room that ends the run. Only for a type that ends in a treasure room, and each treasure room that can end it has exactly one such marker. Unset: the chest there is a treasure chest like the others.",
+      "items": {
+        "$ref": "#/$defs/RewardDef"
+      },
+      "maxItems": 4,
+      "title": "Reward",
+      "type": "array"
     },
     "set_pieces": {
       "anyOf": [

@@ -54,6 +54,11 @@ MARKER_STYLES = {
         "#e0b030",
         "a spot where the dungeon's loot puts a chest when the run starts",
     ),
+    "reward": MarkerStyle(
+        "minecraft:orange_concrete",
+        "#e06101",
+        "the spot of the reward chest in the room that ends the dungeon; a chest spot in any other room",
+    ),
     "exit": MarkerStyle("minecraft:light_blue_concrete", "#3aafd9", "where the dungeon's way out stands"),
 }
 # A structure block that is no known marker (validation refuses it in content; an imported file may hold one).

@@ -125,6 +125,7 @@ public final class QaGameTests {
             NetherPortalGameTests.class,
             RealmPortalGameTests.class,
             RealmSpawnGameTests.class,
+            RewardChestGameTests.class,
             RoomKitGameTests.class,
             SetPieceJigGameTests.class,
             SpellAimingGameTests.class,

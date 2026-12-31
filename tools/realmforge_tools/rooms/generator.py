@@ -540,8 +540,10 @@ class _Builder:
             for pos in self._mob_spots(stands, count):
                 self._marker("mob", pos)
         elif kind == "treasure":
-            for pos in self._chest_spots(stands):
-                self._marker("chest", pos)
+            spots = self._chest_spots(stands)
+            reward = self._reward_spot(spots)
+            for pos in spots:
+                self._marker("reward" if pos == reward else "chest", pos)
 
     def _on_floor(self, pos: Pos) -> bool:
         """Whether a standing cell stands on a full block of the floor (the main floor or the pit's), not on a
@@ -610,6 +612,19 @@ class _Builder:
                 f"a treasure room needs {TREASURE_CHESTS} chest spots and has {len(chosen)}"
             )
         return chosen
+
+    def _reward_spot(self, spots: list[Pos]) -> Pos:
+        """The chest spot that is the reward chest when the room ends a run (RLM-744): the one nearest the line from
+        the (first) doorway to the far wall, and of those the one farthest from the doorway."""
+        door = self.doors[0]
+        along_x = door.side in ("north", "south")
+        line = ((self.width if along_x else self.depth) - 1) / 2
+
+        def rank(p: Pos) -> tuple[float, int, Pos]:
+            across, along = (p[0], p[2] - door.pos[2]) if along_x else (p[2], p[0] - door.pos[0])
+            return (abs(across - line), -abs(along), p)
+
+        return min(spots, key=rank)
 
     def _mob_spots(self, stands: set[Pos], count: int) -> list[Pos]:
         """``count`` mob spots spread evenly over the floor, so the fight fills the room instead of lining its walls.
