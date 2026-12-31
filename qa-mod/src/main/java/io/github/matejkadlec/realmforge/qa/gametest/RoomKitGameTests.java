@@ -19,8 +19,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -35,6 +37,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.ChunkPos;
@@ -73,6 +76,9 @@ public final class RoomKitGameTests {
     private static final int WAVES = 400;
     private static final double LEAST_SHARE = 0.7;
     private static final double MOST_SHARE = 1.1;
+
+    /** How long a room's chunks may take to open to its mobs, in real time: an end for a wait that never comes true. */
+    private static final long OPEN_WAIT_NANOS = 30_000_000_000L;
 
     private RoomKitGameTests() {
     }
@@ -319,6 +325,8 @@ public final class RoomKitGameTests {
                 // On top of the room, near enough and in no mob's way.
                 Vec3 above = Vec3.atBottomCenterOf(pos.above(room.size().getY()));
                 player.teleportTo(level, above.x, above.y, above.z, Set.of(), 0, 0, true);
+                helper.assertTrue(waitUntilOpen(level, ORIGIN, room.size()), "the chunks of " + name
+                        + " did not open to its mobs within " + OPEN_WAIT_NANOS / 1_000_000_000L + " s");
                 double mean = meanWave(level, pos, new AABB(Vec3.atLowerCornerOf(ORIGIN),
                         Vec3.atLowerCornerOf(ORIGIN.offset(room.size()))));
                 double expected = said.get("first_wave").getAsDouble();
@@ -334,6 +342,35 @@ public final class RoomKitGameTests {
         });
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * Waits until every chunk of a room finds a marker put into it, and says whether they all do. A chunk that was just
+     * loaded or taken back hides its entities from every search until its queued tasks have run, and this test runs
+     * within one tick, where nothing else runs them: the waves then counted as 0.0 on a busy machine (RLM-779).
+     */
+    private static boolean waitUntilOpen(ServerLevel level, BlockPos origin, Vec3i size) {
+        AABB room = new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(origin.offset(size)));
+        List<Marker> probes = ChunkPos.rangeClosed(ChunkPos.containing(origin),
+                ChunkPos.containing(origin.offset(size).offset(-1, -1, -1))).map(chunk -> {
+                    Marker probe = EntityType.MARKER.create(level, EntitySpawnReason.COMMAND);
+                    probe.setPos(Math.max(chunk.getMinBlockX(), origin.getX()) + 0.5, origin.getY() + 1,
+                            Math.max(chunk.getMinBlockZ(), origin.getZ()) + 0.5);
+                    level.addFreshEntity(probe);
+                    return probe;
+                }).toList();
+        BooleanSupplier open = () -> level.getEntitiesOfClass(Marker.class, room).containsAll(probes);
+        long deadline = System.nanoTime() + OPEN_WAIT_NANOS;
+        level.getServer().managedBlock(() -> {
+            // The server itself runs a chunk source's tasks only while its tick has time left.
+            while (!open.getAsBoolean() && level.getChunkSource().pollTask()) {
+                // Each call runs one task.
+            }
+            return open.getAsBoolean() || System.nanoTime() >= deadline;
+        });
+        boolean opened = open.getAsBoolean();
+        probes.forEach(Entity::discard);
+        return opened;
     }
 
     private static boolean asTheKitSays(double mean, double expected) {
