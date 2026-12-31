@@ -114,6 +114,30 @@ def test_no_monster_spawns_wearing_a_backpack() -> None:
     assert config["entityBackpackAdditions"]["chance"] == 0.0
 
 
+def test_no_illager_of_illager_invasion_joins_a_raid() -> None:
+    """Raids stay vanilla (docs/lore/practices.md, RLM-875): Illager Invasion adds ten illagers to a raid's waves, each
+    with a switch of its own, and every one is off."""
+    config = tomllib.loads(
+        (REPO_ROOT / "pack" / "config" / "illagerinvasion-server.toml").read_text(encoding="utf-8")
+    )
+    raiders = {name: table["participate_in_raids"] for name, table in config.items() if name != "general"}
+    assert raiders == dict.fromkeys(
+        (
+            "alchemist",
+            "archivist",
+            "basher",
+            "illusioner",
+            "inquisitor",
+            "invoker",
+            "marauder",
+            "necromancer",
+            "provoker",
+            "sorcerer",
+        ),
+        False,
+    )
+
+
 def default_keys() -> dict[str, str]:
     """Default Options' ``key_<key mapping>:<key>[:<modifier>]`` lines, as mapping to ``<key>[:<modifier>]``."""
     lines = (REPO_ROOT / "pack" / "config" / "defaultoptions" / "keybindings.txt").read_text(encoding="utf-8")

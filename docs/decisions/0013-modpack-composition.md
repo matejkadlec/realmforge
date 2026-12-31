@@ -12,7 +12,9 @@ Binds, our own client mod, ships next to the core mod), 2026-10-22; composition 
 tasks PK1 to PK3 and two-handed blocking (RLM-308, RLM-309, RLM-310, RLM-297); amended by
 [0053](0053-target-dummies-in-the-pack-worldedit-for-building-and-no-ftb-teams-parties.md) (MmmMmmMmmMmm with
 Moonlight Lib, a beta exception; FTB Teams parties off), 2026-10-25; performance mods added 2026-11-05 (RLM-613);
-composition updated 2026-11-10 for Lootr (RLM-288, [0041](0041-dungeon-containers-hold-loot-through-lootr.md))
+composition updated 2026-11-10 for Lootr (RLM-288, [0041](0041-dungeon-containers-hold-loot-through-lootr.md));
+composition updated 2026-12-31 for Illager Invasion and Illager Warship (RLM-875,
+[0044](0044-third-party-mods-by-milestone.md))
 
 ## Context
 
@@ -42,6 +44,9 @@ The modpack wraps our core mod with third-party QoL, UI, performance and library
   - Building for M1 (RLM-309): Macaw's Furniture, Doors, Windows, Roofs, Bridges, Lights and Lamps, Fences and Walls,
     Paths and Pavings, Trapdoors, Stairs.
   - World for M1 (RLM-310): Structurify (needs YetAnotherConfigLib), which switches vanilla strongholds off.
+  - World for M2 (RLM-875, added 2026-12-31, [0044](0044-third-party-mods-by-milestone.md)): Illager Invasion (forts,
+    towers, labyrinths and huts with eleven mobs of its own; its illagers join no raid, pack README) and Illager
+    Warship.
   - Combat (RLM-297): Sword Blocking Mechanics, which raises a two-handed weapon to block; the core mod's rules decide
     what a block does. Iron's RPG Tweaks stays out ([0049](0049-player-hits-bypass-the-hurt-cooldown-in-our-pipeline.md)).
   - Loot (RLM-288, [0041](0041-dungeon-containers-hold-loot-through-lootr.md)): Lootr (added 2026-11-10), which

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Illager Invasion's buried maze (RLM-875), an optional dungeon of the Overworld (RLM-725).
+id: labyrinth
+name: {en_us: a Labyrinth}
+realm: overworld
+structures:
+  - illagerinvasion:labyrinth

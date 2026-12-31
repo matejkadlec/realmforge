@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Illager Invasion's tower (RLM-875), where chapter 1's Illusioner will wait (RLM-833).
+id: illusioner_tower
+name: {en_us: the Illusioner's Tower}
+realm: overworld
+structures:
+  - illagerinvasion:illusioner_tower

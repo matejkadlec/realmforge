@@ -261,7 +261,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   the quest shop: coins for an item, up to a limit, as one quest per purchase (RLM-424); quests may also stand on pages
   of their own beside the story chapters', in groups (`content/quest_pages/`), repeat without a limit, send the player
   to a structure and count kills by entity tag (RLM-712). The pack has M1's QoL, UI
-  and building mods, and vanilla strongholds are off (PK1 to PK3). Next to
+  and building mods, and vanilla strongholds are off (PK1 to PK3). M2's first world mods are Illager Invasion and
+  Illager Warship (RLM-875): their structures stand in Overworld only, their mobs have levels, and none of
+  Illager Invasion's own joins a raid's waves ([pack README](pack/README.md#configuration)). Next to
   the core mod, the pack ships Better Key Binds (RLM-372), our own client mod that gives every key bind a secondary
   key.
 

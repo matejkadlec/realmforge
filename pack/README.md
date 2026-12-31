@@ -254,6 +254,12 @@ own mob levels and loot (RLM-485 found it through the spawn GameTest's second he
 players craft are unchanged. NeoForge reads a server config from `config/`; a world's `serverconfig/` may override it.
 `tools/tests/test_pack_config.py` checks the value.
 
+**Illager Invasion** (`config/illagerinvasion-server.toml`, Illager Invasion 26.1.0, RLM-875): `participate_in_raids =
+false` for each of its ten illagers (the Invoker's is off by default), so a raid's waves hold only vanilla's raiders:
+raids stay vanilla ([lore practices](../docs/lore/practices.md)). `tools/tests/test_pack_config.py` checks the values
+and the GameTests the waves the mod fills from them. The rest keeps the mod's defaults: the Invoker's yellow boss bar
+and the effects of its platinum armor trim.
+
 **Lootr** (`config/lootr-common.jsonc`, Lootr 1.23.38.123, RLM-288,
 [ADR 0041](../docs/decisions/0041-dungeon-containers-hold-loot-through-lootr.md)). Every player gets their own
 contents of a loot container; one value differs from the file Lootr writes:
@@ -275,6 +281,15 @@ textures and the particles on a container a player has not opened yet stay on.
   block directly ([architecture 15.5](../docs/architecture.md#155-instances)). A container without a loot table is
   left alone. Lootr brings Resourceful Config inside its jar and adds its own advancement tab.
 
+- **Illager Invasion puts illagers into more than its own structures** (RLM-875), with no config switch for any of
+  this:
+  - about half the members of a pillager patrol are Marauders. A patrol near a raid may join it, as in vanilla, so a
+    Marauder can still turn up in one, though no wave brings it;
+  - woodland mansions hold Archivists, Bashers and Provokers, and the Invoker in some stair rooms (250 health before its
+    level, a boss bar). It walks and only falls slowly; the Surrendered it summons fly like vexes;
+  - ravagers, pillagers and illusioners drop its items too, and its Imbuing Table raises one enchantment by a level,
+    some of them past Apothic Enchanting's maximum. The recipe needs Primal Essence, which only the Invoker drops.
+- **Illager Warship** (RLM-875) adds one structure, a ship on the oceans with vanilla's illagers, and nothing else.
 - **MmmMmmMmmMmm's target dummies are for everyone** (RLM-393): a dummy with a hay-bale head that shows the damage it
   takes through our combat text (its own numbers are off, [Configuration](#configuration)), which Maren's Trial
   (RLM-397) dresses in a zombie head and coloured leather armour. It does not replace the

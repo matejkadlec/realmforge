@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Illager Invasion's fort (RLM-875): chapter 1's quest for it is RLM-727. It holds no boss.
+id: illager_fort
+name: {en_us: an Illager Fort}
+realm: overworld
+structures:
+  - illagerinvasion:illager_fort

@@ -36,7 +36,7 @@ from realmforge_tools.project import MINECRAFT_VERSION, RepoPaths
 
 # The mods whose ids content may name: file stems of pack/mods/*.pw.toml. Add a mod when content first names one of its
 # ids, then run `uv run rf ids pack`.
-SNAPSHOT_MODS: tuple[str, ...] = ("sophisticated-backpacks",)
+SNAPSHOT_MODS: tuple[str, ...] = ("illager-invasion", "illager-warship", "sophisticated-backpacks")
 
 # Seconds a download may stall before `rf ids pack` fails, as in apotheosis.py: the required CI job "Vanilla ID universe
 # is reproducible" runs it on every pull request.

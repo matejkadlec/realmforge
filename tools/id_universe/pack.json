@@ -2,6 +2,173 @@
   "minecraft_version": "26.1.2",
   "generated_by": "uv run rf ids pack",
   "mods": {
+    "illager-invasion": {
+      "mod_ids": [
+        "illagerinvasion"
+      ],
+      "version": "26.1.0",
+      "jar": {
+        "file": "IllagerInvasion-v26.1.0-mc26.1.x-NeoForge.jar",
+        "sha512": "acf28afb659507f73ba44f9dc7a27e5fc5d257fb07e85cc59a1cd7aa30f52c693a731e3a8745499a87a18a6a1dd13184df5556fe05b997d54e5df7575cff5310"
+      },
+      "registries": {
+        "minecraft:advancement": [
+          "illagerinvasion:recipes/decorations/imbuing_table",
+          "illagerinvasion:recipes/misc/hallowed_gem",
+          "illagerinvasion:recipes/misc/platinum_sheet",
+          "illagerinvasion:recipes/tools/horn_of_sight"
+        ],
+        "minecraft:block": [
+          "illagerinvasion:imbuing_table",
+          "illagerinvasion:magic_fire"
+        ],
+        "minecraft:entity_type": [
+          "illagerinvasion:alchemist",
+          "illagerinvasion:archivist",
+          "illagerinvasion:basher",
+          "illagerinvasion:firecaller",
+          "illagerinvasion:flying_magma",
+          "illagerinvasion:hatchet",
+          "illagerinvasion:inquisitor",
+          "illagerinvasion:invoker",
+          "illagerinvasion:invoker_fangs",
+          "illagerinvasion:marauder",
+          "illagerinvasion:necromancer",
+          "illagerinvasion:provoker",
+          "illagerinvasion:skull_bolt",
+          "illagerinvasion:sorcerer",
+          "illagerinvasion:surrendered"
+        ],
+        "minecraft:item": [
+          "illagerinvasion:alchemist_spawn_egg",
+          "illagerinvasion:archivist_spawn_egg",
+          "illagerinvasion:basher_spawn_egg",
+          "illagerinvasion:firecaller_spawn_egg",
+          "illagerinvasion:hallowed_gem",
+          "illagerinvasion:horn_of_sight",
+          "illagerinvasion:illusionary_dust",
+          "illagerinvasion:illusioner_spawn_egg",
+          "illagerinvasion:imbuing_table",
+          "illagerinvasion:inquisitor_spawn_egg",
+          "illagerinvasion:invoker_spawn_egg",
+          "illagerinvasion:lost_candle",
+          "illagerinvasion:magical_fire_charge",
+          "illagerinvasion:marauder_spawn_egg",
+          "illagerinvasion:necromancer_spawn_egg",
+          "illagerinvasion:platinum_chunk",
+          "illagerinvasion:platinum_infused_hatchet",
+          "illagerinvasion:platinum_sheet",
+          "illagerinvasion:primal_essence",
+          "illagerinvasion:provoker_spawn_egg",
+          "illagerinvasion:sorcerer_spawn_egg",
+          "illagerinvasion:surrendered_spawn_egg",
+          "illagerinvasion:unusual_dust"
+        ],
+        "minecraft:structure": [
+          "illagerinvasion:firecaller_hut/base_plate",
+          "illagerinvasion:firecaller_hut/feature_crops",
+          "illagerinvasion:firecaller_hut/feature_hay",
+          "illagerinvasion:firecaller_hut/feature_obelisk",
+          "illagerinvasion:firecaller_hut/feature_stable",
+          "illagerinvasion:firecaller_hut/feature_well",
+          "illagerinvasion:firecaller_hut/hut",
+          "illagerinvasion:illager_fort/illager_fort",
+          "illagerinvasion:illusioner_tower/tower_1",
+          "illagerinvasion:illusioner_tower/tower_2",
+          "illagerinvasion:illusioner_tower/tower_3",
+          "illagerinvasion:labyrinth/halls/left_no_rooms",
+          "illagerinvasion:labyrinth/halls/right_no_rooms",
+          "illagerinvasion:labyrinth/halls/straight_and_left_and_right",
+          "illagerinvasion:labyrinth/halls/straight_and_left_no_rooms",
+          "illagerinvasion:labyrinth/halls/straight_and_left_right_room",
+          "illagerinvasion:labyrinth/halls/straight_and_right_left_room",
+          "illagerinvasion:labyrinth/halls/straight_and_right_no_rooms",
+          "illagerinvasion:labyrinth/halls/straight_left_room",
+          "illagerinvasion:labyrinth/halls/straight_no_rooms",
+          "illagerinvasion:labyrinth/halls/straight_right_room",
+          "illagerinvasion:labyrinth/halls/straight_two_rooms",
+          "illagerinvasion:labyrinth/rooms/room_0",
+          "illagerinvasion:labyrinth/rooms/room_1",
+          "illagerinvasion:labyrinth/rooms/room_2",
+          "illagerinvasion:labyrinth/rooms/room_3",
+          "illagerinvasion:labyrinth/rooms/room_4",
+          "illagerinvasion:labyrinth/rooms/room_5",
+          "illagerinvasion:labyrinth/rooms/room_6",
+          "illagerinvasion:labyrinth/rooms/room_7",
+          "illagerinvasion:labyrinth/rooms/room_8",
+          "illagerinvasion:labyrinth/rooms/room_9",
+          "illagerinvasion:labyrinth/tower",
+          "illagerinvasion:mobs/alchemist",
+          "illagerinvasion:mobs/allay",
+          "illagerinvasion:mobs/archivist",
+          "illagerinvasion:mobs/basher",
+          "illagerinvasion:mobs/evoker",
+          "illagerinvasion:mobs/firecaller",
+          "illagerinvasion:mobs/illusioner",
+          "illagerinvasion:mobs/inquisitor",
+          "illagerinvasion:mobs/llama",
+          "illagerinvasion:mobs/marauder",
+          "illagerinvasion:mobs/necromancer",
+          "illagerinvasion:mobs/pillager",
+          "illagerinvasion:mobs/provoker",
+          "illagerinvasion:mobs/sorcerer",
+          "illagerinvasion:mobs/villager",
+          "illagerinvasion:mobs/vindicator",
+          "illagerinvasion:sorcerer_hut/sorcerer_hut"
+        ],
+        "minecraft:worldgen/structure": [
+          "illagerinvasion:firecaller_hut",
+          "illagerinvasion:illager_fort",
+          "illagerinvasion:illusioner_tower",
+          "illagerinvasion:labyrinth",
+          "illagerinvasion:sorcerer_hut"
+        ]
+      },
+      "tags": {
+        "minecraft:block": [
+          "illagerinvasion:magic_fire_replaceable",
+          "minecraft:fire",
+          "minecraft:mineable/axe"
+        ],
+        "minecraft:entity_type": [
+          "minecraft:fall_damage_immune",
+          "minecraft:illager",
+          "minecraft:raiders",
+          "numismatic-overhaul:the_bourgeoisie"
+        ],
+        "minecraft:worldgen/structure": []
+      }
+    },
+    "illager-warship": {
+      "mod_ids": [
+        "illagerwarship"
+      ],
+      "version": "1.0.0",
+      "jar": {
+        "file": "illagerwarship-1.0.0 Neoforge 26.1.2.jar",
+        "sha512": "7f082b945f8e2367e101e271be1a420dac41cfd63f63e5dd8d37da179bd699328880936dd2a3aa18290ea66925260d8fd407447133eb1b806428db47fd3a7e5d"
+      },
+      "registries": {
+        "minecraft:advancement": [],
+        "minecraft:block": [
+          "illagerwarship:example_block"
+        ],
+        "minecraft:entity_type": [],
+        "minecraft:item": [],
+        "minecraft:structure": [
+          "illagerwarship:illager-warship",
+          "illagerwarship:warshipfix"
+        ],
+        "minecraft:worldgen/structure": [
+          "illagerwarship:warship"
+        ]
+      },
+      "tags": {
+        "minecraft:block": [],
+        "minecraft:entity_type": [],
+        "minecraft:worldgen/structure": []
+      }
+    },
     "sophisticated-backpacks": {
       "mod_ids": [
         "sophisticatedbackpacks"
