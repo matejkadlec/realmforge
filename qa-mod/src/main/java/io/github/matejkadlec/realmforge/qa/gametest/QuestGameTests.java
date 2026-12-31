@@ -248,25 +248,25 @@ public final class QuestGameTests {
     }
 
     /** The sample of a kind with a target (a level always has one), or the one for any. */
-    private static TaskSample sample(GameTestHelper helper, String kind, boolean targeted) {
+    static TaskSample sample(GameTestHelper helper, String kind, boolean targeted) {
         return GeneratedQuestBookExpectations.TASK_SAMPLES.stream()
                 .filter(sample -> sample.kind().equals(kind) && sample.target().isEmpty() != targeted)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("no " + kind + " task sample was generated"));
     }
 
-    private static AdvancementHolder advancement(GameTestHelper helper, TaskSample sample) {
+    static AdvancementHolder advancement(GameTestHelper helper, TaskSample sample) {
         AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements()
                 .get(Identifier.parse(sample.advancement()));
         helper.assertTrue(advancement != null, "the sample advancement " + sample.advancement() + " is not loaded");
         return advancement;
     }
 
-    private static boolean isDone(ServerPlayer player, AdvancementHolder advancement) {
+    static boolean isDone(ServerPlayer player, AdvancementHolder advancement) {
         return player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
-    private static int completed(ServerPlayer player) {
+    static int completed(ServerPlayer player) {
         return player.getStats().getValue(Stats.CUSTOM.get(ProgressionStats.DUNGEONS_COMPLETED));
     }
 }

@@ -133,8 +133,8 @@ final class InstanceBuilder {
     /**
      * The data markers of room {@code index} as it is placed, positions relative to the plot's origin: its structure
      * blocks in data mode, read the way vanilla's {@code SinglePoolElement#getDataMarkers} reads them. A marker whose
-     * name is unknown is logged and left out; content validation refuses those. So is a {@code chest} marker among the
-     * room's swaps: a spot the run dropped (RLM-736), which stays air.
+     * name is unknown is logged and left out; content validation refuses those. So is a {@code chest} or {@code reward}
+     * marker among the room's swaps: a spot the run dropped (RLM-736), which stays air.
      */
     static List<DataMarker> markers(StructureTemplate template, int index, RoomPlacement room) {
         List<DataMarker> markers = new ArrayList<>();
@@ -153,7 +153,7 @@ final class InstanceBuilder {
             String name = data.getStringOr("metadata", "");
             Optional<DataMarker.Kind> kind = DataMarker.Kind.byName(name);
             if (kind.isPresent()) {
-                if (kind.get() == DataMarker.Kind.CHEST && swapped.contains(info.pos())) {
+                if (kind.get().isChest() && swapped.contains(info.pos())) {
                     continue;
                 }
                 markers.add(new DataMarker(kind.get(), index, info.pos()));
@@ -166,18 +166,22 @@ final class InstanceBuilder {
     }
 
     /**
-     * Puts a chest at every {@code chest} marker the run kept (RLM-736): a loot container with its room's loot table,
-     * as the chests of the room's template become, turned towards the room's middle ({@link ChestFacing}). It runs once
-     * the plot's blocks are in place, and turns the chests once all of them are, since a chest's side beside another
-     * one cannot be opened. A room without a loot table gets none: no container in a dungeon is empty (ADR 0041), and
-     * validation refuses a dungeon type with such a room.
+     * Puts a chest at every {@code chest} and {@code reward} marker the run kept (RLM-736): a loot container with its
+     * room's loot table, as the chests of the room's template become, but the one at the {@code reward} marker of the
+     * room that ends the run with the dungeon type's reward table, if it has one (RLM-744). They are turned towards
+     * the room's middle ({@link ChestFacing}). It runs once the plot's blocks are in place, and turns the chests once
+     * all of them are, since a chest's side beside another one cannot be opened. A room without a loot table gets
+     * none: no container in a dungeon is empty (ADR 0041), and validation refuses a dungeon type with such a room.
      */
     static void placeChests(ServerLevel level, Plot plot) {
-        List<RoomPlacement> rooms = plot.layout().orElseThrow().rooms();
+        InstanceLayout layout = plot.layout().orElseThrow();
         Map<BlockPos, BoundingBox> chests = new LinkedHashMap<>();
         for (DataMarker marker : plot.markers()) {
-            Optional<ResourceKey<LootTable>> table = rooms.get(marker.room()).containerLoot();
-            if (marker.kind() == DataMarker.Kind.CHEST && table.isPresent()) {
+            Optional<ResourceKey<LootTable>> table = layout.ending()
+                    .filter(ending -> marker.kind() == DataMarker.Kind.REWARD && ending.room() == marker.room())
+                    .flatMap(InstanceLayout.Ending::reward)
+                    .or(() -> layout.rooms().get(marker.room()).containerLoot());
+            if (marker.kind().isChest() && table.isPresent()) {
                 BlockPos pos = plot.origin().offset(marker.pos());
                 LootContainers.place(level, pos, Blocks.CHEST.defaultBlockState(), table.get(), 0L);
                 chests.put(pos, plot.rooms().get(marker.room()));

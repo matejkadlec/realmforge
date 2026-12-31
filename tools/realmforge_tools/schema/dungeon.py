@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, model_validator
 
 from realmforge_tools.schema.chapter import MAX_LEVEL
 from realmforge_tools.schema.common import ContentId, LocalizedText, ResourceId, StrictModel
@@ -184,6 +184,21 @@ class SetPiecesDef(StrictModel):
     )
 
 
+class RewardDef(StrictModel):
+    """An item every player finds in the reward chest of a run (RLM-744), each time."""
+
+    item: ResourceId = Field(description="The item, e.g. the key of the next dungeon.")
+    count: int = Field(default=1, ge=1, le=64, description="How many of it.")
+
+
+def _unique_rewards(rewards: list[RewardDef]) -> list[RewardDef]:
+    items = [reward.item for reward in rewards]
+    duplicates = sorted({item for item in items if items.count(item) > 1})
+    if duplicates:
+        raise ValueError(f"an item is listed twice, use its count: {', '.join(duplicates)}")
+    return rewards
+
+
 class DungeonTypeDef(StrictModel):
     """A kind of dungeon: the room pool it is built from, the rules of its layout, the key that opens a portal to it,
     how long that portal stays open (W4d) and its base level (RLM-459). Encounters, loot and its theme come with the
@@ -237,3 +252,21 @@ class DungeonTypeDef(StrictModel):
         default=None,
         description="If set, its runs place set pieces of these tags in its rooms' spots (RLM-282). Unset: none.",
     )
+    reward: Annotated[list[RewardDef], AfterValidator(_unique_rewards)] = Field(
+        default_factory=list,
+        max_length=4,
+        description=(
+            "What the reward chest holds for every player, every time, on top of the treasure loot of its room "
+            "(RLM-744): the chest at the `reward` marker of the room that ends the run. Only for a type that ends in "
+            "a treasure room, and each treasure room that can end it has exactly one such marker. Unset: the chest "
+            "there is a treasure chest like the others."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _reward_needs_a_treasury(self) -> DungeonTypeDef:
+        if self.reward and self.layout.ending != "treasure":
+            raise ValueError(
+                f"reward: only a dungeon with `ending: treasure` has a reward chest, not `{self.layout.ending}`"
+            )
+        return self

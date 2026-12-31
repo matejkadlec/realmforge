@@ -97,8 +97,9 @@ later: Olympus became Asgard (2026-10-17, RLM-245), and the prehistoric Prestori
   change the numbers at least once after playing.
 - **A chapter's level cap is its last level:** 10, 18, 30, 30, 40, 44, 52 and 60, raised by the chapter's main
   questline (Matěj, 2026-10-15; C2 implements it, [architecture 10.2](../architecture.md#102-leveling)). The twins
-  share cap 30, so chapter 3's end raises no cap and chapter 4's raises it to 40 (RLM-367). XP stops at
-  the cap, so a finished chapter brings no level by itself ([leveling.md](leveling.md#chapters-and-caps)).
+  share cap 30, so chapter 3's end raises no cap and chapter 4's raises it to 40 (RLM-367). Until chapter 3
+  exists, chapter 2's end raises the cap to 20 instead of 30 (Matěj, 2026-12-28, RLM-773). XP stops at the cap, so a
+  finished chapter brings no level by itself ([leveling.md](leveling.md#chapters-and-caps)).
 - **What is mandatory:** every realm's main questline and its signet, for both twins too (the twin seal needs both
   shards). Not every dungeon or boss is. Levels can also come from repeatable instanced dungeons.
 - **A main questline ends at about two thirds of its band,** so the next realm opens at the start of its own band,
@@ -305,7 +306,8 @@ The layout of every realm assumes cheap travel; nobody walks 1,000–10,000 bloc
 Chapter 1, The Ominous Tale (levels 1–10), the realm of M2. Identity: home.
 
 - **The first story realm** (Matěj, 2026-10-16), kept close to vanilla plus the pack's world mods. The Nether and End
-  are removed ([ADR 0025](../decisions/0025-remove-the-nether-and-end.md)).
+  are removed ([ADR 0025](../decisions/0025-remove-the-nether-and-end.md)); from v0.1.0 on no Nether portal
+  lights ([ADR 0089](../decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)).
 - **Its own dungeons, final boss and loot** come in M2's first step, v0.1.0 (Matěj, 2026-10-19, RLM-264): a main
   questline of 2–3 zombie, skeleton or spider dungeons, then pillagers, illagers and evokers to the chapter's end, with
   raid quests on the way (RLM-320). The final boss is an elite Illusioner at level 8 in an Illusioner tower, a world
@@ -748,6 +750,9 @@ For Matěj; each has a proposal so the design can go on.
 4. **Completing an instance without a boss.** The rule says an instance completes when its final boss dies, but the
    catacombs (W6's type B) end in a treasury without one. **Decided 2026-10-15 (Matěj, RLM-36): a catacombs run
    completes when its treasury opens** (DU-6); that moment calls W4d's completion entry point (RLM-181).
+   **Made exact on 2026-12-28 (Matěj, RLM-730):** the run is finished when a player opens a chest in the treasury, and
+   the arena key lies in the treasury's reward chest every time. Both exist since RLM-744, the key itself comes with
+   the catacombs.
 5. **The realm for chapter 3.** **Decided 2026-10-15 (Matěj, RLM-188):** chapter 3 is the twin chapter, Sunwastes
    and Everwinter (levels 16–30); the forest and underwater realms are dropped (the underwater realm came back as
    Atlantis on 2026-10-19, RLM-265, now Deepholm). Since 2026-10-30 (RLM-466) the twins are two chapters, 3 and 4,

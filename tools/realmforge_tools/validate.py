@@ -31,7 +31,13 @@ from realmforge_tools.rooms.check import (
     markers,
 )
 from realmforge_tools.rooms.connectors import Connector, connectors, could_attach, doorway_gap
-from realmforge_tools.rooms.containers import KINDS, LOOT_CONTAINERS, candidates, loot_containers
+from realmforge_tools.rooms.containers import (
+    KINDS,
+    LOOT_CONTAINERS,
+    candidates,
+    loot_containers,
+    reward_markers,
+)
 from realmforge_tools.rooms.generator import GENERATED_DIR, theme_blocks, unknown_blocks
 from realmforge_tools.rooms.openings import digest as opening_digest
 from realmforge_tools.rooms.openings import problems as opening_problems
@@ -727,6 +733,7 @@ def _check_dungeons(content: Content, universe: IdUniverse) -> list[Problem]:
             )
         problems += _check_walls(entry, shapes, universe, full)
         problems += _check_dungeon_dressing(entry, rooms, content)
+        problems += _check_dungeon_reward(entry, shapes, universe)
         everything = [connector for _, _, found in shapes for connector in found]
         for room, _, found in shapes:
             for connector in found:
@@ -740,6 +747,37 @@ def _check_dungeons(content: Content, universe: IdUniverse) -> list[Problem]:
                             f"meets no connector in pool {dungeon.pool}, so {entry.source} can never place it",
                         )
                     )
+    return problems
+
+
+def _check_dungeon_reward(
+    entry: Entry[DungeonTypeDef],
+    shapes: list[tuple[RoomEntry, str | None, list[Connector]]],
+    universe: IdUniverse,
+) -> list[Problem]:
+    """A dungeon type's reward (RLM-744) is made of items that exist, and every room that can end its main path (the
+    test of ``layout.ending``) has exactly one ``reward`` marker, so each run has its one reward chest."""
+    dungeon = entry.model
+    if not dungeon.reward:
+        return []
+    problems = [
+        Problem(entry.source, f"reward.{n}.item", _unknown(reward.item, ITEM_REGISTRY, universe))
+        for n, reward in enumerate(dungeon.reward)
+        if not universe.contains(ITEM_REGISTRY, reward.item)
+    ]
+    for room, role, found in shapes:
+        if role != dungeon.layout.ending or not found:
+            continue
+        held = len(room.derived("reward_markers", reward_markers))
+        if held != 1:
+            problems.append(
+                Problem(
+                    room.source,
+                    _room_location(room, "pools"),
+                    f"{entry.source} has a reward, and this room of pool {dungeon.pool} can end its runs: it needs "
+                    f"exactly one reward marker, the reward chest's spot, and has {held or 'none'}",
+                )
+            )
     return problems
 
 

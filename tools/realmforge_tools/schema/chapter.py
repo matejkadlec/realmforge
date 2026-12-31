@@ -4,7 +4,7 @@ A chapter of the story sets the level cap. A player's cap is the ``completed_lev
 completed, the highest one, or, before they complete any, the first chapter's ``level_cap``. A chapter counts as
 completed once the player has its advancement ``realmforge:chapter/<id>``, which the chapter's last quest grants
 (Q1). A chapter's cap is its last level (Matěj, 2026-10-15, superseding D2's 10 then 20): 10 during chapter 1, 18
-after it, 30 after chapter 2 (architecture 10.2).
+after it, 30 after chapter 2, or 20 until chapter 3 exists (RLM-773; architecture 10.2).
 
 Players never read a chapter's number or the word "chapter" (Matěj, 2026-10-20, RLM-334): the quest book shows its title
 with the level range of its realm, "The Ominous Tale (Lv. 1 - 10)" (``title_with_levels``).

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.matejkadlec.realmforge.dungeon.DungeonType;
+import io.github.matejkadlec.realmforge.dungeon.instance.InstanceLayout;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,11 +24,14 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.InclusiveRange;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity.JointType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.loot.LootTable;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -306,6 +310,22 @@ class DungeonPlannerTest {
             int connector = wayOn.room() == 0 ? wayOn.connector() : wayOn.otherConnector();
             assertEquals(Optional.of(plan.entrance().connector(connector).pos()), plan.toInstanceLayout().lookAt(),
                     "seed " + seed);
+        }
+    }
+
+    /** RLM-744: the layout names the room that ends the main path, with the reward of the dungeon type, if any. */
+    @Test
+    void aLayoutNamesTheRoomThatEndsIt() throws IOException {
+        DungeonType type = generated(generatedTypes().getFirst());
+        Optional<ResourceKey<LootTable>> reward = Optional.of(ResourceKey.create(Registries.LOOT_TABLE,
+                Identifier.parse("realmforge:dungeon/test/reward")));
+        for (long seed = 0; seed < 50; seed++) {
+            DungeonPlan plan = type.plan(seed);
+            InstanceLayout.Ending ending = plan.toInstanceLayout().ending().orElseThrow();
+            assertEquals(Slot.ENDING, plan.rooms().get(ending.room()).slot(), "seed " + seed);
+            assertEquals(type.layout().ending(), ending.role(), "seed " + seed);
+            assertEquals(type.reward(), ending.reward(), "seed " + seed);
+            assertEquals(reward, plan.withReward(reward).toInstanceLayout().ending().orElseThrow().reward());
         }
     }
 

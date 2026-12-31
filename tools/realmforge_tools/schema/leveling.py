@@ -5,7 +5,8 @@ with the game's numbers.
 - ``xp_to_next_level`` at level L is the XP that takes a player from L to L + 1 (at least 1).
 - A player's level is the highest level whose XP the player has, at most the level cap.
 - XP stops at the cap (Matěj, 2026-10-15): a player holds at most the XP of the cap's level, so a gain past it is lost
-  and raising the cap starts the player at 0 XP toward the next level.
+  and raising the cap starts the player at 0 XP toward the next level. Only a level a new version left above the cap
+  stays as it is, gaining nothing (RLM-773, ``character/Leveling``).
 - ``stat_points_per_level`` at level L is the primary stat points a player gets on reaching L, rounded half up and at
   least 0 (RLM-196). A player of level L has earned the points of every level from 2 to L; level 1 gives none.
 - A kill gives ``kill_xp`` at the victim's level, times the victim's kill XP multiplier (its rank,

@@ -43,7 +43,8 @@ public final class XpTable {
 
     /**
      * The XP a player under {@code cap} holds of {@code totalXp}: all of it, at most the XP of the cap's level. What lies
-     * beyond is lost, not banked.
+     * beyond is lost, not banked. A player whose level is already above the cap keeps what they hold instead
+     * ({@code Leveling#update}, RLM-773).
      */
     public static long capped(Curve curve, long totalXp, int cap) {
         return Math.min(totalXp, toReach(curve, cap));

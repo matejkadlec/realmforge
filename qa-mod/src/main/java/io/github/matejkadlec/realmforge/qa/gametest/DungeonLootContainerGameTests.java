@@ -181,7 +181,7 @@ public final class DungeonLootContainerGameTests {
     }
 
     /** Right-clicks the container at {@code pos} as {@code player}, from next to it, and returns what they see. */
-    private static Container open(GameTestHelper helper, ServerLevel level, ServerPlayer player, BlockPos pos) {
+    static Container open(GameTestHelper helper, ServerLevel level, ServerPlayer player, BlockPos pos) {
         player.teleportTo(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, Set.of(), 0.0F, 0.0F, true);
         player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));

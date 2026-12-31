@@ -1374,17 +1374,22 @@ the playtest covers it.
   the next chapter's levels cannot be farmed in advance. A raised cap therefore brings no level by itself: the
   player starts at 0 XP toward the next level. Every update cuts the total (a lowered cap after a revoked chapter,
   a save from before this rule at login).
+- **A level above the cap stays** (RLM-773): when a new version lowers the cap of a chapter a character completed, as
+  chapter 2's from 30 to 20, the character keeps its level and XP and gains none (`Leveling#update`: the synced level
+  is above the cap). A revoked chapter and the commands that set XP still bring it down to the cap.
 - **Level cap:** the highest cap among completed chapters (a base cap before any), cached in the `character`
   attachment and recomputed when a chapter's advancement is granted or revoked and on login
   ([16](#16-progression-and-quests)). A chapter's cap is its last level, and its main questline raises it (Matěj,
   2026-10-15, superseding D2's 10 then 20; v1 realm layout RLM-188; the story's eight chapters, RLM-466): chapter 1
-  (Overworld, levels 1-10) 10 → 18, chapter 2 (Undervault, levels 6-18) 18 → 30, chapter 3 (Sunwastes) none, since
-  the twins share cap 30 (RLM-367), chapter 4 (Everwinter) 30 → 40, chapter 5 (Deepholm) 40 → 44, chapter 6
+  (Overworld, levels 1-10) 10 → 18, chapter 2 (Undervault, levels 6-18) 18 → 30
+  (20 until chapter 3 exists: Matěj, 2026-12-28, RLM-773,
+  [ADR 0089](decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)), chapter 3 (Sunwastes) none,
+  since the twins share cap 30 (RLM-367), chapter 4 (Everwinter) 30 → 40, chapter 5 (Deepholm) 40 → 44, chapter 6
   (Quagmire) 44 → 52, chapter 7 (Ashfire) 52 → 60, and chapter 8 (Unmade Isles) 60, the highest level.
-  `content/chapters/` holds chapters 1 and 2 so far. Chapter 3 and the last chapter raise no cap, but `ChapterDef`
-  wants `completed_level_cap` above `level_cap`, so the batch that adds chapter 3 makes it optional (the pytest
-  fixture `CHAPTER_3` in `tools/tests/test_leveling.py`, 30 → 40, is a synthetic third chapter that exercises the
-  rules, not the layout).
+  `content/chapters/` holds chapters 1 and 2 so far. Chapter 3 and the last chapter raise no cap, but `ChapterDef` wants
+  `completed_level_cap` above `level_cap`, so the batch that adds chapter 3 makes it optional (the pytest fixture
+  `CHAPTER_3` in `tools/tests/test_leveling.py`, 20 → 40, is a synthetic third chapter that exercises the rules, not the
+  layout).
 - **The XP model** (Matěj, 2026-10-15; [design/leveling.md](design/leveling.md), RLM-192) counts in kill-equivalents
   (KE): one kill of a normal mob of the player's level, `45 + 5 × level` XP (50 at level 1, 345 at 60). A level
   takes `KE(L) × (45 + 5L)` XP, with `KE(1) = 30` (about 5 minutes of farming at 6 kills a minute) and each level
@@ -3553,10 +3558,10 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
     hint of what they lack below it, at most once every 3 seconds. The first requirement they do not meet, in the
     rules' order, decides the hint (`RealmAccess#refusalHint`): what it says of itself (`Requirement#unmetHint`, a
     level's "Requires level 6."), otherwise the realm's hint, how to unlock it; a realm's rules name the unlock first,
-    so a player with neither reads the unlock hint. `RealmRefusedPayload` carries the hint as a text component, and
-    `client/hud/RealmRefusalHud` draws both like vanilla's title and subtitle, at 2x and 1x instead of vanilla's 4x
-    and 2x (which run the sentence into a 1080p screen's edges, Matěj, 2026-10-19 and 2026-10-20), the title never
-    wider than 80 % of the screen. A move within one level is left alone. There is no operator bypass;
+    so a player with neither reads the unlock hint. `RealmRefusedPayload` carries the title and the hint as text
+    components, and `client/hud/RealmRefusalHud` draws both like vanilla's title and subtitle, at 2x and 1x instead of
+    vanilla's 4x and 2x (which run the sentence into a 1080p screen's edges, Matěj, 2026-10-19 and 2026-10-20), the
+    title never wider than 80 % of the screen. A move within one level is left alone. There is no operator bypass;
   - **other entities only through a realm portal:** every other entity is refused a move into or out of a realm,
     except on a realm portal trip: the portal lets the entity that stepped in and its passengers through for that
     tick (`RealmAccess.allowPortalTrip`), and refuses a vehicle or mount that carries a player without access;
@@ -3673,6 +3678,13 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
 - The Nether and End are removed in M4 ([ADR 0025](decisions/0025-remove-the-nether-and-end.md)); M1 touches them
   only by switching vanilla strongholds off (PK3), which leaves the End without a portal
   ([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)).
+- **Nether portals are dead** from v0.1.0 on (RLM-773,
+  [ADR 0089](decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)). `world/NetherPortals`
+  cancels every `BlockEvent.PortalSpawnEvent`, which `BaseFireBlock#onPlace` posts before any fire lights a frame,
+  whatever made the fire, and tells the players within 8 blocks. `NetherPortalBlockMixin`
+  ([19.3](#193-mixins-and-access-transformers)) keeps a portal that already stands from starting a trip for any entity.
+  The line is `RealmRefusedPayload` with the title "The Nether is gone. Nothing answers." and no hint, under the realm
+  refusal's limit of once every 3 seconds. Tested by `NetherPortalGameTests`.
 
 ### 15.2 Dungeon types
 
@@ -3716,6 +3728,8 @@ set_pieces:                           # the set pieces its runs place (RLM-282);
     hallway: {0: 100}                 #   a role left out follows the default (none or one, each as likely;
     stairs: {0: 100}                  #   a combat room one or two)
     combat: {0: 80, 1: 20}
+reward:                               # what the reward chest holds every time (RLM-744); optional, and only with
+  - {item: realmforge:arena_key}      #   `ending: treasure` (the test dungeon has none; `count` is 1 by default)
 open_minutes: 60                      # how long that portal stays open (W4d)
 level: 10                             # its base level, its boss's in the campaign; runs raise it to their party
 ```
@@ -3723,15 +3737,15 @@ level: 10                             # its base level, its boss's in the campai
 `rf gen` resolves the pool into the entry: each room's template, size, role, weight and connectors, its sidecar's
 `max_per_layout`, `near_start`, `explosion_breaks` and `entry` (as the index of the connector on that side) where it
 sets them, and its `contents` (`plan/RoomContents`), what the planner goes by: the `spawners` and `chests` its template
-holds where it has any (a `chest` marker is a chest, RLM-736), and `hazard` where it holds lava a player
+holds where it has any (a `chest` or `reward` marker is a chest, RLM-736), and `hazard` where it holds lava a player
 reaches from its doorways, TNT or a dispenser (RLM-364; lava sealed over the egg room's glass ceiling hurts nobody,
 RLM-361), in room id order
 (`generate/dungeons.py`), so the game plans a layout without loading a template, and JUnit
 fuzzes the planner on the same files. A room with chests or barrels carries `containers` (RLM-365): its candidates
 (`rooms/containers.py`: each single chest and barrel with the block it leaves behind, the full block most of its
-neighbours are where it sits in a floor or a wall or carries another container, else air; each `chest` marker, which
-always leaves air, RLM-736; trapped and double chests always stay) and, per kind, the chance table that decides how
-many stay, as weights by count. The table is the
+neighbours are where it sits in a floor or a wall or carries another container, else air; each `chest` and
+`reward` marker, which always leaves air, RLM-736, the latter with `"reward": true`; trapped and double chests always
+stay) and, per kind, the chance table that decides how many stay, as weights by count. The table is the
 sidecar's own for that kind, else the type's for the room's role, else the type's `default`; a kind without one lists
 no candidates and keeps them all, and the type's own `containers` is left out of its entry. A room's `openings` go
 into its entry as written, by side (RLM-412): per side of the template, the blocks a run turns to air there. A type
@@ -3753,7 +3767,12 @@ default) and `container_loot` (the type's default, which the pieces' containers 
 whose rooms or set pieces hold a chest or a barrel, or whose set pieces swap a block to one (RLM-664), names a
 container loot table for them, so none stands empty
 ([ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md)), that its tables exist and that its tags
-are tags some piece has. It also checks that the pool holds an entrance, rooms to pass through (two connectors, a third when
+are tags some piece has. A type with a `reward` (RLM-744) gets the loot table of its reward chest,
+`data/realmforge/loot_table/dungeon/<id>/reward.json`: a pool per item with its count, then the pools of the container
+loot table its treasure rooms have; the entry's `reward` is that table's id. Validation allows it only with `ending:
+treasure`, checks its items and wants exactly one `reward` marker in every treasure room of the pool, so a run always
+has its one reward chest. A dungeon's key may be a reward though no container loot table may hold one: a reward is
+never drawn. It also checks that the pool holds an entrance, rooms to pass through (two connectors, a third when
 the rules always want a branch), a room for the ending and a dead end, that every room in it has exactly one role tag,
 and that every connector of every room meets some connector of the pool, that its key is an item and no other type's
 key. With a `pacing`, the rooms to pass through and the junctions that take branches must be corridors (`hallway`,
@@ -3927,7 +3946,8 @@ builds a layout of every type into a plot. `/qa dungeon plan <type> [<seed>]` na
 a top-down map and a legend to the server log; `/qa dungeon build <type> [<seed>]` builds it into a plot for a
 fly-through, and `/qa dungeon enter <type> [<seed>]` builds it and moves you in at its entrance ([15.5](#155-instances),
 [20](#20-tests-per-layer)); inside, `/qa dungeon room <name> [<n>]` moves you onto the floor of the run's `n`th room
-of that name, for a playtest of one room (RLM-412), and
+of that name, for a playtest of one room (RLM-412), `/qa dungeon ending` onto that of the room that ends the run
+(RLM-744), and
 `/qa dungeon pieces` lists the rooms that hold set pieces, each with a link there (RLM-282).
 
 Step 3 exists since W4b ([15.5](#155-instances)), with the **data markers**: a room marks spots with structure blocks in
@@ -3939,13 +3959,14 @@ data mode whose metadata names the marker (`DataMarker.Kind`):
 | `exit` | where the way out stands | W4d |
 | `mob` | a spot the dungeon's encounters put a mob on | W6 |
 | `chest` | a chest spot, which counts like a chest block: a loot container that faces the room's middle, or air where the run drops it ([15.5](#155-instances), [ADR 0036](decisions/0036-room-lights-and-decorations-form-patterns.md)) | RLM-736 |
+| `reward` | the reward chest's spot: in the room that ends the run, the chest that holds the dungeon type's `reward`, which every run keeps; in any other room a `chest` spot like the others ([15.5](#155-instances)) | RLM-744 |
 
 When a plot opens, the builder reads them from each room's template as vanilla's `SinglePoolElement#getDataMarkers`
 does (`StructureTemplate#filterBlocks` with the room's placement settings, so they turn with the room), and the plot
 keeps each one's kind, room and position relative to its origin. Placing a room leaves them out
-(`BlockIgnoreProcessor.STRUCTURE_BLOCK`), so none stands in the world, and a `chest` marker the run drops is not among
-the plot's. None of the imported sources had a marker. The room generator puts them into its rooms: a treasure room
-marks five chests, but no such room is in a pool yet, so no run has a marked chest.
+(`BlockIgnoreProcessor.STRUCTURE_BLOCK`), so none stands in the world, and a `chest` or `reward` marker the run drops is
+not among the plot's. None of the imported sources had a marker. The room generator puts them into its rooms: a treasure
+room marks five chests, one of them the reward chest, but no such room is in a pool yet, so no run has a marked chest.
 
 **What the plan hands the builder** (`DungeonPlan#toInstanceLayout`): besides each room's template, offset and turn,
 everything a run draws, each kind from a stream of its own off the layout's seed, in room order, so a seed always
@@ -3994,8 +4015,9 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   combinations the room's symmetry maps onto themselves; and markers by kind: an `entrance` in the entrance's
   middle; `mob` in combat rooms and arenas, on full blocks of the floor (ground mobs, never on a step or the
   balcony), spread evenly (the middle of each spot's share of the floor, at least three blocks apart, a block clear
-  of the walls and three of the doorways); five `chest` spots in a treasure room, mirrored across the doorway's line
-  where the niches allow, in the niches or against the walls. Markers and lights draw the seed's last numbers, so
+  of the walls and three of the doorways); five chest spots in a treasure room, mirrored across the doorway's line
+  where the niches allow, in the niches or against the walls: a `reward` marker at the one nearest that line, at the
+  far wall, and `chest` markers at the other four (RLM-744). Markers and lights draw the seed's last numbers, so
   changing them leaves the rest of a kept room as it was. The features are `pillars`, `alcoves` (niches in the
   walls without a doorway), `pit` (a sunken middle one block deep; the floor is then two blocks thick), `balcony`
   and `rubble`.
@@ -4271,13 +4293,15 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   until balance. A run whose build fails (a unit throws, above) gives its key back: at once to a player online, at
   their next login otherwise (the manager's saved `refunds`).
 - **The timer:** every run opened through a portal closes at its saved game time
-  (`InstanceManager#runTimers`, each tick before the builder runs): its party gets "The portal closes in …" 5
-  minutes, 1 minute and 10 seconds before (`PortalTimer`), then "The portal has closed.", and the run is released:
+  (`InstanceManager#runTimers`, each tick before the builder runs): its party reads "5 minutes until the
+  instance closes." 5, 3 and 1 minutes and 30 seconds before and every second from 10 down to 1 (`PortalTimer`,
+  RLM-744), then "The instance has been closed.", for a player inside with "You will be teleported...", and the run is
+  released:
   every player inside goes back to their return point, which is where they stood at the portal when they entered,
   and the plot is cleared and freed, items left inside included. `/qa instance timer <seconds>` sets your run to close
   that many seconds from now. `DungeonPortalGameTests` open a portal with a key and enter it (a stranger can neither
   enter nor break it, and it takes no second key), let the timer send the player back and free the plot, leave by
-  `/instance leave` and by the exit, complete a run with 1 minute left (5 minutes from then), give a key back after
+  `/instance leave` and by the exit, complete a run with 1 minute left (10 minutes from then), give a key back after
   a failed build, and refuse a portal inside a dungeon; JUnit checks the warnings' times (`PortalTimerTest`) and the
   plot's saved run, portal and timer (`PlotTest`).
 - **Room templates load when the server starts** and after a reload, which empties the structure manager's cache
@@ -4322,6 +4346,11 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   (`ChestFacing`: the open side that leads most there, with its back to the wall behind it): a facing depends on the
   blocks round the chest, which must stand first. A room without a table gets no chest, and validation refuses a type
   with such a room. `ChestMarkerGameTests` builds the generated treasure rooms in every rotation, twice from one seed.
+  **The reward chest** (RLM-744) is the one at the `reward` marker of the room that ends the run. The layout carries
+  that room, its role and its dungeon type's reward table (`InstanceLayout.Ending`, saved with the plot):
+  `RoomContainers#draw` always keeps the chest there, as one of the count it drew, and `placeChests` gives it the reward
+  table instead of the room's, so every player finds the reward and treasure loot in it (Lootr's contents per player).
+  At a `reward` marker anywhere else, and in a type without a reward, stands a chest like the room's others.
   **A room's openings** (RLM-412, [design](design/instance-block-rules.md#7-hidden-spawners))
   are drawn the same way from their own salt: `DungeonPlan#wayIn` names the connector each room is entered through
   (the one it hangs off the room before it by, the first link that reaches it from an earlier room), and
@@ -4376,13 +4405,18 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   `ServerLevel#waitForEntities` does, for at most 30 s of real time a tick, after which it logs an error and never
   waits for those chunks again; it reads the entity manager itself, so a chunk a test holds back
   ([19.3](#193-mixins-and-access-transformers)) still reads as not loaded to the plots.
-- **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the final
-  boss's death and the objectives of W5 and W6, and `/qa instance complete` until then): its players stay until they
-  leave or the plot closes, which is now 5 minutes from then, however much time was left (`PortalTimer
-  #COMPLETED_TICKS`), and they read "You completed the instance and will be automatically teleported out in 5 minutes.
+- **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the treasury
+  below, the final boss's death and the objectives of W5 and W6, and `/qa instance complete`): its players stay until
+  they leave or the plot closes, which is now 10 minutes from then, however much time was left (`PortalTimer
+  #COMPLETED_TICKS`), and they read "You completed the instance and will be automatically teleported out in 10 minutes.
   Use '/instance leave' to exit immediately." For each party member online it counts in the statistic
   `realmforge:dungeons_completed` and fires `realmforge:dungeon_completed` with the run's dungeon type, which quests
-  read ([16](#16-progression-and-quests)).
+  read ([16](#16-progression-and-quests)). **A run that ends in a treasury** (`ending: treasure`) is completed when a
+  player of its party opens a chest or barrel there (Matěj, 2026-12-28, RLM-730, RLM-744): any container inside the box
+  of the room that ends the run, not in the treasure rooms its branches may have. `DungeonFeature` listens to
+  NeoForge's `PlayerInteractEvent.RightClickBlock`, which fires before the container opens, and
+  `InstanceManager#useContainer` decides; sneaking with something in hand opens nothing and completes nothing.
+  `RewardChestGameTests` plays it as two party members and a stranger.
 - **Rules inside: nobody edits the rooms** but for an allowlist (W4c, `dungeon/instance/InstanceRules`; the allowlist
   below). Survival players are switched to
   Adventure mode when they enter (creative operators keep theirs, and so do players in Adventure or spectator mode);
@@ -4711,7 +4745,7 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   circle while the Highlight Spell Target is on, drawn by `client/spell/TargetCircle`), `CombatText` (exists:
   `combat/net/CombatTextPayload`, shown by `client/hud/CombatTextHud`), `HitDirection` (exists:
   `combat/net/HitDirectionPayload`, shown by `client/hud/HitDirectionHud`), `RealmRefused` (exists:
-  `world/net/RealmRefusedPayload`, the hint of what the player lacks, shown by `client/hud/RealmRefusalHud`,
+  `world/net/RealmRefusedPayload`, a title and the hint of what the player lacks, shown by `client/hud/RealmRefusalHud`,
   [15.1](#151-dimensions)),
   `DungeonStatus`.
 
@@ -4953,7 +4987,7 @@ content.
 
 Last resort, only where no event or API exists. Each one sits in `mixin/` (or the access transformer file) with a
 comment saying why, and gets a test. A mod lists its mixins in `<modid>.mixins.json`, which `neoforge.mods.toml`
-names under `[[mixins]]`. The core mod has eleven: `RangedAttributeAccessor`, which raises attribute caps
+names under `[[mixins]]`. The core mod has twelve: `RangedAttributeAccessor`, which raises attribute caps
 ([8.4](#84-caps)) and caps two of Apothic Attributes' down ([19.4](#194-optional-integrations)),
 `PlayerBlockActionMixin`, which lets Adventure mode break the allowlist inside instances ([15.5](#155-instances)),
 `PlayerExhaustionMixin`, which lowers a player's food exhaustion by their Stamina ([8.1](#81-the-attribute-set);
@@ -4962,7 +4996,10 @@ replace with an identical copy, so an open backpack stays open ([19.4](#194-opti
 `InventorySortingGameTests`). It targets another mod's class by name and is `@Pseudo`, so the core mod loads without
 Inventory Sorting; with it, its injector is required, so a changed target fails at load. `MobStunMixin` skips a
 stunned mob's AI step, as vanilla skips an immobile one's, so goals without control flags and brains wait too
-([11.4](#114-status-effects), RLM-532; `StunGameTests`). Three keep at most two protection enchantments in a roll
+([11.4](#114-status-effects), RLM-532; `StunGameTests`). `NetherPortalBlockMixin` makes a standing Nether portal do
+nothing with what stands in it ([15.1](#151-dimensions), RLM-773; `NetherPortalGameTests`): NeoForge's
+`EntityTravelToDimensionEvent` comes only after vanilla built the exit portal on the other side.
+Three keep at most two protection enchantments in a roll
 ([13](#13-items-gear-and-loot), RLM-537; `MagicProtectionGameTests`): `EnchantmentSelectionMixin` after vanilla's
 `EnchantmentHelper#filterCompatibleEnchantments`, and `ApothicTableSelectionMixin` after Apothic Enchanting's
 `ApothEnchantmentHelper#pickEnchantment` with `ArcanaEnchantmentDataAccessor` for its candidates' package-private
@@ -5406,7 +5443,8 @@ that agents can read. So far:
 - `/qa dungeon plan|build|enter <type> [<seed>]` (W4a, W4b): plan a layout of a dungeon type, with a top-down map
   and a legend in the server log, build it into a plot for a fly-through, or build it and move in at its entrance
   without a portal or a timer; without a seed a random one is drawn and named
-  ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances));
+  ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances)); inside a run, `/qa dungeon ending`
+  (RLM-744) moves you into the room that ends it;
 - `/qa room show <name> [markers|open]`, `next`, `list`, `enter`, `save` and `leave` (RLM-781): walk through a
   designed room in creative, go on to the next one, come back to it as it was left, or save it with its changes
   ([15.4](#154-rooms));

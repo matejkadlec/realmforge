@@ -135,8 +135,8 @@ public final class DungeonPlanGameTests {
      * Done when of W4b: {@code /qa dungeon enter} builds an instance of a dungeon type and moves the player in at its
      * entrance: on a floor inside the entrance room with room for their head (the test dungeon's entrances have no
      * entrance marker), looking at the way on, in a run at the type's level raised to theirs (RLM-459);
-     * {@code /qa dungeon room} moves them onto a room's floor (RLM-412), and {@code /qa instance leave} brings them
-     * back.
+     * {@code /qa dungeon room} moves them onto a room's floor (RLM-412), {@code /qa dungeon ending} into the treasury,
+     * where opening a chest completes the run (RLM-744), and {@code /qa instance leave} brings them back.
      */
     @QaGameTest(timeoutTicks = TIMEOUT)
     public static void aDungeonIsBuiltAndEnteredAtItsEntrance(GameTestHelper helper) throws CommandSyntaxException {
@@ -204,6 +204,16 @@ public final class DungeonPlanGameTests {
                             helper.assertTrue(expected.getMessage().contains("1 room(s) named parrot"),
                                     expected.getMessage());
                         }
+                        // RLM-744: the way to the treasury, where opening a chest completes the run.
+                        helper.assertValueEqual(dispatcher.execute("qa dungeon ending", source), parrot,
+                                "/qa dungeon ending returns the room that ends the run");
+                        helper.assertTrue(plot.endingRoom().orElseThrow().isInside(player.blockPosition()),
+                                "/qa dungeon ending put the player into it");
+                        BlockPos chest = DungeonLootContainerGameTests.containers(instances, plot.rooms().get(parrot),
+                                helper).getFirst();
+                        DungeonLootContainerGameTests.open(helper, instances, player, chest);
+                        player.closeContainer();
+                        helper.assertTrue(plot.state() == PlotState.COMPLETED, "the run is " + plot.state());
                         helper.assertValueEqual(dispatcher.execute("qa instance leave", source), 1,
                                 "/qa instance leave");
                     } catch (CommandSyntaxException e) {

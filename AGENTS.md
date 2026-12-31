@@ -167,8 +167,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   and 20 for a treasure chest. A dungeon type names its rooms' table by room role (`container_loot`: the test dungeon's
   treasure rooms the treasure table, every other room and its set pieces the normal one), and every chest, trapped
   chest and barrel a run builds becomes Lootr's container with it (RLM-290), as does the chest a run puts at a room's
-  `chest` marker, facing the room's middle (RLM-736); `/qa loot chest normal` places one. A table may be `like` another
-  and add its options: Undervault's two add the netherite upgrade smithing template (RLM-732). A run
+  `chest` marker, facing the room's middle (RLM-736); `/qa loot chest normal` places one. A run that ends in a treasury
+  is completed when a player of its party opens a container there, and the chest at that room's `reward` marker holds
+  the dungeon type's `reward` for every player, every time (RLM-744; `/qa dungeon ending` goes there). A table may be
+  `like` another and add its options: Undervault's two add the netherite upgrade smithing template (RLM-732). A run
   places set pieces (RLM-282, ADR 0078): a dungeon type's `set_pieces` (tags, a density per room role) and the layout's
   seed pick which spot patterns of a room a piece fills, the piece and its variants, never at a room's opening; a
   sidecar's `set_pieces: false` turns them off (Stonevaults' `jail`), and `/qa dungeon pieces` lists a run's. The
@@ -176,7 +178,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   keeps a quarter of the time, and half the barrels of the corridors and of the import dressing lie on their side, lid
   towards the room (RLM-410).
   Characters level up (C2): character XP from kills (by the victim's level and rank) and `/realmforge xp`, an XP
-  bar, and a level cap from chapter advancements (10, then 18 after chapter 1 and 30 after chapter 2). The spell
+  bar, and a level cap from chapter advancements (10, then 18 after chapter 1 and 20 after chapter 2, 30 once
+  chapter 3 exists, RLM-773, ADR 0089; a character above its cap keeps its level and gains no XP). The spell
   engine is done (C3a): spells as data in `content/spells/`, cast by players and mobs through one `SpellCaster` (from
   the spell bar or `/qa spell`), with mana pools, cooldowns and spell crits, the cost paid when a cast begins (a
   channel's again every second, RLM-403), instantly, with a cast time or as a channel, halving the caster's speed while
@@ -209,7 +212,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
   RLM-619: vanilla's Stone Bricks blocks and recipes), sealed until the player's own unlock advancement `realmforge:realm/stone`
   (`content/realms/`, access requirements in the dimension rules), with no mob crossing into or out of it but through a
-  realm portal, and every respawn in Overworld. It is entered through the
+  realm portal, and every respawn in Overworld. Vanilla's Nether portals are dead (RLM-773, ADR 0089,
+  `world/NetherPortals`): none lights, a standing one lets nothing through, and the player reads why. Undervault is
+  entered through the
   realm portal (W2b): a frame of Gatewright Bricks around a Gatewright Sealstone (RLM-394: eight Overworld bricks
   round an ender pearl make 8 bricks, no Realmforge Stone), which the Signet of the Undervault
   opens onto Undervault for a player with the unlock at the realm's entry level, 6 (RLM-306, ADR 0076: a refusal says
@@ -223,7 +228,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   made from the Gatewright Bricks' one tile (`art/textures/block/`). Dungeons are entered through the Dungeon
   Portal (W4d): a dungeon key opens it for its player
   alone, for the dungeon type's open time, with warnings before it closes and sends everyone back; the Dungeon Exit
-  and `/instance leave` leave at any time, and a completed run closes 5 minutes later. Players block with two-handed
+  and `/instance leave` leave at any time, and a completed run closes 10 minutes later. Players block with two-handed
   weapons by holding right click (RLM-297: Sword Blocking Mechanics' poses, our rules), and their projectiles and
   full-strength hits never lose anything to the hurt cooldown (RLM-311, RLM-386). A player or mob is in combat for 10 s
   after the last hit dealt or taken (RLM-348), which rage and the scrolls read; a scroll charges for 3 s, like a bow,

@@ -258,8 +258,8 @@ hoppers have nothing to take.
   player without access. That player stays where they are, and a centre-screen message says "You are not eligible
   to pass through the portal." (Matěj's wording, RLM-128), with the hint of what they lack below it: the realm's
   ("Unlocked by a chapter 1 quest"), or the level it requires. The message comes at most once every 3 seconds, with
-  a short refusal sound. The server sends it as a payload of our own (`RealmRefusedPayload`, the hint as a text
-  component), and the client draws it like a title and subtitle at
+  a short refusal sound. The server sends it as a payload of our own (`RealmRefusedPayload`, title and hint as text
+  components), and the client draws it like a title and subtitle at
   2x and 1x, half of vanilla's 4x and 2x, which run the sentence into the screen's edges (Matěj's playtests of W2a,
   2026-10-19, and W2b, 2026-10-20: "make both fonts 1 scale lower"), so the portal, `/tp` and a warp show the same
   refusal.

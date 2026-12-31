@@ -1,7 +1,6 @@
 package io.github.matejkadlec.realmforge.client.hud;
 
 import io.github.matejkadlec.realmforge.Realmforge;
-import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import io.github.matejkadlec.realmforge.world.net.RealmRefusedPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -21,11 +20,11 @@ import org.joml.Matrix3x2fStack;
 
 /**
  * The refusal of a trip into a realm the player has not unlocked ({@link RealmRefusedPayload}; architecture 15.1, 18):
- * "You are not eligible to pass through the portal." in red in the middle of the screen, the realm's hint below it,
- * drawn like vanilla's title and subtitle (fade in, stay, fade out). The title is 2x and the hint 1x, not vanilla's 4x
- * and 2x, at which the sentence runs into both edges of a 1080p screen (Matěj, 2026-10-19; one step smaller again,
- * 2026-10-20), and the title is never wider than {@value #MAX_WIDTH_SHARE} of the screen, so it keeps room to both
- * edges at any window size.
+ * "You are not eligible to pass through the portal." in red in the middle of the screen, the realm's hint below it. A
+ * Nether portal's refusal is a title alone (RLM-773). Both are drawn like vanilla's title and subtitle (fade in, stay,
+ * fade out). The title is 2x and the hint 1x, not vanilla's 4x and 2x, at which the sentence runs into both edges of a
+ * 1080p screen (Matěj, 2026-10-19; one step smaller again, 2026-10-20), and the title is never wider than
+ * {@value #MAX_WIDTH_SHARE} of the screen, so it keeps room to both edges at any window size.
  */
 public final class RealmRefusalHud {
     private static final Identifier LAYER = Realmforge.id("realm_refusal");
@@ -38,6 +37,7 @@ public final class RealmRefusalHud {
     private static final long STAY_MS = 2000;
     private static final long FADE_OUT_MS = 500;
 
+    private static Component title = Component.empty();
     private static Component hint = Component.empty();
     private static long startMs = Long.MIN_VALUE;
 
@@ -53,6 +53,7 @@ public final class RealmRefusalHud {
 
     /** Shows the refusal; called by the payload's handler on the main thread. */
     public static void show(RealmRefusedPayload payload) {
+        title = payload.title().copy().withStyle(ChatFormatting.RED);
         hint = payload.hint();
         startMs = Util.getMillis();
     }
@@ -71,8 +72,6 @@ public final class RealmRefusalHud {
             return;
         }
         Font font = minecraft.font;
-        Component title =
-                Component.translatable(GeneratedTexts.MESSAGE_REALM_NOT_ELIGIBLE).withStyle(ChatFormatting.RED);
         int titleWidth = font.width(title);
         float titleScale = Math.min(TITLE_SCALE, graphics.guiWidth() * MAX_WIDTH_SHARE / Math.max(1, titleWidth));
         int color = ARGB.white(alpha);

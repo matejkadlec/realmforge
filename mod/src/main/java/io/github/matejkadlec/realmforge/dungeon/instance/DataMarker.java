@@ -36,9 +36,19 @@ public record DataMarker(Kind kind, int room, BlockPos pos) {
          * whether a run keeps it, and a kept one becomes a loot container that faces the room's middle
          * ({@link InstanceBuilder#placeChests}).
          */
-        CHEST;
+        CHEST,
+        /**
+         * The reward chest's spot (RLM-744): in the room that ends the run, the chest that holds its dungeon type's
+         * reward and that every run keeps; in any other room a {@link #CHEST}.
+         */
+        REWARD;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
+
+        /** Whether a run puts a chest there. */
+        public boolean isChest() {
+            return this == CHEST || this == REWARD;
+        }
 
         @Override
         public String getSerializedName() {

@@ -47,6 +47,9 @@ public final class WorldFeature {
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock.class, RealmPortals::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, RealmPortals::onLevelTick);
 
+        // Vanilla's Nether portals never light (RLM-773).
+        NeoForge.EVENT_BUS.addListener(BlockEvent.PortalSpawnEvent.class, NetherPortals::onPortalSpawn);
+
         // Also when another mod cancelled it to place the spawn itself: the world is new either way.
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, LevelEvent.CreateSpawnPosition.class,
                 WorldDefaults::onCreateSpawnPosition);

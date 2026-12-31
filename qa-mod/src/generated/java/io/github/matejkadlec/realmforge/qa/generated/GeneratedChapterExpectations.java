@@ -28,14 +28,14 @@ public final class GeneratedChapterExpectations {
             new ChapterExpectation(
                     "realmforge:chapter_2",
                     "chapter.realmforge.chapter_2.name",
-                    2, 18, 30,
+                    2, 18, 20,
                     "realmforge:chapter/chapter_2"));
 
     public static final List<CapSample> CAPS = List.of(
             new CapSample(List.of(), 10),
             new CapSample(List.of("realmforge:chapter_1"), 18),
-            new CapSample(List.of("realmforge:chapter_2"), 30),
-            new CapSample(List.of("realmforge:chapter_1", "realmforge:chapter_2"), 30));
+            new CapSample(List.of("realmforge:chapter_2"), 20),
+            new CapSample(List.of("realmforge:chapter_1", "realmforge:chapter_2"), 20));
 
     private GeneratedChapterExpectations() {
     }

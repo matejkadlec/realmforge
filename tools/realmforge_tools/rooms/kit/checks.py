@@ -35,9 +35,8 @@ from realmforge_tools.rooms.walk import (
     walkable,
 )
 
-# Markers a designed room may hold beside the ones the game knows today: the altar and the boss come with RLM-741, the
-# reward chest with RLM-744.
-KIT_MARKERS = (*MARKERS, "boss", "altar", "reward")
+# Markers a designed room may hold beside the ones the game knows today: the altar and the boss come with RLM-741.
+KIT_MARKERS = (*MARKERS, "boss", "altar")
 NAMESPACES = ("minecraft", "realmforge")
 FORBIDDEN = (*HAZARDS, SPAWNER)
 # Unreachable cells side by side that count as a floor somebody forgot, not as the top of a tomb.

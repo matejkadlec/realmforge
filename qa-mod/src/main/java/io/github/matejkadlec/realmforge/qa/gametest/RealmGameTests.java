@@ -69,6 +69,11 @@ public final class RealmGameTests {
     private RealmGameTests() {
     }
 
+    /** The refusal of a trip into a realm, with {@code hint} below its title. */
+    private static RealmRefusedPayload refusal(Component hint) {
+        return new RealmRefusedPayload(Component.translatable(GeneratedTexts.MESSAGE_REALM_NOT_ELIGIBLE), hint);
+    }
+
     /**
      * Done when of W2a: a player teleported into the realm is refused before the unlock and allowed after it. The
      * player here is at the realm's entry level all along, which the realm asks for too (RLM-306).
@@ -89,7 +94,7 @@ public final class RealmGameTests {
             helper.assertTrue(player.level() == helper.getLevel(), "the refused player stays in Overworld");
             helper.assertTrue(player.position().closerThan(start, 0.01), "the refused player stays where they were");
             helper.assertValueEqual(QaPlayers.sentPayloads(player, RealmRefusedPayload.class),
-                    List.of(new RealmRefusedPayload(Component.translatable(expected.lockedHintKey()))),
+                    List.of(refusal(Component.translatable(expected.lockedHintKey()))),
                     "the refusal says how to unlock the realm");
 
             award(helper, player, expected.unlockAdvancement());
@@ -130,7 +135,7 @@ public final class RealmGameTests {
             helper.assertTrue(player.level() == helper.getLevel() && player.position().closerThan(start, 0.01),
                     "the refused player stays where they were");
             helper.assertValueEqual(QaPlayers.sentPayloads(player, RealmRefusedPayload.class),
-                    List.of(new RealmRefusedPayload(
+                    List.of(refusal(
                             Component.translatable(GeneratedTexts.MESSAGE_REQUIRES_LEVEL, entryLevel))),
                     "the refusal names the level the realm requires");
 
@@ -138,7 +143,7 @@ public final class RealmGameTests {
             QaPlayers.sentPayloads(neither, RealmRefusedPayload.class);
             helper.assertFalse(teleport(neither, realm, IN_REALM), "a player with neither is refused");
             helper.assertValueEqual(QaPlayers.sentPayloads(neither, RealmRefusedPayload.class),
-                    List.of(new RealmRefusedPayload(Component.translatable(expected.lockedHintKey()))),
+                    List.of(refusal(Component.translatable(expected.lockedHintKey()))),
                     "a player with neither the unlock nor the level reads how to unlock the realm first");
 
             setLevel(player, entryLevel);

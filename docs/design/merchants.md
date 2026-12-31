@@ -71,6 +71,34 @@ the corners empty.
 - **Shroomlight and the wart blocks** grow with the huge fungi from the Specialist's fungi on its nylium, as crimson
   and warped wood does.
 
+### Where the Nether's items come from
+
+No Nether portal lights from v0.1.0 on (RLM-773,
+[ADR 0089](../decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md)). Checked on 2026-12-30
+against vanilla 26.1.2's loot tables, trades and recipes and our content:
+
+| Item | Source without the Nether |
+| --- | --- |
+| Quartz | the Builder's Nether Quartz Ore; a master Mason's Quartz Blocks (1 emerald); Stone Quartz Ore in Overworld once RLM-200 builds it |
+| Netherrack, Magma Block, Crying Obsidian | the Builder; Overworld's ruined portals |
+| Nether Bricks, Basalt, Blackstone, Soul Sand, Soul Soil | the Builder |
+| Glowstone | the Builder; a journeyman Cleric; witches (dust); Undervault's ceiling |
+| Nether Wart, Blaze Rod, Ghast Tear | the Specialist |
+| Magma Cream, Fire Charge, Dried Ghast, Respawn Anchor, Lodestone | crafted from the above |
+| Crimson and warped wood, wart blocks, Shroomlight, roots, sprouts, vines | the Specialist's fungi and nylium with bone meal |
+| Netherite Scrap | Undervault's Ancient Debris; the Specialist |
+| Netherite Upgrade Smithing Template | Undervault's containers, then copied with Vaultstone |
+| Wither Skeleton Skull, Nether Star, Wither Rose | the Specialist's skulls summon the Wither |
+
+**Nothing gives these yet:** Nether Gold Ore, Gilded Blackstone, the three Froglights (a frog has to eat a magma cube),
+the Snout and Rib armor trims, the Snout banner pattern, the discs Pigstep and Tears, and the Piglin Head. All are
+decoration, and no recipe of ours needs one. RLM-917 (M4) gives them sources.
+
+**Quartz for the realm portal:** its 17 Gatewright Bricks take three crafts with one Quartz Bricks each, so 12 quartz
+with a stonecutter, or 16 without. That is two purchases of the Builder's ore, 10 silver: about 160 kills at level 10,
+twice what chapter 1's open world is planned to ask for ([leveling](leveling.md#content-budget-per-realm)). It works,
+but it is a grind until Stone Quartz Ore exists.
+
 ### What the bands mean
 
 Matěj set the bands relative to what a player earns in Overworld (2026-10-17); the numbers are the agent's, from the

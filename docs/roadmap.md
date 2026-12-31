@@ -401,7 +401,8 @@ our mobs and bosses, and boss music (RLM-126).
 **Not in M2:** professions, mounts and curios (Artifacts and Curios move to M3 or later, RLM-625). Dungeon parties: instances are solo (decision
 D8); parties come later (RLM-68). The gated ores
 (RLM-194, M4), and changes to the Nether and End apart from strongholds off
-([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)).
+([ADR 0044](decisions/0044-third-party-mods-by-milestone.md)) and Nether portals that stay dark from v0.1.0 on
+([ADR 0089](decisions/0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md), RLM-773).
 
 **Order:** the realm, its mobs, the dungeons and the boss; the rest of the world; then the quests: all of it for the
 first step before the second begins.
@@ -435,10 +436,10 @@ first step before the second begins.
   with fuzz tests; the builder with data markers and chunk tickets; `InstanceManager`; entry through a temporary
   dungeon portal that a dungeon key opens for its player alone (D8), open for the dungeon type's time with warnings
   before it closes and sends everyone back, and exit at any time by the dungeon exit or `/instance leave`; a completed
-  run closes 5 minutes later; the rules inside (Adventure mode plus guards for non-player edits and for items with
+  run closes 10 minutes later; the rules inside (Adventure mode plus guards for non-player edits and for items with
   `can_break` or `can_place_on`, [architecture 15.5](architecture.md#155-instances)); QA commands to preview a layout
   and enter a dungeon. *Done when:* GameTests build and enter an instance, open a portal with a key, close it by its
-  timer and by the last player's `/instance leave`, and check the completion's 5 minutes, and a bucket (a plain one,
+  timer and by the last player's `/instance leave`, and check the completion's 10 minutes, and a bucket (a plain one,
   and water, lava and empty buckets with `can_place_on`), flint and steel, an axe, a hoe, a tool with `can_break`,
   placing and breaking all leave the room unchanged.
 - **W5 Boss** (RLM-35, L, after C3a and W3). `realmforge:boss`, `BossPhaseMachine`, abilities through the spell engine,

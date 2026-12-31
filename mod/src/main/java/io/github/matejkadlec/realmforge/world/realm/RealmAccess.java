@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.world.realm;
 
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.core.Requirement;
+import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import io.github.matejkadlec.realmforge.world.DimensionRules;
 import io.github.matejkadlec.realmforge.world.net.RealmRefusedPayload;
 import java.util.HashMap;
@@ -225,18 +226,24 @@ public final class RealmAccess {
                 original.postTeleportTransition());
     }
 
-    /**
-     * The centre-screen refusal, with what the player lacks below it ({@link #refusalHint}; the client draws
-     * {@link RealmRefusedPayload} smaller than a vanilla title), and a short sound, once every 3 seconds at most.
-     */
+    /** The refusal of a trip into {@code dimension}, with what the player lacks below it ({@link #refusalHint}). */
     static void refuse(ServerPlayer player, ResourceKey<Level> dimension) {
+        refuse(player, Component.translatable(GeneratedTexts.MESSAGE_REALM_NOT_ELIGIBLE),
+                refusalHint(player, dimension));
+    }
+
+    /**
+     * The centre-screen refusal, {@code title} over {@code hint} (the client draws {@link RealmRefusedPayload} smaller
+     * than a vanilla title), and a short sound, once every 3 seconds at most, whatever was refused.
+     */
+    public static void refuse(ServerPlayer player, Component title, Component hint) {
         long now = player.level().getGameTime();
         Long last = LAST_REFUSAL.get(player);
         if (last != null && now - last < REFUSAL_INTERVAL_TICKS && now >= last) {
             return;
         }
         LAST_REFUSAL.put(player, now);
-        PacketDistributor.sendToPlayer(player, new RealmRefusedPayload(refusalHint(player, dimension)));
+        PacketDistributor.sendToPlayer(player, new RealmRefusedPayload(title, hint));
         player.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BASS, SoundSource.PLAYERS,
                 player.getX(), player.getY(), player.getZ(), 1.0F, 0.5F, player.getRandom().nextLong()));
     }
