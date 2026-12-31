@@ -34,13 +34,13 @@ import subprocess
 import threading
 import time
 import tomllib
-import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
+from realmforge_tools.download import DownloadError, fetch_bytes
 from realmforge_tools.gamelog import APOTHEOSIS_FAILING_WARNINGS, matching, parse_log, unexpected_errors
 from realmforge_tools.project import RepoPaths
 
@@ -84,6 +84,15 @@ PORTABLEMC = "portablemc==4.4.1"
 # The version the NeoForge installer writes into the launcher's versions/ folder.
 NEOFORGE_CLIENT_VERSION = f"neoforge-{NEOFORGE_VERSION}"
 
+# Inventory Sorting looks up its lists of screens without a sort button on GitHub while it loads, on both sides.
+INVENTORY_SORTER_LISTS = (
+    r"^inventorysorter: Error downloading compatibility data from URL: https://raw\.githubusercontent\.com/"
+    r"KyrptonaughtMC/Inventory-Sorter/refs/heads/main/src/main/resources/data/inventorysorter/"
+    r"(?:hide-buttons|do-not-sort)\.json$",
+    "Inventory Sorting 3.0.1 fetches two lists from its GitHub repository at every start and no setting turns that off"
+    " (its OfficialListLoader reads none); when GitHub refuses, it goes on with the copies in its jar",
+)
+
 # Known harmless ERROR or FATAL lines, matched against "<logger>: <message>" of the line. Keep these short: every
 # entry needs a reason, and an entry that no longer matches anything should go.
 ALLOWED_ERRORS: dict[str, tuple[tuple[str, str], ...]] = {
@@ -105,6 +114,7 @@ ALLOWED_ERRORS: dict[str, tuple[tuple[str, str], ...]] = {
             "the same key fetch when Mojang's service answers with an error page instead of the keys (a CI run of"
             " 2026-10-15); the server goes on without the key as above",
         ),
+        INVENTORY_SORTER_LISTS,
     ),
     "client": (
         (
@@ -119,6 +129,7 @@ ALLOWED_ERRORS: dict[str, tuple[tuple[str, str], ...]] = {
             r"^com\.mojang\.text2speech\.Narrator: Error while loading the narrator",
             "the narrator needs the flite text-to-speech library, which CI runners lack; the game runs without it",
         ),
+        INVENTORY_SORTER_LISTS,
     ),
 }
 
@@ -629,8 +640,10 @@ def fetch(download: PinnedDownload, cache_dir: Path) -> Path:
     target = cache_dir / download.name
     if target.is_file() and _sha256(target.read_bytes()) == download.sha256:
         return target
-    with urllib.request.urlopen(download.url, timeout=120) as response:
-        data = response.read()
+    try:
+        data = fetch_bytes(download.url)
+    except DownloadError as e:
+        raise PackBootError(str(e)) from e
     actual = _sha256(data)
     if actual != download.sha256:
         raise PackBootError(f"{download.url}: sha256 {actual} does not match the pinned {download.sha256}")

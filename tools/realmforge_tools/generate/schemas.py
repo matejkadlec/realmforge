@@ -6,7 +6,10 @@ Content files opt in with a first line like:
 
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
+
+from pydantic import BaseModel
 
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
@@ -20,6 +23,11 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     files: dict[Path, bytes] = {}
     # Room sidecars (content/rooms/**/<room>.yaml) and set-piece fit rules are YAML entries too, outside CONTENT_TYPES.
     for type_dir, model in (*CONTENT_TYPES.items(), (ROOMS_DIR, RoomDef), (SET_PIECES_DIR, SetPieceDef)):
-        schema = {"$schema": "https://json-schema.org/draft/2020-12/schema", **model.model_json_schema()}
-        files[paths.schemas / f"{type_dir}.schema.json"] = dump_json(schema, sort_keys=True)
+        files[paths.schemas / f"{type_dir}.schema.json"] = _schema(model)
     return files
+
+
+@cache
+def _schema(model: type[BaseModel]) -> bytes:
+    schema = {"$schema": "https://json-schema.org/draft/2020-12/schema", **model.model_json_schema()}
+    return dump_json(schema, sort_keys=True)

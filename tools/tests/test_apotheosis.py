@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import json
 import tomllib
+import urllib.request
 import zipfile
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from realmforge_tools import apotheosis
+from realmforge_tools import apotheosis, download
 from realmforge_tools.apotheosis import DISABLED, build_snapshot, load_snapshot, pack_jar
 from realmforge_tools.generate import generate_all
 from realmforge_tools.problems import ValidationFailed
@@ -105,14 +106,13 @@ def test_both_downloads_give_up_after_a_timeout(tmp_path: Path, monkeypatch: pyt
             raise Stalled  # stops before the snapshot is built from the fake jar
         return Response()
 
-    monkeypatch.setattr(apotheosis.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     with pytest.raises(Stalled):
         apotheosis.extract(RepoPaths(tmp_path))
     assert calls == [
-        ("https://jar.example/apotheosis.jar", apotheosis.DOWNLOAD_TIMEOUT_S),
-        (apotheosis.LICENSE_URL, apotheosis.DOWNLOAD_TIMEOUT_S),
+        ("https://jar.example/apotheosis.jar", download.TIMEOUT_S),
+        (apotheosis.LICENSE_URL, download.TIMEOUT_S),
     ]
-    assert apotheosis.DOWNLOAD_TIMEOUT_S == 120
 
 
 def test_the_snapshot_is_of_the_jar_the_pack_installs() -> None:

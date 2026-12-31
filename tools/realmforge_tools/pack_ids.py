@@ -24,12 +24,12 @@ import hashlib
 import json
 import re
 import tomllib
-import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from realmforge_tools.download import fetch_bytes
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.id_universe import pack_snapshot_path
 from realmforge_tools.project import MINECRAFT_VERSION, RepoPaths
@@ -38,9 +38,6 @@ from realmforge_tools.project import MINECRAFT_VERSION, RepoPaths
 # ids, then run `uv run rf ids pack`.
 SNAPSHOT_MODS: tuple[str, ...] = ("illager-invasion", "illager-warship", "sophisticated-backpacks")
 
-# Seconds a download may stall before `rf ids pack` fails, as in apotheosis.py: the required CI job "Vanilla ID universe
-# is reproducible" runs it on every pull request.
-DOWNLOAD_TIMEOUT_S = 120
 # The hashes packwiz writes that hashlib knows (CurseForge's metafiles have sha1, Modrinth's sha512).
 HASH_FORMATS = ("sha1", "sha256", "sha512")
 # CurseMaven serves a CurseForge file by project and file id, as the Gradle builds fetch it (mod/build.gradle): a
@@ -112,8 +109,7 @@ def fetch(jar: PackJar, cache: Path) -> Path:
     cached = cache / jar.file
     if cached.exists() and jar.matches(cached.read_bytes()):
         return cached
-    with urllib.request.urlopen(jar.url, timeout=DOWNLOAD_TIMEOUT_S) as response:
-        data = response.read()
+    data = fetch_bytes(jar.url)
     if not jar.matches(data):
         raise RuntimeError(f"{jar.file}: {jar.hash_format} mismatch against {jar.metafile}")
     cache.mkdir(parents=True, exist_ok=True)

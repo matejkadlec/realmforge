@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from realmforge_tools import packboot
+from realmforge_tools.download import DownloadError
 from realmforge_tools.packboot import ALLOWED_ERRORS, BootOutcome, boot_problems, parse_log, unexpected_errors
 from realmforge_tools.project import REPO_ROOT, RepoPaths
 from tests.conftest import write
@@ -160,6 +161,25 @@ def test_the_server_allowlist_covers_an_error_page_from_the_key_service() -> Non
     assert len(boot_problems(_outcome(log=other), ALLOWED_ERRORS["server"])) == 1
 
 
+INVENTORY_SORTER_LOG = f"""\
+{FOUND_JAR}
+[30Dec2026 18:02:11.101] [ForkJoinPool.commonPool-worker-1/ERROR] [inventorysorter/]: Error downloading compatibility data from URL: https://raw.githubusercontent.com/KyrptonaughtMC/Inventory-Sorter/refs/heads/main/src/main/resources/data/inventorysorter/hide-buttons.json
+[30Dec2026 18:02:11.103] [ForkJoinPool.commonPool-worker-1/ERROR] [inventorysorter/]: Error downloading compatibility data from URL: https://raw.githubusercontent.com/KyrptonaughtMC/Inventory-Sorter/refs/heads/main/src/main/resources/data/inventorysorter/do-not-sort.json
+"""
+
+
+@pytest.mark.parametrize("side", packboot.SIDES)
+def test_the_allowlists_cover_inventory_sortings_two_lists_and_no_other_error_of_it(side: str) -> None:
+    """RLM-797: GitHub refusing the mod's list downloads is no fault of the pack; anything else it logs still is."""
+    assert boot_problems(_outcome(log=INVENTORY_SORTER_LOG), ALLOWED_ERRORS[side]) == []
+    for changed in (
+        INVENTORY_SORTER_LOG.replace("KyrptonaughtMC/Inventory-Sorter", "someone/else"),
+        INVENTORY_SORTER_LOG.replace("Error downloading compatibility data from URL:", "Failed to load"),
+        INVENTORY_SORTER_LOG.replace(".json", ".json.bak"),
+    ):
+        assert len(boot_problems(_outcome(log=changed), ALLOWED_ERRORS[side])) == 2
+
+
 def test_the_client_runs_under_xvfb_when_it_exists(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(packboot.shutil, "which", lambda name: f"/usr/bin/{name}")
     assert packboot._headless(["game"]) == ["/usr/bin/xvfb-run", "-a", "-s", packboot.XVFB_SCREEN, "game"]
@@ -252,6 +272,17 @@ def test_serve_directory_serves_the_pack(tmp_path: Path) -> None:
         urllib.request.urlopen(f"{url}/pack.toml", timeout=5) as response,
     ):
         assert response.read() == b'name = "Test"\n'
+
+
+def test_a_failed_download_is_a_pack_boot_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(url: str) -> bytes:
+        raise DownloadError(f"download failed: {url}: HTTP Error 404: Not Found")
+
+    monkeypatch.setattr(packboot, "fetch_bytes", refuse)
+    with pytest.raises(packboot.PackBootError, match=r"https://jar\.example/file\.jar: HTTP Error 404"):
+        packboot.fetch(
+            packboot.PinnedDownload("file.jar", "https://jar.example/file.jar", "0" * 64), tmp_path / "cache"
+        )
 
 
 def test_a_download_with_the_wrong_hash_is_refused(tmp_path: Path) -> None:

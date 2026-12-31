@@ -93,3 +93,7 @@ https://api.minecraftservices.com/publickeys". It is the same key fetch, failing
 with an error page; it failed the server boot of a CI run, and the server goes on without the key as above. The
 pattern names only that URL, so an error page from any other Mojang service still fails the boot.
 
+Added 2026-12-31 (RLM-797): both sides allow Inventory Sorting's "Error downloading compatibility data from URL" for its
+two lists, `hide-buttons.json` and `do-not-sort.json`, in its own GitHub repository. Version 3.0.1 fetches them at
+every start and has no setting that turns it off; when GitHub refuses, it goes on with the copies in its jar.
+Its other errors, another address included, still fail the boot.
