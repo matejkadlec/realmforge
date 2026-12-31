@@ -338,6 +338,10 @@ def universe_with_content(vanilla: IdUniverse, content: Content) -> IdUniverse:
     for entry in content.realms:
         if not entry.model.is_overworld:
             universe.add(ADVANCEMENT_REGISTRY, f"{MOD_ID}:{unlock_advancement(entry.model.id)}")
+    # The structure tag of each world structure entry (generate/world_structures.py).
+    universe.tags.setdefault(WORLDGEN_STRUCTURE_REGISTRY, set()).update(
+        f"{MOD_ID}:{entry.model.id}" for entry in content.structures
+    )
     for file in content.worldgen:
         universe.add(WORLDGEN_REGISTRIES[file.directory], f"{MOD_ID}:{file.id}")
     for room in content.rooms:
@@ -376,6 +380,7 @@ def validate_content(
     problems += _check_dimension_rules(content, universe)
     problems += _check_blocks(content, universe)
     problems += _check_realms(content, universe)
+    problems += _check_world_structures(content, universe)
     problems += _check_text_groups(content)
     problems += _check_room_themes(content, universe)
     problems += _check_room_specs(content)
@@ -2565,6 +2570,29 @@ def _check_worldgen_references(content: Content, universe: IdUniverse) -> list[P
             problems.append(
                 Problem(file.source, "type", _unknown(dimension_type, DIMENSION_TYPE_REGISTRY, universe))
             )
+    return problems
+
+
+def _check_world_structures(content: Content, universe: IdUniverse) -> list[Problem]:
+    """Each world structure (RLM-858) lies in a realm that exists and names structures that exist, and a structure is
+    one place only."""
+    problems: list[Problem] = []
+    realms = {entry.model.id for entry in content.realms}
+    owners: dict[str, str] = {}
+    for entry in content.structures:
+        if entry.model.realm not in realms:
+            problems.append(
+                Problem(entry.source, "realm", f"unknown realm {entry.model.realm!r} (content/realms/)")
+            )
+        for n, structure in enumerate(entry.model.structures):
+            unknown = _unknown_structure(structure, universe)
+            if unknown is not None:
+                problems.append(Problem(entry.source, f"structures.{n}", unknown))
+            if structure in owners:
+                problems.append(
+                    Problem(entry.source, f"structures.{n}", f"{structure} is {owners[structure]} already")
+                )
+            owners.setdefault(structure, entry.source)
     return problems
 
 

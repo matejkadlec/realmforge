@@ -5,6 +5,7 @@ import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.mob.MobScaling;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import io.github.matejkadlec.realmforge.stats.StatsAttachments;
+import io.github.matejkadlec.realmforge.world.DimensionRules;
 import io.github.matejkadlec.realmforge.world.MobLevelRule;
 import io.github.matejkadlec.realmforge.world.MobLevelRule.StructureFloor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -154,17 +155,24 @@ public final class MobLevelGameTests {
      * RLM-342: inside an Ancient City's piece, the Overworld's rule floors a mob at 40, a Warden included, so a level 5
      * player meets every one at 40 and a level 45 player meets them near 45; just outside the piece, in the same chunk,
      * the realm's floor holds again. World generation records a structure's start and the references to it in the
-     * chunks it covers: the test records one start of one piece over the player's spot.
+     * chunks it covers: the test records one start of one piece over the player's spot. The rule names the city by our
+     * structure tag {@code #realmforge:ancient_city} ({@code content/structures/}, RLM-858), which holds vanilla's.
      */
     @QaGameTest
     public static void anAncientCityRaisesTheFloorOfTheMobsItHolds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        StructureFloor cities = floor("#realmforge:ancient_city", 40);
+        MobLevelRule rule = DimensionRules.of(level.registryAccess(), Level.OVERWORLD).orElseThrow().mobLevels()
+                .orElseThrow();
+        helper.assertTrue(rule.structureFloors().contains(cities), "the Overworld's floors name our tag");
         ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-mob-level-structure");
         BlockPos inside = player.blockPosition();
         BlockPos outside = platformCornerInTheChunkOf(helper, inside);
         Runnable remove = placeStart(level, BuiltinStructures.ANCIENT_CITY, inside);
         Warden warden = null;
         try {
+            helper.assertValueEqual(MobLevels.floorAt(level, inside, new MobLevelRule(1, 60, rule.weights(),
+                    List.of(cities))), 40, "the floor inside, by the tag alone");
             setPlayerLevel(player, 5);
             assertLevelsNear(helper, level, player, 40, 40);
             warden = EntityType.WARDEN.spawn(level, inside, EntitySpawnReason.TRIGGERED);

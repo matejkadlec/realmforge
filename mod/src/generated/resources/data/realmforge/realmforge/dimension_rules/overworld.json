@@ -14,7 +14,7 @@
     ],
     "structure_floors": [
       {
-        "structure": "minecraft:ancient_city",
+        "structure": "#realmforge:ancient_city",
         "level": 40
       }
     ]
