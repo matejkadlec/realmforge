@@ -1,16 +1,24 @@
 package io.github.matejkadlec.realmforge.qa.gametest;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
+import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.qa.room.QaRoom;
 import io.github.matejkadlec.realmforge.qa.room.QaRooms;
 import io.github.matejkadlec.realmforge.qa.room.ShownRoom;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,15 +30,23 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -42,6 +58,21 @@ public final class RoomKitGameTests {
     private static final BlockPos ORIGIN = QaRooms.ORIGIN.west(256);
     /** Mistakes one failure names. */
     private static final int SHOWN = 5;
+
+    /** The rooms of {@code generate/gametest.py}: one zombie spawner in the middle of a lit room. */
+    private static final String LIT_SPAWNER = "spawner/any_light";
+    private static final String LIT_SPAWNER_WITHOUT_RULES = "spawner/no_rules";
+    private static final BlockPos SPAWNER = new BlockPos(4, 1, 4);
+    /** What {@code first_wave} says about that room ({@code tests/test_room_spawners.py}). */
+    private static final double LIT_FIRST_WAVE = 2.33;
+    /**
+     * Waves a measured mean is taken from, and the shares of the kit's number it may lie between. The kit counts each
+     * mob's place alone, but the mobs of a wave stand in each other's way: up to a tenth of the zombies is lost to
+     * that, and a fifth of the broad Hewn Sentinels.
+     */
+    private static final int WAVES = 400;
+    private static final double LEAST_SHARE = 0.7;
+    private static final double MOST_SHARE = 1.1;
 
     private RoomKitGameTests() {
     }
@@ -215,5 +246,153 @@ public final class RoomKitGameTests {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /**
+     * A spawner as the kit writes it works in a lit room: with a player near it, two zombies or more stand there after
+     * 60 ticks. Its waves come every 20 ticks and each brings at least one, so two waves are enough.
+     */
+    @QaGameTest(template = LIT_SPAWNER, timeoutTicks = 120)
+    public static void aKitSpawnerWorksInALitRoom(GameTestHelper helper) {
+        ServerPlayer player = playerBeside(helper);
+        helper.runAfterDelay(60, () -> {
+            int zombies = zombies(helper);
+            logOut(player);
+            RealmforgeQa.LOGGER.info("[spawner] lit room, custom spawn rules: {} zombies after 60 ticks", zombies);
+            helper.assertTrue(zombies >= 2, zombies + " zombies after 60 ticks, not two or more");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The same spawner without {@code custom_spawn_rules} brings nothing in that room, however often it tries: a
+     * monster then asks for the dark (RLM-705). So the light is what emptied the first waves, and the rules are what
+     * the kit must write.
+     */
+    @QaGameTest(template = LIT_SPAWNER_WITHOUT_RULES, timeoutTicks = 120)
+    public static void aSpawnerWithoutLightRulesStaysEmptyInALitRoom(GameTestHelper helper) {
+        ServerPlayer player = playerBeside(helper);
+        helper.runAfterDelay(60, () -> {
+            int zombies = zombies(helper);
+            double mean = meanWave(helper.getLevel(), helper.absolutePos(SPAWNER), helper.getBounds());
+            logOut(player);
+            RealmforgeQa.LOGGER.info("[spawner] lit room, no rules: {} zombies after 60 ticks, {} a wave in {} waves",
+                    zombies, mean, WAVES);
+            helper.assertValueEqual(zombies, 0, "zombies after 60 ticks");
+            helper.assertTrue(mean == 0, "a wave brings " + mean + " zombies without the rules");
+            helper.succeed();
+        });
+    }
+
+    /** A wave in the lit room brings on average what the kit says: about two zombies of the four tries. */
+    @QaGameTest(template = LIT_SPAWNER, timeoutTicks = 200)
+    public static void aFirstWaveIsWhatTheKitSays(GameTestHelper helper) {
+        ServerPlayer player = playerBeside(helper);
+        double mean = meanWave(helper.getLevel(), helper.absolutePos(SPAWNER), helper.getBounds());
+        logOut(player);
+        RealmforgeQa.LOGGER.info("[spawner] lit room, custom spawn rules: {} a wave in {} waves, the kit says {}", mean,
+                WAVES, LIT_FIRST_WAVE);
+        helper.assertTrue(asTheKitSays(mean, LIT_FIRST_WAVE),
+                "a wave brings " + mean + " zombies on average, the kit says " + LIT_FIRST_WAVE);
+        helper.succeed();
+    }
+
+    /** So does a wave of every spawner in the rooms of {@code art/rooms/}, by the number in the room's file. */
+    @QaGameTest(timeoutTicks = 1200)
+    public static void firstWavesInTheRoomsAreWhatTheKitSays(GameTestHelper helper) {
+        ServerLevel level = QaRooms.level(helper.getLevel()).orElseThrow();
+        List<String> wrong = new ArrayList<>();
+        QaRoom.files().forEach((name, file) -> {
+            List<JsonObject> spawners = spawnersOf(file);
+            if (spawners.isEmpty()) {
+                return;
+            }
+            QaRoom room = QaRoom.read(file);
+            QaRooms.place(level, room, ORIGIN);
+            // Logged in elsewhere first: the instance dimension sends out whoever logs in there without a run.
+            ServerPlayer player = QaPlayers.login(level.getServer(),
+                    new GameProfile(UUID.randomUUID(), "SpawnerRooms"));
+            player.setGameMode(GameType.CREATIVE);
+            for (JsonObject said : spawners) {
+                JsonArray at = said.getAsJsonArray("at");
+                BlockPos pos = ORIGIN.offset(at.get(0).getAsInt(), at.get(1).getAsInt(), at.get(2).getAsInt());
+                // On top of the room, near enough and in no mob's way.
+                Vec3 above = Vec3.atBottomCenterOf(pos.above(room.size().getY()));
+                player.teleportTo(level, above.x, above.y, above.z, Set.of(), 0, 0, true);
+                double mean = meanWave(level, pos, new AABB(Vec3.atLowerCornerOf(ORIGIN),
+                        Vec3.atLowerCornerOf(ORIGIN.offset(room.size()))));
+                double expected = said.get("first_wave").getAsDouble();
+                String measured = name + " at " + at + ", " + said.get("mob").getAsString() + ": " + mean
+                        + " a wave in " + WAVES + " waves, the kit says " + expected;
+                RealmforgeQa.LOGGER.info("[spawner] {}", measured);
+                if (!asTheKitSays(mean, expected)) {
+                    wrong.add(measured);
+                }
+            }
+            logOut(player);
+            QaRooms.clear(level, ORIGIN);
+        });
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static boolean asTheKitSays(double mean, double expected) {
+        return mean >= LEAST_SHARE * expected && mean <= MOST_SHARE * expected;
+    }
+
+    /** The spawners a room's {@code .json} names, with what each one's first wave brings. */
+    private static List<JsonObject> spawnersOf(Path file) {
+        Path json = file.resolveSibling(file.getFileName().toString().replace(".nbt", ".json"));
+        List<JsonObject> found = new ArrayList<>();
+        try {
+            JsonObject data = JsonParser.parseString(Files.readString(json)).getAsJsonObject();
+            if (data.has("spawners")) {
+                data.getAsJsonArray("spawners").forEach(spawner -> found.add(spawner.getAsJsonObject()));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return found;
+    }
+
+    /** A creative player in a corner of the lit room: a spawner asks for a player near it, and only skips spectators. */
+    private static ServerPlayer playerBeside(GameTestHelper helper) {
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "Spawner", new Vec3(1.5, 1, 1.5));
+        player.setGameMode(GameType.CREATIVE);
+        return player;
+    }
+
+    private static void logOut(ServerPlayer player) {
+        player.level().getServer().getPlayerList().remove(player);
+    }
+
+    private static int zombies(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Zombie.class, helper.getBounds()).size();
+    }
+
+    /**
+     * How many mobs one wave of the spawner at {@code pos} leaves inside {@code room}, on average over {@link #WAVES}
+     * waves, each a first one: its mobs are gone before the next. The waves run one after another within this tick, so
+     * no mob moves in between.
+     */
+    private static double meanWave(ServerLevel level, BlockPos pos, AABB room) {
+        SpawnerBlockEntity spawner = (SpawnerBlockEntity) level.getBlockEntity(pos);
+        CompoundTag ready = spawner.saveCustomOnly(level.registryAccess());
+        ready.putShort("Delay", (short) 0);
+        int spawned = 0;
+        discardMobs(level, pos);
+        for (int wave = 0; wave < WAVES; wave++) {
+            try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(RealmforgeQa.LOGGER)) {
+                spawner.loadCustomOnly(TagValueInput.create(problems, level.registryAccess(), ready));
+            }
+            spawner.getSpawner().serverTick(level, pos);
+            spawned += level.getEntitiesOfClass(Mob.class, room).size();
+            discardMobs(level, pos);
+        }
+        return (double) spawned / WAVES;
+    }
+
+    private static void discardMobs(ServerLevel level, BlockPos pos) {
+        level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(8)).forEach(Entity::discard);
     }
 }

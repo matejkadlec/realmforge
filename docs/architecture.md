@@ -4216,12 +4216,15 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   air blocks with `GeneratedRoomExpectations`, and checks that every structure block in it is a data marker the
   builder knows.
 - **Designed rooms** (RLM-781): `art/rooms/<dungeon>/<room>.py` builds a room with the room kit
-  (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and its cameras beside it
+  (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and a `.json` (its cameras, its spawners' first waves) beside it
   ([tools/README](../tools/README.md#the-room-kit)). They stay in `art/rooms/` until a task takes them into
   `content/rooms/` with a sidecar. The kit checks them more strictly than the rooms above: at most 48 blocks per axis, a
   closed shell but for the doorways, only vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and
-  every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. It
-  also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
+  every floor reachable from the doorway unless the script names it as out of reach, and `rooms/check.py`'s rules. A
+  spawner of the kit (RLM-819) carries `custom_spawn_rules` for any light, without which a monster's own rules keep it
+  empty in a lit room, and must bring two mobs or more in its first wave on average, a number the kit works out from the
+  room and the mob's size (`kit/spawners.py`) and `RoomKitGameTests` measures; every chest and barrel can be opened from
+  its front. The kit also allows the markers `boss`, `altar` and `reward`, which the builder does not know yet (RLM-741, RLM-744). In the QA
   mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with stand-ins for its markers, and saves
   it from there. A stand-in chest faces the middle of its room, by the rule of a run's chests at markers
   (`dungeon/instance/ChestFacing`, RLM-789, RLM-736): the open side that leads most towards the middle, with its back to

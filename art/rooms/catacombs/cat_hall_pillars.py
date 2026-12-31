@@ -26,9 +26,10 @@ def build() -> Room:
     for index, wall, at in ((0, "west", (0, 4, 14)), (3, "east", (20, 4, 6)), (5, "south", (8, 4, 20))):
         if wall != "south":
             THINGS.sign(room, index, wall, at)
-    # Three blocks tall and broader than a block, a Hewn Sentinel finds less room among the piers than a person does.
-    room.spawner("bay_southwest", "realmforge:hewn_sentinel", count=5)
-    room.spawner("between_east_piers", "realmforge:hewn_sentinel", count=6)
+    # Three blocks tall and broader than a block, a Hewn Sentinel finds less room among the piers than a person does, and
+    # the first of a wave stand in the way of the rest: with these counts the game brings a little over two of them.
+    room.spawner("bay_southwest", "realmforge:hewn_sentinel", count=6)
+    room.spawner("between_east_piers", "realmforge:hewn_sentinel", count=7)
     room.camera("own-coffin", (5.6, 2.62, 9.4), (1.0, 2.0, 5.5))
     room.camera("own-sign", (6.0, 2.62, 13.5), (0.0, 3.0, 13.5))
     return room

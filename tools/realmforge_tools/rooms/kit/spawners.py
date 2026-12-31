@@ -4,7 +4,9 @@ A wave is ``SpawnCount`` tries (``BaseSpawner#serverTick``). Each one takes a po
 difference of two random numbers times ``SpawnRange`` (so near the spawner more often than far from it), on y the
 spawner's own height or one block below or above it, and gives up when the mob's box meets a block there. Over a floor the
 lower third of the tries is therefore always lost, and whatever stands round the spawner costs more. ``first_wave`` adds up
-the rest. The game lets a mob that is already there stop the next one too, so a real wave is a little smaller.
+the rest. The mobs of a wave stand in each other's way too, which it leaves out, so a real wave is a little smaller:
+by a twentieth to a tenth for zombies and skeletons, by up to a fifth for the broad Hewn Sentinel (``RoomKitGameTests``
+measures it).
 """
 
 from __future__ import annotations

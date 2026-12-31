@@ -17,6 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -188,6 +189,9 @@ public final class QaRooms {
                         level.getRandom(), QUIET);
             }
         }
+        // What the room's spawners brought is no part of it.
+        level.getEntitiesOfClass(Mob.class, AABB.encapsulatingFullBlocks(ORIGIN, ORIGIN.offset(room.size())))
+                .forEach(Entity::discard);
         Identifier id = Identifier.fromNamespaceAndPath(RealmforgeQa.MOD_ID, "room/" + room.name());
         var manager = level.getServer().getStructureManager();
         StructureTemplate template = manager.getOrCreate(id);

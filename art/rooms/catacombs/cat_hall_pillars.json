@@ -94,7 +94,7 @@
         13
       ],
       "mob": "realmforge:hewn_sentinel",
-      "first_wave": 2.38
+      "first_wave": 2.86
     },
     {
       "at": [
@@ -103,7 +103,7 @@
         10
       ],
       "mob": "realmforge:hewn_sentinel",
-      "first_wave": 2.38
+      "first_wave": 2.77
     }
   ]
 }
