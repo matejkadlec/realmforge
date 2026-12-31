@@ -21,6 +21,11 @@ def world_structure_tag(structure_id: str) -> str:
     return f"#{MOD_ID}:{structure_id}"
 
 
+def is_world_structure(reference: str) -> bool:
+    """Whether ``reference``, a structure or a structure tag after ``#``, names an entry by its tag."""
+    return reference.startswith(f"#{MOD_ID}:")
+
+
 class WorldStructureDef(StrictModel):
     """A place in the world with a name of our own, and the structures that are this place today."""
 

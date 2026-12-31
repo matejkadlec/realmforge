@@ -3634,6 +3634,8 @@ def _check_quest_words(content: Content) -> list[Problem]:
         texts.append((page.source, "title", page.model.title.en_us, []))
         if page.model.subtitle is not None:
             texts.append((page.source, "subtitle", page.model.subtitle.en_us, []))
+    # The titles of structure tasks name these places.
+    texts += [(entry.source, "name", entry.model.name.en_us, []) for entry in content.structures]
     for group in content.texts:
         if group.model.id == QUEST_TEXT_GROUP:
             texts += [
@@ -3741,9 +3743,9 @@ def _quest_place_level_and_equipment(
     """The place's structure and a boss quest's equipment exist, and the level lies in the realm's level band and below
     the cap the quest's chapter leaves."""
     problems: list[Problem] = []
-    if quest.place is not None and not universe.contains(WORLDGEN_STRUCTURE_REGISTRY, quest.place.structure):
-        message = _unknown(quest.place.structure, WORLDGEN_STRUCTURE_REGISTRY, universe)
-        problems.append(Problem(source, "place.structure", message))
+    unknown = _unknown_structure(quest.place.structure, universe) if quest.place is not None else None
+    if unknown is not None:
+        problems.append(Problem(source, "place.structure", unknown))
     for i, item in enumerate(quest.equipment):
         if not universe.contains(ITEM_REGISTRY, item):
             problems.append(Problem(source, f"equipment.{i}", _unknown(item, ITEM_REGISTRY, universe)))

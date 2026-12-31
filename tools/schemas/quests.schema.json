@@ -575,19 +575,26 @@
       "description": "The structure in its realm the quest sends the player to, which titles its structure task.",
       "properties": {
         "name": {
-          "$ref": "#/$defs/LocalizedText",
-          "description": "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'. Required, except for an entry of content/structures/, which brings its own name."
         },
         "structure": {
-          "description": "A world structure (minecraft:worldgen/structure), e.g. minecraft:trial_chambers.",
-          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "description": "Our own name for a place, the tag of an entry of content/structures/ after #, e.g. #realmforge:ancient_city, or a world structure (minecraft:worldgen/structure), e.g. minecraft:trial_chambers, or another structure tag.",
+          "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
           "title": "Structure",
           "type": "string"
         }
       },
       "required": [
-        "structure",
-        "name"
+        "structure"
       ],
       "title": "PlaceDef",
       "type": "object"
@@ -735,7 +742,7 @@
     },
     "StructureTaskDef": {
       "additionalProperties": false,
-      "description": "Visit a structure: stand inside one of its pieces after the quest opens. Any structure of a tag or of a list\ncounts. Titled from the quest's ``place.name`` (\"Visit the Trial Chambers\") unless it has a ``title``.",
+      "description": "Visit a structure: stand inside one of its pieces after the quest opens. Any structure of a tag or of a list\ncounts. Titled from the name of the quest's ``place`` (\"Visit the Trial Chambers\") unless it has a ``title``.",
       "properties": {
         "key": {
           "anyOf": [
@@ -755,14 +762,14 @@
         "structure": {
           "anyOf": [
             {
-              "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Validated against the ID universe.",
+              "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
               "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
               "type": "string"
             },
             {
               "items": {
-                "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+                "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+                "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
                 "type": "string"
               },
               "minItems": 1,
@@ -770,7 +777,7 @@
               "uniqueItems": true
             }
           ],
-          "description": "The structure to visit, e.g. minecraft:trial_chambers, a structure tag after #, e.g. #minecraft:village, or a list of structures of which any one counts, for which the pipeline writes the tag realmforge:quest/<quest>.",
+          "description": "The structure to visit, e.g. minecraft:trial_chambers, a structure tag after #, e.g. #minecraft:village, or a list of them of which any one counts, for which the pipeline writes the tag realmforge:quest/<quest>.",
           "title": "Structure"
         },
         "title": {

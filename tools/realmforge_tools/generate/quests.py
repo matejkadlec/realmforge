@@ -42,7 +42,7 @@ level, and a quest that buys something (Q1-4) becomes one quest per allowed purc
 repeatable quest is FTB Quests' own (``can_repeat``).
 
 A structure task that lists structures gets a structure tag in the core mod's data, ``realmforge:quest/<quest>``, which
-FTB Quests' structure task names (``structure_tag``).
+FTB Quests' structure task names (``world_structures.structure_tag``).
 
 For the QA mod it writes ``GeneratedQuestBookExpectations`` (every chapter, quest, task and reward, which a GameTest
 compares with the book FTB Quests loaded) and, from sample tasks, advancements in the QA mod's own data that a
@@ -64,6 +64,7 @@ from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.generate import blocks, items
 from realmforge_tools.generate.datapack import data_dir, translation_key
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
+from realmforge_tools.generate.world_structures import structure_tag
 from realmforge_tools.id_universe import load_pack, load_vanilla
 from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
 from realmforge_tools.quest_words import Part, QuestWords
@@ -86,6 +87,7 @@ from realmforge_tools.schema.quest import (
     LevelTaskDef,
     OwnTaskDef,
     ParagraphDef,
+    PlaceDef,
     QuestDef,
     RewardDef,
     SpellTaskDef,
@@ -112,6 +114,7 @@ from realmforge_tools.schema.quest_words import WORD_COLORS
 from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.schema.spell import SELF, SpellDef
 from realmforge_tools.schema.text import text_key
+from realmforge_tools.schema.world_structure import world_structure_tag
 
 SOURCES = "content/quests/, content/quest_words/, content/quest_pages/ and content/chapters/"
 SAMPLE_SOURCES = "the sample book of tools/realmforge_tools/generate/quests.py (sample_book)"
@@ -253,19 +256,6 @@ def _quest_data(data: Path, quests: list[QuestDef]) -> dict[Path, bytes]:
                     structure_tag(task.structure)
                 )
     return files
-
-
-def structure_tag(structures: list[str]) -> dict[str, Any]:
-    """The structure tag for a structure task's list. Another mod's structure is not required: the core mod also runs
-    without the pack, where a required entry that does not exist would drop the whole tag."""
-    return {
-        "values": [
-            structure
-            if structure.split(":", 1)[0] in ("minecraft", MOD_ID)
-            else {"id": structure, "required": False}
-            for structure in sorted(structures)
-        ]
-    }
 
 
 def book_pages(
@@ -490,8 +480,15 @@ class _Names:
         self.words = QuestWords(content)
         self._items = {entry.model.id for entry in content.items}
         self._blocks = {entry.model.id for entry in content.blocks}
+        self._places = {
+            world_structure_tag(entry.model.id): entry.model.name.en_us for entry in content.structures
+        }
         self._paths = paths
         self._block_items: set[str] | None = None
+
+    def place(self, place: PlaceDef) -> str:
+        """What the text calls a quest's place: its own name, or that of the entry of content/structures/ it names."""
+        return place.name.en_us if place.name is not None else self._places[place.structure]
 
     def item(self, item: str) -> dict[str, Any]:
         """An item's name: ours from content, vanilla's under ``block.minecraft.<path>`` for a block item (its id is a
@@ -762,9 +759,9 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
         elif isinstance(task, OWN_TASKS):
             texts[title_key] = _component(task_title(task))
         elif isinstance(task, StructureTaskDef):
-            # FTB Quests' own title would show the raw id. The schema wants the place's name when there is no title.
+            # FTB Quests' own title would show the raw id. The schema wants a place when there is no title.
             assert quest.place is not None
-            texts[title_key] = _component(_text("task_structure", {"text": quest.place.name.en_us}))
+            texts[title_key] = _component(_text("task_structure", {"text": names.place(quest.place)}))
     return texts
 
 
