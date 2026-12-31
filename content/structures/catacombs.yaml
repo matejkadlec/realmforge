@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# YUNG's Better Dungeons' zombie dungeon, a crypt of chapter 1's Part 2 (RLM-724), where 10 Zombie Heads are
+# collected. Undervault's dungeon of the same name is a dungeon type (content/dungeons/), no structure.
+id: catacombs
+name: {en_us: the Catacombs}
+realm: overworld
+structures:
+  - betterdungeons:zombie_dungeon

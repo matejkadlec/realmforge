@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons and Taverns' crypt, chapter 1's optional quest "More Undeads?" (RLM-725).
+id: undead_crypt
+name: {en_us: an Undead Crypt}
+realm: overworld
+structures:
+  - nova_structures:undead_crypt

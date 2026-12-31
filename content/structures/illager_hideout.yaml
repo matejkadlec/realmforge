@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons and Taverns' underground hideout, whose heart room holds the evoker of chapter 1's Part 2 (RLM-724).
+id: illager_hideout
+name: {en_us: an Illager Hideout}
+realm: overworld
+structures:
+  - nova_structures:illager_hideout

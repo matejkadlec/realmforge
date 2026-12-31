@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons and Taverns' snowy fort, chapter 1's optional quest "Even MORE Undeads?" (RLM-725).
+id: stray_fort
+name: {en_us: a Stray Fort}
+realm: overworld
+structures:
+  - nova_structures:stray_fort

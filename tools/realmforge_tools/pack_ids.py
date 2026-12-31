@@ -36,7 +36,14 @@ from realmforge_tools.project import MINECRAFT_VERSION, RepoPaths
 
 # The mods whose ids content may name: file stems of pack/mods/*.pw.toml. Add a mod when content first names one of its
 # ids, then run `uv run rf ids pack`.
-SNAPSHOT_MODS: tuple[str, ...] = ("illager-invasion", "illager-warship", "sophisticated-backpacks")
+SNAPSHOT_MODS: tuple[str, ...] = (
+    "dungeons-and-taverns",
+    "dungeons-enhanced",
+    "illager-invasion",
+    "illager-warship",
+    "sophisticated-backpacks",
+    "yungs-better-dungeons",
+)
 
 # The hashes packwiz writes that hashlib knows (CurseForge's metafiles have sha1, Modrinth's sha512).
 HASH_FORMATS = ("sha1", "sha256", "sha512")

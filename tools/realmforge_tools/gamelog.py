@@ -88,8 +88,18 @@ def matching(entries: list[LogEntry], level: str, patterns: tuple[tuple[str, str
     ]
 
 
+# On every server that loads the pack's data: the pack boot's and the GameTest server's.
+DUNGEONS_ENHANCED_CHAIN_TABLES = (
+    r"^net\.minecraft\.server\.packs\.resources\.SimpleJsonResourceReloadListener: Couldn't parse data file"
+    r" 'dungeons_enhanced:chests/(ice_pit/armory|monster_maze/prison)' .*: minecraft:chain'",
+    "Dungeons Enhanced 6.4.1 names minecraft:chain, which 26.1.2 calls iron_chain, in these two loot tables: the Ice"
+    " Pit is off and the Monster Maze's prison chests stay empty until our tables replace the mod's (RLM-868), and this"
+    " entry goes with that",
+)
+
 # Known harmless ERROR lines of the GameTest server, matched like packboot.ALLOWED_ERRORS. Every entry needs a reason.
 GAMETEST_ALLOWED_ERRORS: tuple[tuple[str, str], ...] = (
+    DUNGEONS_ENHANCED_CHAIN_TABLES,
     (
         r"^net\.minecraft\.server\.dedicated\.Settings: Failed to load properties from file: server\.properties$",
         "the GameTest server reads server.properties before writing it, so a fresh run directory (CI) has none yet",

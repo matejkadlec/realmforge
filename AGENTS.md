@@ -264,7 +264,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   to a structure and count kills by entity tag (RLM-712). The pack has M1's QoL, UI
   and building mods, and vanilla strongholds are off (PK1 to PK3). M2's first world mods are Illager Invasion and
   Illager Warship (RLM-875): their structures stand in Overworld only, their mobs have levels, and none of
-  Illager Invasion's own joins a raid's waves ([pack README](pack/README.md#configuration)). Next to
+  Illager Invasion's own joins a raid's waves ([pack README](pack/README.md#configuration)). YUNG's Better Dungeons,
+  Dungeons Enhanced and Dungeons and Taverns (RLM-860) bring the structures chapter 1's quests name, under our own names
+  (`content/structures/`); Structurify keeps those of later realms off. Next to
   the core mod, the pack ships Better Key Binds (RLM-372), our own client mod that gives every key bind a secondary
   key.
 

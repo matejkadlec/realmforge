@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# YUNG's Better Dungeons' spider dungeon, a crypt of chapter 1's Part 2 (RLM-724), where 20 Cobwebs are collected.
+id: spider_cave
+name: {en_us: a Spider Cave}
+realm: overworld
+structures:
+  - betterdungeons:spider_dungeon

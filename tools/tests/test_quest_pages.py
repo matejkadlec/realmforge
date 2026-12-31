@@ -425,7 +425,10 @@ def test_a_list_may_hold_places_of_content_structures(repo: RepoPaths) -> None:
             "{structure: '#realmforge:ancient_city', name: {en_us: a city}}",
             "#realmforge:ancient_city has its name in content/structures/",
         ),
-        ("{structure: '#realmforge:catacombs'}", "place.structure: unknown tag '#realmforge:catacombs'"),
+        (
+            "{structure: '#realmforge:no_such_place'}",
+            "place.structure: unknown tag '#realmforge:no_such_place'",
+        ),
         ("{structure: minecraft:igloo}", "minecraft:igloo has no name in the game: give the place its name"),
     ],
 )
@@ -461,8 +464,8 @@ def test_another_mods_structure_is_optional_in_the_tag() -> None:
         (LISTED.replace("mineshaft_mesa", "mineshaft"), "duplicate entries"),
         (LISTED.replace("[minecraft:mineshaft_mesa, minecraft:mineshaft]", "[]"), "at least 1 item"),
         (
-            LISTED.replace("[minecraft:mineshaft_mesa,", '["#realmforge:catacombs",'),
-            "tasks.0.structure.0: unknown tag '#realmforge:catacombs'",
+            LISTED.replace("[minecraft:mineshaft_mesa,", '["#realmforge:no_such_place",'),
+            "tasks.0.structure.0: unknown tag '#realmforge:no_such_place'",
         ),
         (
             VISIT.replace("place:\n  structure: minecraft:mineshaft\n  name: {en_us: a mineshaft}\n", ""),

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# YUNG's Better Dungeons' skeleton dungeon, a crypt of chapter 1's Part 2 (RLM-724), where 10 Skeleton Skulls are
+# collected.
+id: fortress_of_the_undead
+name: {en_us: the Fortress of the Undead}
+realm: overworld
+structures:
+  - betterdungeons:skeleton_dungeon

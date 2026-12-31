@@ -1,0 +1,14 @@
+name = "Dungeons Enhanced"
+filename = "dungeons_enhanced-26.1.2-6.4.1.jar"
+side = "both"
+pin = true
+
+[download]
+url = "https://cdn.modrinth.com/data/3IAJcJXa/versions/fdZQM6tY/dungeons_enhanced-26.1.2-6.4.1.jar"
+hash-format = "sha512"
+hash = "33d739d5c89e60740d585fcf7e987b2285f206cfcae3bf2fdb3b47c60c9e68a25d14347cf09bfe69613e4f1e9f5738b08656fa2a822a7e1a9cc4187dad57e3af"
+
+[update]
+[update.modrinth]
+mod-id = "3IAJcJXa"
+version = "fdZQM6tY"

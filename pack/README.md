@@ -55,6 +55,8 @@ newest release build, so `packwiz update --all` cannot move them to a beta:
 
 - **JEI 29.34.0.90**: the later 26.1.2 builds are betas.
 - **Jade 26.1.10**: 26.1.11 is a beta.
+- **Dungeons Enhanced 6.4.1** (RLM-860): 7.0.3-beta needs NeoForge 26.1.2.129 (ours is 26.1.2.116) and the beta
+  library Ametrin Structures. 6.4.1 needs Structure Gel API, which goes when a later build no longer uses it.
 
 **Yeetus Experimentus 99.0.0** is pinned too: Modrinth tags it 26.1 only (its jar
 accepts Minecraft 26.1 to 26.1.x), so `packwiz update` finds no 26.1.2 build.
@@ -195,7 +197,8 @@ client's `options.txt`; Controlling's search in Key Binds finds a key by name or
 by its key.
 
 **Structurify** (`config/structurify.json`, Structurify 2.0.43, RLM-310,
-[ADR 0044](../docs/decisions/0044-third-party-mods-by-milestone.md)): vanilla strongholds are off. The file lists only
+[ADR 0044](../docs/decisions/0044-third-party-mods-by-milestone.md)): vanilla strongholds are off, and so are the other mods'
+structures that no realm of ours holds yet (below). The file lists only
 what differs from the defaults: a structure is switched off by an entry `{"name": "<structure id>", "is_disabled":
 true}` under `structures`, and M2 places other mods' structures in their realms the same way (a structure's
 `biomes`, its `structure_sets` and their spacing). Structurify writes the file only when it is missing, and its config
@@ -203,6 +206,20 @@ screen (Mods, Structurify) shows every option. With no stronghold, no eye of end
 unreachable from M1. The GameTest world generates no structures at all, so the pack boot's dedicated server checked
 it on 2026-10-23 (RLM-310): `/locate structure minecraft:stronghold` answers that Structurify's config disables the
 structure, and `/locate structure minecraft:village_plains` finds one.
+
+Off for the structure mods (RLM-860; `tools/tests/test_pack_config.py` checks the lists):
+
+- **Dungeons Enhanced**, until their realms exist ([realm
+  design](../docs/design/realms.md#structures-from-other-mods)): `castle`, `ice_pit`, `witch_tower`, `watch_tower`,
+  `desert_tomb`, `desert_temple`, `hay_storage`, `elders_temple`, `sunken_shrine`, `flying_dutchman`,
+  `tall_witch_hut`, `black_citadel`; and `deep_crypt` and `dungeon_variant`, which move to Undervault (RLM-882). Its
+  other 14 stand in Overworld as the mod places them.
+- **Dungeons and Taverns**: the structure set `nova_structures:strongholds_buinker` (an entry under `structure_sets`),
+  its strongholds. Its `nova_structures:bunker` is another place, a small bunker near the surface, and stays.
+
+None of the three mods' structures generates in Undervault: its biome is in none of their biome tags. Checked on a
+dedicated server with the seed `realmforge` on 2026-12-31: `/locate structure` finds every place of `content/structures/`
+in Overworld, says that the config disables each one listed above, and finds none in `realmforge:stone`.
 
 **MmmMmmMmmMmm** (`config/dummmmmmy-client.toml`, client, MmmMmmMmmMmm 26.1.2-3.0.1, RLM-393; Matěj's playtest,
 2026-10-27): `damage_numbers.enabled = false`. The target dummy's own floating numbers would show every hit a second
@@ -290,6 +307,19 @@ textures and the particles on a container a player has not opened yet stay on.
   - ravagers, pillagers and illusioners drop its items too, and its Imbuing Table raises one enchantment by a level,
     some of them past Apothic Enchanting's maximum. The recipe needs Primal Essence, which only the Invoker drops.
 - **Illager Warship** (RLM-875) adds one structure, a ship on the oceans with vanilla's illagers, and nothing else.
+- **YUNG's Better Dungeons** (RLM-860) also replaces vanilla's monster rooms with its small dungeons. Its option "Enable
+  Skulls & Heads" stays on, the default: chapter 1's quests collect heads and skulls there.
+- **Dungeons Enhanced 6.4.1** (RLM-860) names `minecraft:chain` in two loot tables, which 26.1.2 calls `iron_chain`, so
+  they fail to load: `chests/ice_pit/armory` (its structure is off) and `chests/monster_maze/prison`, whose chests are
+  empty until our tables replace the mod's (RLM-868). The two log lines are on the allowlists of the pack boot and the
+  GameTest log, and go with that ticket. The mod gives cartographers four explorer maps too; those to a structure that
+  is off are never offered.
+- **Dungeons and Taverns** (RLM-860) brings more than structures:
+  - three village types (birch, jungle, swamp) and taverns;
+  - 33 enchantments. Those meant for players are in `#minecraft:treasure`, so Apothic Enchanting's table offers them
+    only next to a Treasure Shelf;
+  - `assets/minecraft/lang/en_us.json`, which names only its own potions and tipped arrows and renames nothing of
+    vanilla.
 - **MmmMmmMmmMmm's target dummies are for everyone** (RLM-393): a dummy with a hay-bale head that shows the damage it
   takes through our combat text (its own numbers are off, [Configuration](#configuration)), which Maren's Trial
   (RLM-397) dresses in a zombie head and coloured leather armour. It does not replace the

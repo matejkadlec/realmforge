@@ -66,6 +66,21 @@ def test_log_of_an_unfinished_run_fails() -> None:
     assert "no 'All N required tests passed' line" in problem
 
 
+def test_only_dungeons_enhanceds_two_chain_tables_may_fail_to_load() -> None:
+    line = (
+        "[31Dec2026 20:23:17.750] [Worker-Main-3/ERROR] "
+        "[net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener/]: Couldn't parse data file "
+        "'dungeons_enhanced:chests/{table}' from 'dungeons_enhanced:loot_table/chests/{table}.json': "
+        "DataResult.Error['Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: minecraft:{item}': "
+        "Optional[Optional[net.minecraft.world.level.storage.loot.LootTable@a0d20e9]]]\n"
+    )
+    known = line.format(table="ice_pit/armory", item="chain")
+    known += line.format(table="monster_maze/prison", item="chain")
+    assert gametest_problems(known + PASSED) == []
+    assert len(gametest_problems(line.format(table="large_dungeon", item="chain") + PASSED)) == 1
+    assert len(gametest_problems(line.format(table="ice_pit/armory", item="grass") + PASSED)) == 1
+
+
 def test_every_allowlist_entry_has_a_reason() -> None:
     assert all(reason.strip() for _pattern, reason in GAMETEST_ALLOWED_ERRORS)
 

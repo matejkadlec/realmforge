@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "dungeons_enhanced:monster_maze_dark",
+      "required": false
+    },
+    {
+      "id": "dungeons_enhanced:monster_maze_pale",
+      "required": false
+    }
+  ]
+}

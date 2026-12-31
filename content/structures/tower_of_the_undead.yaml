@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons Enhanced's watchtower of the risen dead, of chapter 1's Part 2 (RLM-724).
+id: tower_of_the_undead
+name: {en_us: the Tower of the Undead}
+realm: overworld
+structures:
+  - dungeons_enhanced:tower_of_the_undead

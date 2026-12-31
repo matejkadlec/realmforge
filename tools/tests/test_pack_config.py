@@ -80,10 +80,57 @@ def test_a_dungeon_run_shows_only_its_own_title() -> None:
     assert not missing, f"add these dungeon biomes to Traveler's Titles' biome blacklist: {sorted(missing)}"
 
 
-def test_structurify_switches_strongholds_off() -> None:
+# Dungeons Enhanced's structures whose realm does not exist yet (RLM-860), or which move to Undervault (RLM-882).
+DUNGEONS_ENHANCED_OFF = {
+    "black_citadel",
+    "castle",
+    "deep_crypt",
+    "desert_temple",
+    "desert_tomb",
+    "dungeon_variant",
+    "elders_temple",
+    "flying_dutchman",
+    "hay_storage",
+    "ice_pit",
+    "sunken_shrine",
+    "tall_witch_hut",
+    "watch_tower",
+    "witch_tower",
+}
+DUNGEONS_ENHANCED_IN_OVERWORLD = {
+    "druid_circle",
+    "fishing_ship",
+    "jungle_monument",
+    "large_dungeon",
+    "miners_house",
+    "monster_maze_dark",
+    "monster_maze_pale",
+    "mushroom_house",
+    "pillager_camp",
+    "pirate_ship",
+    "ruined_building",
+    "stables",
+    "tower_of_the_undead",
+    "tree_house",
+}
+
+
+def test_structurify_switches_off_strongholds_and_the_structures_of_other_realms() -> None:
     config = json.loads((REPO_ROOT / "pack" / "config" / "structurify.json").read_text(encoding="utf-8"))
     disabled = {entry["name"] for entry in config["structures"] if entry.get("is_disabled")}
-    assert disabled == {"minecraft:stronghold"}
+    assert disabled == {"minecraft:stronghold"} | {
+        f"dungeons_enhanced:{name}" for name in DUNGEONS_ENHANCED_OFF
+    }
+    disabled_sets = {entry["name"] for entry in config["structure_sets"] if entry.get("is_disabled")}
+    assert disabled_sets == {"nova_structures:strongholds_buinker"}, "Dungeons and Taverns' strongholds"
+
+
+def test_every_structure_of_dungeons_enhanced_is_placed_or_off() -> None:
+    """A structure that a new build adds, or renames, fails here until its realm is decided (ADR 0044)."""
+    snapshot = json.loads((REPO_ROOT / "tools" / "id_universe" / "pack.json").read_text(encoding="utf-8"))
+    structures = set(snapshot["mods"]["dungeons-enhanced"]["registries"]["minecraft:worldgen/structure"])
+    placed = {f"dungeons_enhanced:{name}" for name in DUNGEONS_ENHANCED_OFF | DUNGEONS_ENHANCED_IN_OVERWORLD}
+    assert structures == placed
 
 
 def test_pick_up_notifier_lists_pickups_from_the_middle_of_the_right_edge() -> None:
