@@ -328,8 +328,8 @@ public final class RealmGameTests {
     /**
      * The realm is one walkable cave floor under a ceiling (Matěj, 2026-10-15): bedrock at the bottom and the top,
      * and in most columns around the origin a floor at about y 52 (RLM-893) with tens of blocks of air above it; walls
-     * fill the rest. Coreslate lies below the floor with the ancient debris below it, siltstone in the ceiling,
-     * mottlestone in patches. Logs the measured shape.
+     * fill the rest. Siltstone lies below the floor with the ancient debris in it, coreslate in the ceiling (swapped,
+     * Matěj, 2026-12-31, RLM-901), mottlestone in patches. Logs the measured shape.
      */
     @QaGameTest(timeoutTicks = 400)
     public static void theRealmIsOneCaveFloorUnderACeiling(GameTestHelper helper) {
@@ -340,9 +340,9 @@ public final class RealmGameTests {
         int highestFloor = Integer.MIN_VALUE;
         int debris = 0;
         int debrisAboveFloor = 0;
-        int coreslateBelow = 0;
-        int coreslateAboveFloor = 0;
-        int siltstoneAbove = 0;
+        int siltstoneBelow = 0;
+        int siltstoneAboveFloor = 0;
+        int coreslateAbove = 0;
         int mottlestone = 0;
         // The other tests' bed and its stone, and the fossils on the floor, are not the realm's terrain.
         Set<Block> stones = Set.of(GeneratedBlocks.VAULTSTONE.get(), GeneratedBlocks.CORESLATE.get(),
@@ -363,11 +363,11 @@ public final class RealmGameTests {
                                 "bedrock at the realm's top");
                         for (int y = 1; y < 127; y++) {
                             BlockState state = chunk.getBlockState(pos.set(worldX, y, worldZ));
-                            if (state.is(GeneratedBlocks.CORESLATE.get())) {
-                                coreslateBelow += y < 40 ? 1 : 0;
-                                coreslateAboveFloor += y > 50 ? 1 : 0;
+                            if (state.is(GeneratedBlocks.SILTSTONE.get())) {
+                                siltstoneBelow += y < 40 ? 1 : 0;
+                                siltstoneAboveFloor += y > 50 ? 1 : 0;
                             }
-                            siltstoneAbove += y > 110 && state.is(GeneratedBlocks.SILTSTONE.get()) ? 1 : 0;
+                            coreslateAbove += y > 110 && state.is(GeneratedBlocks.CORESLATE.get()) ? 1 : 0;
                             mottlestone += state.is(GeneratedBlocks.MOTTLESTONE.get()) ? 1 : 0;
                             if (state.is(Blocks.ANCIENT_DEBRIS)) {
                                 debris++;
@@ -395,9 +395,9 @@ public final class RealmGameTests {
                 "the walkable floor lies at about y 52: y " + lowestFloor + " to " + highestFloor);
         helper.assertValueEqual(debrisAboveFloor, 0, "ancient debris above the floor");
         helper.assertTrue(debris > 0, "ancient debris lies below the floor");
-        helper.assertTrue(coreslateBelow > columns * 25, "coreslate below the floor: " + coreslateBelow + " blocks");
-        helper.assertValueEqual(coreslateAboveFloor, 0, "coreslate above y 50");
-        helper.assertTrue(siltstoneAbove > columns * 10, "siltstone in the ceiling: " + siltstoneAbove + " blocks");
+        helper.assertTrue(siltstoneBelow > columns * 25, "siltstone below the floor: " + siltstoneBelow + " blocks");
+        helper.assertValueEqual(siltstoneAboveFloor, 0, "siltstone above y 50");
+        helper.assertTrue(coreslateAbove > columns * 10, "coreslate in the ceiling: " + coreslateAbove + " blocks");
         helper.assertTrue(mottlestone > 0, "patches of mottlestone");
         assertCaveShape(helper, realm);
         assertWalls(helper, realm);
@@ -430,9 +430,9 @@ public final class RealmGameTests {
 
     /**
      * Matěj's ore table (2026-10-25, RLM-449): iron, gold and emerald anywhere, in the stones of the walkable cave and
-     * as their deepslate ores in the coreslate below the floor; ancient debris only below the floor, about twice the
+     * as their deepslate ores in the ceiling's coreslate; ancient debris only below the floor, about twice the
      * Nether's rate; no coal and no diamond, which stay Overworld's. Logs each ore per chunk, and how many of them
-     * touch air in their chunk (what a player walking the cave sees; the coreslate's ores are found by digging down),
+     * touch air in their chunk (what a player walking the cave sees; the ores in the rock are found by digging),
      * for tuning the frequencies.
      */
     @QaGameTest(timeoutTicks = 400)
@@ -479,9 +479,9 @@ public final class RealmGameTests {
         for (Block inTheCave : List.of(Blocks.IRON_ORE, Blocks.GOLD_ORE, Blocks.EMERALD_ORE)) {
             helper.assertTrue(ores.get(inTheCave)[1] > 0, inTheCave + " where a player sees it");
         }
-        for (Block belowTheFloor : List.of(Blocks.DEEPSLATE_IRON_ORE, Blocks.DEEPSLATE_GOLD_ORE,
+        for (Block inTheCeiling : List.of(Blocks.DEEPSLATE_IRON_ORE, Blocks.DEEPSLATE_GOLD_ORE,
                 Blocks.DEEPSLATE_EMERALD_ORE)) {
-            helper.assertTrue(ores.get(belowTheFloor)[0] > 0, belowTheFloor + " in the coreslate below the floor");
+            helper.assertTrue(ores.get(inTheCeiling)[0] > 0, inTheCeiling + " in the ceiling's coreslate");
         }
         // Two veins of each size per chunk lay about 3.8 blocks a chunk; W2a's one of each, half that.
         helper.assertTrue(ores.get(Blocks.ANCIENT_DEBRIS)[0] >= chunks * 2,

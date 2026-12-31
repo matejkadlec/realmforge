@@ -235,3 +235,32 @@ Columns: 8
  36  52 108	ground blue 4
  52  76 142	ground blue 5
  78 108 178	ground blue 6
+# Undervault's stones (RLM-901, art/draw/undervault_stones.py): Vaultstone a mid grey with cool shadows and warm lights,
+# as the Hewn's own stone (art/models/entity/) has; Mottlestone brown; Siltstone pale; Coreslate the darkest, a plain
+# dark grey as Matěj asked (2026-10-19). What is made of a stone (its bricks, ores, pebbles) takes its ramp.
+ 52  52  58	vaultstone 1
+ 68  68  75	vaultstone 2
+ 83  84  90	vaultstone 3
+ 98  99 103	vaultstone 4
+112 113 115	vaultstone 5
+127 128 127	vaultstone 6
+144 143 139	vaultstone 7
+ 76  62  52	mottlestone 1
+ 92  76  63	mottlestone 2
+108  90  76	mottlestone 3
+123 105  89	mottlestone 4
+136 118 100	mottlestone 5
+152 134 114	mottlestone 6
+169 152 129	mottlestone 7
+109 109 112	siltstone 1
+127 127 129	siltstone 2
+145 145 144	siltstone 3
+160 159 156	siltstone 4
+175 173 168	siltstone 5
+189 187 179	siltstone 6
+ 33  33  36	coreslate 1
+ 47  47  50	coreslate 2
+ 60  61  64	coreslate 3
+ 74  75  78	coreslate 4
+ 90  91  93	coreslate 5
+107 108 109	coreslate 6

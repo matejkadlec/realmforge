@@ -360,6 +360,9 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **Vaultstone**, the common stone, and Vaultstone Bricks: hardness 6, twice deepslate's 3. A diamond pickaxe
     takes about 1.15 s a block, 0.4 s with Efficiency IV.
   - **The other stones** between 3 and 6: Coreslate 5, Mottlestone 4.5, Siltstone 4.
+  - **Where they lie:** Vaultstone in the walls and the floor, with patches of Mottlestone; Coreslate, the darkest, in
+    the ceiling; Siltstone, the brightest, below the floor (Matěj, 2026-12-31, RLM-901: with their drawn textures the
+    pale Siltstone ceiling made the realm too bright, so the two swapped places).
   - **Every custom stone has Bricks** (Matěj, 2026-11-04, RLM-619), named after it as Vaultstone Bricks are, with the
     whole Stone Bricks family of vanilla: stairs, slab, wall, chiseled, cracked and mossy, by vanilla's recipes and as
     hard as the stone. It goes for every later stone too.
@@ -383,7 +386,7 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     The first numbers, per chunk (`content/worldgen/`): iron 16 veins of up to 9, gold and emerald 10 each, at every
     height; ancient debris two small and two large veins, about twice the Nether's rate: beds don't explode here, so
     nobody farms it with them. Until RLM-266 sets ores into Undervault's stones they are vanilla's ore blocks, their
-    deepslate ores in the coreslate below the floor;
+    deepslate ores in the ceiling's Coreslate;
   - **Vaultstone copies the netherite template** (Matěj, 2026-10-25, RLM-447): 7 diamonds, 1 Vaultstone and 1
     Netherite Upgrade Smithing Template make 2 templates, in vanilla's shape, with Vaultstone in netherrack's place;
   - at least 3 new ores or gems for gear, weapons and curios, one of them the crystal the light-beam puzzles use
