@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,11 +43,12 @@ import net.minecraft.world.phys.Vec3;
  * @param size     its size in blocks
  * @param template what it is made of
  * @param blocks   every cell's state, by its position in the room
+ * @param doors    its doorways, in the order of their cells
  * @param views    the cameras the room's script names
  * @param cut      the height from which on the view from above leaves the room out, when the script names one
  */
 public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<BlockPos, BlockState> blocks,
-        List<View> views, OptionalInt cut) {
+        List<Door> doors, List<View> views, OptionalInt cut) {
     /** The repository's {@code art/rooms}, which {@code qa-mod/build.gradle} hands to every dev run. */
     public static final String FOLDER_PROPERTY = "realmforge_qa.rooms";
     /** A standing player's eyes above their feet. */
@@ -58,8 +61,32 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
         static final int FOV = 70;
     }
 
-    /** A doorway: the cell of its jigsaw and the side of the room it opens to. */
-    public record Door(BlockPos pos, Direction side) {
+    /**
+     * A doorway: the cell of its jigsaw in the middle of its bottom row, the side of the room it opens to, and its size,
+     * which the kit writes into the jigsaw's name ({@code realmforge:door} for three by three, {@code
+     * realmforge:door_5x4} for another; {@code rooms/connectors.py}).
+     */
+    public record Door(BlockPos pos, Direction side, int width, int height) {
+        private static final Pattern SIZED = Pattern.compile("realmforge:door_(\\d+)x(\\d+)");
+
+        static Door of(BlockPos pos, Direction side, String name) {
+            Matcher size = SIZED.matcher(name);
+            return size.matches()
+                    ? new Door(pos, side, Integer.parseInt(size.group(1)), Integer.parseInt(size.group(2)))
+                    : new Door(pos, side, 3, 3);
+        }
+
+        /** Every cell of the opening, in the room's outermost layer. */
+        public List<BlockPos> cells() {
+            Direction across = side.getClockWise();
+            List<BlockPos> cells = new ArrayList<>();
+            for (int along = -(width / 2); along <= width / 2; along++) {
+                for (int up = 0; up < height; up++) {
+                    cells.add(pos.relative(across, along).above(up));
+                }
+            }
+            return cells;
+        }
     }
 
     private static Optional<Path> folder() {
@@ -97,11 +124,18 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
             List<BlockState> palette = tag.getListOrEmpty("palette").compoundStream()
                     .map(state -> NbtUtils.readBlockState(BuiltInRegistries.BLOCK, state)).toList();
             Map<BlockPos, BlockState> blocks = new HashMap<>();
+            List<Door> doors = new ArrayList<>();
             tag.getListOrEmpty("blocks").compoundStream().forEach(block -> {
-                ListTag pos = block.getListOrEmpty("pos");
-                blocks.put(new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0)),
-                        palette.get(block.getIntOr("state", 0)));
+                ListTag at = block.getListOrEmpty("pos");
+                BlockPos pos = new BlockPos(at.getIntOr(0, 0), at.getIntOr(1, 0), at.getIntOr(2, 0));
+                BlockState state = palette.get(block.getIntOr("state", 0));
+                blocks.put(pos, state);
+                if (state.is(Blocks.JIGSAW)) {
+                    doors.add(Door.of(pos, JigsawBlock.getFrontFacing(state),
+                            block.getCompoundOrEmpty("nbt").getStringOr("name", "")));
+                }
             });
+            doors.sort(Comparator.comparing(Door::pos));
             List<View> views = new ArrayList<>();
             OptionalInt cut = OptionalInt.empty();
             Path json = file.resolveSibling(nameOf(file) + ".json");
@@ -116,7 +150,7 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
                     cut = OptionalInt.of(data.get("cut").getAsInt());
                 }
             }
-            return new QaRoom(nameOf(file), template.getSize(), template, blocks, views, cut);
+            return new QaRoom(nameOf(file), template.getSize(), template, blocks, doors, views, cut);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -128,9 +162,7 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
 
     /** The room's first doorway, or empty for a room without one. */
     public Optional<Door> door() {
-        return blocks.entrySet().stream().filter(entry -> entry.getValue().is(Blocks.JIGSAW))
-                .min(Map.Entry.comparingByKey())
-                .map(entry -> new Door(entry.getKey(), JigsawBlock.getFrontFacing(entry.getValue())));
+        return doors.stream().findFirst();
     }
 
     /** From which height on the view from above leaves the room out: the script's, else above the doorway's wall. */

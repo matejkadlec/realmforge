@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -39,7 +38,9 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The cells a dungeon fills later hold a stand-in, so the room looks as it will be played: a chest for the
  * {@code chest} and {@code reward} markers, turned as in a run ({@link ChestFacing}), a lodestone for the {@code altar}, the Dungeon Exit for the {@code exit},
- * and nothing for the others. Saving puts the markers and the doorway's jigsaw back first.
+ * and nothing for the others. A template shown by itself ({@code art/rooms/templates/}) holds a marker on every spot it
+ * keeps for a dungeon, which shows as what may stand there: a chest, a barrel, a spawner that spawns nothing, or a pot
+ * for a prop (RLM-816). Saving puts the markers and the doorway's jigsaw back first.
  */
 public final class QaRooms {
     /** Where a shown room's lowest corner lies. */
@@ -56,7 +57,12 @@ public final class QaRooms {
             "chest", Identifier.withDefaultNamespace("chest"),
             "reward", Identifier.withDefaultNamespace("chest"),
             "altar", Identifier.withDefaultNamespace("lodestone"),
-            "exit", Identifier.fromNamespaceAndPath("realmforge", "dungeon_exit"));
+            "exit", Identifier.fromNamespaceAndPath("realmforge", "dungeon_exit"),
+            "spot_chest", Identifier.withDefaultNamespace("chest"),
+            "spot_barrel", Identifier.withDefaultNamespace("barrel"),
+            // Without an entity type it stays an empty cage (BaseSpawner#serverTick).
+            "spot_spawner", Identifier.withDefaultNamespace("spawner"),
+            "spot_prop", Identifier.withDefaultNamespace("decorated_pot"));
 
     /** How a room is shown. */
     public enum Mode {
@@ -99,8 +105,8 @@ public final class QaRooms {
                 level.setBlock(pos, AIR, QUIET);
             }
         }
-        // Nobody steps out of the doorway into the void.
-        room.door().ifPresent(door -> doorway(door).forEach(pos ->
+        // Nobody steps out of a doorway into the void.
+        room.doors().forEach(door -> door.cells().forEach(pos ->
                 level.setBlock(ORIGIN.offset(pos).relative(door.side()), Blocks.BARRIER.defaultBlockState(), QUIET)));
         level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode)));
     }
@@ -135,18 +141,6 @@ public final class QaRooms {
                 origin.offset(MAX_SIZE, MAX_SIZE, MAX_SIZE)), entity -> !(entity instanceof Player))) {
             entity.discard();
         }
-    }
-
-    /** The nine cells of a doorway, from its jigsaw's. */
-    private static List<BlockPos> doorway(QaRoom.Door door) {
-        Direction across = door.side().getClockWise();
-        List<BlockPos> cells = new ArrayList<>();
-        for (int side = -1; side <= 1; side++) {
-            for (int up = 0; up < 3; up++) {
-                cells.add(door.pos().relative(across, side).above(up));
-            }
-        }
-        return cells;
     }
 
     private static List<StructureTemplate.StructureBlockInfo> placeholders(QaRoom room, BlockPos origin) {
