@@ -14,7 +14,8 @@ while stunned, and the rule that a player's channel ticks every 0.5 s (RLM-518).
 ``charge``, ``gain_resource``, a heal of a share of max health on the caster, a refund on a kill, a target distance
 that grows per rank, and a proc's damage over time from the hit that fired it. The Frost Mage's rebalance (RLM-572)
 adds a cooldown per rank, a channel's cost up front, a channel whose waves Cast Time Reduction multiplies instead of
-shortening it, and a proc's effect that lasts longer per rank.
+shortening it, and a proc's effect that lasts longer per rank. The first bosses with adds (RLM-321) add ``summon``
+(RLM-818).
 """
 
 from __future__ import annotations
@@ -79,6 +80,13 @@ MAX_CONE_RANGE = 16.0
 MAX_WINDOW_SECONDS = 60.0
 # A charge's speed (RLM-543: Charge's 24 blocks a second, about WoW's): at most 3 blocks a tick.
 MAX_CHARGE_SPEED = 60.0
+# A summon (RLM-818): how many mobs a cast brings, how far from its target they appear, how many one caster may have
+# alive, and how long they stay at most (ten minutes; without a lifetime, as long as their caster is there).
+MAX_SUMMON_COUNT = 8
+MIN_SUMMON_RADIUS = 1.0
+MAX_SUMMON_RADIUS = 16.0
+MAX_SUMMONS_ALIVE = 16
+MAX_SUMMON_LIFETIME = 600.0
 
 # What a player's cast needs in hand (RLM-499); mobs and bosses cast without it. melee_weapon: an item of
 # realmforge:melee_weapons in the main hand; shield: a shield (c:tools/shield) in either hand.
@@ -101,6 +109,7 @@ DASH = f"{MOD_ID}:dash"
 CONE = f"{MOD_ID}:cone"
 CHARGE = f"{MOD_ID}:charge"
 GAIN_RESOURCE = f"{MOD_ID}:gain_resource"
+SUMMON = f"{MOD_ID}:summon"
 SELF = f"{MOD_ID}:self"
 ENEMY = f"{MOD_ID}:enemy"
 ALLY = f"{MOD_ID}:ally"
@@ -702,6 +711,40 @@ class GainResourceEffectDef(_LeveledAmount):
         return self
 
 
+class SummonEffectDef(StrictModel):
+    """Brings mobs that belong to the caster (RLM-818) onto free spots around the target (the caster's feet, an enemy's
+    or a ground point): a solid floor, room for the mob, at most 3 blocks above or below the caster's feet, and for a
+    boss inside its arena; a mob without a spot is left out. They have their caster's level, fight what it fights, pay
+    nothing for their death and go with their caster (architecture 11.3)."""
+
+    type: Literal["realmforge:summon"]
+    entity: ResourceId = Field(
+        description="The entity type of the mob, one of ours or vanilla's, e.g. realmforge:hewn_sentinel."
+    )
+    count: int = Field(
+        default=1, ge=1, le=MAX_SUMMON_COUNT, description="How many a cast brings, 1 to 8; 1 by default."
+    )
+    radius: float = Field(
+        ge=MIN_SUMMON_RADIUS,
+        le=MAX_SUMMON_RADIUS,
+        allow_inf_nan=False,
+        description="How far from the target they may appear, in blocks across the ground, 1 to 16.",
+    )
+    max_alive: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_SUMMONS_ALIVE,
+        description="How many summons of this spell one caster may have alive, 1 to 16; count by default. A cast "
+        "brings only as many as still fit, and the spell is not ready while none does.",
+    )
+    lifetime_seconds: Seconds | None = Field(
+        default=None,
+        gt=0,
+        le=MAX_SUMMON_LIFETIME,
+        description="How long each stays, at most 600 s; without it, until its caster is gone.",
+    )
+
+
 SpellEffectDef = Annotated[
     DamageEffectDef
     | HealEffectDef
@@ -717,7 +760,8 @@ SpellEffectDef = Annotated[
     | TeleportEffectDef
     | DashEffectDef
     | ChargeEffectDef
-    | GainResourceEffectDef,
+    | GainResourceEffectDef
+    | SummonEffectDef,
     Field(discriminator="type"),
 ]
 
@@ -1889,6 +1933,14 @@ class SpellDef(StrictModel):
                     f"{path}.on_caster: a heal of the caster is one of the spell's own effects, run once; inside "
                     "a projectile, an area, a melee shape, a cone or a charge it would run for every entity reached"
                 )
+        return self
+
+    @model_validator(mode="after")
+    def _one_summon(self) -> SpellDef:
+        if sum(effect.type == SUMMON for effect in self.effects) > 1:
+            raise ValueError(
+                f"a spell has at most one {SUMMON}: max_alive counts every summon of the spell, whichever brought it"
+            )
         return self
 
     @model_validator(mode="after")

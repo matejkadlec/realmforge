@@ -33,6 +33,20 @@ public final class SpellAttachments {
                     .sync(Attachments::toOwner, CombatState.STREAM_CODEC)
                     .build());
 
+    /**
+     * {@code realmforge:summoned}: whom a summoned mob belongs to, the spell that brought it and the ticks it has left
+     * ({@link Summons}). Only summons have it, so it has no default. Clients know its owner and spell, which aiming
+     * needs. Copied when the mob converts (a zombie drowns), as NeoForge copies what is copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Summoned>> SUMMONED =
+            ATTACHMENTS.register("summoned", () -> AttachmentType.<Summoned>builder(() -> {
+                        throw new IllegalStateException("Only a summon has realmforge:summoned; ask Summons");
+                    })
+                    .serialize(Summoned.CODEC.fieldOf("value"))
+                    .copyOnDeath()
+                    .sync(Summoned.STREAM_CODEC)
+                    .build());
+
     private SpellAttachments() {
     }
 

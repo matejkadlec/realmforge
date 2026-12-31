@@ -9,8 +9,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * The spell effect types (architecture 5.3), the first set: {@code damage} and {@code heal} (C3a-1), the status
  * effects, the spell entities, the movements and {@code knockback} (C3a-3), {@code cleanse} (C4), the melee shapes
- * (RLM-399), the {@code cone} (RLM-542), and {@code charge} and {@code gain_resource} (RLM-543). The pipeline knows the
- * same ids
+ * (RLM-399), the {@code cone} (RLM-542), {@code charge} and {@code gain_resource} (RLM-543), and {@code summon}
+ * (RLM-818). The pipeline knows the same ids
  * ({@code tools/realmforge_tools/schema/spell.py}).
  */
 public final class SpellEffectTypes {
@@ -76,6 +76,10 @@ public final class SpellEffectTypes {
     /** {@code realmforge:knockback}: pushes the target away ({@link KnockbackEffect}). */
     public static final DeferredHolder<MapCodec<? extends SpellEffect>, MapCodec<KnockbackEffect>> KNOCKBACK =
             TYPES.register("knockback", () -> KnockbackEffect.MAP_CODEC);
+
+    /** {@code realmforge:summon}: brings mobs that belong to the caster ({@link SummonEffect}, RLM-818). */
+    public static final DeferredHolder<MapCodec<? extends SpellEffect>, MapCodec<SummonEffect>> SUMMON =
+            TYPES.register("summon", () -> SummonEffect.MAP_CODEC);
 
     private SpellEffectTypes() {
     }

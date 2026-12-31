@@ -29,10 +29,16 @@ public final class Targets {
     /**
      * Whether {@code target} is {@code caster}'s ally: itself, a team mate or a tamed pet (vanilla's
      * {@code Entity#isAlliedTo}), and for a player every other player, as M1 has no PvP. Everything else is an enemy,
-     * so a mob's spells hit other mobs too; the boss (W5) decides how its adds are spared.
+     * so a mob's spells hit other mobs too. A summon ({@link Summons}, RLM-818) stands on its owner's side: it, its
+     * owner and its owner's other summons are allies, and its owner's allies are its own.
      */
     public static boolean allied(LivingEntity caster, LivingEntity target) {
-        return caster.isAlliedTo(target) || caster instanceof Player && target instanceof Player;
+        return ofOneSide(caster, target) || Summons.ofOneOwner(caster, target)
+                || ofOneSide(Summons.owner(caster).orElse(caster), Summons.owner(target).orElse(target));
+    }
+
+    private static boolean ofOneSide(LivingEntity one, LivingEntity other) {
+        return one.isAlliedTo(other) || one instanceof Player && other instanceof Player;
     }
 
     /**

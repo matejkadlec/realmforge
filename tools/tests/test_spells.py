@@ -149,6 +149,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_astones
         "test_targeted_missile",
         # The boss framework's test boss hardens in its second phase (W5a, RLM-490).
         "test_titan_harden",
+        # The summon effect (RLM-818): two Hewn Sentinels.
+        "test_titan_summon",
         # Rend's and Deep Wounds' (RLM-539, RLM-601), the windows', procs' and conditions' (RLM-540) and the melee shapes' (RLM-399).
         "test_cleave",
         "test_deep_wound",
@@ -485,7 +487,8 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_OVERPOWER, "
         "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
-        "TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_HARDEN, TEST_TWIN_FIRE, "
+        "TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
+        "TEST_TWIN_FIRE, "
         "TEST_TWIN_FROST, TEST_VICTORY_RUSH, "
         "TWO_HANDED_WEAPON_SPECIALIZATION, VICTORY_RUSH, WILL_TO_SURVIVE);"
     ) in keys
@@ -936,6 +939,89 @@ def test_an_areas_kin_are_allies_of_a_known_tag(repo: RepoPaths) -> None:
     assert_problem(repo, "effects.0.kin: no mob in content/mobs/ is tagged realmforge:glass_creatures")
     ward.write_text(text.replace("affects: allies", "affects: enemies"))
     assert_problem(repo, "kin names whom an area helps: give it affects: allies")
+
+
+# RLM-818: the summon effect
+
+SUMMON = {"type": "realmforge:summon", "entity": "realmforge:hewn_sentinel", "radius": 5}
+
+
+def summoning(effect: dict[str, object], **fields: object) -> SpellDef:
+    return spell_model(targeting={"type": "realmforge:self"}, effects=[effect], **fields)
+
+
+@pytest.mark.parametrize(
+    ("field", "least", "most", "below", "above"),
+    [
+        ("count", 1, 8, 0, 9),
+        ("radius", 1, 16, 0.5, 16.5),
+        ("max_alive", 1, 16, 0, 17),
+        ("lifetime_seconds", 0.05, 600, 0, 601),
+    ],
+)
+def test_a_summons_numbers_are_bounded(
+    field: str, least: float, most: float, below: float, above: float
+) -> None:
+    for value in (least, most):
+        assert getattr(summoning({**SUMMON, field: value}).effects[0], field) == value
+    for value in (below, above):
+        with pytest.raises(ValueError, match=field):
+            summoning({**SUMMON, field: value})
+
+
+def test_a_spell_summons_once() -> None:
+    with pytest.raises(ValueError, match="at most one realmforge:summon"):
+        spell_model(targeting={"type": "realmforge:self"}, effects=[SUMMON, SUMMON])
+
+
+def summon_yaml(repo: RepoPaths, effect: str, targeting: str = "{type: realmforge:self}") -> None:
+    spell(
+        repo,
+        "call",
+        "school: realmforge:arcane\n"
+        "scales_with: spell_power\n"
+        f"targeting: {targeting}\n"
+        "cast: {type: instant}\n"
+        f"effects: [{{type: realmforge:summon, {effect}}}]\n",
+    )
+
+
+def test_a_summon_is_generated_with_its_own_numbers(repo: RepoPaths) -> None:
+    summon_yaml(repo, "entity: minecraft:zombie, radius: 4")
+    call = json.loads(generate(repo)[f"{SPELL_DATA}/call.json"])["effects"]
+    # max_alive is left out: the game reads count for it.
+    assert call == [{"type": "realmforge:summon", "entity": "minecraft:zombie", "count": 1, "radius": 4}]
+    # A cap below the count is allowed: it caps the cast.
+    summon_yaml(
+        repo, "entity: realmforge:hewn_chanter, count: 4, radius: 4, max_alive: 2, lifetime_seconds: 10"
+    )
+    files = generate(repo)
+    call = json.loads(files[f"{SPELL_DATA}/call.json"])["effects"][0]
+    assert (call["count"], call["max_alive"], call["lifetime_ticks"]) == (4, 2, 200)
+    assert (
+        'Map.of("count", 4.0, "lifetime_ticks", 200.0, "max_alive", 2.0, "radius", 4.0), '
+        'Map.of("entity", "realmforge:hewn_chanter")'
+    ) in files[EXPECTATIONS].decode()
+
+
+@pytest.mark.parametrize(
+    ("entity", "expected"),
+    [
+        ("realmforge:hewn_statue", "effects.0.entity: unknown"),
+        ("minecraft:arrow", "effects.0.entity: minecraft:arrow is no mob"),
+        ("realmforge:spell_area", "effects.0.entity: "),
+    ],
+)
+def test_a_summon_is_a_mob_that_exists(repo: RepoPaths, entity: str, expected: str) -> None:
+    summon_yaml(repo, f"entity: {entity}, radius: 4")
+    assert_problem(repo, expected)
+
+
+def test_a_summon_needs_a_place(repo: RepoPaths) -> None:
+    summon_yaml(repo, "entity: minecraft:illusioner, radius: 4", "{type: realmforge:ground_point, range: 16}")
+    load_and_validate(repo)
+    summon_yaml(repo, "entity: minecraft:zombie, radius: 4", "{type: realmforge:ally, range: 16}")
+    assert_problem(repo, "effects.0.type: realmforge:summon acts on the spell's targets")
 
 
 # C3a-4 (RLM-212): the NPC targeting types

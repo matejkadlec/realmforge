@@ -10,6 +10,7 @@ import io.github.matejkadlec.realmforge.progression.Chapter;
 import io.github.matejkadlec.realmforge.progression.Chapters;
 import io.github.matejkadlec.realmforge.progression.ProgressionRegistries;
 import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
+import io.github.matejkadlec.realmforge.spell.Summons;
 import io.github.matejkadlec.realmforge.stats.CharacterStats;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import io.github.matejkadlec.realmforge.stats.StatsAttachments;
@@ -290,10 +291,13 @@ public final class Leveling {
                 chapter.get().identifier(), change.oldLevel(), change.level(), change.oldCap(), change.cap());
     }
 
-    /** A hostile mob's death gives its killer XP: the player with vanilla's kill credit, who must have a character. */
+    /**
+     * A hostile mob's death gives its killer XP: the player with vanilla's kill credit, who must have a character. A
+     * summon's gives none (RLM-818).
+     */
     private static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
-        if (!(victim instanceof Enemy) || victim.level().isClientSide()) {
+        if (!(victim instanceof Enemy) || victim.level().isClientSide() || Summons.isSummon(victim)) {
             return;
         }
         ServerPlayer player = killer(victim, event.getSource());

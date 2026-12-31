@@ -639,6 +639,8 @@
   "spell.realmforge.test_targeted_missile.name": "Test Targeted Missile",
   "spell.realmforge.test_titan_harden.description": "Hardens the caster for {duration} sec.",
   "spell.realmforge.test_titan_harden.name": "Test Titan Harden",
+  "spell.realmforge.test_titan_summon.description": "Summons two Hewn Sentinels.",
+  "spell.realmforge.test_titan_summon.name": "Test Titan Summon",
   "spell.realmforge.test_twin_fire.description": "Fires a test orb for {damage} damage.",
   "spell.realmforge.test_twin_fire.name": "Test Twin Fire",
   "spell.realmforge.test_twin_frost.description": "Fires a test orb for {damage} damage.",

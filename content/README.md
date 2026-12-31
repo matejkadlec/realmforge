@@ -823,9 +823,14 @@ Rules:
   speed in blocks per tick toward an enemy, a ground point or along a direction); `realmforge:charge` (RLM-543, at an
   enemy: the caster rushes at it at `speed` blocks a second, at most 60, until it stands against the side of it the
   charge came from, never through it, then hops a block back; at the closest point its own
-  `effects` run on every enemy within `landing_radius` of where it lands: Charge's stun); and
+  `effects` run on every enemy within `landing_radius` of where it lands: Charge's stun);
   `realmforge:gain_resource` (RLM-543: `resource`, `amount` and `per_level` the caster gains, whatever the spell targets;
-  players only; a class's spell gains the class's resource). The effects of a projectile or an
+  players only; a class's spell gains the class's resource); and `realmforge:summon` (RLM-818: `count` mobs, 1 to 8, of
+  the entity type `entity`, ours or vanilla's, on free spots within `radius` blocks, 1 to 16, of the caster's feet, an
+  enemy's or a ground point; `max_alive`, 1 to 16 and `count` by default, is how many of the spell's summons one caster
+  may have alive, and the spell is not ready while none more fits; `lifetime_seconds`, at most 600, ends each, which
+  otherwise stays until its caster is gone; they have their caster's level, fight for it and pay nothing for their
+  death; at most one per spell). The effects of a projectile or an
   area must fit whom they reach: no heal on a projectile, no damage in an area for allies
   ([architecture 11.3](../docs/architecture.md#113-spell-entities)). A
   `per_level` needs a `max_level` above 1, on the effects of a projectile or an area too, and so does any other

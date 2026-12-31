@@ -601,9 +601,9 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
     drop_unused_mob_art(repo)
-    # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; Astone's
-    # kill XP rank names her.
-    for name in ("stoneform", "stone_ward", "astone_boulder"):
+    # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; the summon
+    # test brings Hewn Sentinels; Astone's kill XP rank names her.
+    for name in ("stoneform", "stone_ward", "astone_boulder", "test_titan_summon"):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     files = generate(repo)

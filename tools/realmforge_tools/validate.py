@@ -168,6 +168,7 @@ from realmforge_tools.schema.spell import (
     REMOVE_EFFECT,
     SCALING_OF_KIND,
     SELF,
+    SUMMON,
     TELEPORT,
     SpellDef,
 )
@@ -1151,7 +1152,7 @@ def _check_spell_schools(content: Content, universe: IdUniverse) -> list[Problem
 # Which targeting types each effect may use: damage, damage over time and knockback hit enemies, heals and cleanses help
 # the caster or its allies, status effects go on anyone; a melee shape and a cone lie in front of the caster itself; a
 # projectile flies at an enemy, a ground point or along a direction, an area lies at the
-# caster's feet, an enemy's or a ground point, a teleport needs a point to go to, and a dash rushes at an enemy, a
+# caster's feet, an enemy's or a ground point, and so do the spots of a summon, a teleport needs a point to go to, and a dash rushes at an enemy, a
 # point or along a direction. The NPC targeting types choose an enemy, so they go wherever enemy does.
 _NPC = (CURRENT_TARGET, RANDOM_PLAYER, FARTHEST_PLAYER)
 _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
@@ -1164,6 +1165,7 @@ _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
     KNOCKBACK: (ENEMY, *_NPC),
     PROJECTILE: (ENEMY, GROUND_POINT, DIRECTION, *_NPC),
     AREA: (SELF, ENEMY, GROUND_POINT, *_NPC),
+    SUMMON: (SELF, ENEMY, GROUND_POINT, *_NPC),
     MELEE: (SELF,),
     CONE: (SELF,),
     TELEPORT: (GROUND_POINT, DIRECTION),
@@ -1172,6 +1174,8 @@ _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
     # It acts on the caster, whatever the spell targets.
     GAIN_RESOURCE: (SELF, ENEMY, ALLY, GROUND_POINT, DIRECTION, *_NPC),
 }
+# Vanilla's mobs without a spawn egg.
+_MOBS_WITHOUT_EGG = frozenset({"minecraft:giant", "minecraft:illusioner"})
 # Vanilla's instant status effects (InstantenousMobEffect) apply on every tick of their duration, so
 # realmforge:apply_effect with one would heal, hurt or feed every tick (RLM-260): what a spell uses instead.
 INSTANT_MOB_EFFECTS: dict[str, str] = {
@@ -1309,6 +1313,8 @@ def _check_spells(content: Content, universe: IdUniverse) -> list[Problem]:
                 problems += _check_cone(entry.source, path, effect, universe)
             if effect.type == AREA and effect.kin is not None:
                 problems += _check_kin(entry.source, path, effect.kin, mob_tags, universe)
+            if effect.type == SUMMON:
+                problems += _check_summon(entry.source, path, effect.entity, content, universe)
             if (
                 effect.type == MELEE
                 and effect.sound is not None
@@ -1729,6 +1735,23 @@ def _check_kin(source: str, path: str, kin: str, mob_tags: set[str], universe: I
     return [
         Problem(source, f"{path}.kin", f"no mob in content/mobs/ is tagged {kin}, nor does such a tag exist")
     ]
+
+
+def _check_summon(
+    source: str, path: str, entity: str, content: Content, universe: IdUniverse
+) -> list[Problem]:
+    """A summon (RLM-818) is an entity type that exists and is a mob: one of ours, or one of vanilla's, whose mobs have
+    a spawn egg, but for two."""
+    if not universe.contains(ENTITY_TYPE_REGISTRY, entity):
+        return [Problem(source, f"{path}.entity", _unknown(entity, ENTITY_TYPE_REGISTRY, universe))]
+    ours = {f"{MOD_ID}:{entry.model.id}" for entry in content.mobs}
+    if (
+        entity in ours
+        or entity in _MOBS_WITHOUT_EGG
+        or universe.contains(ITEM_REGISTRY, f"{entity}_spawn_egg")
+    ):
+        return []
+    return [Problem(source, f"{path}.entity", f"{entity} is no mob: a spell summons mobs only")]
 
 
 def _check_projectile(
