@@ -12,10 +12,13 @@ import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedRaceExpectations;
 import io.github.matejkadlec.realmforge.spell.CastFailure;
 import io.github.matejkadlec.realmforge.spell.CastResult;
+import io.github.matejkadlec.realmforge.spell.EffectContext;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellAim;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
+import io.github.matejkadlec.realmforge.spell.SpellTarget;
 import io.github.matejkadlec.realmforge.spell.Spells;
+import io.github.matejkadlec.realmforge.spell.SummonEffect;
 import io.github.matejkadlec.realmforge.spell.Summons;
 import io.github.matejkadlec.realmforge.spell.Targets;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
@@ -39,6 +42,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.block.Blocks;
@@ -108,6 +112,33 @@ public final class SummonGameTests {
         caster.snapTo(helper.absoluteVec(new Vec3(4.5, 5, 4.5)));
         assertCast(helper, caster);
         helper.assertTrue(Summons.of(caster).isEmpty(), "the floor is 4 blocks below the caster: no spot");
+        helper.succeed();
+    }
+
+    /**
+     * A summoned zombie leaves the world's chickens alone: a vanilla baby mounts a free one near it, 1 zombie in 400, so
+     * 3,000 zombies would show it. It brings no chicken of its own either.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_9X9)
+    public static void aSummonedZombieTakesNoChicken(GameTestHelper helper) {
+        Husk caster = caster(helper, 1);
+        caster.snapTo(helper.absoluteVec(new Vec3(4.5, 1, 4.5)));
+        Chicken chicken = helper.spawn(EntityType.CHICKEN, new Vec3(1.5, 1, 1.5));
+        chicken.setNoAi(true);
+        SummonEffect zombies = new SummonEffect(EntityType.ZOMBIE, SummonEffect.MAX_COUNT, 2, Optional.empty(),
+                Optional.empty());
+        EffectContext context = EffectContext.of(helper.getLevel(), caster, spell(helper), 1, Optional.empty());
+        for (int cast = 0; cast < 375; cast++) {
+            zombies.apply(context, SpellTarget.of(caster, caster));
+            helper.assertFalse(Summons.of(caster).isEmpty(), "zombies came");
+            Summons.of(caster).forEach(zombie -> {
+                helper.assertFalse(zombie.isPassenger(), "a zombie on foot");
+                zombie.discard();
+            });
+        }
+        helper.assertFalse(chicken.isRemoved(), "the chicken is still there");
+        helper.assertFalse(chicken.isChickenJockey(), "and is no jockey's mount");
+        helper.assertValueEqual(helper.getEntities(EntityType.CHICKEN).size(), 1, "chickens");
         helper.succeed();
     }
 

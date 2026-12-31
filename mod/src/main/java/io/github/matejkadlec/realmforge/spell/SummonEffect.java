@@ -8,18 +8,22 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -91,7 +95,7 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
         // Before its spawn is finalized, which gives it its level: its owner's.
         mob.setData(SpellAttachments.SUMMONED, Summoned.by(caster.getUUID(), spell, lifetimeTicks));
         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()),
-                EntitySpawnReason.MOB_SUMMONED, null);
+                EntitySpawnReason.MOB_SUMMONED, groupData(mob, context.random()));
         dismount(mob);
         mob.setPersistenceRequired();
         // What it picked up would be lost with it.
@@ -103,7 +107,16 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
         });
     }
 
-    /** A cast brings its mobs alone: no jockey, and no chicken under a baby zombie, which would belong to nobody. */
+    /**
+     * What a mob's spawn is finalized with: a zombie, a baby as often as vanilla's, may not become a chicken jockey, since
+     * a baby mounts any free chicken near it, a player's own too, which {@link #dismount} would discard.
+     */
+    @Nullable
+    private static SpawnGroupData groupData(Mob mob, RandomSource random) {
+        return mob instanceof Zombie ? new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(random), false) : null;
+    }
+
+    /** A cast brings its mobs alone: no rider or mount its spawn created, which would belong to nobody. */
     private static void dismount(Mob mob) {
         Entity vehicle = mob.getVehicle();
         if (vehicle != null) {
