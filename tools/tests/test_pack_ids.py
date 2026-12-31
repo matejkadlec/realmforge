@@ -259,7 +259,11 @@ def problems_of(repo: RepoPaths, text: str) -> list[str]:
 
 
 def use_fixture_snapshot(repo: RepoPaths, tmp_path: Path) -> None:
-    write(pack_snapshot_path(repo), json.dumps({"mods": {"delver": snapshot_of(tmp_path, FILES)}}))
+    """The fixture's mod joins the snapshot's: the content of the copied repo names ids of the pack's mods too."""
+    path = pack_snapshot_path(repo)
+    snapshot = json.loads(path.read_text(encoding="utf-8"))
+    snapshot["mods"]["delver"] = snapshot_of(tmp_path, FILES)
+    write(path, json.dumps(snapshot))
 
 
 def test_a_quest_may_reward_an_item_of_a_snapshot_mod(repo: RepoPaths) -> None:

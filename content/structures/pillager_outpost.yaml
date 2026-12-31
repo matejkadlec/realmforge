@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Vanilla's outposts (RLM-875). ChoiceTheorem's Overhauled Village adds its own to this entry (RLM-878).
+id: pillager_outpost
+name: {en_us: a Pillager Outpost}
+realm: overworld
+structures:
+  - minecraft:pillager_outpost

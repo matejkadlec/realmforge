@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Illager Warship's ship on the Overworld's oceans (RLM-875).
+id: illager_warship
+name: {en_us: an Illager Warship}
+realm: overworld
+structures:
+  - illagerwarship:warship

@@ -99,6 +99,7 @@ public final class QaGameTests {
             FtbTeamsGameTests.class,
             HindranceGameTests.class,
             HurtCooldownGameTests.class,
+            IllagerInvasionGameTests.class,
             InstantAnimationGameTests.class,
             InventorySortingGameTests.class,
             InCombatGameTests.class,
