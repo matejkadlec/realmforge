@@ -87,8 +87,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   kill; `/summon realmforge:astone` until W6's altar; buffed for the M1 class checks (RLM-580: 1,500 health, triple
   damage, her hits ignoring 15 % of armor and draining 15 % more of a magic shield, her spells 30 %, half the armor
   wear; 10 % Spell Resistance, RLM-616). A new player
-  creates a character (C1): the Human race and the Warrior and Mage classes, with their stats and starting kits,
-  and their specialization spell trees (C5, RLM-333): the spellbook (P) has a Spell Tree and a Spell Bar tab, a player
+  creates a character (C1): the Human race and the Warrior and Mage classes, with their stats, starting kits and
+  FTB Quests' Quest Book, and their specialization spell trees (C5, RLM-333): the spellbook (P) has a Spell Tree and a Spell Bar tab, a player
   picks a specialization there, which gives its first spell free, and plans points (1 per level from level 2), which
   Confirm spends all at once (RLM-699), on any
   rank of a row the points spent in the tree have opened (rows after 0, 5, 10 and 15 points, the free rank aside,
@@ -247,8 +247,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
   three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
-  stable ids, tasks of our own (a level, a dungeon, a spell) through our criteria triggers, every quest's where and
-  with what from data, a quest's character XP computed from its level and type and paid through
+  stable ids, tasks of our own (a level, a dungeon, a spell) through our criteria triggers, the quest texts' colours and
+  capitals by kind of word (`content/quest_words/`, ADR 0090; only a boss quest shows a recommended level, with its
+  equipment), a quest's character XP computed from its level and type and paid through
   `/realmforge xp quest`, which gives less to a player 5 or more levels above the quest (RLM-189), and buy quests for
   the quest shop: coins for an item, up to a limit, as one quest per purchase (RLM-424); quests may also stand on pages
   of their own beside the story chapters', in groups (`content/quest_pages/`), repeat without a limit, send the player

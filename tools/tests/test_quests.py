@@ -172,12 +172,15 @@ def test_chapter_1_opens_with_marens_letter() -> None:
 
 
 def test_quest_texts_keep_the_style_guides_lengths() -> None:
-    """docs/lore/style.md: a quest's title has at most 5 words and its description at most 50."""
+    """docs/lore/style.md: a quest's title has at most 5 words, its story at most 50 and a hint or a note at most 40."""
     content, _ = load_and_validate(RepoPaths())
     for entry in content.quests:
         quest = entry.model
         assert len(quest.title.en_us.split()) <= 5, quest.id
-        assert sum(len(paragraph.en_us.split()) for paragraph in quest.description) <= 50, quest.id
+        story = [paragraph for paragraph in quest.description if paragraph.kind == "story"]
+        assert sum(len(paragraph.en_us.split()) for paragraph in story) <= 50, quest.id
+        for paragraph in quest.description:
+            assert paragraph.kind == "story" or len(paragraph.en_us.split()) <= 40, quest.id
 
 
 def test_the_book_is_written_as_ftb_quests_reads_it(repo: RepoPaths) -> None:
@@ -310,14 +313,10 @@ def test_texts_go_into_ftb_quests_lang_files(repo: RepoPaths) -> None:
     first = quests["First Steps"]
     texts = files[f"{LANG}/chapters/chapter_1.json5"]
     assert texts[f"quest.{first['id']}.quest_subtitle"] == "Where it all begins"
-    where = '{"translate":"quest.realmforge.where","with":[{"translate":"realm.realmforge.overworld.name"}]}'
-    assert texts[f"quest.{first['id']}.quest_desc"] == ["Realmforge is wide.", "", "Look around.", "", where]
+    assert texts[f"quest.{first['id']}.quest_desc"] == ["Realmforge is wide.", "", "Look around."]
     assert texts[f"task.{first['tasks'][0]['id']}.title"] == "I am ready"
-    # Without a description of its own, a quest's text is the generated block alone.
-    assert texts[f"quest.{quests['Stone Hunter']['id']}.quest_desc"] == [
-        where,
-        '{"translate":"quest.realmforge.level","with":[3]}',
-    ]
+    # Neither its realm nor its level is shown (ADR 0090), so a quest without a text has no description.
+    assert not texts.get(f"quest.{quests['Stone Hunter']['id']}.quest_desc")
     xp_title = files[f"{LANG}/reward.json5"][f"reward.{first['rewards'][0]['id']}.title"]
     assert json.loads(xp_title) == [
         {"translate": "ftbquests.reward.ftbquests.xp"},
@@ -513,6 +512,7 @@ def test_a_description_shows_the_players_own_key(repo: RepoPaths) -> None:
     lines = texts[f"quest.{quests_of(files)['First Steps']['id']}.quest_desc"]
     assert lines[0] == "Realmforge is wide."
     assert json.loads(lines[2]) == [
+        "",
         "Press ",
         {"keybind": "key.realmforge.spellbook"},
         ", then ",

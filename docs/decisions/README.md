@@ -101,6 +101,7 @@ Background: [vision](../vision.md) (the owner's goals) and [research notes](../r
 | [0087](0087-cast-time-and-cooldown-reduction-last-until-level-60.md) | Cast Time and Cooldown Reduction last until level 60 | Accepted |
 | [0088](0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md) | Other mods' ids come from a snapshot of the pack's jars (`rf ids pack`), not from a registry dump | Accepted (amends 0005) |
 | [0089](0089-nether-portals-stay-dark-and-the-cap-after-chapter-2-is-20.md) | Nether portals stay dark from v0.1.0 on, and the level cap after chapter 2 is 20 until chapter 3 exists | Accepted (amends 0025) |
+| [0090](0090-quests-colour-and-capitalize-their-words-by-kind.md) | Quests colour and capitalize their words by kind, and only a boss quest shows a level | Accepted (amends 0005) |
 
 ## Open questions (not decided)
 

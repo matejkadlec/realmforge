@@ -130,6 +130,22 @@ final class SpellbookPage {
         }
     }
 
+    /** The glow round a {@link #button} at this moment ({@link ButtonGlow}), drawn before it. */
+    static void buttonGlow(GuiGraphicsExtractor graphics, Area button, long millis) {
+        for (int distance = 1; distance <= ButtonGlow.REACH; distance++) {
+            int color = ButtonGlow.rim(distance, millis);
+            int left = button.x() - distance;
+            int top = button.y() - distance;
+            int right = button.right() + distance;
+            int bottom = button.bottom() + distance;
+            // Each side without its corners, which rounds the glow.
+            graphics.fill(left + distance, top, right - distance, top + 1, color);
+            graphics.fill(left + distance, bottom - 1, right - distance, bottom, color);
+            graphics.fill(left, top + distance, left + 1, bottom - distance, color);
+            graphics.fill(right - 1, top + distance, right, bottom - distance, color);
+        }
+    }
+
     /** A leather button with {@code label}, lighter under the mouse. */
     static void button(GuiGraphicsExtractor graphics, Lettering lettering, Area button, Component label,
             boolean hovered) {

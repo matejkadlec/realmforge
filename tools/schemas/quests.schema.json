@@ -542,53 +542,53 @@
       "title": "LocalizedText",
       "type": "object"
     },
-    "PlaceDef": {
+    "ParagraphDef": {
       "additionalProperties": false,
-      "description": "Where in its realm the quest sends the player: a structure, a biome, or a structure in a biome.",
+      "description": "One paragraph of a quest's description.",
       "properties": {
-        "biome": {
-          "anyOf": [
-            {
-              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
-              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "A biome (minecraft:worldgen/biome), e.g. minecraft:dripstone_caves.",
-          "title": "Biome"
+        "en_us": {
+          "description": "English (US). Required.",
+          "minLength": 1,
+          "title": "En Us",
+          "type": "string"
         },
-        "name": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LocalizedText"
-            },
-            {
-              "type": "null"
-            }
+        "kind": {
+          "default": "story",
+          "description": "story: the giver's voice. hint: one tutorial line apart from the story, which may name keys and windows. note: an aside in gray italics, like the subtitle, without coloured words.",
+          "enum": [
+            "story",
+            "hint",
+            "note"
           ],
-          "default": null,
-          "description": "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'. Required with a structure."
-        },
-        "structure": {
-          "anyOf": [
-            {
-              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
-              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "A world structure (minecraft:worldgen/structure), e.g. minecraft:trial_chambers.",
-          "title": "Structure"
+          "title": "Kind",
+          "type": "string"
         }
       },
+      "required": [
+        "en_us"
+      ],
+      "title": "ParagraphDef",
+      "type": "object"
+    },
+    "PlaceDef": {
+      "additionalProperties": false,
+      "description": "The structure in its realm the quest sends the player to, which titles its structure task.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/LocalizedText",
+          "description": "How the text names the structure, which has no name of its own in the game: 'the Trial Chambers'."
+        },
+        "structure": {
+          "description": "A world structure (minecraft:worldgen/structure), e.g. minecraft:trial_chambers.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Structure",
+          "type": "string"
+        }
+      },
+      "required": [
+        "structure",
+        "name"
+      ],
       "title": "PlaceDef",
       "type": "object"
     },
@@ -856,17 +856,6 @@
   "additionalProperties": false,
   "description": "A quest in the quest book: where it stands, what opens it, what completes it and what it gives.",
   "properties": {
-    "bring": {
-      "description": "With what: items the player should have with them.",
-      "items": {
-        "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
-        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
-        "type": "string"
-      },
-      "title": "Bring",
-      "type": "array",
-      "uniqueItems": true
-    },
     "buy": {
       "anyOf": [
         {
@@ -892,17 +881,6 @@
       "title": "Completes Chapter",
       "type": "boolean"
     },
-    "craft": {
-      "description": "With what: items the player crafts on the way; each needs a recipe (ours or vanilla).",
-      "items": {
-        "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
-        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
-        "type": "string"
-      },
-      "title": "Craft",
-      "type": "array",
-      "uniqueItems": true
-    },
     "dependencies": {
       "description": "Quests that must be completed before this one opens.",
       "items": {
@@ -916,12 +894,23 @@
       "uniqueItems": true
     },
     "description": {
-      "description": "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key mapping of content/texts/key.yaml.",
+      "description": "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key mapping of content/texts/key.yaml, {key:quests} the quest book's, and {level} the level of the quest's level task. The words of content/quest_words/ get their colours by themselves.",
       "items": {
-        "$ref": "#/$defs/LocalizedText"
+        "$ref": "#/$defs/ParagraphDef"
       },
       "title": "Description",
       "type": "array"
+    },
+    "equipment": {
+      "description": "Only for a boss quest: the gear a player should bring. The quest's text then ends with its recommended level and this equipment; no other quest shows either.",
+      "items": {
+        "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+        "type": "string"
+      },
+      "title": "Equipment",
+      "type": "array",
+      "uniqueItems": true
     },
     "hide_until_dependencies_complete": {
       "default": false,
@@ -963,7 +952,7 @@
         }
       ],
       "default": null,
-      "description": "With what: the recommended character level, within the realm's level band and at most the cap its chapter leaves. Required for an errand (any task but a checkmark, a level or a spell).",
+      "description": "The character level the quest is made for, within the realm's level band and at most the cap its chapter leaves: its XP counts by it, and the book shows it only for a boss quest (equipment). Required for an errand (any task but a checkmark, a level or a spell).",
       "title": "Level"
     },
     "optional": {
@@ -998,13 +987,22 @@
         }
       ],
       "default": null,
-      "description": "Where, more precisely: the structure or biome in the realm the quest sends to."
+      "description": "The structure in the realm the quest sends to, which titles its structure task."
+    },
+    "plain_words": {
+      "description": "Words of content/quest_words/ that this quest uses in their everyday sense ('fly into a rage'): they get no colour and may have any capitals.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Plain Words",
+      "type": "array"
     },
     "position": {
       "$ref": "#/$defs/PositionDef"
     },
     "realm": {
-      "description": "Where: the realm of content/realms/ the quest takes place in (overworld for the Overworld). Its mandatory quests are its non-optional quests of the same chapter (requires_mandatory).",
+      "description": "The realm of content/realms/ the quest takes place in (overworld for the Overworld), which the book does not show. Its mandatory quests are its non-optional quests of the same chapter (requires_mandatory).",
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9_]*$",
       "title": "Realm",

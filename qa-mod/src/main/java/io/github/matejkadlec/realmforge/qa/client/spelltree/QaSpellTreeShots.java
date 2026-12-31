@@ -5,6 +5,7 @@ import io.github.matejkadlec.realmforge.character.SpellTrees;
 import io.github.matejkadlec.realmforge.client.ClientConfig;
 import io.github.matejkadlec.realmforge.client.ClientConfig.TabNames;
 import io.github.matejkadlec.realmforge.client.hud.SpellBarHud;
+import io.github.matejkadlec.realmforge.client.input.SpellKeys;
 import io.github.matejkadlec.realmforge.client.screen.Area;
 import io.github.matejkadlec.realmforge.client.screen.CharacterCreationScreen;
 import io.github.matejkadlec.realmforge.client.screen.RealmforgeConfigScreen;
@@ -19,6 +20,7 @@ import io.github.matejkadlec.realmforge.spell.Spells;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.BooleanSupplier;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -40,7 +42,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Screenshots of the spellbook's two tabs for an agent (C5, RLM-333; RLM-700), and a run of the window's real path: with
  * the environment variable {@code REALMFORGE_QA_SPELL_TREE_SHOTS} set, the dev client creates a superflat world and a
- * Mage, so the window opens by itself, clicks Choose, plans points, takes one back and confirms them as a player would
+ * Mage, opens the window with its key, clicks Choose, plans points, takes one back and confirms them as a player would
  * (real clicks on the screen, real payloads to the server, RLM-699), closes it and casts Frostbolt for the HUD's spell
  * bar and cast bar with their icons (A1, RLM-642), repeats it with a Warrior for Bloodthirst's two arrows (rows open by
  * points spent, RLM-631) and lays out the spell bar, saves each state to
@@ -124,10 +126,10 @@ public final class QaSpellTreeShots {
         });
         then(() -> guiScale(minecraft, 3));
         then(() -> createWorld(minecraft));
-        // As for a player: the creation screen opens first, and its closing opens the window.
+        // As for a player: the creation screen opens first, and closes once the character exists.
         when(() -> minecraft.screen instanceof CharacterCreationScreen, () -> command(minecraft,
                 "qa character create realmforge:human realmforge:mage"));
-        // Creating the character opens the window by itself, on its Spell Tree tab.
+        when(() -> minecraft.screen == null && Characters.exists(minecraft.player), QaSpellTreeShots::pressSpellbookKey);
         when(() -> book(minecraft) != null, () -> hover(minecraft, SpellbookLayout.cell(0, 0)));
         then(() -> shot(minecraft, "1-new-mage"));
         // A specialization that comes later has no tree and no button.
@@ -193,7 +195,8 @@ public final class QaSpellTreeShots {
         });
         when(() -> minecraft.screen instanceof CharacterCreationScreen, () -> command(minecraft,
                 "qa character create realmforge:human realmforge:warrior"));
-        when(() -> book(minecraft) != null && Characters.exists(minecraft.player),
+        when(() -> minecraft.screen == null && Characters.exists(minecraft.player), QaSpellTreeShots::pressSpellbookKey);
+        when(() -> book(minecraft) != null,
                 () -> click(minecraft, SpellbookLayout.BUTTON));
         when(() -> SpellTrees.chosen(minecraft.player).isPresent(), () -> command(minecraft, "qa level 14"));
         // RLM-631: Slam 5 and Victory Rush 1 open row 2, Rend 3 and Charge 2 row 3; Bloodthirst needs Overpower and
@@ -315,6 +318,11 @@ public final class QaSpellTreeShots {
 
     private static void command(Minecraft minecraft, String command) {
         minecraft.player.connection.sendCommand(command);
+    }
+
+    /** The spellbook's key, as the player presses it: the window never opens by itself (RLM-718). */
+    private static void pressSpellbookKey() {
+        KeyMapping.click(SpellKeys.SPELLBOOK.get().getKey());
     }
 
     /** The open spellbook, or null while another screen is open. */

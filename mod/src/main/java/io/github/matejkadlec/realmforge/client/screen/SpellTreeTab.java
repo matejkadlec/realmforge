@@ -45,12 +45,12 @@ import org.lwjgl.glfw.GLFW;
  * lists its specializations and, below them, tells of the spell under the mouse; the right page is the tree of the
  * specialization picked on the left, from top to bottom as in WoW's talent window but with spells only.
  *
- * <p>Before a pick a playable tree has a Choose button. Afterwards a left click on a spell plans its next rank and a
- * right click takes the last planned one back ({@link SpellPlan}, RLM-699): the tree shows the plan at once, its ranks
- * in green, and the Confirm button, there only while something is planned, sends it whole. The plan lives as long as this
- * tab's window; nothing is spent without Confirm. The window only asks: {@link PickSpecializationPayload} and {@link
- * SpendSpellPointsPayload} go to the server, which checks them again, and the tab redraws from the synced state
- * ({@link SpellTreeView}).
+ * <p>Before a pick a playable tree has a Choose button, which glows ({@link ButtonGlow}). Afterwards a left click on a
+ * spell plans its next rank and a right click takes the last planned one back ({@link SpellPlan}, RLM-699): the tree
+ * shows the plan at once, its ranks in green, and the Confirm button, there only while something is planned, sends it
+ * whole. The plan lives as long as this tab's window; nothing is spent without Confirm. The window only asks: {@link
+ * PickSpecializationPayload} and {@link SpendSpellPointsPayload} go to the server, which checks them again, and the tab
+ * redraws from the synced state ({@link SpellTreeView}).
  *
  * <p>A spell's square is as big as the bar's and holds its rank in the bottom right corner, and its shade says what it is
  * ({@link SpellShade}; Matěj's playtest of 2026-11-04). Its tooltip has all of its lines and says what a click does
@@ -271,8 +271,20 @@ final class SpellTreeTab implements SpellbookTab {
         lettering.centered(graphics, Face.TEXT, Component.translatable(GeneratedTexts.GUI_SPELL_POINTS,
                 view.unspent()), middle, SpellbookLayout.POINTS,
                 view.unspent() > 0 ? SpellbookPage.RUBRIC : SpellbookPage.INK);
-        button(view, tree).ifPresent(label -> SpellbookPage.button(graphics, lettering, SpellbookLayout.BUTTON,
-                Component.translatable(label), SpellbookLayout.BUTTON.contains(mouseX, mouseY)));
+        button(view, tree).ifPresent(label -> {
+            boolean hovered = SpellbookLayout.BUTTON.contains(mouseX, mouseY);
+            // Choose glows until the mouse is on it: a new player has to find it (Matěj, 2026-12-31).
+            boolean glows = !view.picked() && !hovered;
+            long now = Util.getMillis();
+            if (glows) {
+                SpellbookPage.buttonGlow(graphics, SpellbookLayout.BUTTON, now);
+            }
+            SpellbookPage.button(graphics, lettering, SpellbookLayout.BUTTON, Component.translatable(label), hovered);
+            if (glows) {
+                Area face = SpellbookLayout.BUTTON;
+                graphics.fill(face.x() + 1, face.y() + 1, face.right() - 1, face.bottom() - 1, ButtonGlow.face(now));
+            }
+        });
     }
 
     /** The button under the tree: Choose before the pick, Confirm while something is planned, else none. */

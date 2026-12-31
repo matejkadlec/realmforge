@@ -55,6 +55,7 @@ from realmforge_tools.schema import (
     ParticleDef,
     QuestDef,
     QuestPageDef,
+    QuestWordsDef,
     RaceDef,
     RealmDef,
     RecipeOverrideDef,
@@ -219,6 +220,7 @@ class Content:
     chapters: tuple[Entry[ChapterDef], ...]
     quests: tuple[Entry[QuestDef], ...]
     quest_pages: tuple[Entry[QuestPageDef], ...]
+    quest_words: tuple[Entry[QuestWordsDef], ...]
     kill_xp_multipliers: tuple[Entry[KillXpMultiplierDef], ...]
     effects: tuple[Entry[EffectDef], ...]
     enchantments: tuple[Entry[EnchantmentDef], ...]
@@ -348,6 +350,7 @@ def load_content(
         chapters=by_id(loaded["chapters"]),
         quests=by_id(loaded["quests"]),
         quest_pages=by_id(loaded["quest_pages"]),
+        quest_words=by_id(loaded["quest_words"]),
         kill_xp_multipliers=by_id(loaded["kill_xp_multipliers"]),
         effects=by_id(loaded["effects"]),
         enchantments=by_id(loaded["enchantments"]),

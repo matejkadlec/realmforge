@@ -28,10 +28,11 @@ Our own tasks (Q1-2: a level, a dungeon, a spell) become advancements in the cor
 ``data/realmforge/advancement/quest/<quest>/<key>.json``, without a display, so no toast and no advancement screen
 entry. Each has one criterion of our triggers, and the quest's task is FTB Quests' advancement task on it, titled from
 data ("Reach level 5", "Complete Prisoner's Kingdom", "Cast Firebolt"). FTB Quests reads a title or a description line
-that is a JSON text component as one (``TextUtils#parseRawText``), so these titles and the description's generated
-"where, with what" block (Q1-3) are components that translate through our own texts (``content/texts/quest.yaml``) and
-the game's names of realms, items, biomes, dungeons and spells, and a paragraph that names a key (``{key:spellbook}``)
-is one that shows the player's own binding. A final boss quest's dependencies include its realm's
+that is a JSON text component as one (``TextUtils#parseRawText``), so these titles and the two lines
+that end a boss quest's text (its recommended level and equipment, ADR 0090) are components that translate through our
+own texts (``content/texts/quest.yaml``) and the game's names of items, dungeons and spells, and a paragraph that names a
+key (``{key:spellbook}``) is one that shows the player's own binding. The words of ``content/quest_words/`` get their
+colours in every description (``quest_words.py``). A final boss quest's dependencies include its realm's
 mandatory quests (``schema/quest.quest_dependencies``, RLM-367).
 
 The generator writes the book's quests (``Content.book_quests``), not the files' one to one: a quest's character XP
@@ -65,12 +66,15 @@ from realmforge_tools.generate.datapack import data_dir, translation_key
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
 from realmforge_tools.id_universe import load_pack, load_vanilla
 from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
+from realmforge_tools.quest_words import Part, QuestWords
 from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
     KEY_TEXT_GROUP,
+    LEVEL_PLACEHOLDER,
     OWN_TASKS,
+    PACK_KEYS,
     AdvancementRewardDef,
     AdvancementTaskDef,
     CheckmarkTaskDef,
@@ -81,6 +85,7 @@ from realmforge_tools.schema.quest import (
     KillTaskDef,
     LevelTaskDef,
     OwnTaskDef,
+    ParagraphDef,
     QuestDef,
     RewardDef,
     SpellTaskDef,
@@ -103,11 +108,12 @@ from realmforge_tools.schema.quest import (
     task_key,
 )
 from realmforge_tools.schema.quest_page import QuestPageDef, QuestPageGroupDef
+from realmforge_tools.schema.quest_words import WORD_COLORS
 from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.schema.spell import SELF, SpellDef
 from realmforge_tools.schema.text import text_key
 
-SOURCES = "content/quests/, content/quest_pages/ and content/chapters/"
+SOURCES = "content/quests/, content/quest_words/, content/quest_pages/ and content/chapters/"
 SAMPLE_SOURCES = "the sample book of tools/realmforge_tools/generate/quests.py (sample_book)"
 # Where the sample book lies in the QA mod's data, which a GameTest copies into a folder for FTB Quests to read.
 SAMPLE_BOOK_DIR = "sample_quest_book"
@@ -125,6 +131,8 @@ QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
 LEVEL_REACHED = f"{MOD_ID}:level_reached"
 DUNGEON_COMPLETED = f"{MOD_ID}:dungeon_completed"
 SPELL_CAST = f"{MOD_ID}:spell_cast"
+# The look of a note in a description, gray and italic, as FTB Quests draws a quest's subtitle.
+NOTE_CODES = "&7&o"
 # The one criterion of a task's advancement.
 CRITERION = "done"
 # The group of content/texts/ whose texts the generated titles and description lines use.
@@ -476,9 +484,10 @@ def castable_sample(spell: SpellDef) -> bool:
 
 
 class _Names:
-    """Text components that name things through the game's own translations."""
+    """Text components that name things through the game's own translations, and the words with a colour."""
 
     def __init__(self, content: Content, paths: RepoPaths) -> None:
+        self.words = QuestWords(content)
         self._items = {entry.model.id for entry in content.items}
         self._blocks = {entry.model.id for entry in content.blocks}
         self._paths = paths
@@ -546,29 +555,14 @@ def _registry_name(registry: str, entry: str) -> str:
     return translation_key(registry, entry.split(":", 1)[1], "name")
 
 
-def where_with_what(quest: QuestDef, names: _Names) -> list[dict[str, Any]]:
-    """The quest's generated "where, with what" lines (Q1-3): its realm and place, its recommended level, and the items
-    to bring and to craft."""
-    realm = _translate(_registry_name("realm", f"{MOD_ID}:{quest.realm}"))
-    lines: list[dict[str, Any]] = []
-    place = quest.place
-    if place is None:
-        lines.append(_text("where", realm))
-    else:
-        biome = None if place.biome is None else _translate(f"biome.{place.biome.replace(':', '.', 1)}")
-        if place.name is None:
-            spot: dict[str, Any] | None = biome
-        else:
-            structure = {"text": place.name.en_us}
-            spot = structure if biome is None else _text("structure_in_biome", structure, biome)
-        lines.append(_text("where_place", realm, spot))
-    if quest.level is not None:
-        lines.append(_text("level", quest.level))
-    if quest.bring:
-        lines.append(_text("bring", _listed([names.item(item) for item in quest.bring])))
-    if quest.craft:
-        lines.append(_text("craft", _listed([names.item(item) for item in quest.craft])))
-    return lines
+def boss_lines(quest: QuestDef, names: _Names) -> list[dict[str, Any]]:
+    """What a boss quest's text ends with, and no other quest's (ADR 0090): its recommended level and equipment."""
+    if not quest.equipment:
+        return []
+    return [
+        _text("level", quest.level),
+        _text("equipment", _listed([names.item(item) for item in quest.equipment])),
+    ]
 
 
 def purchase_lines(quest: QuestDef) -> list[dict[str, Any]]:
@@ -720,19 +714,31 @@ def xp_command(reward: XpRewardDef) -> str:
     return f"/realmforge xp quest {{p}} {reward.amount} {reward.level}"
 
 
-def _paragraph(text: str) -> str:
-    """A paragraph of a description: as written, or, when it names a key ({key:spellbook}), a text component whose
-    keybind parts show the player's own binding (``TextUtils#parseRawText`` reads a line that is a JSON array as one)."""
-    # split with one group: the texts at the even places, the keys' names at the odd ones. The first text, empty or
-    # not, is the parent of the rest and has no style.
-    parts = KEY_PLACEHOLDER.split(text)
-    if len(parts) == 1:
-        return text
-    component = [
-        {"keybind": text_key(KEY_TEXT_GROUP, part)} if i % 2 else part
-        for i, part in enumerate(parts)
-        if i == 0 or part
-    ]
+def _paragraph(paragraph: ParagraphDef, quest: QuestDef, words: QuestWords) -> str:
+    """A paragraph of a description with its words in their colours (``quest_words.py``) and its level filled in.
+
+    Without a key it is plain text with Minecraft's colour codes (``&aMaren Vell&r``), which FTB Quests reads. With a key
+    ({key:spellbook}) it is a text component whose keybind parts show the player's own binding
+    (``TextUtils#parseRawText`` reads a line that is a JSON array as one). A note is gray and italic as a whole, so its
+    words keep that colour."""
+    text = paragraph.en_us.replace(LEVEL_PLACEHOLDER, str(quest.level_task_level()))
+    note = paragraph.kind == "note"
+    parts = [Part(text, None)] if note else words.parts(text, quest.plain_words)
+    if KEY_PLACEHOLDER.search(text) is None:
+        coloured = "".join(
+            part.text if part.color is None else f"{WORD_COLORS[part.color]}{part.text}&r" for part in parts
+        )
+        return f"{NOTE_CODES}{coloured}" if note else coloured
+    # The first element is the parent of the rest, which take its style: empty for a story, the note's look for a note.
+    component: list[Any] = [{"text": "", "color": "gray", "italic": True} if note else ""]
+    for part in parts:
+        style = {} if part.color is None else {"color": part.color}
+        # split with one group: the texts at the even places, the keys' names at the odd ones.
+        for i, piece in enumerate(KEY_PLACEHOLDER.split(part.text)):
+            if i % 2:
+                component.append({"keybind": PACK_KEYS.get(piece) or text_key(KEY_TEXT_GROUP, piece)} | style)
+            elif piece:
+                component.append({"text": piece} | style if style else piece)
     return json.dumps(component, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -744,8 +750,8 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
     # One line per paragraph, an empty line between two paragraphs, then the generated block.
     lines: list[str] = []
     for paragraph in quest.description:
-        lines += [*([""] if lines else []), _paragraph(paragraph.en_us)]
-    generated = purchase_lines(quest) if quest.buy is not None else where_with_what(quest, names)
+        lines += [*([""] if lines else []), _paragraph(paragraph, quest, names.words)]
+    generated = purchase_lines(quest) if quest.buy is not None else boss_lines(quest, names)
     if generated:
         lines += [*([""] if lines else []), *(_component(line) for line in generated)]
     texts[_translation_key("quest", key, "quest_desc")] = lines
@@ -757,7 +763,7 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
             texts[title_key] = _component(task_title(task))
         elif isinstance(task, StructureTaskDef):
             # FTB Quests' own title would show the raw id. The schema wants the place's name when there is no title.
-            assert quest.place is not None and quest.place.name is not None
+            assert quest.place is not None
             texts[title_key] = _component(_text("task_structure", {"text": quest.place.name.en_us}))
     return texts
 

@@ -3,9 +3,6 @@
 // Change the content or the generator, then run: uv run rf gen
 {
   "quest.4EF7DFB6DE070C81.title": "Sample Mine",
-  "quest.4EF7DFB6DE070C81.quest_desc": [
-    "{\"translate\":\"quest.realmforge.where_place\",\"with\":[{\"translate\":\"realm.realmforge.overworld.name\"},{\"text\":\"a mineshaft\"}]}",
-    "{\"translate\":\"quest.realmforge.level\",\"with\":[5]}"
-  ],
+  "quest.4EF7DFB6DE070C81.quest_desc": [],
   "task.479EDC32D16782A6.title": "{\"translate\":\"quest.realmforge.task_structure\",\"with\":[{\"text\":\"a mineshaft\"}]}"
 }

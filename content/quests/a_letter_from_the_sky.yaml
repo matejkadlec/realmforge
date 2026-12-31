@@ -13,6 +13,10 @@ description:
       My name is Maren Vell. I keep the archive of the Wayfarers' Lodge, in Skyhearth, which you have probably never
       heard of. Few have.
   - {en_us: "Keep the mirror close: my words will reach you through it."}
+  # Matěj, 2026-12-31: the Quest Book comes with the character, and most players don't know the key.
+  - kind: note
+    en_us: >-
+      Note that you don't need the Quest Book to open Quests, you can always use the keybind ({key:quests}).
 icon: minecraft:paper
 position: {x: 0, y: 0}
 tasks:

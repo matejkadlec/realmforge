@@ -5,6 +5,8 @@ import io.github.matejkadlec.realmforge.stats.CharacterStats;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -16,11 +18,17 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * only offers valid choices, but the server checks every request again: the player has no character yet, the race and
  * the class exist, and the race allows the class. Then it sets the {@code character} attachment, brings the level and
  * level cap up to date ({@link Leveling}), teaches the racial spell with a chat line ({@link RacialSpells}, C4),
- * reminds the player to pick a specialization, whose first spell is the class's first spell ({@link SpellTrees}, C5),
- * recomputes the stats (race and class modifiers), refills health to the new maximum and gives the class's starting
- * kit with the player's first character only ({@link CharacterAttachments#STARTING_KIT}).
+ * recomputes the stats (race and class modifiers), refills health to the new maximum, gives the class's starting
+ * kit with the player's first character only ({@link CharacterAttachments#STARTING_KIT}) and the Quest Book to a player
+ * who has none. The first quests, not a chat line, tell a new player to pick a specialization (Matěj, 2026-12-31).
  */
 public final class CharacterCreation {
+    /**
+     * FTB Quests' item that opens the quest book, which has a key too, but a new player does not know it (Matěj,
+     * 2026-12-31, RLM-718). Named by its id, since the core mod also runs without the pack.
+     */
+    public static final Identifier QUEST_BOOK = Identifier.fromNamespaceAndPath("ftbquests", "book");
+
     private CharacterCreation() {
     }
 
@@ -88,7 +96,6 @@ public final class CharacterCreation {
         player.setData(CharacterAttachments.CHARACTER, current.create(race, playerClass));
         Leveling.update(player, false);
         RacialSpells.teach(player);
-        SpellTrees.remindToPick(player);
         CharacterStats.recompute(player);
         player.setHealth(player.getMaxHealth());
         // The starting kit comes with the player's first character only (Matěj, 2026-10-30).
@@ -100,9 +107,19 @@ public final class CharacterCreation {
             }
             player.setData(CharacterAttachments.STARTING_KIT, true);
         }
+        giveQuestBook(player);
         Realmforge.LOGGER.info("{} created a character: {} {}", player.getPlainTextName(), race.identifier(),
                 playerClass.identifier());
         return result;
+    }
+
+    /** The Quest Book, with every character but never a second one, where the pack brings it. */
+    private static void giveQuestBook(ServerPlayer player) {
+        BuiltInRegistries.ITEM.getOptional(QUEST_BOOK).ifPresent(book -> {
+            if (player.getInventory().countItem(book) == 0) {
+                give(player, new ItemStack(book));
+            }
+        });
     }
 
     /** Into the inventory, or dropped at the player's feet for them alone when it is full, as {@code /give} does. */

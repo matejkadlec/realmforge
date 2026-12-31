@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+# Matěj, 2026-12-31: the Spellbook and the word "Spell" are aqua, and so is everything that belongs to them.
+id: spells
+order: 4
+color: aqua
+about: "Do you cast it, or find it in the Spellbook? A spell, its window, its points, what it costs."
+names_from: [spells]
+words:
+  - Spellbook
+  - Spell Bar
+  - Spell Tree
+  - Spell Point
+  - Spell
+  - Mana
+  - Rage

@@ -641,11 +641,8 @@ public final class GeneratedTexts {
     /** {@code message.realmforge.xp_gained} from {@code content/texts/message.yaml}: "+%1$s XP" */
     public static final String MESSAGE_XP_GAINED = "message.realmforge.xp_gained";
 
-    /** {@code quest.realmforge.bring} from {@code content/texts/quest.yaml}: "Bring: %1$s" */
-    public static final String QUEST_BRING = "quest.realmforge.bring";
-
-    /** {@code quest.realmforge.craft} from {@code content/texts/quest.yaml}: "Craft: %1$s" */
-    public static final String QUEST_CRAFT = "quest.realmforge.craft";
+    /** {@code quest.realmforge.equipment} from {@code content/texts/quest.yaml}: "Recommended equipment: %1$s" */
+    public static final String QUEST_EQUIPMENT = "quest.realmforge.equipment";
 
     /** {@code quest.realmforge.level} from {@code content/texts/quest.yaml}: "Recommended level: %1$s" */
     public static final String QUEST_LEVEL = "quest.realmforge.level";
@@ -653,13 +650,10 @@ public final class GeneratedTexts {
     /** {@code quest.realmforge.purchase} from {@code content/texts/quest.yaml}: "Purchase %1$s of %2$s" */
     public static final String QUEST_PURCHASE = "quest.realmforge.purchase";
 
-    /** {@code quest.realmforge.structure_in_biome} from {@code content/texts/quest.yaml}: "%1$s in %2$s" */
-    public static final String QUEST_STRUCTURE_IN_BIOME = "quest.realmforge.structure_in_biome";
-
     /** {@code quest.realmforge.task_any_dungeon} from {@code content/texts/quest.yaml}: "Complete a dungeon" */
     public static final String QUEST_TASK_ANY_DUNGEON = "quest.realmforge.task_any_dungeon";
 
-    /** {@code quest.realmforge.task_any_spell} from {@code content/texts/quest.yaml}: "Cast a spell" */
+    /** {@code quest.realmforge.task_any_spell} from {@code content/texts/quest.yaml}: "Cast a Spell" */
     public static final String QUEST_TASK_ANY_SPELL = "quest.realmforge.task_any_spell";
 
     /** {@code quest.realmforge.task_dungeon} from {@code content/texts/quest.yaml}: "Complete %1$s" */
@@ -673,12 +667,6 @@ public final class GeneratedTexts {
 
     /** {@code quest.realmforge.task_structure} from {@code content/texts/quest.yaml}: "Visit %1$s" */
     public static final String QUEST_TASK_STRUCTURE = "quest.realmforge.task_structure";
-
-    /** {@code quest.realmforge.where} from {@code content/texts/quest.yaml}: "Where: %1$s" */
-    public static final String QUEST_WHERE = "quest.realmforge.where";
-
-    /** {@code quest.realmforge.where_place} from {@code content/texts/quest.yaml}: "Where: %1$s, %2$s" */
-    public static final String QUEST_WHERE_PLACE = "quest.realmforge.where_place";
 
     /** {@code resource.realmforge.mana} from {@code content/texts/resource.yaml}: "Mana" */
     public static final String RESOURCE_MANA = "resource.realmforge.mana";

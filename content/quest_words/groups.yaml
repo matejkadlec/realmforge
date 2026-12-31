@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+# Matěj, 2026-12-31: races, classes and teams are yellow, and so is a specialization, a part of its class. "Lodge" alone
+# is the Wayfarers' Lodge under its short name, so it keeps the team's colour; the place it lives in is Skyhearth.
+id: groups
+order: 2
+color: yellow
+about: "Which group is it? A team, a people, a race, a class or a specialization."
+names_from: [races, classes, specializations]
+words:
+  - Wayfarers' Lodge
+  - Lodge
+  - Ithari
+  - Gatewright
+  - Cairnfolk
+  - Race
+  - Class
+  - Specialization

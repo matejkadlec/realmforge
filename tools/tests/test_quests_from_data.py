@@ -1,9 +1,9 @@
-"""content/quests/: our own quest tasks (Q1-2) and the quests' where, how and with what (Q1-3), architecture 16.
+"""content/quests/: our own quest tasks (Q1-2) and what a quest's data says about it (Q1-3), architecture 16.
 
 Our tasks (a level, a dungeon, a spell) become advancements without a display in the core mod's data, completed by our
 triggers, which FTB Quests' advancement task reads (ADR 0006). Every quest names its realm, an errand its recommended
-level within the realm's band, and the generator adds a "where, with what" block to its description; a realm's final
-boss quest waits for every mandatory quest of its realm in its chapter (RLM-367).
+level within the realm's band; the book shows a level only for a boss quest, with its equipment (ADR 0090). A realm's
+final boss quest waits for every mandatory quest of its realm in its chapter (RLM-367).
 """
 
 from __future__ import annotations
@@ -102,6 +102,7 @@ tasks:
   - type: kill
     entity: minecraft:zombie
 level: 18
+equipment: [minecraft:iron_sword]
 """,
     "home_again": """\
 id: home_again
@@ -116,7 +117,7 @@ tasks:
 """,
 }
 
-# A quest that says where and with what in full: a structure in a biome, the items to bring and to craft.
+# A boss quest with all a quest's data can say: a structure and its name, the level and the equipment to bring.
 WELL_EQUIPPED = """\
 id: well_equipped
 chapter: chapter_1
@@ -126,10 +127,8 @@ position: {x: 0, y: -2}
 place:
   structure: minecraft:trial_chambers
   name: {en_us: the Trial Chambers}
-  biome: minecraft:dripstone_caves
 level: 9
-bring: [minecraft:iron_pickaxe, minecraft:torch, minecraft:wheat]
-craft: [realmforge:arcane_silk, minecraft:iron_ingot]
+equipment: [minecraft:iron_pickaxe, minecraft:torch, minecraft:wheat]
 tasks:
   - type: item
     item: minecraft:copper_ingot
@@ -226,8 +225,8 @@ def test_every_text_our_titles_use_exists(repo: RepoPaths) -> None:
         "task_any_dungeon",
         "task_spell",
         "task_any_spell",
-        "where",
         "level",
+        "equipment",
     ):
         assert f"quest.realmforge.{name}" in lang
     assert lang["stat.realmforge.dungeons_completed"] == "Dungeons Completed"
@@ -313,31 +312,19 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
     assert f'new TaskExpectation("{dimension}", "dimension", "")' in expectations
 
 
-# ---- Where, how and with what (Q1-3) ----
+# ---- A quest's level, place and equipment (Q1-3, ADR 0090) ----
 
 
-def test_a_quest_says_where_and_with_what(repo: RepoPaths) -> None:
+def test_a_boss_quest_ends_with_its_level_and_equipment(repo: RepoPaths) -> None:
     add_quests(repo, FIRST, SECOND, LAST, WELL_EQUIPPED)
     files = book(repo)
-    quest = quests_of(files)["Well Equipped"]
-    lines = files[f"{LANG}/chapters/chapter_1.json5"][f"quest.{quest['id']}.quest_desc"]
+    quests = quests_of(files)
+    texts = files[f"{LANG}/chapters/chapter_1.json5"]
+    lines = texts[f"quest.{quests['Well Equipped']['id']}.quest_desc"]
     assert [json.loads(line) for line in lines] == [
-        {
-            "translate": "quest.realmforge.where_place",
-            "with": [
-                {"translate": "realm.realmforge.overworld.name"},
-                {
-                    "translate": "quest.realmforge.structure_in_biome",
-                    "with": [
-                        {"text": "the Trial Chambers"},
-                        {"translate": "biome.minecraft.dripstone_caves"},
-                    ],
-                },
-            ],
-        },
         {"translate": "quest.realmforge.level", "with": [9]},
         {
-            "translate": "quest.realmforge.bring",
+            "translate": "quest.realmforge.equipment",
             "with": [
                 [
                     "",
@@ -350,36 +337,11 @@ def test_a_quest_says_where_and_with_what(repo: RepoPaths) -> None:
                 ]
             ],
         },
-        {
-            "translate": "quest.realmforge.craft",
-            "with": [
-                [
-                    "",
-                    {"translate": "item.realmforge.arcane_silk"},
-                    ", ",
-                    {"translate": "item.minecraft.iron_ingot"},
-                ]
-            ],
-        },
     ]
     # FTB Quests reads a line that is a JSON object as a text component: one line, no line breaks.
     assert all(line.startswith("{") and line.endswith("}") and "\n" not in line for line in lines)
-
-
-def test_a_place_may_be_a_biome_alone(repo: RepoPaths) -> None:
-    add_quests(
-        repo,
-        FIRST,
-        SECOND,
-        LAST,
-        WELL_EQUIPPED.replace(
-            "  structure: minecraft:trial_chambers\n  name: {en_us: the Trial Chambers}\n", ""
-        ),
-    )
-    files = book(repo)
-    quest = quests_of(files)["Well Equipped"]
-    first = json.loads(files[f"{LANG}/chapters/chapter_1.json5"][f"quest.{quest['id']}.quest_desc"][0])
-    assert first["with"][1] == {"translate": "biome.minecraft.dripstone_caves"}
+    # Every other quest shows neither: a quest with a level and no text has no description.
+    assert not texts.get(f"quest.{quests['Stone Hunter']['id']}.quest_desc")
 
 
 @pytest.mark.parametrize(
@@ -388,26 +350,21 @@ def test_a_place_may_be_a_biome_alone(repo: RepoPaths) -> None:
         (lambda q: q.replace("level: 9\n", ""), "its item task sends the player somewhere"),
         (lambda q: q.replace("realm: overworld", "realm: skyhearth"), "unknown realm 'skyhearth'"),
         (lambda q: q.replace("level: 9", "level: 19"), "above chapter_1's cap once completed, 18"),
-        (
-            lambda q: q.replace("  biome: minecraft:dripstone_caves\n", "").replace(
-                "  structure: minecraft:trial_chambers\n  name: {en_us: the Trial Chambers}\n", "  {}\n"
-            ),
-            "a place names a structure, a biome or both",
-        ),
-        (lambda q: q.replace("  name: {en_us: the Trial Chambers}\n", ""), "a structure needs its name"),
+        (lambda q: q.replace("  name: {en_us: the Trial Chambers}\n", ""), "place.name: Field required"),
         (
             lambda q: q.replace("minecraft:trial_chambers", "minecraft:trial_chamber"),
             "place.structure: unknown id 'minecraft:trial_chamber'",
         ),
-        (lambda q: q.replace("minecraft:dripstone_caves", "minecraft:drip_caves"), "place.biome: unknown id"),
-        (lambda q: q.replace("minecraft:torch,", "minecraft:torches,"), "bring.1: unknown id"),
+        (lambda q: q.replace("minecraft:torch,", "minecraft:torches,"), "equipment.1: unknown id"),
         (
-            lambda q: q.replace("minecraft:iron_ingot]", "minecraft:ender_pearl]"),
-            "craft.1: no recipe makes minecraft:ender_pearl",
+            lambda q: q.replace("level: 9\n", "").replace(
+                "  - type: item\n    item: minecraft:copper_ingot\n", "  - type: checkmark\n"
+            ),
+            "a boss quest shows its equipment with its recommended level",
         ),
         (
-            lambda q: q.replace("realmforge:arcane_silk", "realmforge:undervault_signet"),
-            "craft.0: no recipe makes",
+            lambda q: q.replace("equipment: [", "requires_mandatory: true\n# ["),
+            "a realm's final boss quest names the equipment",
         ),
         (lambda q: q.replace("Well Equipped", "Well Equipped at Level 9"), "title types a level by hand"),
         (
@@ -425,12 +382,12 @@ def test_a_place_may_be_a_biome_alone(repo: RepoPaths) -> None:
             "tasks.0.title types a level by hand",
         ),
         (
-            lambda q: q.replace("bring: [minecraft:iron_pickaxe,", "bring: [minecraft:torch,"),
+            lambda q: q.replace("equipment: [minecraft:iron_pickaxe,", "equipment: [minecraft:torch,"),
             "duplicate entries",
         ),
     ],
 )
-def test_validation_refuses_a_quest_without_where_or_with_what(
+def test_validation_refuses_a_broken_level_place_or_equipment(
     repo: RepoPaths, change: Any, expected: str
 ) -> None:
     add_quests(repo, FIRST, SECOND, LAST, change(WELL_EQUIPPED))

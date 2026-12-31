@@ -21,6 +21,7 @@ from realmforge_tools.content import Content, Entry, RoomEntry, SetPieceEntry, l
 from realmforge_tools.id_universe import NEOFORGE_ATTRIBUTES, IdUniverse, load_pack, load_vanilla
 from realmforge_tools.problems import Problem, ValidationFailed
 from realmforge_tools.project import MOD_ID, RepoPaths
+from realmforge_tools.quest_words import QuestWords
 from realmforge_tools.rooms.cache import universe_digest
 from realmforge_tools.rooms.check import (
     ENTRANCE_MARKER,
@@ -81,7 +82,6 @@ from realmforge_tools.schema.dungeon import (
     WALL_HEIGHT,
     WALL_WIDTH,
     DungeonTypeDef,
-    instance_biome_id,
     room_role,
 )
 from realmforge_tools.schema.effect import PeriodicDef, StacksDef, effect_id
@@ -102,6 +102,7 @@ from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
     KEY_TEXT_GROUP,
+    PACK_KEYS,
     PURCHASE_SPACING,
     AdvancementRewardDef,
     AdvancementTaskDef,
@@ -180,7 +181,6 @@ from realmforge_tools.sound import art as sound_art
 ITEM_REGISTRY = "minecraft:item"
 # The text group whose entries name our worldgen biomes: biome.realmforge.<path>, the key the game and the quest book
 # translate a biome with.
-BIOME_TEXT_GROUP = "biome"
 # The most a vanilla item stacks to; ours say their own (ItemDef.max_stack_size).
 VANILLA_MAX_STACK = 64
 BLOCK_REGISTRY = "minecraft:block"
@@ -218,7 +218,8 @@ SPELL_REGISTRY = f"{MOD_ID}:spell"
 CUSTOM_STAT_REGISTRY = "minecraft:custom_stat"
 LOOT_TABLE_REGISTRY = "minecraft:loot_table"
 RECIPE_REGISTRY = "minecraft:recipe"
-BIOME_REGISTRY = "minecraft:worldgen/biome"
+# The group of content/texts/ with the quest book's generated texts.
+QUEST_TEXT_GROUP = "quest"
 ENCHANTMENT_REGISTRY = "minecraft:enchantment"
 # Vanilla Overworld's height (net.minecraft.world.level.dimension.DimensionType, minecraft:overworld): its lowest y and
 # the number of blocks above it, for Overworld's arrival heights.
@@ -392,6 +393,7 @@ def validate_content(
     problems += _check_chapters(content)
     problems += _check_quest_pages(content, universe)
     problems += _check_quests(content, universe)
+    problems += _check_quest_words(content)
     problems += _check_leveling_curves(content)
     problems += _check_kill_xp_multipliers(content, universe)
     problems += _check_enchantments(content, universe)
@@ -3449,15 +3451,16 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
             problems.append(
                 Problem(entry.source, "realm", f"unknown realm {quest.realm!r} (content/realms/)")
             )
-        problems += _quest_where_and_with_what(entry.source, quest, content, universe)
+        problems += _quest_place_level_and_equipment(entry.source, quest, content, universe)
         for i, paragraph in enumerate(quest.description):
             for key in dict.fromkeys(KEY_PLACEHOLDER.findall(paragraph.en_us)):
-                if key not in key_texts:
+                if key not in key_texts and key not in PACK_KEYS:
                     problems.append(
                         Problem(
                             entry.source,
                             f"description.{i}",
-                            f"unknown key {{key:{key}}}: {key} is no key of content/texts/{KEY_TEXT_GROUP}.yaml",
+                            f"unknown key {{key:{key}}}: {key} is no key of content/texts/{KEY_TEXT_GROUP}.yaml "
+                            f"or of the pack ({', '.join(PACK_KEYS)})",
                         )
                     )
         for i, dependency in enumerate(quest.dependencies):
@@ -3574,6 +3577,53 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
     return problems
 
 
+def _check_quest_words(content: Content) -> list[Problem]:
+    """The kinds of quest words (ADR 0090) differ in order, colour and words, and every text of the quest book, the
+    generated ones' too, writes their words in their own capitals."""
+    problems: list[Problem] = []
+    owners: dict[tuple[str, object], str] = {}
+    for entry in content.quest_words:
+        kind = entry.model
+        keys: list[tuple[str, object]] = [("order", kind.order), ("color", kind.color)]
+        keys += [("words", word.lower()) for word in kind.words]
+        for field, value in keys:
+            if (field, value) in owners:
+                other = owners[(field, value)]
+                problems.append(Problem(entry.source, field, f"{value} belongs to {other} already"))
+            owners.setdefault((field, value), kind.id)
+    words = QuestWords(content)
+    texts: list[tuple[str, str, str, list[str]]] = []  # source, field, text, plain words
+    for quest_entry in content.quests:
+        quest = quest_entry.model
+        plain = quest.plain_words
+        texts += [(quest_entry.source, field, text.en_us, plain) for field, text in quest.texts()]
+        problems += [
+            Problem(quest_entry.source, "plain_words", f"{word!r} is no word of content/quest_words/")
+            for word in plain
+            if not words.knows(word)
+        ]
+    for page in content.quest_pages:
+        texts.append((page.source, "title", page.model.title.en_us, []))
+        if page.model.subtitle is not None:
+            texts.append((page.source, "subtitle", page.model.subtitle.en_us, []))
+    for group in content.texts:
+        if group.model.id == QUEST_TEXT_GROUP:
+            texts += [
+                (group.source, f"texts.{name}", text.en_us, []) for name, text in group.model.texts.items()
+            ]
+    for source, field, text, plain in texts:
+        for written, right in words.wrong_capitals(text, plain):
+            problems.append(
+                Problem(
+                    source,
+                    field,
+                    f"write {right!r}, not {written!r} (content/quest_words/), or name it in the quest's plain_words "
+                    "if it is meant as an everyday word",
+                )
+            )
+    return problems
+
+
 def _buy_quest_problems(
     source: str, quest: QuestDef, content: Content, universe: IdUniverse, quest_ids: set[str]
 ) -> list[Problem]:
@@ -3657,43 +3707,18 @@ def _check_signet_sources(content: Content) -> list[Problem]:
     return problems
 
 
-def _quest_where_and_with_what(
+def _quest_place_level_and_equipment(
     source: str, quest: QuestDef, content: Content, universe: IdUniverse
 ) -> list[Problem]:
-    """Where and with what (Q1-3): the place and the items exist, every item to craft has a recipe, and the
-    recommended level lies in the realm's level band and below the cap the quest's chapter leaves."""
+    """The place's structure and a boss quest's equipment exist, and the level lies in the realm's level band and below
+    the cap the quest's chapter leaves."""
     problems: list[Problem] = []
-    if quest.place is not None:
-        for field, id_, registry in (
-            ("structure", quest.place.structure, WORLDGEN_STRUCTURE_REGISTRY),
-            ("biome", quest.place.biome, BIOME_REGISTRY),
-        ):
-            if id_ is not None and not universe.contains(registry, id_):
-                problems.append(Problem(source, f"place.{field}", _unknown(id_, registry, universe)))
-        biome = quest.place.biome
-        if biome is not None and biome.startswith(f"{MOD_ID}:") and biome not in _named_biomes(content):
-            problems.append(
-                Problem(
-                    source,
-                    "place.biome",
-                    f"{biome} has no name, so the quest's Where line would show the raw key "
-                    f"biome.{biome.replace(':', '.', 1)}: give it one in content/texts/{BIOME_TEXT_GROUP}.yaml "
-                    f"({biome.split(':', 1)[1]}), or name the place by its structure",
-                )
-            )
-    for field, items in (("bring", quest.bring), ("craft", quest.craft)):
-        for i, item in enumerate(items):
-            if not universe.contains(ITEM_REGISTRY, item):
-                problems.append(Problem(source, f"{field}.{i}", _unknown(item, ITEM_REGISTRY, universe)))
-            elif field == "craft" and not _has_recipe(item, content, universe):
-                problems.append(
-                    Problem(
-                        source,
-                        f"craft.{i}",
-                        f"no recipe makes {item}: name an item with a recipe (content/items/, content/blocks/, "
-                        "content/recipes/ or vanilla's)",
-                    )
-                )
+    if quest.place is not None and not universe.contains(WORLDGEN_STRUCTURE_REGISTRY, quest.place.structure):
+        message = _unknown(quest.place.structure, WORLDGEN_STRUCTURE_REGISTRY, universe)
+        problems.append(Problem(source, "place.structure", message))
+    for i, item in enumerate(quest.equipment):
+        if not universe.contains(ITEM_REGISTRY, item):
+            problems.append(Problem(source, f"equipment.{i}", _unknown(item, ITEM_REGISTRY, universe)))
     if quest.level is not None:
         realm = next((entry.model for entry in content.realms if entry.model.id == quest.realm), None)
         if (
@@ -3719,39 +3744,6 @@ def _quest_where_and_with_what(
                 )
             )
     return problems
-
-
-def _named_biomes(content: Content) -> set[str]:
-    """Our biomes that have a name in the lang file (``biome.realmforge.<path>``): a dungeon type's instance biome,
-    named after the dungeon (generate/instance_biomes.py), and the entries of the text group ``biome``. A worldgen
-    biome of content/worldgen/ is raw JSON and brings no name of its own (RLM-472)."""
-    named = {f"{MOD_ID}:{instance_biome_id(entry.model.id)}" for entry in content.dungeons}
-    for group in content.texts:
-        if group.model.id == BIOME_TEXT_GROUP:
-            named |= {f"{MOD_ID}:{name}" for name in group.model.texts}
-    return named
-
-
-def _has_recipe(item: str, content: Content, universe: IdUniverse) -> bool:
-    """Whether a recipe makes the item: our item's or block's own recipe, a stone's Bricks family, a content/recipes/ override's result, or a
-    vanilla recipe named after it: the item's own id (``minecraft:iron_pickaxe``), ``<item>_from_...``
-    (``minecraft:iron_ingot_from_smelting_iron_ore``) or ``<item>_smithing``, the smithing table's upgrade
-    (``minecraft:netherite_sword_smithing``, the only recipe of every netherite tool and armor piece; RLM-472)."""
-    namespace, path = item.split(":", 1)
-    if namespace == MOD_ID:
-        return any(
-            entry.model.id == path
-            and (entry.model.recipe is not None or isinstance(entry.model, FamilyBlockDef))
-            for entry in (*content.items, *content.blocks)
-        )
-    if any(entry.model.result == item for entry in content.recipes):
-        return True
-    recipes = universe.registries.get(RECIPE_REGISTRY, set())
-    return (
-        item in recipes
-        or f"{item}_smithing" in recipes
-        or any(recipe.startswith(f"{item}_from_") for recipe in recipes)
-    )
 
 
 def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniverse) -> list[Problem]:

@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.client.input;
 
 import io.github.matejkadlec.realmforge.Realmforge;
+import io.github.matejkadlec.realmforge.character.Characters;
 import io.github.matejkadlec.realmforge.client.screen.SpellbookScreen;
 import io.github.matejkadlec.realmforge.generated.GeneratedTexts;
 import io.github.matejkadlec.realmforge.spell.Spellbook;
@@ -84,7 +85,9 @@ public final class SpellKeys {
         Minecraft minecraft = Minecraft.getInstance();
         while (SPELLBOOK.get().consumeClick()) {
             if (minecraft.screen == null && minecraft.player != null) {
-                minecraft.setScreen(new SpellbookScreen());
+                // Without a specialization the Spell Tree tab comes first, whatever tab the window showed last.
+                boolean picked = Characters.data(minecraft.player).specialization().isPresent();
+                minecraft.setScreen(picked ? new SpellbookScreen() : SpellbookScreen.onSpellTree());
             }
         }
     }

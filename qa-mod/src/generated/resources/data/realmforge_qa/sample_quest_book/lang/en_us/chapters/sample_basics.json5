@@ -3,10 +3,7 @@
 // Change the content or the generator, then run: uv run rf gen
 {
   "quest.1D61861B7CFBEFD5.title": "Sample Landmarks",
-  "quest.1D61861B7CFBEFD5.quest_desc": [
-    "{\"translate\":\"quest.realmforge.where\",\"with\":[{\"translate\":\"realm.realmforge.overworld.name\"}]}",
-    "{\"translate\":\"quest.realmforge.level\",\"with\":[5]}"
-  ],
+  "quest.1D61861B7CFBEFD5.quest_desc": [],
   "task.4B72B641A79F15CB.title": "Visit a village",
   "task.4151C08D94767A28.title": "Visit an ancient city"
 }

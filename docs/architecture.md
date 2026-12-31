@@ -1319,7 +1319,8 @@ the playtest covers it.
   - **The window** (Matěj's playtest of 2026-11-04 and his drawing of 2026-12-28, RLM-700; the book itself:
     [11.6](#116-client-side)): on the left page the class, its three specializations with their icon, summary and points
     (or "Coming later") and the spell under the mouse; on the right page the picked tree, the unspent points, and one
-    button: Choose before a pick, Confirm while something is planned. A specialization's `summary` and `icon` are data.
+    button: Choose before a pick, in a slow golden glow until the mouse is on it (`ButtonGlow`, Matěj, 2026-12-31),
+    Confirm while something is planned. The window's key opens this tab while nothing is picked. A specialization's `summary` and `icon` are data.
     A spell's square is as big as the bar's, holds its rank in its corner (green while planned), and has one of three
     shades (`client/screen/SpellShade`): full light once known or planned, a little darker and pulsing, a second each
     way, while a click would plan it, and very dark while it cannot be learned. An arrow runs down from a row above, or
@@ -1343,10 +1344,11 @@ the playtest covers it.
   lists the class, checked in that order; then it sets the attachment, recomputes the stats, refills health to the
   new maximum and gives the class's starting kit once (into the inventory, or dropped for the player alone when it
   is full, as `/give` does), with the player's first character only (`realmforge:starting_kit`, so a character
-  created after `/qa character reset` brings none, Matěj, 2026-10-30). `Characters` is the public API (`exists`, `mainClass`). The client opens
+  created after `/qa character reset` brings none, Matěj, 2026-10-30), and FTB Quests' Quest Book with every character
+  whose player has none (`ftbquests:book`, by its id, only where the pack brings it; RLM-718). `Characters` is the public API (`exists`, `mainClass`). The client opens
   `client/screen/CharacterCreationScreen` once a new player entity has existed for a second without a character (so
-  the synced attachment can arrive first), and when the character arrives it gives way to the spellbook's Spell Tree
-  tab, where the player picks a specialization (C5, RLM-333). Esc opens the pause menu
+  the synced attachment can arrive first), and when the character arrives it closes. The spellbook does not open by
+  itself: the quest First Steps sends the player there (Matěj, 2026-12-31). Esc opens the pause menu
   instead, so the player can still change options or quit, and back in the game creation opens again. It pauses
   singleplayer like a menu (the server still handles payloads while paused). Its view model is
   `CharacterCreationView`. M1 has one race, Human, and decision D1's classes, Warrior (rage) and Mage (mana)
@@ -4638,24 +4640,25 @@ depth limit.
     or none while the chapter says `quests_unfinished: true`, because its last quest is not written yet (RLM-718; chapter
     1's comes with RLM-729, which removes the line: validation refuses both together). It also
     refuses dependency cycles and two quests on one place of a page, and checks every id against the ID universe.
-  - **Where, how, with what** (Q1-3, research notes 3: "find X" quests with no location or recipe): every quest names
-    its `realm` and may name a `place` (a world structure with the name the text gives it, a biome, or both); the how
-    is its tasks; the with what is its recommended `level`, the items to `bring` and the items to `craft`, each with a
-    recipe: our item's or block's own, a `content/recipes/` override's, or a vanilla recipe named after the item (the
-    item's own id, `<item>_from_...`, or `<item>_smithing`, the only recipe of a netherite tool or armor piece;
-    RLM-472). A biome of ours as the place needs a name, since the Where line shows `biome.realmforge.<path>`: a
-    dungeon type's instance biome has one, any other gets it from the text group `biome`
-    (`content/texts/biome.yaml`), and validation refuses one without. An errand (any
-    task but a checkmark, a level or a spell) needs the level, which lies in the realm's level band (v1 bands, RLM-188)
-    and at most at the cap the quest's chapter leaves once completed. The validation demands no locator, summon item
-    or vendor for a target (research PR-17). The generator ends the description with "where, with what" lines,
-    text components of our `quest.realmforge.*` texts and the game's names: the realm's (`realm.realmforge.<id>.name`),
-    a biome's (`biome.<ns>.<path>`), an item's (ours from content; vanilla's `block.minecraft.<path>` for a block's
-    item, except wheat, nether wart and resin clump, which `Items` registers as items, and `item.minecraft.<path>`
-    otherwise, checked in the 26.1.2 sources). Levels come from data only: validation refuses a level typed into a
-    quest's own text ("level 12", "Lv. 12").
-  - **Keys in a description** (RLM-718): `{key:<name>}` names a key mapping of `content/texts/key.yaml`, which
-    validation checks. The generator writes that paragraph as a text component with a `keybind` part, which FTB Quests
+  - **Realm, place, level and equipment** (Q1-3, [ADR 0090](decisions/0090-quests-colour-and-capitalize-their-words-by-kind.md)):
+    every quest names its `realm` and may name a `place` (a world structure with the name its task's title gives it). An
+    errand (any task but a checkmark, a level or a spell) needs a `level`, which lies in the realm's level band (v1 bands,
+    RLM-188) and at most at the cap the quest's chapter leaves once completed. The book shows none of them: only a boss
+    quest, one with `equipment`, ends with its recommended level and equipment (`generate/quests.boss_lines`), text
+    components of our `quest.realmforge.*` texts and the items' names (ours from content; vanilla's
+    `block.minecraft.<path>` for a block's item, except wheat, nether wart and resin clump, which `Items` registers as
+    items, and `item.minecraft.<path>` otherwise, checked in the 26.1.2 sources). A realm's final boss quest must name
+    its equipment. Levels come from data only: validation refuses a level typed into a quest's own text ("level 12",
+    "Lv. 12").
+  - **Coloured words** (RLM-718, ADR 0090, [style guide](lore/style.md#colours-and-capitals)): `content/quest_words/`
+    holds the kinds of words with a colour, their names from our content and their listed words. `quest_words.py` finds
+    them in a text (longest first, whole words, with the plural, the possessive and a key in brackets), the generator
+    colours a description's story and hint paragraphs with them (`&a...&r`, or a component's `color` in a paragraph
+    with a key), and validation refuses them in other capitals in every text of the book, as it does a typed colour
+    code. A `note` paragraph is gray and italic as a whole.
+  - **Placeholders in a description** (RLM-718): `{level}` is the level of the quest's one level task, and
+    `{key:<name>}` names a key mapping of `content/texts/key.yaml`, or one of the pack's (`schema/quest.PACK_KEYS`:
+    `quests`), which validation checks. The generator writes that paragraph as a text component with a `keybind` part, which FTB Quests
     parses (`TextUtils#parseRawText`), so it shows the player's own binding, never a typed letter (lore style guide).
   - **Mandatory quests** (RLM-367): a realm's final boss quest says `requires_mandatory`, and its dependencies then
     include every mandatory (non-optional) quest of its realm in its chapter (`schema/quest.quest_dependencies`),
@@ -4881,7 +4884,7 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   - Character creation (`client/screen/CharacterCreationScreen`, C1) draws `character/CharacterCreationView`: the
     races on the left and the classes the chosen race allows on the right, as vanilla buttons with a gold outline on
     the chosen one, each with its description and what it gives ("+5 Strength"); a class also its resource and
-    starting kit. It opens by itself and gives way to the spellbook's Spell Tree tab ([10.1](#101-races-and-classes)).
+    starting kit. It opens by itself and closes once the character exists ([10.1](#101-races-and-classes)).
   - The spell bar with the resource bar under it and the cast bar (`client/hud/SpellBarHud`, `ResourceBarHud`,
     `CastBarHud`) and the spellbook (`client/screen/SpellbookScreen`, P by default), C3b, with the spell bar's place
     and size and its drag mode (`SpellBarPositionScreen`, RLM-404): [11.6](#116-client-side). The spellbook's gear,

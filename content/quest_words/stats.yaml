@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_words.schema.json
+# Matěj, 2026-12-31: the Character Sheet, "Stat" and "Stat Point" are gold, and so is every stat on the sheet.
+id: stats
+order: 5
+color: gold
+about: "Do you find it on the Character Sheet? A stat, the points spent on it, the sheet itself."
+names_from: [stats]
+words:
+  - Character Sheet
+  - Stat Point
+  - Stat

@@ -13,9 +13,11 @@ description:
       The old gate stones are cracking, and the Lodge needs someone to walk them. First show me that you can look after
       yourself.
   # The tutorial hint, apart from the story (docs/lore/style.md).
-  - en_us: >-
-      Open your spellbook ({key:spellbook}), choose a specialization and cast its first spell ({key:spell_slot_1}). On
-      your character sheet ({key:character_sheet}), put new stat points into Strength or Intellect.
+  - kind: hint
+    en_us: >-
+      Open the Spellbook ({key:spellbook}), choose a Specialization and cast its first Spell ({key:spell_slot_1}). After
+      reaching level {level}, you'll get a Stat Point. To spend it, open the Character Sheet ({key:character_sheet}) and
+      increase a Stat of your choice.
 icon: minecraft:leather_boots
 position: {x: 2, y: 0}
 dependencies: [a_letter_from_the_sky]

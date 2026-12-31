@@ -3,24 +3,13 @@
 # FTB Quests' book as text components, which translate on the player's client.
 id: quest
 texts:
-  # Where, with what (Q1-3): the lines the generator adds to every quest's description.
-  # %1$s the quest's realm.
-  where:
-    en_us: "Where: %1$s"
-  # %1$s the realm, %2$s the place in it: a structure, a biome, or structure_in_biome.
-  where_place:
-    en_us: "Where: %1$s, %2$s"
-  # %1$s a structure's name from the quest, %2$s a biome.
-  structure_in_biome:
-    en_us: "%1$s in %2$s"
+  # What a boss quest's description ends with, and no other quest's (Matěj, 2026-12-31, ADR 0090).
   # %1$s the quest's recommended character level.
   level:
     en_us: "Recommended level: %1$s"
   # %1$s the items, separated by commas.
-  bring:
-    en_us: "Bring: %1$s"
-  craft:
-    en_us: "Craft: %1$s"
+  equipment:
+    en_us: "Recommended equipment: %1$s"
   # A quest that buys something more than once (Q1-4): which purchase it is. %1$s its number, %2$s how many there are.
   purchase:
     en_us: "Purchase %1$s of %2$s"
@@ -39,4 +28,4 @@ texts:
   task_spell:
     en_us: Cast %1$s
   task_any_spell:
-    en_us: Cast a spell
+    en_us: Cast a Spell
