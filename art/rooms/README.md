@@ -28,7 +28,7 @@ says what the shapes are made of there, and its rooms add things of their own
 | `samples/kit_sample` | a small hall that uses most of the kit; no dungeon has it |
 | `undervault/boss_seal_chamber` | the catacombs' seal chamber, where Astone is called (RLM-750) |
 | `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
-| `templates/corridor_vaulted_3x3` | the corridor with 3 x 3 doorways, to compare (RLM-814, question 3) |
+| `templates/corridor_vaulted_3x3` | the corridor with 3 x 3 doorways, to compare: Matěj chose 5 x 4 (RLM-814, question 3) |
 | `prisoners_kingdom/pk_*` | the four templates in Prisoner's Kingdom's look A, "The Old Gaol" (`_look.py`); `pk_corridor_vaulted_b` and `_c` are the corridor in looks B and C, to compare (RLM-814, question 2) |
 | `catacombs/cat_*` | the four templates in the stones of Undervault |
 

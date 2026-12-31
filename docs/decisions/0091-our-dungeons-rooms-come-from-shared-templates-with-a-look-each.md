@@ -33,6 +33,7 @@ Source of the change to 0082: RLM-788, which Matěj wrote
    that share a template differ in where things stand too.
 5. **Doorways may be larger than 3 x 3:** 3, 5, 7 or 9 wide and 3 to 6 high, one size a look. A doorway's jigsaw carries
    its size in its name (`realmforge:door_5x4`), so only doorways of one size join; `realmforge:door` stays the 3 x 3 one.
+   Our own dungeons take 5 x 4: Matěj compared the two in the same corridor on 2026-12-31 (RLM-814, question 3).
 6. **Generated and imported rooms stay only for the test dungeon.** This replaces point 5 of 0082: our own dungeons get no
    more of them. Those in use today go when their dungeon has its own rooms (RLM-836, RLM-840).
 

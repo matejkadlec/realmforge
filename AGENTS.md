@@ -246,8 +246,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   `art/rooms/undervault/` for RLM-751 to take them into the game. All our dungeons share room templates (RLM-816, ADR
   0091): a shape in `art/rooms/templates/` built from roles, first judged in quartz, and each dungeon's look (`_look.py`)
   and own things on its spots. The first four (a corridor, a crossing, a hall, a strongroom) exist in quartz, in
-  Prisoner's Kingdom's look and in the catacombs'; the look and the door size (5 x 4 or 3 x 3) wait for Matěj (RLM-814),
-  the many rooms for his walk through these.
+  Prisoner's Kingdom's look and in the catacombs'. Our dungeons' doorways are 5 x 4 (Matěj, RLM-814); which of its three
+  looks Prisoner's Kingdom takes still waits for him there.
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
   three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
