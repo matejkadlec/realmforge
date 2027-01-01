@@ -365,7 +365,9 @@ one there. Promises of one room, such as the free circle round a boss, are tests
   `count` tries; each takes a point within `spawn_range` blocks, more often near the spawner than far from it, a block
   below it, level with it or a block above, and fails when the mob's box meets a block there. `first_wave` adds up the free
   points of a quarter-block grid. With the usual 4 tries an open floor gives 2.5, a bay between piers about 2.2 and a place
-  against a wall 1.4: give the spawner more floor, or a higher `count` (6 against a wall gives 2.1). The box is the mob's
+  against a wall 1.4: give the spawner more floor, or a higher `count` (6 against a wall gives 2.1). A wave ends as soon
+  as `nearby` of the mobs stand near the spawner (6 unless told otherwise), so a `count` above `nearby` brings nothing
+  more: raise both. The box is the mob's
   own: a Hewn Sentinel, 1.2 wide and 3 high, finds less room than a person. The number stands in the room's `.json`, and
   a GameTest measures every one of them in the game (`[spawner]` lines in its log). The game brings a little fewer, since
   the mobs of a wave stand in each other's way: a twentieth to a tenth for zombies and skeletons, up to a fifth for
@@ -401,7 +403,8 @@ def build() -> Room:
   `lantern`, `chain`, `rubble`, `accent`; and `door`, the width and height of every doorway. `look.walked(floor, field)`
   wears a floor down where people walked, and `family.laid("x")` turns logs and pillars along an axis.
 - **`look.for_room(name)`** gives a room patches of its own from the same mixtures. It reaches a `Mix` in a role, also
-  inside a `Family` or another `Mix`, but not one inside `tiles`, `checker` or `rings`: put the `Mix` round those.
+  inside a `Family` or another `Mix`, and the worn floor of `look.walked`, but not one inside `tiles`, `checker` or
+  `rings`: put the `Mix` round those.
 - **Doorways** are 3, 5, 7 or 9 wide and 3 to 6 high, and carry their size in their jigsaw's name
   (`realmforge:door_5x4`), so only doorways of one size join. A 3 x 3 one is plain `realmforge:door`, as in every other
   room.

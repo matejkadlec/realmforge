@@ -347,8 +347,8 @@ class Room:
     ) -> None:
         """A spawner of ``mob`` at a spot (its name) or a position, with vanilla's settings unless told otherwise: a wave
         is ``count`` tries within ``spawn_range`` blocks, the first one ``delay`` ticks after a player comes within
-        ``player_range`` and the next ones ``min_delay`` to ``max_delay`` ticks apart, none while ``nearby`` of its mobs
-        stand round it. Its mobs come at any light. The checks want two or more in the first wave (``spawners.py``);
+        ``player_range`` and the next ones ``min_delay`` to ``max_delay`` ticks apart. A wave ends, and none
+        comes, while ``nearby`` of its mobs stand round it, so a ``count`` above ``nearby`` brings nothing more. Its mobs come at any light. The checks want two or more in the first wave (``spawners.py``);
         against a wall that takes a higher ``count``."""
         pos, _ = self._place(at)
         settings = {

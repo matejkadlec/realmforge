@@ -186,18 +186,44 @@ def test_a_spot_that_cannot_be_used(universe: IdUniverse) -> None:
 
 def test_a_look_gives_each_room_patches_of_its_own() -> None:
     wall = Mix(STONE, ("minecraft:gravel", lambda pos: 0.5), seed=4)
-    look = replace(QUARTZ, wall=wall, pillar=Family(wall, "minecraft:stone_stairs", "minecraft:stone_slab"))
-    cells = box((0, 0, 0), (11, 0, 11))
+    look = replace(
+        QUARTZ,
+        wall=wall,
+        pillar=Family(wall, "minecraft:stone_stairs", "minecraft:stone_slab"),
+        floor_worn="minecraft:gravel",
+    )
+    cells = sorted(box((0, 0, 0), (11, 0, 11)))
 
-    def drawn(room: str) -> tuple[list[str], list[str]]:
+    def drawn(look: Look, room: str) -> list[list[str]]:
         seeded = look.for_room(room)
-        return [block(seeded.wall, pos).name for pos in sorted(cells)], [
-            block(seeded.pillar.full, pos).name for pos in sorted(cells)
+        walked = seeded.walked(seeded.floor, lambda pos: 0.5)
+        return [
+            [block(material, pos).name for pos in cells]
+            for material in (seeded.wall, seeded.pillar.full, walked)
         ]
 
-    assert drawn("one") == drawn("one") and drawn("one") != drawn("two")
-    assert drawn("one")[0] == drawn("one")[1]
-    assert QUARTZ.for_room("one") == QUARTZ, "nothing to seed in it"
+    one, two = drawn(look, "one"), drawn(look, "two")
+    assert one == drawn(look, "one")
+    assert all(ours != theirs for ours, theirs in zip(one, two, strict=True))
+    assert one[0] == one[1]
+    assert set(one[2]) == {"minecraft:quartz_block", "minecraft:gravel"}
+    assert drawn(QUARTZ, "one") == drawn(QUARTZ, "two"), "nothing to seed in it"
+
+
+@pytest.mark.parametrize("name", TEMPLATES)
+def test_two_rooms_from_one_template_wear_down_in_other_places(name: str) -> None:
+    look = load("prisoners_kingdom/_look").LOOK
+
+    def floor(room: str) -> dict[Pos, str]:
+        built = template(name).template(look.for_room(room), room)
+        return {b.pos: b.state.name for b in built.structure().blocks if b.pos[1] == 0}
+
+    def worn(cells: dict[Pos, str]) -> set[Pos]:
+        return {pos for pos, name in cells.items() if name in names(look.floor_worn)}
+
+    one, two = floor("one"), floor("two")
+    assert one == floor("one")
+    assert worn(one) and worn(two) and worn(one) != worn(two)
 
 
 def test_a_block_that_lies() -> None:

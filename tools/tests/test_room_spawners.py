@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from realmforge_tools.content import load_content
-from realmforge_tools.formats.nbt import Short
+from realmforge_tools.formats.nbt import Int, Short, int_list
 from realmforge_tools.generate.gametest import spawner_rooms
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.project import DATA_VERSION, REPO_ROOT, RepoPaths
@@ -128,6 +128,27 @@ def test_a_spawner_that_wants_the_dark_is_refused(universe: IdUniverse) -> None:
         spawner_data(ZOMBIE, 2000, any_light=True)
 
 
+@pytest.mark.parametrize(
+    ("limit", "any_light"),
+    [
+        (None, True),
+        (int_list(0, 15), True),
+        (int_list(0, 7), False),
+        (int_list(8, 15), False),
+        (Int(0), False),
+        (Int(15), False),
+        ({"min_inclusive": Int(0), "max_inclusive": Int(15)}, True),
+        ({"min_inclusive": Int(0), "max_inclusive": Int(7)}, False),
+    ],
+)
+def test_a_light_limit_is_read_in_every_form_the_game_writes(limit: object, any_light: bool) -> None:
+    for name in ("block_light_limit", "sky_light_limit"):
+        data = spawner_data(ZOMBIE, DATA_VERSION, any_light=True)
+        data["SpawnData"]["custom_spawn_rules"] = {} if limit is None else {name: limit}
+        (read,) = spawners(read_structure(write_structure(with_spawner(data))))
+        assert read.any_light is any_light
+
+
 def test_a_spawner_needs_a_mob_there_is(universe: IdUniverse) -> None:
     room = hall()
     room.spawner(MIDDLE, "realmforge:hewn_gardener")
@@ -162,6 +183,27 @@ def test_a_niche_is_refused(universe: IdUniverse) -> None:
     room.spawner((2, 1, 3), ZOMBIE)
     assert wave(room, (2, 1, 3)) < 1
     assert "fewer than 2" in problems(room, universe)
+
+
+def test_a_wave_ends_at_the_cap_of_nearby_mobs(universe: IdUniverse) -> None:
+    def waves(**settings: int) -> tuple[float, str]:
+        room = hall()
+        room.spawner(MIDDLE, ZOMBIE, **settings)
+        structure = room.structure()
+        (spawner,) = spawners(structure)
+        return first_wave_of(structure, spawner), problems(room, universe)
+
+    lone, refused = waves(nearby=1)
+    assert lone == 1
+    assert (
+        "its first wave brings 1.00 minecraft:zombie on average, fewer than 2: give it a higher nearby"
+        in refused
+    )
+    assert waves(count=20) == (6, "")
+    assert waves(count=20, nearby=10) == (10, "")
+    assert 2.3 <= waves()[0] <= 2.7, "the usual four tries stay below the usual cap"
+    (bare,) = spawners(with_spawner(spawner_data(ZOMBIE, DATA_VERSION, any_light=True)))
+    assert bare.nearby == 6, "vanilla's, when it is not said"
 
 
 def test_what_stands_round_a_spawner_costs_mobs() -> None:
@@ -346,3 +388,34 @@ def test_an_adopted_spawner_waits_as_it_was_built_to(tmp_path: Path, universe: I
         if b.nbt and "Delay" in b.nbt
     }
     assert delays == {MIDDLE: 60, (5, 1, 7): 20}
+
+
+def dark_hall(tmp_path: Path) -> tuple[Path, Path]:
+    """A script whose room was built, and the room as the game saves it once its spawner wants the dark."""
+    script = tmp_path / "art" / "rooms" / "test" / "hall.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("def build():\n    ...\n", encoding="utf-8")
+    room = hall()
+    room.spawner(MIDDLE, ZOMBIE)
+    script.with_suffix(".nbt").write_bytes(write_structure(room.structure()))
+    data = spawner_data(ZOMBIE, DATA_VERSION, any_light=True)
+    data["SpawnData"]["custom_spawn_rules"] = {"block_light_limit": int_list(0, 7)}
+    saved = tmp_path / "saved.nbt"
+    saved.write_bytes(write_structure(with_spawner(data)))
+    return script, saved
+
+
+def test_an_adopted_spawner_that_wants_the_dark_is_reported(tmp_path: Path, universe: IdUniverse) -> None:
+    script, saved = dark_hall(tmp_path)
+    ((where, what),) = scripts.adopt(script, saved, universe, "a darker spawner")
+    assert where == "spawner at 10 1 7" and "its first wave fails in a lit room" in what
+    assert scripts.retired(script)
+
+
+def test_a_room_that_cannot_be_taken_in_leaves_every_file(tmp_path: Path, universe: IdUniverse) -> None:
+    script, saved = dark_hall(tmp_path)
+    script.with_suffix(".json").write_text("{", encoding="utf-8")
+    before = {path: path.read_bytes() for path in script.parent.iterdir()}
+    with pytest.raises(ValueError):
+        scripts.adopt(script, saved, universe, "a broken .json")
+    assert {path: path.read_bytes() for path in script.parent.iterdir()} == before

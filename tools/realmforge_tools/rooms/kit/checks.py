@@ -273,11 +273,13 @@ def _spawners(structure: Structure, cells: RoomCells, universe: IdUniverse) -> l
             problems.append((where, "no player gets next to it to break it"))
         wave = first_wave_of(structure, spawner)
         if wave < FIRST_WAVE:
+            capped = spawner.nearby < FIRST_WAVE
+            remedy = "a higher nearby" if capped else "more open floor or a higher count"
             problems.append(
                 (
                     where,
                     f"its first wave brings {wave:.2f} {spawner.mob} on average, fewer than {FIRST_WAVE:g}: "
-                    "give it more open floor or a higher count",
+                    f"give it {remedy}",
                 )
             )
         problems += _clearance(where, "spawner", _nearest(spawner.pos, entries), SPAWNER_CLEARANCE)
