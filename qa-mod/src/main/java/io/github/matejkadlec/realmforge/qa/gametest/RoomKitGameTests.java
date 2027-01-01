@@ -154,6 +154,8 @@ public final class RoomKitGameTests {
      * (RLM-789). The treasury's are named: the niches of both aisles look across the room, and the three before the
      * founder look down the path. Its middle lies further across the room than along the wall for every niche, so the
      * wall behind a chest decides none of them: {@link ChestMarkerGameTests#aChestTurnsItsBackToItsWall} covers that.
+     * Only a chest that opens from one side alone may look away from the middle, as in the nook on stair_turning's
+     * balcony.
      */
     @QaGameTest(timeoutTicks = 1200)
     public static void chestsFaceTheMiddleOfTheirRoom(GameTestHelper helper) {
@@ -172,9 +174,10 @@ public final class RoomKitGameTests {
                 Direction facing = chest.getValue(ChestBlock.FACING);
                 BlockPos front = at.relative(facing);
                 String where = name + "'s chest at " + pos.toShortString() + ", facing " + facing;
-                helper.assertTrue(level.getBlockState(front).getCollisionShape(level, front).isEmpty(),
-                        where + ", looks at " + level.getBlockState(front));
-                helper.assertTrue(facing.getStepX() * (room.size().getX() - 1 - 2 * pos.getX())
+                helper.assertTrue(isOpen(level, front), where + ", looks at " + level.getBlockState(front));
+                boolean onlySide = Direction.Plane.HORIZONTAL.stream()
+                        .noneMatch(side -> side != facing && isOpen(level, at.relative(side)));
+                helper.assertTrue(onlySide || facing.getStepX() * (room.size().getX() - 1 - 2 * pos.getX())
                         + facing.getStepZ() * (room.size().getZ() - 1 - 2 * pos.getZ()) > 0,
                         where + ", looks away from the middle");
                 if (name.equals("treasure_treasury")) {
@@ -188,6 +191,10 @@ public final class RoomKitGameTests {
                 pos.getX() == 1 ? Direction.EAST : pos.getX() == 23 ? Direction.WEST : Direction.SOUTH,
                 "the side of the treasury's chest at " + pos.toShortString()));
         helper.succeed();
+    }
+
+    private static boolean isOpen(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
     /**
