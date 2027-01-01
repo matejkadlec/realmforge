@@ -26,7 +26,8 @@ import net.minecraft.server.level.ServerLevel;
  *   <li>{@code /qa room next}: the same with the next room;
  *   <li>{@code /qa room list}: their names;
  *   <li>{@code /qa room enter}: back into the room as you left it, also after a restart; {@code show} builds it anew;
- *   <li>{@code /qa room save}: saves the room as you changed it, for {@code rf rooms adopt};
+ *   <li>{@code /qa room save}: saves the room as you changed it, for {@code rf rooms adopt}; refused after
+ *       a restart when the room's file was built anew since it was shown;
  *   <li>{@code /qa room leave}: back to where you were.
  * </ul>
  */
@@ -40,6 +41,10 @@ final class RoomCommands {
             "No room stands there; /qa room show <name> builds one"));
     private static final SimpleCommandExceptionType NO_CEILING = new SimpleCommandExceptionType(Component.literal(
             "This room stands without its ceiling, so it cannot be saved; /qa room show <name> builds it anew"));
+    private static final DynamicCommandExceptionType REBUILT = new DynamicCommandExceptionType(name ->
+            Component.literal("Not saved: " + name + ".nbt in art/rooms was built anew since this room was shown, so its"
+                    + " markers may lie elsewhere now. Bring back the file it was shown from to save it, or build the new"
+                    + " room with /qa room show " + name + ", which drops your changes"));
     private static final SimpleCommandExceptionType NOT_SAVED = new SimpleCommandExceptionType(Component.literal(
             "The room could not be saved; the log says why"));
 
@@ -113,6 +118,9 @@ final class RoomCommands {
         QaRooms.Shown shown = QaRooms.shown(level).orElseThrow(NOT_SHOWN::create);
         if (shown.mode() == QaRooms.Mode.OPEN) {
             throw NO_CEILING.create();
+        }
+        if (shown.rebuilt()) {
+            throw REBUILT.create(shown.room().name());
         }
         if (!QaRooms.save(level, shown)) {
             throw NOT_SAVED.create();

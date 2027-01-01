@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -65,7 +66,7 @@ public final class QaRoomShots {
      */
     private static final int IDLE_TICKS = 4;
     private static final int FIRST_IDLE_TICKS = 20;
-    /** Ticks after which a view is shot even if the renderer still reports work. */
+    /** Ticks after which a view is shot even if the renderer still reports work, or has nothing of the room yet. */
     private static final int VIEW_LIMIT = 200;
     /** Ticks for the last screenshot to reach the disk before the client quits. */
     private static final int WRITE_TICKS = 40;
@@ -84,7 +85,7 @@ public final class QaRoomShots {
     }
 
     private final String wanted;
-    /** The rooms' files with the time each was last written, as they were when last shot. */
+    /** The rooms' files with the time each or its cameras were last written, as they were when last shot. */
     private Map<Path, FileTime> written;
     private Deque<Shot> shots;
     private Stage stage = Stage.TITLE;
@@ -94,6 +95,8 @@ public final class QaRoomShots {
     private int frames;
     private int idle;
     private int sections;
+    /** Views shot before the client had anything of their room. */
+    private int missed;
     private float yaw;
     private float pitch;
 
@@ -158,7 +161,11 @@ public final class QaRoomShots {
         Map<Path, FileTime> times = new LinkedHashMap<>();
         for (Path file : rooms(wanted).values()) {
             try {
-                times.put(file, Files.getLastModifiedTime(file));
+                // A build writes only what changed: a moved camera or cut changes the .json alone.
+                FileTime time = Files.getLastModifiedTime(file);
+                Path views = QaRoom.viewsOf(file);
+                FileTime seen = Files.isRegularFile(views) ? Files.getLastModifiedTime(views) : time;
+                times.put(file, seen.compareTo(time) > 0 ? seen : time);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -213,12 +220,21 @@ public final class QaRoomShots {
                 keepStill(minecraft, minecraft.player);
                 minecraft.gui.getChat().clearMessages(false);
                 int drawnSections = minecraft.levelRenderer.countRenderedSections();
-                idle = minecraft.levelRenderer.hasRenderedAllSections() && drawnSections == sections ? idle + 1 : 0;
+                // A renderer without the room has nothing to do either, and draws the same number of sections: none.
+                boolean there = drawnSections > 0 && hasChunks(minecraft, shot.room());
+                idle = there && minecraft.levelRenderer.hasRenderedAllSections() && drawnSections == sections
+                        ? idle + 1 : 0;
                 sections = drawnSections;
                 boolean drawn = ticks >= (firstView ? FIRST_VIEW_TICKS : VIEW_TICKS)
                         && frames >= (firstView ? FIRST_VIEW_FRAMES : VIEW_FRAMES)
                         && idle >= (firstView ? FIRST_IDLE_TICKS : IDLE_TICKS);
                 if (drawn || ticks >= VIEW_LIMIT) {
+                    if (!there) {
+                        missed++;
+                        RealmforgeQa.LOGGER.error("Room screenshot {}-{}: the client had not drawn the room after {}"
+                                + " ticks, so the picture shows none of it", shot.room().name(), shot.view().name(),
+                                ticks);
+                    }
                     grab(minecraft);
                     firstView = false;
                     nextShot(minecraft, minecraft.player);
@@ -226,7 +242,12 @@ public final class QaRoomShots {
             }
             case LAST -> {
                 if (ticks >= WRITE_TICKS) {
-                    RealmforgeQa.LOGGER.info("Room screenshots: every view is saved");
+                    if (missed > 0) {
+                        RealmforgeQa.LOGGER.error("Room screenshots: {} view(s) show no room, take them again", missed);
+                    } else {
+                        RealmforgeQa.LOGGER.info("Room screenshots: every view is saved");
+                    }
+                    missed = 0;
                     next(watchMinutes() > 0 ? Stage.WATCH : Stage.DONE);
                     if (stage == Stage.DONE) {
                         minecraft.stop();
@@ -253,6 +274,13 @@ public final class QaRoomShots {
             case DONE -> {
             }
         }
+    }
+
+    /** Whether every chunk of a shown room has reached the client. */
+    private static boolean hasChunks(Minecraft minecraft, QaRoom room) {
+        return ChunkPos.rangeClosed(ChunkPos.containing(QaRooms.ORIGIN),
+                ChunkPos.containing(QaRooms.ORIGIN.offset(room.size()).offset(-1, -1, -1)))
+                .allMatch(chunk -> minecraft.level.getChunkSource().hasChunk(chunk.x(), chunk.z()));
     }
 
     private void next(Stage next) {
