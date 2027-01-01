@@ -84,10 +84,10 @@ def vaults(room: Room, look: Look) -> None:
 
 
 def balcony(room: Room, look: Look) -> None:
-    """The top floor reaches a block out over the hall and ends at a rail."""
+    """The top floor reaches a block out over the hall and ends at a rail of bars, which one sees through."""
     edge = {(x, TOP - 1, 9) for x in range(7, 12)} | {(7, TOP - 1, 8)}
     room.fill(edge, look.trim.full)
-    room.fill({(x, TOP, z) for x, _, z in edge}, look.trim.wall)
+    room.fill({(x, TOP, z) for x, _, z in edge}, look.bars)
 
 
 def floor(room: Room, look: Look) -> None:
@@ -103,7 +103,7 @@ def floor(room: Room, look: Look) -> None:
 def cameras(room: Room) -> None:
     room.camera("foot", (6.5, LOW + WAYS.EYE, 11.4), (2.6, 3.4, 6.0))
     room.camera("corner", (2.4, MID + WAYS.EYE, 4.4), (8.0, 7.4, 2.0))
-    room.camera("balcony", (10.4, TOP + WAYS.EYE, 8.6), (7.4, 1.6, 11.8))
+    room.camera("balcony", (9.6, TOP + WAYS.EYE, 8.3), (8.4, 1.0, 12.4))
     room.camera("way-down", (10.6, TOP + WAYS.EYE, 2.0), (4.0, 6.4, 2.6))
 
 
