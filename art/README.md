@@ -160,6 +160,9 @@ entry `content/spell_models/<id>.yaml` with `shape: cubes`.
 `model: {art: {hand_height: ...}}`. The first three are Matěj's picks of 2026-12-28: the Hewn Sentinel, the Hewn
 Chanter and Astone.
 
+- **Made by a script,** not in Blockbench
+  ([ADR 0093](../docs/decisions/0093-mob-models-and-animations-are-written-by-scripts-without-blockbench.md)):
+  draw-with-python writes the model and paints its texture (`uv run python -m dwp guide mobs`).
 - **As they are:** `rf gen` copies the geometry and the pixels. The textures keep their own colours, so never run
   `rf art clean` on them.
 - **Six bones**, which the generated animations turn: `body`, and its children `head`, `left_arm`, `right_arm`,

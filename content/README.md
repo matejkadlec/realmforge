@@ -52,8 +52,9 @@ Rules:
 - References to other content use full ids (`minecraft:ingredients`, `realmforge:test_item`); every one is
   validated against the ID universe (the vanilla snapshot in `tools/id_universe/` and NeoForge's own attributes,
   `id_universe.NEOFORGE_ATTRIBUTES`, [ADR 0064](../docs/decisions/0064-neoforges-attributes-join-the-id-universe.md))
-  plus our own content. Items, entity types, structures, advancements, recipes, loot tables and tags of other pack
-  mods are valid when the mod is in `SNAPSHOT_MODS` (`tools/realmforge_tools/pack_ids.py`, `uv run rf ids pack`,
+  plus our own content. Items, entity types, structures, advancements, recipes, loot tables, and block, entity type
+  and structure tags (not item tags) of other pack mods are valid when the mod is in `SNAPSHOT_MODS`
+  (`tools/realmforge_tools/pack_ids.py`, `uv run rf ids pack`,
   [ADR 0088](../docs/decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)), such as
   `sophisticatedbackpacks:backpack` as a quest's reward. Use them in quests, which only the pack loads: the core mod
   also runs without the pack, where its own data must not name another mod's id. `recipe_removals/` and `mob_loot/`

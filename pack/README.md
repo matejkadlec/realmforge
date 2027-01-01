@@ -300,8 +300,9 @@ textures and the particles on a container a player has not opened yet stay on.
 
 - **Illager Invasion puts illagers into more than its own structures** (RLM-875), with no config switch for any of
   this:
-  - about half the members of a pillager patrol are Marauders. A patrol near a raid may join it, as in vanilla, so a
-    Marauder can still turn up in one, though no wave brings it;
+  - about half the members of a pillager patrol are Marauders, the captain included; a Marauder captain drops an
+    Ominous Bottle as a pillager captain does. A patrol near a raid may join it, as in vanilla, so a Marauder can
+    still turn up in one, though no wave brings it;
   - woodland mansions hold Archivists, Bashers and Provokers, and the Invoker in some stair rooms (250 health before its
     level, a boss bar). It walks and only falls slowly; the Surrendered it summons fly like vexes;
   - ravagers, pillagers and illusioners drop its items too.

@@ -426,6 +426,16 @@ cloud sessions alike.
 The Retro Diffusion server that some machines still have is no longer used: `claude mcp remove --scope user
 retro-diffusion` takes it out.
 
+**Blockbench MCP server: approved 2026-10-12, not used** (Matěj, 2026-12-31, RLM-945;
+[ADR 0093](decisions/0093-mob-models-and-animations-are-written-by-scripts-without-blockbench.md)). Nothing to install:
+the mobs' models come from scripts ([art/README.md](../art/README.md#texture-pipeline), Mob models). A trial of
+`jasonjgardner/blockbench-mcp-plugin` 1.11.1 in a cloud session (2026-12-31) found:
+
+- it creates, checks and exports GeckoLib models and animations in the formats our pipeline reads;
+- it works only on `.bbmodel` files and cannot open our `.geo.json` sources, and its export mirrors X;
+- its renderer needs Node 23.6 and a GPU, which a cloud session lacks; the game's own screenshots
+  (`REALMFORGE_QA_MOB_SHOTS`, [3.3](#33-in-wsl-quick-checks)) work there.
+
 **ElevenLabs (sounds).** `uv run rf sound gen` calls the ElevenLabs API directly, not through an MCP server
 ([ADR 0079](decisions/0079-our-sounds-come-from-elevenlabs-through-its-api-and-ship-as-committed-mono-ogg.md),
 [art/README.md](../art/README.md#sound-pipeline)). Its key comes from the environment variable

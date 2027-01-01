@@ -213,9 +213,9 @@ entries with its content.
 **M4** (The world grows; Matěj, 2026-10-13), which brings chapters 3 and 4 with their twin realms (Sunwastes and
 Everwinter) and more dungeons and bosses, so the unlock rule matters and there is content to look up. The entries
 for the content of chapters 1 and 2 (Overworld and Undervault, M2) are written in the same milestone. v0.1.0 has
-one sealed realm, its dungeons and one boss, which the quest book describes; the guide there would widen the
-vertical slice. Q1 (the quest pipeline) keeps quest descriptions as data, so a quest
-can later point to a guide entry without rewriting it.
+Overworld and one sealed realm, their dungeons and two bosses (the Illusioner and Astone), which the quest book
+describes; the guide there would widen the vertical slice. Q1 (the quest pipeline) keeps quest descriptions as data, so
+a quest can later point to a guide entry without rewriting it.
 
 **The full chapter texts** ([chapters](../lore/chapters/01-the-ominous-tale.md)) go into the guide too, much later than
 its first version (Matěj, 2026-11-04, RLM-514); the quest book tells the short versions.

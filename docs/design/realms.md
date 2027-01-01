@@ -320,8 +320,9 @@ Chapter 1, The Ominous Tale (levels 1–10), the realm of M2. Identity: home.
   (RLM-398).
 - **The Lodge's hall and the first gate without the hall** (v0.1.0, RLM-688). The Lodge is a voice in the quest book,
   and so is the hall. After the illager quests one quest, "The Hall Over the Breach", tells it as something that has
-  happened, and the player only checks it off: the great hall in the mountains, the breach under it, the five cracked
-  gates, the empty vault, the stolen signet, and the chisel marks on the oldest gate, as chapter 1's Part 4 has them.
+  happened, and the player only checks it off: the great hall, the breach under it, the five cracked gates,
+  the empty vault, the stolen signet, and the chisel marks on all five gates, the stone gate hit the hardest, as
+  chapter 1's Part 4 has them.
   Nothing sends the player to look for a hall that is not there. The first gate a player sees is their own: the quests
   after it teach the Gatewright Bricks and the sealstone, and the player raises a realm portal, which stays dark,
   because the Ominous Chief still has the signet. Once he is dead and the signet is forged, it lights. When the hall

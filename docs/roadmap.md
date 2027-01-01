@@ -414,17 +414,17 @@ first step before the second begins.
   ([realm design](design/realms.md#the-stone-realm): one giant cave with a single walkable floor, common stone of
   about hardness 25, ancient debris below the floor, no weather; RLM-188), its dimension type (the coordinate scale
   the realm portal links by, beds that set no spawn) and its dimension rules; the `realmforge:requirement_type`
-  registry with its first types; `content/realms/` with the realm's unlock advancement, which chapter 1's last main
-  quest grants; access refused on every way in without the unlock, mobs kept out, respawn always in Overworld
-  ([realm portal design](design/realm-portal.md)). *Done when:* GameTests show a player teleported into the realm
-  refused before the unlock and allowed after it, a mob teleported in staying where it is, and a death in the realm
-  respawning in Overworld.
+  registry with its first types; `content/realms/` with the realm's unlock advancement, which chapter 1's final boss
+  quest, The Ominous Chief, grants; access refused on every way in without the unlock, mobs kept out, respawn always
+  in Overworld ([realm portal design](design/realm-portal.md)). *Done when:* GameTests show a player teleported into
+  the realm refused before the unlock and allowed after it, a mob teleported in staying where it is, and a death in
+  the realm respawning in Overworld.
 - **W2b Realm portal** (RLM-154, M, after W2a). Access through the realm portal
-  ([realm portal design](design/realm-portal.md)): the frame, the sealstone and the stone realm's signet, a
-  chapter 1 quest reward; Nether-like linking in both directions at the realm's coordinate scale, to a portal near
-  the scaled position or one built there. *Done when:* GameTests show the portal refusing a player before the unlock
-  and passing them after it, and a trip into the realm and back that links to the portals at the scaled positions
-  or builds them.
+  ([realm portal design](design/realm-portal.md)): the frame, the sealstone and the stone realm's signet, crafted
+  from the Illusioner's shard; Nether-like linking in both directions at the realm's coordinate scale, to a portal
+  near the scaled position or one built there. *Done when:* GameTests show the portal refusing a player before the
+  unlock and passing them after it, and a trip into the realm and back that links to the portals at the scaled
+  positions or builds them.
 - **Undervault's textures and worldgen** (RLM-266 to RLM-270) and **the realm portal's art and rules** (RLM-300,
   RLM-301, RLM-306, RLM-337, RLM-358, RLM-394).
 - **W3 Custom mobs** (RLM-33, M, after W1 and C3a; D11). The first custom mob types (archetypes: melee and caster;
@@ -511,8 +511,10 @@ The world content of the old M2 outline (Matěj, 2026-10-19, RLM-264,
 
 Placeholders are generated until real art exists ([ADR 0007](decisions/0007-asset-pipeline.md)).
 
-- **A2 Models and animations** (RLM-48) for the custom mobs and the boss (GeckoLib; Blockbench MCP, installed only with
-  Matěj's approval). UV-mapped entity textures need his eye ([ADR 0007](decisions/0007-asset-pipeline.md)).
+- **A2 Models and animations** (RLM-48) for the custom mobs and the boss (GeckoLib), written by scripts and looked at in
+  the game's screenshots, without Blockbench
+  ([ADR 0093](decisions/0093-mob-models-and-animations-are-written-by-scripts-without-blockbench.md)).
+  UV-mapped entity textures need Matěj's eye ([ADR 0007](decisions/0007-asset-pipeline.md)).
 - **A4 Rooms** (RLM-50): rooms generated from YAML room specs by our room generator, plus an imported baseline of
   MIT, CC0 and LGPL-3.0 rooms with their notices; nobody builds rooms by hand, and Matěj reviews them in a gallery
   ([ADR 0028](decisions/0028-dungeon-rooms-generated-or-imported.md)).
