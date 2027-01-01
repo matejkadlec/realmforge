@@ -97,9 +97,10 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
         "hewn_sentinel": "melee",
         "rubble_slime": "slime",
         "test_brawler": "melee",
+        "test_hurler": "melee",
     }
-    # The GameTests' mob with an ability (RLM-931), no creature of Undervault.
-    del mobs["test_brawler"]
+    # The GameTests' mobs with abilities (RLM-931, RLM-1009), no creatures of Undervault.
+    del mobs["test_brawler"], mobs["test_hurler"]
     assert all(model.tags == ["realmforge:stone_creatures"] for model in mobs.values())
     # RLM-350: as big as vanilla's slime in every size.
     slime = mobs.pop("rubble_slime")

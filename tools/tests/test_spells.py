@@ -155,7 +155,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         "test_targeted_missile",
         # The boss framework's test boss hardens in its second phase (W5a, RLM-490).
         "test_titan_harden",
-        # A melee mob's ability (RLM-931).
+        # Melee mobs' abilities (RLM-931, RLM-1009).
+        "test_hurl",
         "test_stomp",
         # The lunge effect (RLM-932): a rush and a leap.
         "test_lunge_rush",
@@ -500,7 +501,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
         "TEST_CLEANSE, "
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
-        "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
+        "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_HURL, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
         "TEST_LACERATE, TEST_LUNGE_LEAP, TEST_LUNGE_RUSH, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
         "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
