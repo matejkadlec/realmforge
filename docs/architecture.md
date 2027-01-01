@@ -1631,7 +1631,8 @@ during the cast and an impact sound of its own, from the parts of the spell visu
   high above its start, which falls on over lower ground until it touches down. `contact` acts once per lunge on every
   enemy within its radius of the way the mob went, `landing` on those round where it ends, both measured as an area
   measures (`SpellArea#reaches`). Then the caster itself takes `end_effects` at the end of its line, or `blocked_effects`
-  (`end_effects` without them) where a block stopped it short. After 3 seconds it ends where it is, with the landing
+  (`end_effects` without them) where a block stopped it short: one it
+  meets at an angle stops it too, so it never slides along a wall off its line. After 3 seconds it ends where it is, with the landing
   alone; a stun, a boss's phase change or its reset stops it, and neither part runs. Only `npc_only` spells aimed at a `ground_point`
   may lunge, once and never in a channel (the pipeline checks it). A boss's line is not cut at its arena's edge, and a
   boss that leaves its arena resets: keep a boss's overshoot short. `LungeGameTests` cover it with the test brawler.

@@ -159,6 +159,30 @@ public final class LungeGameTests {
         });
     }
 
+    /** A wall it meets at an angle stops it where its line does: it never slides along the wall, off what it marked. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 100)
+    public static void aWallAtAnAngleStopsARush(GameTestHelper helper) {
+        for (int y = 1; y <= 4; y++) {
+            for (int z = 1; z <= 15; z++) {
+                helper.setBlock(new BlockPos(8, y, z), Blocks.STONE);
+            }
+        }
+        // Diagonally across the platform, so both axes carry half of its speed.
+        Vec3 start = new Vec3(2.5, 1, 4.5);
+        Lunge lunge = new Lunge(helper, idleBrawler(helper, start), GeneratedSpells.TEST_LUNGE_RUSH);
+        lunge.castAt(SpellAim.at(helper.absoluteVec(start.add(4, 0, 4))));
+        helper.succeedWhen(() -> {
+            lunge.assertOver();
+            Vec3 end = helper.relativeVec(lunge.end).subtract(start);
+            double atWall = 8 - lunge.caster.getBbWidth() / 2 - start.x;
+            helper.assertTrue(Math.abs(end.x - atWall) < 0.1, "it ends at the wall, not at " + end.add(start));
+            double beside = Math.abs(end.z - end.x) / Math.sqrt(2);
+            helper.assertTrue(beside <= 0.5, "it ends on its line, not " + beside + " blocks beside it");
+            int stun = lunge.stun;
+            helper.assertTrue(stun > END_STUN && stun <= BLOCKED_STUN, "the wall stuns it for 2.5 s: " + stun);
+        });
+    }
+
     /** A stun in the middle of a rush stops it there, without what its end does to the caster. */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 120)
     public static void aStunStopsARush(GameTestHelper helper) {

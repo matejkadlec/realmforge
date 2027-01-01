@@ -48,6 +48,11 @@ public record LungeLine(Vec3 start, Vec3 direction, double length, double aimDis
         return at(length);
     }
 
+    /** How far beside it {@code position} lies across the ground, in blocks. */
+    public double aside(Vec3 position) {
+        return Math.abs((position.x - start.x) * direction.z - (position.z - start.z) * direction.x);
+    }
+
     /** The points that mark it: one each {@value #POINT_SPACING} blocks from its start on, and its end. */
     public List<Vec3> points() {
         List<Vec3> points = new ArrayList<>();

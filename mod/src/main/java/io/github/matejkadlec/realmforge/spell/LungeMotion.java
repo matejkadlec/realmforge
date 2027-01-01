@@ -13,13 +13,15 @@ import net.minecraft.world.phys.Vec3;
  *   <li><b>A leap</b> goes along a parabola over its time: up by its lift at half of it and back at the height it began
  *   at the line's end. Over lower ground it falls on from there, and it ends once it touches the ground.</li>
  * </ul>
- * Either stops at a block that it gains nothing against.
+ * Either stops at a block that it gains nothing against, or that turns it off its line: it never slides along a wall.
  */
 final class LungeMotion {
     /** How near the end of its line the caster has arrived, in blocks. */
     private static final double ARRIVED = 0.02;
     /** The least a tick against a wall must gain, in blocks, or the lunge stops there. */
     private static final double MIN_PROGRESS = 0.01;
+    /** How far beside its line, in blocks, a caster against a wall may be before the lunge stops there. */
+    private static final double MAX_ASIDE = 0.2;
     /** The shortest time a leap takes, however near it goes: it has to rise and come down. */
     private static final int MIN_LEAP_TICKS = 4;
     /** What the last step of a leap goes down beyond where it began, so that it touches level ground at once. */
@@ -34,6 +36,7 @@ final class LungeMotion {
         BLOCKED
     }
 
+    private final LungeLine line;
     private final Vec3 end;
     private final double perTick;
     private final double lift;
@@ -45,6 +48,7 @@ final class LungeMotion {
     private State ending;
 
     LungeMotion(LungeLine line, double perTick, double lift) {
+        this.line = line;
         this.end = line.end();
         this.perTick = perTick;
         this.lift = lift;
@@ -61,7 +65,8 @@ final class LungeMotion {
         if (left <= ARRIVED && tick >= leapTicks) {
             return end(caster, State.ARRIVED);
         }
-        if (caster.horizontalCollision && left > lastLeft - MIN_PROGRESS) {
+        if (caster.horizontalCollision
+                && (left > lastLeft - MIN_PROGRESS || line.aside(caster.position()) > MAX_ASIDE)) {
             return end(caster, State.BLOCKED);
         }
         lastLeft = left;

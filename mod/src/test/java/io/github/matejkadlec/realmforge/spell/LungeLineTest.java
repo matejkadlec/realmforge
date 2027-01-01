@@ -75,4 +75,12 @@ class LungeLineTest {
         assertPoint(3, 64, 0, Lunges.nearest(from, to, new Vec3(9, 64, 1)));
         assertPoint(0, 64, 0, Lunges.nearest(from, from, new Vec3(1, 64, 0)));
     }
+
+    @Test
+    void aPointBesideTheLineIsAsFarAsItsPerpendicular() {
+        LungeLine line = LungeLine.of(Vec3.ZERO, new Vec3(3, 0, 4), 0, new Vec3(1, 0, 0));
+        assertEquals(0, line.aside(new Vec3(1.5, 7, 2)), 1e-9);
+        assertEquals(2, line.aside(new Vec3(1.5 - 1.6, 0, 2 + 1.2)), 1e-9);
+        assertEquals(2, line.aside(new Vec3(1.5 + 1.6, 0, 2 - 1.2)), 1e-9);
+    }
 }
