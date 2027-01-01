@@ -64,7 +64,7 @@
 | Realm | Signet (working name) | How a player gets the signet | What unlocks the realm | Portal colour |
 | --- | --- | --- | --- | --- |
 | Overworld | none | - | always open | green `#5DBB63` |
-| Stone realm (Undervault) | Signet of the Undervault | crafted from the Illusioner's Stone Signet Shard, 4 diamonds and 4 stone (RLM-395); the quest shop sells a lost one, up to 3 times | that quest, at about level 6 | slate blue `#7A8FB0` |
+| Stone realm (Undervault) | Signet of the Undervault | crafted from the Illusioner's Stone Signet Shard, 4 diamonds and 4 stone (RLM-395); the quest shop sells a lost one, up to 3 times | chapter 1's final boss quest, The Ominous Chief, at about level 6 | slate blue `#7A8FB0` |
 | Desert realm (Sunwastes) | Signet of the Sunwastes | crafted around the Sun Signet Shard, which the stone realm's boss drops at 100%, with 2 Rubies, 2 Netherite Scraps, 2 Sand and 2 Red Sand (RE-9, RLM-395; the twins' recipe, Matěj, 2026-10-26, RLM-432) | its main-chain quest after the stone realm boss | gold `#E8B84A` |
 | Tundra realm (Everwinter) | Signet of the Everwinter | the same, around the Ice Signet Shard, with a different stone realm gem: 2 Sapphires, 2 Netherite Scraps, 2 Snow Blocks and 2 Ice | its own quest after the same boss | ice white `#BFF4FF` |
 | Fire realm (Ashfire) | Fire Signet | from the realm before it, by the same rule | the quest after that realm's boss | red `#E0502C` |
@@ -257,12 +257,11 @@ hoppers have nothing to take.
 - **The portal checks it when a player steps into a portal block,** so the portal never starts its countdown for a
   player without access. That player stays where they are, and a centre-screen message says "You are not eligible
   to pass through the portal." (Matěj's wording, RLM-128), with the hint of what they lack below it: the realm's
-  ("Unlocked by a chapter 1 quest"), or the level it requires. The message comes at most once every 3 seconds, with
-  a short refusal sound. The server sends it as a payload of our own (`RealmRefusedPayload`, title and hint as text
-  components), and the client draws it like a title and subtitle at
-  2x and 1x, half of vanilla's 4x and 2x, which run the sentence into the screen's edges (Matěj's playtests of W2a,
-  2026-10-19, and W2b, 2026-10-20: "make both fonts 1 scale lower"), so the portal, `/tp` and a warp show the same
-  refusal.
+  ("Unlocked by completing The Ominous Chief quest."), or the level it requires. The message comes at most once every 3
+  seconds, with a short refusal sound. The server sends it as a payload of our own (`RealmRefusedPayload`, title and
+  hint as text components), and the client draws it like a title and subtitle at 2x and 1x, half of vanilla's 4x and 2x,
+  which run the sentence into the screen's edges (Matěj's playtests of W2a, 2026-10-19, and W2b, 2026-10-20: "make both
+  fonts 1 scale lower"), so the portal, `/tp` and a warp show the same refusal.
 - **Every other way in is checked too,** so the advancement seals the realm whatever the path. In 26.1.2 every move
   into another level goes through `Entity#teleport(TeleportTransition)` (`ServerPlayer` overrides it), which posts
   NeoForge's cancellable `EntityTravelToDimensionEvent` before it moves anything. The event also fires for a move
@@ -951,7 +950,7 @@ agent's choice, open until his deferred playtest (RLM-660):
 
 Matěj answered every question of the first version (RLM-128). The numbers marked as proposals (the materials, the
 stone realm's level rule and its scale, Overworld's arrival `y` range) are checked in his playtests of W2a
-and W2b. Two questions are open (3 and 4); questions 1 and 2 are decided:
+and W2b. One question is open (3); questions 1 and 2 are decided, and question 4 is closed:
 
 1. **FTB Teams parties share realm unlocks.** FTB Quests keeps progress per FTB Teams team, so a player who joins
    someone's party (`/ftbteams party`) would get that team's realm unlocks and chapter advancements at their next
