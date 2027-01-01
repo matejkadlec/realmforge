@@ -62,6 +62,7 @@ public final class RaidWaveGameTests {
     private static void defeat(GameTestHelper helper, Raid raid, int wave) {
         ServerLevel level = helper.getLevel();
         Pillager raider = helper.spawnWithNoFreeWill(EntityType.PILLAGER, new BlockPos(1, 1, 1));
+        raider.setWave(wave);
         raid.addWaveMob(level, wave, raider, false);
         helper.assertValueEqual(raid.getTotalRaidersAlive(), 1, "raiders alive");
         RaidWaves.observe(level, raid);

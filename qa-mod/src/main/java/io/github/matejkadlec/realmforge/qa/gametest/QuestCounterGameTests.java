@@ -207,7 +207,7 @@ public final class QuestCounterGameTests {
             plate = beside(helper, base.getBoundingBox(), pieces);
             StructureStart start = new StructureStart(outpost.value(), origin, 0, new PiecesContainer(pieces));
             BoundingBox box = start.getBoundingBox();
-            bottom = box.minY();
+            bottom = pieces.stream().mapToInt(piece -> piece.getBoundingBox().minY()).min().orElseThrow();
             for (int x = SectionPos.blockToSectionCoord(box.minX()); x <= SectionPos.blockToSectionCoord(box.maxX());
                     x++) {
                 for (int z = SectionPos.blockToSectionCoord(box.minZ());

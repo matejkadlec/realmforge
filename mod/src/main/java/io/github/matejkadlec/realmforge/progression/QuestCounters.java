@@ -100,7 +100,12 @@ public final class QuestCounters {
     private static boolean hasReached(ServerPlayer player, QuestCounter counter) {
         BlockPos pos = player.blockPosition();
         return startsAt(player.level(), pos, counter).stream().anyMatch(start -> hasPieceAt(start, pos, counter.piece())
-                && counter.height().map(height -> player.getY() - start.getBoundingBox().minY() >= height).orElse(true));
+                && counter.height().map(height -> player.getY() - lowestBlock(start) >= height).orElse(true));
+    }
+
+    /** By the pieces: the start's own box is 12 blocks larger each way for a structure that adapts the terrain. */
+    private static int lowestBlock(StructureStart start) {
+        return start.getPieces().stream().mapToInt(piece -> piece.getBoundingBox().minY()).min().orElseThrow();
     }
 
     /** The counter's structures whose start is known in the chunk of {@code pos}, which may lie outside their pieces. */
