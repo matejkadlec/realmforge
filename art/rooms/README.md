@@ -45,9 +45,9 @@ template loads it with `load("templates/_ways")`.
 | `prisoners_kingdom/pk_*` | the fourteen templates in Prisoner's Kingdom's look, "The Old Gaol" (`_look.py`; Matěj's choice, RLM-814), a longer `pk_corridor_vaulted_long` and a shorter `pk_corridor_cells_short`; what several of them hold is in `_things.py` |
 | `catacombs/cat_*` | the first four templates in the stones of Undervault |
 
-The halls, strongrooms and Prisoner's Kingdom's corridors, bend, lobby, shrine and gatehouse hold their spawners, chests and
-barrels (RLM-819, RLM-826), each dungeon's on spots of its own. None lies behind bars that nobody can cross (Matěj,
-RLM-814): a shut cell holds only scenery.
+The halls, strongrooms and Prisoner's Kingdom's corridors, bend, lobby, shrine, gatehouse and turning stair (a chest on
+its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826), each dungeon's on spots of its own. None lies
+behind bars that nobody can cross (Matěj, RLM-814): a shut cell holds only scenery.
 
 `pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads
 them, and a room built again does not renew them (`REALMFORGE_QA_ROOM_SHOTS`,

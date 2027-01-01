@@ -10,8 +10,8 @@ depend on it, and servers don't need it ([ADR 0048](../docs/decisions/0048-bette
 ## Using it
 
 - Options → Controls → Key Binds shows a second key button right of each key bind's primary one. Click it and press
-  a key (with Ctrl, Shift or Alt held first for a combination) or a mouse button; Esc unbinds it. A key bind never
-  holds the same key twice: giving the secondary key the primary's key (and modifier) unbinds the primary.
+  a key (with Ctrl, Shift or Alt held first for a combination) or a mouse button; Esc unbinds it. Setting a
+  secondary key to the key bind's own primary key (and modifier) unbinds the primary.
 - Either key works: a key bind is held while either of its keys is held (letting go of one while the other is still
   down keeps it held), and a press of either key counts as a click. A toggle key (Sneak, Sprint set to Toggle) flips
   on a press of either key.

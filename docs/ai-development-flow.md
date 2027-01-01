@@ -676,16 +676,18 @@ Classify every candidate before selecting it, next to its [QA classification](#q
 - **Local-only:** the ticket cannot be finished without something only Matěj's machine has:
   - an MCP server or tool set up only there ([dev setup](dev-setup.md#5-claude-code)). Pictures need none: they are
     drawn in code ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md));
-  - a rendered game client: screenshots, a pose or effect the agent has to look at (an agent's screenshot run
-    starts it offline with `-PofflineClient`, [dev setup](dev-setup.md#33-in-wsl-quick-checks)), or his Minecraft
-    login (DevLogin);
+  - his Minecraft login (DevLogin), or what only his GPU, screen or speakers show: shaders, frame rates, mouse look,
+    how a sound plays. An agent's own screenshot run is none of these: it starts the client offline
+    (`-PofflineClient`) and headless (`xvfb-run`), which a cloud session can do
+    ([dev setup](dev-setup.md#33-in-wsl-quick-checks));
   - his Windows side or Prism (`installToPrism`, the pack in his launcher);
   - private inputs in `.local/`;
   - this machine's git state: its worktrees and local branches;
   - a host the cloud proxy refuses, once a cloud run recorded the refusal on the ticket.
 - **Cloud-capable:** everything else: code, content, the pipeline, JUnit and GameTests (headless), a dedicated
-  server, docs, CI, pack metadata, Jira and GitHub. A playtest does not make a ticket local-only: the batch branch is
-  on `origin`, so a cloud run hands it off the same way ([Launch commands](#launch-commands)).
+  server, agents' screenshot runs of the game client, docs, CI, pack metadata, Jira and GitHub. A playtest does not make
+  a ticket local-only: the batch branch is on `origin`, so a cloud run hands it off the same way
+  ([Launch commands](#launch-commands)).
 
 The ticket's "Done when" decides: a ticket whose evidence needs one local-only step is local-only as a whole, and a
 batch is local-only when one of its tickets is. A ticket [waiting on Matěj](#tickets-waiting-on-matěj) stays
@@ -718,11 +720,11 @@ rule of this document applies unchanged:
 
 The claim comment records the batch's location (`Location:` in the [atomic intake claim](#atomic-intake-claim)).
 A `qa1` or `qa2` for a local-only batch runs in a local session when the step itself needs something local-only
-(new screenshots); a cloud session that receives such an answer says so and stops.
+(a new sound from ElevenLabs); a cloud session that receives such an answer says so and stops.
 
 **A local-only step found after a cloud claim.** The classification happens before the claim, so a `cloud` run can
-still meet a local-only step afterwards: a host the cloud proxy refuses, or a "Done when" that turns out to need a
-screenshot of the game. It records what it found and why in a comment that states `Location: local-only` (like
+still meet a local-only step afterwards: a host the cloud proxy refuses, or a "Done when" that turns out to need
+the pack in his launcher. It records what it found and why in a comment that states `Location: local-only` (like
 the scope and QA-mode comments of [Conflict domains](#conflict-domains)), on the tickets the next step names, and
 either:
 
@@ -739,8 +741,10 @@ either:
   why.
 
 A `Location: local-only` comment is its ticket's classification from then on, so no later `cloud` run selects
-that ticket. One exception: a comment whose only reason was that textures come from an image generator no longer
-counts, since pictures are drawn in code ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)).
+that ticket. Two exceptions, whose comments no longer count: the only reason was that textures come from an image
+generator, since pictures are drawn in code
+([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)), or that an agent has to take or look
+at screenshots of the game, since those runs work headless (RLM-992).
 
 ## Intake and conflict control
 
@@ -1204,6 +1208,7 @@ A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) runs the same flow; only
   `qa2` may run in the same cloud session or any later local or cloud one, except a step a local-only batch needs
   locally ([Run location](#run-location)).
 - **Texture batches** work here as anywhere else: pictures are drawn in code with draw-with-python
-  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). Only a look at them in the rendered
-  game is local-only ([Run location](#run-location)).
+  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). A look at them in the rendered
+  game works here too, through the headless screenshot runs ([dev setup](dev-setup.md#33-in-wsl-quick-checks)); only
+  what needs Matěj's GPU, screen or speakers is local-only ([Run location](#run-location)).
 - **Cleanup:** branch deletion and worktree removal stay with local sessions.
