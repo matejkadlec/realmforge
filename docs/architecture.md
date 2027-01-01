@@ -3833,14 +3833,25 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   a fifth to a quarter of the columns. About 10 % of all columns hold no air at all between y 62 and 84, and the open
   runs between two such full-height walls are about 180 blocks long on average; the noise's `xz_scale` sets how close
   the walls stand, its threshold how thick they are (Matěj, 2026-10-19: open areas "smaller, by like 33% maybe";
-  RLM-893). The surface rule lays siltstone (hardness 4) below y 42 to 48 and coreslate (5) in the ceiling (swapped,
+  RLM-893). Under the floor run **caves** (RLM-894; Matěj, 2026-10-20): the lower of a broad 3D noise (chambers) and the
+  larger of two 3D noises' distances from zero (winding tunnels), joined to the floor's term with `min` inside
+  `interpolated`, so walls still stand on top of it. They take about a sixth of the rock between y 10 and 40. Three
+  guards bound them: nothing is carved at or below y 8; the floor's own rock reaches y 44 or so everywhere, where a rare
+  low of its noise left a pit without a bottom before; and a roof gradient (y 36 to 42) closes them under the floor
+  except where the 2D mask `undervault_cave_entrance` is above 0. There the roof is lifted and the cave noise lowered
+  towards the floor's top, which opens a **cave entrance** with sloping sides; about 1.6 % of the open columns are
+  entrances, and many, not all, can be walked down. Portals never end in a cave, as a realm's `arrival` heights (y 46 to
+  90) lie above them, nor does `/qa realm enter`. The surface rule lays siltstone (hardness 4) below y 42 to 48 and coreslate (5) in the ceiling (swapped,
   Matěj, 2026-12-31, RLM-901), vaultstone (6, twice deepslate's; RLM-450) is the default block, and features add
   mottlestone (4.5) patches, glowstone in the ceiling, ancient debris only in the siltstone under the floor (never
   exposed, two veins of each size per chunk), vanilla's iron, gold and emerald ores at every height (their deepslate
-  ores in the ceiling's coreslate; no coal or diamond, RLM-449) and the Nether's bone fossils. Its dimension type links
+  ores in the ceiling's coreslate; no coal or diamond, RLM-449) and the Nether's bone fossils, whose walk down stops at
+  the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). Its dimension type
+  links
   at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. A GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the
-  walls) and generates the chunks at the origin, and another counts their ores. Its only hostile mobs (RLM-618) are
+  walls) and generates the chunks at the origin, another counts their ores, and `RealmCaveGameTests` measures the caves
+  and the entrances, walks down one in generated chunks and enters the realm over them. Its only hostile mobs (RLM-618) are
   the Hewn Sentinel (weight 250, 1 to 3) and the Hewn Chanter (100, 1 to 2): no monster of vanilla's spawns there
   (Matěj, 2026-12-31). The weights set the shares, not the number of mobs, which is vanilla's monster cap; the wide
   Sentinel fits fewer spots than its weight says (`RealmSpawnGameTests` logs the shares).
