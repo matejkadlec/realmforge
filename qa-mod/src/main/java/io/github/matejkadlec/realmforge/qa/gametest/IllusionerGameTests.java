@@ -60,8 +60,8 @@ public final class IllusionerGameTests {
     private static final String NAME = "Illusioner, the Ominous Chief";
     private static final double HUSK_HEALTH = 1000;
     private static final int TICKS = 20;
-    /** A blink always takes him farther than this in a tick, and a step never. */
-    private static final double JUMP = 1.5;
+    /** A blink always takes him farther than this in a tick (its spot is at least a block away), and a step never. */
+    private static final double JUMP = 0.9;
     private static final String ARMOR_III = "[enchantments={\"minecraft:protection\":3}]";
     /**
      * The playtest's setup line for a Warrior (gear.md's expected gear for the Illusioner): every stat back to its
