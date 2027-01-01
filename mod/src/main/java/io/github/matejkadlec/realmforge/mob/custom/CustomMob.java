@@ -11,6 +11,7 @@ import com.geckolib.util.GeckoLibUtil;
 import io.github.matejkadlec.realmforge.effect.EffectLooks;
 import io.github.matejkadlec.realmforge.effect.StatusEffect;
 import io.github.matejkadlec.realmforge.mob.ai.Wandering;
+import io.github.matejkadlec.realmforge.spell.Lookalike;
 import io.github.matejkadlec.realmforge.spell.SpellCast;
 import io.github.matejkadlec.realmforge.spell.SpellVisuals;
 import io.github.matejkadlec.realmforge.spell.Spells;
@@ -37,6 +38,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -86,7 +88,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Light does not matter to it: vanilla's monsters prefer dark spots ({@code Monster#getWalkTargetValue}), which
  * also keeps a spawner from spawning them in a lit room; a custom mob stands in torchlit dungeons.
  */
-public abstract class CustomMob extends Monster implements GeoEntity, SpellVisuals.Hands {
+public abstract class CustomMob extends Monster implements GeoEntity, SpellVisuals.Hands, Lookalike {
     private static final String POST = "realmforge:post";
     private static final String VARIANT = "realmforge:variant";
     private static final String ENRAGED = "realmforge:enraged";
@@ -151,6 +153,14 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
             }
         }
         return false;
+    }
+
+    /** As a custom mob's decoy, it is of the same variant (RLM-822). */
+    @Override
+    public void lookLike(LivingEntity other) {
+        if (other instanceof CustomMob mob) {
+            mob.variant().ifPresent(variant -> setVariant(variant.id()));
+        }
     }
 
     /** The loot table of its variant, {@code realmforge:entities/<mob>/<variant>}; empty without variants. */

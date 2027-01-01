@@ -2,12 +2,13 @@
 QA mod's expectations (the names: the lang files, lang.py). Architecture 14.2.
 
 A mob's model and textures are its own, from ``art/models/entity/`` (``model.art`` in its YAML, ``art/mob_models.py``,
-RLM-743), or placeholders until it has them. The placeholder model fills the mob's hitbox in the build its YAML picks (``humanoid``, ``slim`` or ``golem``), with the
-bones the archetypes animate (``head``, ``body``, ``left_arm``, ``right_arm``, ``left_leg``, ``right_leg``), in the
-Bedrock geometry format GeckoLib reads; its texture paints each box by the YAML's surface, eyes and colours, one
-texture per variant. The animations are generated for both: the ones the archetypes play (``misc.idle``, ``move.walk``,
-``attack.swing``, ``attack.cast``, ``attack.slam``). A mob's spec says where its raised hands are while it casts, so a
-projectile that its spell forms grows there.
+RLM-743), another mob's (``model.like``, RLM-822: no file of its own, the client looks the other's up in
+``GeneratedMobs.LOOKS``), or placeholders until it has them. The placeholder model fills the mob's hitbox in the build
+its YAML picks (``humanoid``, ``slim`` or ``golem``), with the bones the archetypes animate (``head``, ``body``,
+``left_arm``, ``right_arm``, ``left_leg``, ``right_leg``), in the Bedrock geometry format GeckoLib reads; its texture
+paints each box by the YAML's surface, eyes and colours, one texture per variant. The animations are generated for both:
+the ones the archetypes play (``misc.idle``, ``move.walk``, ``attack.swing``, ``attack.cast``, ``attack.slam``). A mob's
+spec says where its raised hands are while it casts, so a projectile that its spell forms grows there.
 """
 
 from __future__ import annotations
@@ -76,6 +77,11 @@ class Look:
     hands: tuple[float, float]
 
 
+def look_id(mob: MobDef) -> str:
+    """The id, without its namespace, of the mob whose look ``mob`` has: the one it is ``like``, or itself."""
+    return mob.id if mob.model.like is None else mob.model.like.split(":", 1)[1]
+
+
 def look(mob: MobDef, paths: RepoPaths) -> Look:
     """The look of ``mob``: its own art (``art/models/entity/``) with ``model.art``, else its placeholder."""
     if mob.model.art is not None:
@@ -109,8 +115,10 @@ def raised_hands(shoulder: float, hand_height: float) -> tuple[float, float]:
 
 def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     assets = paths.mod_generated / "resources" / "assets" / MOD_ID
-    looks = {entry.model.id: look(entry.model, paths) for entry in content.mobs}
-    hands = {mob: looked.hands for mob, looked in looks.items()}
+    looks = {
+        entry.model.id: look(entry.model, paths) for entry in content.mobs if entry.model.model.like is None
+    }
+    hands = {entry.model.id: looks[look_id(entry.model)].hands for entry in content.mobs}
     files = {
         java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedMobs"): _registrations(
             content, hands
@@ -125,6 +133,8 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         files[loot_dir / f"{mob.id}.json"] = dump_json(loot_table(mob))
         for variant in mob.variants:
             files[loot_dir / mob.id / f"{variant.id}.json"] = dump_json(loot_table(mob, variant))
+        if mob.id not in looks:
+            continue
         files[assets / "geckolib" / "models" / "entity" / f"{mob.id}.geo.json"] = dump_json(
             looks[mob.id].geometry
         )
@@ -912,6 +922,12 @@ def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> b
         for entry in content.mobs
     )
     every = ", ".join(constant_name(mob.id) for mob in mobs)
+    likes = ",\n".join(
+        f"            Map.entry(Identifier.parse({string_literal(mob_id(mob.id))}), "
+        f"Identifier.parse({string_literal(mob.model.like)}))"
+        for mob in mobs
+        if mob.model.like is not None
+    )
     puts = "".join(f"        event.put({constant_name(mob.id)}.get(), {_attributes(mob)});\n" for mob in mobs)
     custom_imports = "".join(
         f"import {JAVA_PACKAGE}.mob.custom.{name};\n"
@@ -926,7 +942,9 @@ def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> b
         "\n"
         f"import {JAVA_PACKAGE}.Realmforge;\n"
         f"import {JAVA_PACKAGE}.mob.ai.KiteRules;\n" + custom_imports + "import java.util.List;\n"
+        "import java.util.Map;\n"
         "import java.util.Optional;\n"
+        "import net.minecraft.resources.Identifier;\n"
         "import net.minecraft.world.entity.EntityType;\n"
         "import net.minecraft.world.entity.MobCategory;\n"
         "import net.minecraft.world.entity.ai.attributes.Attributes;\n"
@@ -947,6 +965,11 @@ def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> b
         "\n" + fields + "    /** Every mob above, in id order. */\n"
         "    public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =\n"
         f"            List.of({every});\n"
+        "\n"
+        "    /** Each mob that looks like another ({@code model.like}): whose model, animations and textures it uses. */\n"
+        "    public static final Map<Identifier, Identifier> LOOKS = Map.ofEntries("
+        + (f"\n{likes}" if likes else "")
+        + ");\n"
         "\n"
         "    private GeneratedMobs() {\n"
         "    }\n"

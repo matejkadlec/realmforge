@@ -152,6 +152,26 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.6238, 3.1875,
+                    "", 0.0, 0),
+            new MobExpectation(
+                    "realmforge:test_titan_image",
+                    "entity.realmforge.test_titan_image",
+                    "caster",
+                    1.4F, 3.2F,
+                    10.0, 6.0, 0.0,
+                    0.25, 32.0, 1.0,
+                    "stroll",
+                    20, 0.0, 0.0,
+                    List.of("realmforge:test_npc_bolt"),
+                    0.0, 0.0,
+                    "", "", "realmforge:entity.hewn_sentinel.death",
+                    "", false, "",
+                    "",
+                    List.of(),
+                    "realmforge:entities/test_titan_image",
+                    List.of(),
+                    List.of(),
+                    1.6238, 3.1875,
                     "", 0.0, 0));
 
     private GeneratedMobExpectations() {

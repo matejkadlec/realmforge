@@ -422,8 +422,10 @@ def test_no_bosses_still_compile(repo: RepoPaths) -> None:
     for name in ("astone", "test_oracle", "test_titan"):
         (repo.content / "bosses" / f"{name}.yaml").unlink()
         (repo.content / "mobs" / f"{name}.yaml").unlink()
-    # Astone's kill XP rank names her body.
+    # Astone's kill XP rank names her body; the decoy test's mob looks like the titan (RLM-822).
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
+    (repo.content / "spells" / "test_titan_decoy.yaml").unlink()
+    (repo.content / "mobs" / "test_titan_image.yaml").unlink()
     drop_unused_mob_art(repo)
     files = generate(repo)
     assert "BOSSES = List.of();" in files[BOSS_EXPECTATIONS].decode()

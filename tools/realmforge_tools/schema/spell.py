@@ -747,6 +747,25 @@ class SummonEffectDef(StrictModel):
         le=MAX_SUMMON_LIFETIME,
         description="How long each stays, at most 600 s; without it, until its caster is gone.",
     )
+    decoy: bool = Field(
+        default=False,
+        description="true: each is an image of its caster (RLM-822), with the caster's name, level, health bar and "
+        "armor; its mob gives the look (model.like). Nothing hurts it, and a player's first hit or spell bursts it, in "
+        "the spell's look and with the mob's death sound. Not a boss's mob: a decoy is no boss.",
+    )
+    decoy_damage_percent: float = Field(
+        default=0,
+        ge=0,
+        le=100,
+        allow_inf_nan=False,
+        description="The share of their damage a decoy's own hits and spells deal, in percent; 0 by default: none.",
+    )
+
+    @model_validator(mode="after")
+    def _decoy_damage(self) -> SummonEffectDef:
+        if self.decoy_damage_percent > 0 and not self.decoy:
+            raise ValueError("decoy_damage_percent is a decoy's: give the summon decoy: true")
+        return self
 
 
 class BlinkEffectDef(StrictModel):

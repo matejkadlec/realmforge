@@ -16,12 +16,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
 /**
  * The renderers of the custom mobs (architecture 14.2, 18): GeckoLib's, with the model, animations and texture of the
  * mob's id ({@code assets/realmforge/geckolib/models/entity/<id>.geo.json}, {@code .../animations/entity/},
  * {@code textures/entity/<id>.png}, a variant's {@code <id>_<variant>.png}), and Neat's card above it as above every
- * vanilla mob ({@link NeatCard}). The animations turn the model's head to where the mob looks. What forms in a casting
- * mob's raised hands is drawn by {@link SpellForming}, as every caster's is.
+ * vanilla mob ({@link NeatCard}). A mob that looks like another ({@code model.like}, RLM-822) has that mob's model,
+ * animations and textures ({@link GeneratedMobs#LOOKS}). The animations turn the model's head to where the mob looks.
+ * What forms in a casting mob's raised hands is drawn by {@link SpellForming}, as every caster's is.
  */
 public final class CustomMobRenderers {
     private CustomMobRenderers() {
@@ -39,11 +41,23 @@ public final class CustomMobRenderers {
         event.registerEntityRenderer(type, context -> new Renderer<>(context, type));
     }
 
+    /** The mob whose model, animations and textures {@code type} has: its own id, or the one it looks like. */
+    private static Identifier look(EntityType<?> type) {
+        Identifier own = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+        return GeneratedMobs.LOOKS.getOrDefault(own, own);
+    }
+
     private static final class Renderer<T extends CustomMob> extends GeoEntityRenderer<T, LivingEntityRenderState> {
         private final Optional<NeatCard> neat;
+        private final Identifier look;
 
         Renderer(EntityRendererProvider.Context context, EntityType<? extends T> type) {
-            super(context, new Model<>(BuiltInRegistries.ENTITY_TYPE.getKey(type)));
+            this(context, look(type));
+        }
+
+        private Renderer(EntityRendererProvider.Context context, Identifier look) {
+            super(context, new Model<>(look));
+            this.look = look;
             neat = NeatCompat.card(context);
         }
 
@@ -58,9 +72,8 @@ public final class CustomMobRenderers {
             neat.ifPresent(card -> card.extract(entity, state, partialTick));
             super.extractRenderState(entity, state, partialTick);
             if (state instanceof State custom) {
-                Identifier type = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
                 custom.texture = entity.variant()
-                        .map(variant -> type.withPath("textures/entity/" + type.getPath() + "_" + variant.id() + ".png"))
+                        .map(variant -> look.withPath("textures/entity/" + look.getPath() + "_" + variant.id() + ".png"))
                         .orElse(null);
             }
         }

@@ -32,9 +32,11 @@ import net.neoforged.neoforge.event.EventHooks;
  * @param radius how far from the target's position, in blocks across the ground
  * @param maxAlive how many summons of the spell one caster may have alive; as many as {@code count} without it
  * @param lifetimeTicks how long each stays; without it, until its owner is gone
+ * @param decoy whether each is an image of the caster that a player's first hit bursts ({@link Decoys}, RLM-822)
+ * @param decoyDamage the share of its damage a decoy deals, 0 to 1
  */
 public record SummonEffect(EntityType<?> entity, int count, double radius, Optional<Integer> maxAlive,
-        Optional<Integer> lifetimeTicks) implements SpellEffect {
+        Optional<Integer> lifetimeTicks, boolean decoy, double decoyDamage) implements SpellEffect {
     public static final int MAX_COUNT = 8;
     public static final double MIN_RADIUS = 1;
     public static final double MAX_RADIUS = 16;
@@ -47,7 +49,9 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
                     Codec.doubleRange(MIN_RADIUS, MAX_RADIUS).fieldOf("radius").forGetter(SummonEffect::radius),
                     Codec.intRange(1, MAX_ALIVE).optionalFieldOf("max_alive").forGetter(SummonEffect::maxAlive),
                     Codec.intRange(1, MAX_LIFETIME_TICKS).optionalFieldOf("lifetime_ticks")
-                            .forGetter(SummonEffect::lifetimeTicks))
+                            .forGetter(SummonEffect::lifetimeTicks),
+                    Codec.BOOL.optionalFieldOf("decoy", false).forGetter(SummonEffect::decoy),
+                    Codec.doubleRange(0, 1).optionalFieldOf("decoy_damage", 0.0).forGetter(SummonEffect::decoyDamage))
             .apply(instance, SummonEffect::new));
 
     /** How many summons of the spell one caster may have alive. */
@@ -93,6 +97,10 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
         spot(level, mob, floors).ifPresent(spot -> {
             mob.snapTo(spot.x, spot.y, spot.z, mob.getYRot(), 0);
             level.addFreshEntity(mob);
+            if (decoy) {
+                // After it joined, which refills its health.
+                Decoys.begin(mob, caster);
+            }
         });
     }
 

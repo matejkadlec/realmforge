@@ -20,13 +20,21 @@ import net.minecraft.world.entity.LivingEntity;
  * @param caster the entity that applied it
  * @param spell the spell that applied it, if a spell did
  * @param procOrigin the proc whose spell applied it, if a proc did; its ticks then trigger no proc (architecture 12)
+ * @param damage the share of their damage its ticks deal once the caster is gone, 1 but for a decoy's (RLM-822), whose
+ *               hits are lowered as they land only while it is there ({@code spell/Decoys})
  */
-public record EffectSource(UUID caster, Optional<Identifier> spell, Optional<Identifier> procOrigin) {
+public record EffectSource(UUID caster, Optional<Identifier> spell, Optional<Identifier> procOrigin, double damage) {
     public static final Codec<EffectSource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     UUIDUtil.CODEC.fieldOf("caster").forGetter(EffectSource::caster),
                     Identifier.CODEC.optionalFieldOf("spell").forGetter(EffectSource::spell),
-                    Identifier.CODEC.optionalFieldOf("proc_origin").forGetter(EffectSource::procOrigin))
+                    Identifier.CODEC.optionalFieldOf("proc_origin").forGetter(EffectSource::procOrigin),
+                    Codec.doubleRange(0, 1).optionalFieldOf("damage", 1.0).forGetter(EffectSource::damage))
             .apply(instance, EffectSource::new));
+
+    /** From a caster whose ticks deal all of their damage. */
+    public EffectSource(UUID caster, Optional<Identifier> spell, Optional<Identifier> procOrigin) {
+        this(caster, spell, procOrigin, 1);
+    }
 
     public EffectSource {
         Objects.requireNonNull(caster, "caster");

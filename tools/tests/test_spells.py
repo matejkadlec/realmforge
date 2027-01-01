@@ -151,8 +151,10 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_astones
         "test_titan_harden",
         # The blink effect (RLM-821).
         "test_oracle_blink",
-        # The summon effect (RLM-818): two Hewn Sentinels.
+        # The summon effect (RLM-818): two Hewn Sentinels; and its decoys (RLM-822).
         "test_titan_summon",
+        "test_sentinel_decoy",
+        "test_titan_decoy",
         # Rend's and Deep Wounds' (RLM-539, RLM-601), the windows', procs' and conditions' (RLM-540) and the melee shapes' (RLM-399).
         "test_cleave",
         "test_deep_wound",
@@ -488,8 +490,8 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
         "TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
-        "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
-        "TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
+        "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
+        "TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
         "TEST_TWIN_FIRE, "
         "TEST_TWIN_FROST, TEST_VICTORY_RUSH, "
         "TWO_HANDED_WEAPON_SPECIALIZATION, VICTORY_RUSH, WILL_TO_SURVIVE);"
@@ -992,7 +994,16 @@ def test_a_summon_is_generated_with_its_own_numbers(repo: RepoPaths) -> None:
     summon_yaml(repo, "entity: minecraft:zombie, radius: 4")
     call = json.loads(generate(repo)[f"{SPELL_DATA}/call.json"])["effects"]
     # max_alive is left out: the game reads count for it.
-    assert call == [{"type": "realmforge:summon", "entity": "minecraft:zombie", "count": 1, "radius": 4}]
+    assert call == [
+        {
+            "type": "realmforge:summon",
+            "entity": "minecraft:zombie",
+            "count": 1,
+            "radius": 4,
+            "decoy": False,
+            "decoy_damage": 0,
+        }
+    ]
     # A cap below the count is allowed: it caps the cast.
     summon_yaml(
         repo, "entity: realmforge:hewn_chanter, count: 4, radius: 4, max_alive: 2, lifetime_seconds: 10"
@@ -1001,7 +1012,7 @@ def test_a_summon_is_generated_with_its_own_numbers(repo: RepoPaths) -> None:
     call = json.loads(files[f"{SPELL_DATA}/call.json"])["effects"][0]
     assert (call["count"], call["max_alive"], call["lifetime_ticks"]) == (4, 2, 200)
     assert (
-        'Map.of("count", 4.0, "lifetime_ticks", 200.0, "max_alive", 2.0, "radius", 4.0), '
+        'Map.of("count", 4.0, "decoy_damage", 0.0, "lifetime_ticks", 200.0, "max_alive", 2.0, "radius", 4.0), '
         'Map.of("entity", "realmforge:hewn_chanter")'
     ) in files[EXPECTATIONS].decode()
 
@@ -1024,6 +1035,36 @@ def test_a_summon_needs_a_place(repo: RepoPaths) -> None:
     load_and_validate(repo)
     summon_yaml(repo, "entity: minecraft:zombie, radius: 4", "{type: realmforge:ally, range: 16}")
     assert_problem(repo, "effects.0.type: realmforge:summon acts on the spell's targets")
+
+
+# RLM-822: decoys
+
+
+def test_a_decoys_damage_is_a_share() -> None:
+    effect = summoning({**SUMMON, "decoy": True}).effects[0]
+    assert (effect.decoy, effect.decoy_damage_percent) == (True, 0)
+    for percent in (0, 100):
+        decoy = summoning({**SUMMON, "decoy": True, "decoy_damage_percent": percent}).effects[0]
+        assert decoy.decoy_damage_percent == percent
+    for percent in (-1, 101):
+        with pytest.raises(ValueError, match="decoy_damage_percent"):
+            summoning({**SUMMON, "decoy": True, "decoy_damage_percent": percent})
+    with pytest.raises(ValueError, match="give the summon decoy: true"):
+        summoning({**SUMMON, "decoy_damage_percent": 25})
+
+
+def test_a_decoy_reaches_the_game_with_its_share(repo: RepoPaths) -> None:
+    summon_yaml(repo, "entity: realmforge:hewn_sentinel, radius: 4, decoy: true, decoy_damage_percent: 25")
+    call = json.loads(generate(repo)[f"{SPELL_DATA}/call.json"])["effects"][0]
+    assert (call["decoy"], call["decoy_damage"]) == (True, 0.25)
+
+
+@pytest.mark.parametrize("boss", ["realmforge:test_titan", "minecraft:wither"])
+def test_a_decoy_is_no_boss(repo: RepoPaths, boss: str) -> None:
+    summon_yaml(repo, f"entity: {boss}, radius: 4")
+    load_and_validate(repo)
+    summon_yaml(repo, f"entity: {boss}, radius: 4, decoy: true")
+    assert_problem(repo, f"effects.0.entity: {boss} is a boss, and a decoy never is")
 
 
 # RLM-821: the blink effect

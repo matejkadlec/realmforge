@@ -6,9 +6,9 @@ and steps between its casts, and ``boss`` is the body of a boss (``boss/BossMob`
 its distance and casts the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3). Everything else is the
 mob's data: its name, size, attributes, how it idles and hits, its sounds, how it breaks apart, its loot (a vanilla
 loot table, ``data/realmforge/loot_table/entities/<id>.json``, one per variant), its variants and its look: its own
-model and textures from ``art/models/entity/`` (``model.art``, RLM-743), or a placeholder's build, surface and colours
-until it has them. A custom mob is hostile, so it gets a level and its scaling like every hostile mob (architecture
-14.1).
+model and textures from ``art/models/entity/`` (``model.art``, RLM-743), another mob's (``model.like``, RLM-822), or a
+placeholder's build, surface and colours until it has them. A custom mob is hostile, so it gets a level and its scaling
+like every hostile mob (architecture 14.1).
 """
 
 from __future__ import annotations
@@ -298,7 +298,7 @@ class MobVariantDef(StrictModel):
     accent: HexColor | None = Field(
         default=None,
         description='Its colour in the placeholder texture: pupils and gems, "#RRGGBB". Every variant of a '
-        "placeholder has one, and none of a mob with model.art, whose variants have textures of their own.",
+        "placeholder has one, and none of a mob with model.art or model.like, whose variants have textures.",
     )
     loot: list[MobDropDef] = Field(
         default_factory=list, description="What this variant drops besides the mob's own."
@@ -317,9 +317,15 @@ class MobArtDef(StrictModel):
 
 
 class MobModelDef(StrictModel):
-    """The mob's look: its own model and textures (``art``), or a placeholder until it has them: a build that fills
-    the hitbox, a surface, eyes and colours."""
+    """The mob's look: its own model and textures (``art``), another mob's (``like``), or a placeholder until it has
+    them: a build that fills the hitbox, a surface, eyes and colours."""
 
+    like: ResourceId | None = Field(
+        default=None,
+        description="Another custom mob, e.g. realmforge:astone, whose model, textures and animations it uses "
+        "(RLM-822): a boss's mirror image. Alone in model. That mob has a look of its own, the same size and the same "
+        "variants.",
+    )
     art: MobArtDef | None = Field(
         default=None,
         description="Its own model and textures, art/models/entity/<id>.geo.json and <id>.png (or "
@@ -354,10 +360,19 @@ class MobModelDef(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _art_or_placeholder(self) -> MobModelDef:
+    def _one_look(self) -> MobModelDef:
+        if self.like is not None:
+            extra = sorted(self.model_fields_set - {"like"})
+            if extra:
+                raise ValueError(
+                    f"a mob that looks like another has only like in its model, no {', '.join(extra)}"
+                )
+            return self
         if self.art is None:
             if self.color is None:
-                raise ValueError("a placeholder needs its color; a mob with its own model has art")
+                raise ValueError(
+                    "a placeholder needs its color; a mob with its own model has art, or another's like"
+                )
             return self
         extra = sorted(self.model_fields_set - {"art", "build"})
         if extra:
@@ -416,7 +431,7 @@ class MobDef(StrictModel):
     variants: list[MobVariantDef] = Field(
         default_factory=list, description="Its kinds, one rolled at spawn; none: a single kind."
     )
-    model: MobModelDef = Field(description="Its model and texture: its own, or a placeholder.")
+    model: MobModelDef = Field(description="Its model and texture: its own, another mob's, or a placeholder.")
 
     @model_validator(mode="after")
     def _archetype_fields(self) -> MobDef:
@@ -449,10 +464,11 @@ class MobDef(StrictModel):
         if self.model.eyes == "gem" and not self.variants:
             raise ValueError("gem eyes take their pupils from the variants' accents: name the variants")
         for variant in self.variants:
-            if (variant.accent is None) != (self.model.art is not None):
+            placeholder = self.model.art is None and self.model.like is None
+            if (variant.accent is not None) != placeholder:
                 raise ValueError(
-                    f"variant {variant.id}: accent colours the placeholder's eyes and gems, so every variant has one "
-                    "without model.art, and none with it"
+                    f"variant {variant.id}: accent colours the placeholder's eyes and gems, so every variant of a "
+                    "placeholder has one, and none of a mob with model.art or model.like"
                 )
         for drops in [self.loot] + [self.loot + variant.loot for variant in self.variants]:
             items = [drop.item for drop in drops]

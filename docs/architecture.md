@@ -2003,6 +2003,25 @@ type only for genuinely new behaviour.
   - **What comes out of a summon** is one too: a conversion copies the attachment, a slime's split children get it. It
     brings no jockey or mount and picks nothing up.
   - `SummonGameTests` cover it with the test spell `test_titan_summon`, two Hewn Sentinels.
+- **Decoys** (`spell/Decoys`, RLM-822) are the summons of a `realmforge:summon` with `decoy: true`: mirror images that a
+  player tells from their owner only by hitting them. A decoy keeps every rule of a summon above. Nothing more is saved
+  for it: whether a summon is a decoy is read from its spell, on the client too.
+  - **Its state is its owner's:** name (a custom name), level, maximum health, armor and share of health, compared every
+    tick and written where they differ, so Neat's card, Jade's tooltip and a target's health conditions read the same on
+    both. Its mob gives the look: one with `model.like` its owner ([14.2](#142-custom-mobs)), of its owner's variant
+    (`spell/Lookalike`).
+  - **Nothing hurts it.** The first hit of a player, of a player's spell or of a player's summon bursts it, whatever it
+    does: gone in its spell's look with its mob's death sound, and the hit, with whatever else that spell does to it, is
+    over. A spell's effects ask in `EntityEffect#apply`, so one without damage bursts it too; every other hit asks in
+    `LivingIncomingDamageEvent`, after a stunned or disarmed attacker's miss. An area or a splash that also reaches the
+    owner hits the owner as ever. Falls, walls, fire and other mobs' hits do nothing; the void and `/kill` still end it.
+  - **Its damage** is `decoy_damage_percent` of what it would deal, 0 by default, and then its hits are cancelled. What it
+    left ticking keeps that share after it is gone (`EffectSource#damage`, and a stack's total).
+  - **It is no boss,** whatever its owner is: no boss bar, arena or fixed level, and the pipeline refuses a boss's mob as
+    one. What treats a boss differently in a way a player could see asks `Decoys#stoodFor`, which names the owner: Neat's
+    card ([19.4](#194-optional-integrations)) and aim assistance. Its name tag shows only if its owner's would
+    (`client/render/DecoyNameTags`).
+  - `DecoyGameTests` cover it with the test spells `test_titan_decoy` and `test_sentinel_decoy`.
 - **`realmforge:blink`** (`spell/BlinkEffect`, RLM-821) moves the caster, a player too, at once to a random free spot,
   whatever the spell targets.
   - **Where:** within `radius` blocks (2 to 32) across the ground of the middle of the caster's bounds
@@ -2161,7 +2180,7 @@ amplifier level adding that again, which the damage pipeline raises by the caste
 it ticks; the target's resistance lowers it, a kill counts for the caster and the caster sees its numbers; ticks never
 crit (`CritRule.NONE`) and never knock back. Healing ticks are raised the same way. Once the caster is gone (dead, logged out, in another dimension) the
 ticks go on at the bare amount. `apply_effect` applies an effect through `effect/Effects#apply`, which records its
-`effect/EffectSource` (the caster's UUID, the spell's id, the proc origin) in the holder's `realmforge:effect_sources`
+`effect/EffectSource` (the caster's UUID, the spell's id, the proc origin, a decoy's damage share) in the holder's `realmforge:effect_sources`
 attachment; the latest application decides, so the same effect from a potion or a command forgets the source, and the
 effect's removal or expiry does too. An application that changes nothing (`MobEffectInstance#update` keeps the
 effect as it is, and it ends no later) keeps it: `MobEffectEvent.Added` fires before that update, so `Effects` asks a
@@ -3402,6 +3421,9 @@ holds the same text. New feedback on a mob goes into both in the same run.
   lit on its top and left edges, moss in clumps of at least 5 pixels, and on each shell's outer face a long crack after
   Matěj's drawing, a dark grey rim round the variant's gem) and eyes (`dot`, `tall`, or `gem`: each 2x3, a white column
   outside and the variant's colour inside, two lighter pixels above a darker one).
+  With `model.like` (RLM-822) a mob has another custom mob's look, for a boss's mirror images
+  ([11.3](#113-spell-entities)): `rf gen` writes no model, animation or texture for it, and the renderer looks the other
+  mob up in `GeneratedMobs.LOOKS`. That mob must have a look of its own, the same `size` and the same variants.
 - **Neat's card** is filled only by `LivingEntityRenderer`'s extraction, which GeckoLib's renderer does not run, so
   `client/compat/neat/NeatCard` runs it for our mobs ([19.4](#194-optional-integrations)).
 - Minimap icons for Xaero's maps are generated files, no code ([ADR 0002](decisions/0002-hybrid-core-mod-and-modpack.md));
@@ -5139,7 +5161,7 @@ content.
 
 Last resort, only where no event or API exists. Each one sits in `mixin/` (or the access transformer file) with a
 comment saying why, and gets a test. A mod lists its mixins in `<modid>.mixins.json`, which `neoforge.mods.toml`
-names under `[[mixins]]`. The core mod has thirteen: `RangedAttributeAccessor`, which raises attribute caps
+names under `[[mixins]]`. The core mod has fourteen: `RangedAttributeAccessor`, which raises attribute caps
 ([8.4](#84-caps)) and caps two of Apothic Attributes' down ([19.4](#194-optional-integrations)),
 `PlayerBlockActionMixin`, which lets Adventure mode break the allowlist inside instances ([15.5](#155-instances)),
 `PlayerExhaustionMixin`, which lowers a player's food exhaustion by their Stamina ([8.1](#81-the-attribute-set);
@@ -5163,7 +5185,10 @@ enchantment, the last two `@Pseudo` as above. `HolderSetNamedMixin` gives every 
 wraps, outside that getter's lock. Two structures whose biomes negate one tag raced on that list: a lost race threw
 (`apotheosis:tower_sand` stayed unbound and the registry freeze failed the load, about one GameTest server start in
 six), left a null that crashed the tag's bind, or dropped a listener. NeoForge's newest 26.1.2 build (26.1.2.126)
-still has the plain list; once a pinned build fixes it, the mixin can be removed. Two keep our merchants' trading
+still has the plain list; once a pinned build fixes it, the mixin can be removed. `LivingEntityDeathSoundInvoker` reads any mob's protected
+`LivingEntity#getDeathSound`, which a decoy plays as it bursts without dying ([11.3](#113-spell-entities), RLM-822;
+`DecoyGameTests`): an access transformer would stop every subclass that overrides it from compiling.
+Two keep our merchants' trading
 fixed and level-free ([14.4](#144-merchants), RLM-285; `MerchantGameTests`): `VillagerSpecialPricesMixin` makes
 `Villager#updateSpecialPrices`, private and called by every `startTrading`, do nothing for a profession in
 `#realmforge:fixed_price` (Hero of the Village's discount is unconditional there), and `MerchantProgressBarMixin`
@@ -5236,6 +5261,9 @@ its name, `Lv. 20 Zombie`, from one function, `client/compat/MobLevelLabel`:
   living renderer (an empty model that never draws) on the mob's render state before GeckoLib's own extraction, so
   Neat fills the card as for any vanilla mob, and then sets the level line as above. Our renderers create it only
   while Neat is loaded.
+- **Neat's card above a decoy** ([11.3](#113-spell-entities), RLM-822): Neat draws a mob of `#c:bosses` with a purple bar
+  and a nether star, and any other hostile one with a red bar and the icon of its kind or none. So `NeatCompat` sets a
+  decoy's bar colour, icon and whether the card shows from its owner; the rest of the card is equal already.
 - **Jade** (`compat/jade/JadeCompat`, a `@WailaPlugin` that Jade finds itself, with its client part in
   `client/compat/jade/MobLevelTooltip`): an entity component provider replaces the name line that Jade's own provider
   adds (`JadeIds.CORE_OBJECT_NAME`, priority −10100), running after it at the default priority. It is required, so

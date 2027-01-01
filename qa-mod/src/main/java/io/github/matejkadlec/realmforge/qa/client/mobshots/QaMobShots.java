@@ -1,9 +1,14 @@
 package io.github.matejkadlec.realmforge.qa.client.mobshots;
 
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
+import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
+import io.github.matejkadlec.realmforge.spell.SpellAim;
+import io.github.matejkadlec.realmforge.spell.SpellCaster;
+import io.github.matejkadlec.realmforge.spell.Spells;
+import io.github.matejkadlec.realmforge.spell.Summons;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +27,13 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -38,7 +45,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * turned and from the back, then (the first variant alone, as the others share its model) walking past, swinging its
  * arms for a hit, and casting the spells of {@link #SPELLS} with what forms in its hands. Then it quits. The poses play
  * at a quarter of the game's speed, so a slow headless client still draws them. {@code REALMFORGE_QA_MOB_SHOTS_MOBS}, a
- * regular expression, takes only the mobs whose ids match. It needs no input ({@code docs/dev-setup.md}, 3.3).
+ * regular expression, takes only the mobs whose ids match. The last scene, {@code decoys}, is the test titan among its
+ * mirror images (RLM-822), with the HUD, so Neat's cards and Jade's tooltip show whether anything tells them apart; run
+ * it with the whole pack. It needs no input ({@code docs/dev-setup.md}, 3.3).
  */
 public final class QaMobShots {
     static final String ENVIRONMENT_VARIABLE = "REALMFORGE_QA_MOB_SHOTS";
@@ -50,6 +59,8 @@ public final class QaMobShots {
     private static final int TURN_TICKS = 12;
     /** Ticks for the last screenshot to reach the disk before the client quits. */
     private static final int WRITE_TICKS = 40;
+    /** The scene of a boss among its decoys, as {@link #MOBS_VARIABLE} names it. */
+    private static final String DECOYS = "decoys";
     private static final int FIELD_OF_VIEW = 70;
     /** How the mob turns to the camera, which looks south: its yaw by the view's name. */
     private static final List<Map.Entry<String, Float>> VIEWS = List.of(Map.entry("front", 180F),
@@ -173,6 +184,57 @@ public final class QaMobShots {
                 tick += 2;
             }
             tick = poses(minecraft, type, id, variants.getFirst(), type.getHeight() * 2, tick);
+        }
+        if (DECOYS.matches(only)) {
+            decoys(minecraft, tick);
+        }
+    }
+
+    /**
+     * The test titan, at two thirds of its health, between its two decoys; then one of them in the middle in its place,
+     * under the crosshair as the titan was; then that one, just hit by the player.
+     */
+    private void decoys(Minecraft minecraft, int tick) {
+        double distance = 7;
+        steps.add(new Step(tick, () -> {
+            minecraft.options.hideGui = false;
+            show(minecraft, GeneratedMobs.TEST_TITAN.get(), "", 0, distance);
+            // It takes its home, which its decoys keep to, only with its AI on.
+            server(minecraft, mob -> mob.setNoAi(false));
+        }));
+        tick += 20;
+        steps.add(new Step(tick, () -> server(minecraft, mob -> {
+            SpellCaster.cast(mob, Spells.get(mob.registryAccess(), GeneratedSpells.TEST_TITAN_DECOY).orElseThrow(), 1,
+                    SpellAim.NONE);
+            mob.setNoAi(true);
+            mob.setHealth(mob.getMaxHealth() * 2 / 3);
+            List<Mob> decoys = Summons.of(mob);
+            decoys.forEach(decoy -> decoy.setNoAi(true));
+            line(List.of(decoys.getFirst(), mob, decoys.getLast()), mob.position());
+        })));
+        tick += 2 * TURN_TICKS;
+        steps.add(new Step(tick, () -> shoot(minecraft, DECOYS + "-titan-in-the-middle")));
+        steps.add(new Step(tick + 1, () -> server(minecraft, mob -> {
+            List<Mob> decoys = Summons.of(mob);
+            // The titan goes to the left, so the middle is where it stands now.
+            line(List.of(mob, decoys.getFirst(), decoys.getLast()), mob.position());
+        })));
+        tick += 2 * TURN_TICKS;
+        steps.add(new Step(tick, () -> shoot(minecraft, DECOYS + "-decoy-in-the-middle")));
+        steps.add(new Step(tick + 1, () -> server(minecraft, mob -> minecraft.getSingleplayerServer().getPlayerList()
+                .getPlayers().getFirst().attack(Summons.of(mob).getFirst()))));
+        for (int after = 3; after <= 9; after += 2) {
+            String frame = DECOYS + "-burst-t" + after;
+            steps.add(new Step(tick + after, () -> shoot(minecraft, frame)));
+        }
+    }
+
+    /** Stands {@code mobs} side by side, 3.5 blocks apart round {@code middle}, facing the camera. */
+    private static void line(List<Mob> mobs, Vec3 middle) {
+        for (int place = 0; place < mobs.size(); place++) {
+            Mob mob = mobs.get(place);
+            mob.snapTo(middle.x + 3.5 * (place - 1), middle.y, middle.z, 180F, 0F);
+            turn((CustomMob) mob, 180F);
         }
     }
 

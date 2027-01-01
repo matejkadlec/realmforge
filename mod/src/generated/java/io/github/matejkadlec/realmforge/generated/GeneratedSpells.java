@@ -200,6 +200,9 @@ public final class GeneratedSpells {
     /** {@code realmforge:test_scorch} from {@code content/spells/test_scorch.yaml}: fire, ground_point, area. */
     public static final ResourceKey<Spell> TEST_SCORCH = key("test_scorch");
 
+    /** {@code realmforge:test_sentinel_decoy} from {@code content/spells/test_sentinel_decoy.yaml}: physical, self, summon. */
+    public static final ResourceKey<Spell> TEST_SENTINEL_DECOY = key("test_sentinel_decoy");
+
     /** {@code realmforge:test_shove} from {@code content/spells/test_shove.yaml}: physical, enemy, knockback. */
     public static final ResourceKey<Spell> TEST_SHOVE = key("test_shove");
 
@@ -223,6 +226,9 @@ public final class GeneratedSpells {
 
     /** {@code realmforge:test_targeted_missile} from {@code content/spells/test_targeted_missile.yaml}: fire, enemy, projectile. */
     public static final ResourceKey<Spell> TEST_TARGETED_MISSILE = key("test_targeted_missile");
+
+    /** {@code realmforge:test_titan_decoy} from {@code content/spells/test_titan_decoy.yaml}: physical, self, summon. */
+    public static final ResourceKey<Spell> TEST_TITAN_DECOY = key("test_titan_decoy");
 
     /** {@code realmforge:test_titan_harden} from {@code content/spells/test_titan_harden.yaml}: physical, self, apply_effect. */
     public static final ResourceKey<Spell> TEST_TITAN_HARDEN = key("test_titan_harden");
@@ -249,7 +255,7 @@ public final class GeneratedSpells {
     public static final ResourceKey<Spell> WILL_TO_SURVIVE = key("will_to_survive");
 
     /** Every key above, in id order. */
-    public static final List<ResourceKey<Spell>> ALL = List.of(ARCANE_MISSILES, ASTONE_BOULDER, ASTONE_CRACKED_STONE, ASTONE_QUAKE, ASTONE_ROCKFALL, ASTONE_SHOCKWAVE, BATTLE_SHOUT, BATTLE_STANCE, BLIZZARD, BLOODTHIRST, CHARGE, CONE_OF_COLD, DEEP_WOUNDS, EXECUTE, FIREBALL, FROST_NOVA, FROSTBITE, FROSTBOLT, ICE_BARRIER, ICE_LANCE, ICY_VEINS, IMPROVED_FROSTBOLT, OVERPOWER, RECKLESS_STRIKE, REND, SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, TEST_CLEANSE, TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, TEST_TWIN_FIRE, TEST_TWIN_FROST, TEST_VICTORY_RUSH, TWO_HANDED_WEAPON_SPECIALIZATION, VICTORY_RUSH, WILL_TO_SURVIVE);
+    public static final List<ResourceKey<Spell>> ALL = List.of(ARCANE_MISSILES, ASTONE_BOULDER, ASTONE_CRACKED_STONE, ASTONE_QUAKE, ASTONE_ROCKFALL, ASTONE_SHOCKWAVE, BATTLE_SHOUT, BATTLE_STANCE, BLIZZARD, BLOODTHIRST, CHARGE, CONE_OF_COLD, DEEP_WOUNDS, EXECUTE, FIREBALL, FROST_NOVA, FROSTBITE, FROSTBOLT, ICE_BARRIER, ICE_LANCE, ICY_VEINS, IMPROVED_FROSTBOLT, OVERPOWER, RECKLESS_STRIKE, REND, SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, TEST_CLEANSE, TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, TEST_TWIN_FIRE, TEST_TWIN_FROST, TEST_VICTORY_RUSH, TWO_HANDED_WEAPON_SPECIALIZATION, VICTORY_RUSH, WILL_TO_SURVIVE);
 
     private GeneratedSpells() {
     }

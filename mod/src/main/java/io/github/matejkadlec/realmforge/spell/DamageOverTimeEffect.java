@@ -58,8 +58,13 @@ public record DamageOverTimeEffect(Holder<MobEffect> effect, double amount, doub
 
     @Override
     public void applyTo(EffectContext context, LivingEntity target, SpellTarget spellTarget) {
+        // A decoy's share is part of the stack, which may outlive it.
+        double share = Decoys.damageShare(context.caster());
+        if (share <= 0) {
+            return;
+        }
         int level = context.spellLevel();
-        double total = totalAt(level, context.casterStat(Attributes.ATTACK_DAMAGE),
+        double total = share * totalAt(level, context.casterStat(Attributes.ATTACK_DAMAGE),
                 context.casterStat(GeneratedStats.SPELL_POWER));
         EffectSource source = new EffectSource(context.caster().getUUID(),
                 context.spell().unwrapKey().map(ResourceKey::identifier), context.procOrigin());

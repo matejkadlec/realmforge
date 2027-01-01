@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Decoy test (RLM-822): two mirror images of the test titan around the caster, which deal a quarter of their damage and
+# burst at a player's first hit. Not gameplay content; the GameTests in the QA mod cast it as the test titan and a husk.
+id: test_titan_decoy
+name: {en_us: Test Titan Decoy}
+description: {en_us: "Summons two images of the caster."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:self}
+cast: {type: instant}
+visuals: {look: realmforge:stone}
+npc_only: true
+effects:
+  - type: realmforge:summon
+    entity: realmforge:test_titan_image
+    count: 2
+    radius: 5
+    decoy: true
+    decoy_damage_percent: 25
