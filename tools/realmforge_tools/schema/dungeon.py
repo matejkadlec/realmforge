@@ -215,6 +215,18 @@ def _unique_rewards(rewards: list[RewardDef]) -> list[RewardDef]:
     return rewards
 
 
+class SummonDef(StrictModel):
+    """How the boss of a run is called (RLM-741): with an item, used on the altar of its lair."""
+
+    item: ResourceId = Field(
+        description="The item of ours that calls the boss at the altar, e.g. realmforge:weighing_stone."
+    )
+    consume: bool = Field(
+        default=False,
+        description="Whether calling the boss uses the item up. By default the player keeps it for the next run.",
+    )
+
+
 class DungeonTypeDef(StrictModel):
     """A kind of dungeon: the room pool it is built from, the rules of its layout, the key that opens a portal to it,
     how long that portal stays open (W4d) and its base level (RLM-459). Encounters, loot and its theme come with the
@@ -278,6 +290,21 @@ class DungeonTypeDef(StrictModel):
             "there is a treasure chest like the others."
         ),
     )
+    boss: ResourceId | None = Field(
+        default=None,
+        description=(
+            "The boss of content/bosses/ whose death completes its runs (RLM-741), e.g. realmforge:test_titan. A type "
+            "that ends in a boss's lair names one, no other may. Each boss room of its pool has exactly one `boss` "
+            "marker, where the boss stands."
+        ),
+    )
+    summon: SummonDef | None = Field(
+        default=None,
+        description=(
+            "If set, the boss is not there until a player calls it with this item at the altar, which stands at the "
+            "`altar` marker of the boss room and works once a run. Unset: the boss stands there from the start."
+        ),
+    )
 
     @model_validator(mode="after")
     def _reward_needs_a_treasury(self) -> DungeonTypeDef:
@@ -285,4 +312,16 @@ class DungeonTypeDef(StrictModel):
             raise ValueError(
                 f"reward: only a dungeon with `ending: treasure` has a reward chest, not `{self.layout.ending}`"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _a_lair_has_a_boss(self) -> DungeonTypeDef:
+        if self.layout.ending == "boss" and self.boss is None:
+            raise ValueError(
+                "boss: a dungeon with `ending: boss` names the boss whose death completes its runs"
+            )
+        if self.layout.ending != "boss" and self.boss is not None:
+            raise ValueError(f"boss: only a dungeon with `ending: boss` has one, not `{self.layout.ending}`")
+        if self.summon is not None and self.boss is None:
+            raise ValueError("summon: it calls the dungeon's boss, and this dungeon has none")
         return self

@@ -43,7 +43,9 @@ STRUCTURE_BLOCK = "minecraft:structure_block"
 ENTRANCE_MARKER = "entrance"
 CHEST_MARKER = "chest"
 REWARD_MARKER = "reward"
-MARKERS = (ENTRANCE_MARKER, "exit", "mob", CHEST_MARKER, REWARD_MARKER)
+BOSS_MARKER = "boss"
+ALTAR_MARKER = "altar"
+MARKERS = (ENTRANCE_MARKER, "exit", "mob", CHEST_MARKER, REWARD_MARKER, BOSS_MARKER, ALTAR_MARKER)
 # The structure block mode of a data marker, as its block entity data names it (StructureMode.DATA).
 DATA_MODE = "DATA"
 

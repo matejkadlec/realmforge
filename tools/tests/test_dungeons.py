@@ -32,6 +32,7 @@ from .conftest import write
 DATA = "mod/src/generated/resources/data/realmforge/realmforge/dungeon_type"
 EXPECTATIONS = "qa-mod/src/generated/java/io/github/matejkadlec/realmforge/qa/generated/GeneratedDungeonTypeExpectations.java"
 POOL = "realmforge:crypt"
+BOSS = "realmforge:test_titan"
 LAYOUT = "layout:\n  main_path: [2, 4]\n  branches: [0, 1]\n  branch_rooms: [1, 2]\n  ending: boss\n"
 # The container loot tables of a type whose rooms hold chests or barrels (RLM-290): content/container_loot/'s two.
 LOOT = "container_loot:\n  default: realmforge:normal\n  treasure: realmforge:treasure\n"
@@ -41,7 +42,8 @@ GENERATED = REPO_ROOT / "mod/src/generated/resources/data/realmforge"
 def dungeon(
     entry_id: str = "crypt", pool: str = POOL, layout: str = LAYOUT, key: str = "minecraft:tripwire_hook"
 ) -> str:
-    return f"id: {entry_id}\nname:\n  en_us: Crypt\npool: {pool}\n{layout}key: {key}\nopen_minutes: 20\nlevel: 14\n"
+    boss = f"boss: {BOSS}\n" if "ending: boss" in layout else ""
+    return f"id: {entry_id}\nname:\n  en_us: Crypt\npool: {pool}\n{layout}key: {key}\nopen_minutes: 20\nlevel: 14\n{boss}"
 
 
 def room_structure(
@@ -95,7 +97,18 @@ def crypt(repo: RepoPaths, *skip: str) -> None:
     for name, (tags, faces) in rooms.items():
         if name not in skip:
             add_room(repo, f"crypt/{name}", tags, *faces)
+    if "lair" not in skip:
+        mark(repo, "lair", {"boss": [(3, 1, 3)]})
     write(repo.content / "dungeons" / "crypt.yaml", dungeon())
+
+
+def mark(repo: RepoPaths, name: str, spots: dict[str, list[tuple[int, int, int]]]) -> None:
+    """Puts data markers into the crypt's room ``name``, in place of the ones it had."""
+    path = repo.content / "rooms" / "crypt" / f"{name}.nbt"
+    room = read_structure(path.read_bytes())
+    placed = tuple(marker(pos, label) for label, at in spots.items() for pos in at)
+    blocks = tuple(block for block in room.blocks if block.state.name != "minecraft:structure_block")
+    path.write_bytes(write_structure(replace(room, blocks=blocks + placed)))
 
 
 def problems_for(repo: RepoPaths) -> list[str]:
@@ -242,6 +255,7 @@ def test_walls_close_the_doorways_nothing_else_takes(repo: RepoPaths) -> None:
     for name, faces in {"entrance": ("south",), "hall": ("north", "south"), "lair": ("north",)}.items():
         path = repo.content / "rooms" / "crypt" / f"{name}.nbt"
         path.write_bytes(write_structure(walled((7, 5, 7), *faces)))
+    mark(repo, "lair", {"boss": [(3, 1, 3)]})
     for name in ("crossing", "nook"):
         (repo.content / "rooms" / "crypt" / f"{name}.nbt").unlink()
         (repo.content / "rooms" / "crypt" / f"{name}.yaml").unlink()
@@ -339,6 +353,7 @@ def big_crypt(repo: RepoPaths) -> None:
     }.items():
         path = repo.content / "rooms" / "crypt" / f"{name}.nbt"
         path.write_bytes(write_structure(walled((9, 7, 9), *faces, door=(5, 4))))
+    mark(repo, "lair", {"boss": [(4, 1, 4)]})
     write(repo.content / "dungeons" / "crypt.yaml", dungeon(layout=WALLED_5X4))
 
 
@@ -681,6 +696,92 @@ def test_a_reward_may_be_a_progression_item(repo: RepoPaths) -> None:
         dungeon(layout=TREASURY) + LOOT + key, encoding="utf-8"
     )
     load_and_validate(repo)
+
+
+SUMMON = "summon: {item: realmforge:weighing_stone}\n"
+
+
+def lair(repo: RepoPaths, *altars: tuple[int, int, int], bosses: int = 1) -> None:
+    """Makes the crypt's lair 15 blocks wide and deep, with ``bosses`` boss markers and an altar marker at each spot."""
+    path = repo.content / "rooms" / "crypt" / "lair.nbt"
+    path.write_bytes(write_structure(room_structure((15, 7, 15), "north")))
+    mark(repo, "lair", {"boss": [(7 + n, 1, 11) for n in range(bosses)], "altar": list(altars)})
+
+
+def test_a_dungeon_names_its_boss_and_what_calls_it(repo: RepoPaths) -> None:
+    # RLM-741: the boss and its item reach the game and the QA mod; the item is kept unless the type says otherwise.
+    crypt(repo)
+    files = generate(repo)
+    data = json.loads(files[f"{DATA}/crypt.json"])
+    assert data["boss"] == BOSS and "summon" not in data, "the boss stands in its lair from the start"
+    assert f'"{BOSS}", "", false,\n' in files[EXPECTATIONS].decode()
+    lair(repo, (7, 1, 5))
+    path = repo.content / "dungeons" / "crypt.yaml"
+    path.write_text(dungeon() + SUMMON, encoding="utf-8")
+    files = generate(repo)
+    assert json.loads(files[f"{DATA}/crypt.json"])["summon"] == {
+        "item": "realmforge:weighing_stone",
+        "consume": False,
+    }
+    assert f'"{BOSS}", "realmforge:weighing_stone", false,\n' in files[EXPECTATIONS].decode()
+    path.write_text(dungeon() + SUMMON.replace("}", ", consume: true}"), encoding="utf-8")
+    files = generate(repo)
+    assert json.loads(files[f"{DATA}/crypt.json"])["summon"]["consume"] is True
+    assert f'"{BOSS}", "realmforge:weighing_stone", true,\n' in files[EXPECTATIONS].decode()
+
+
+def test_only_a_dungeon_that_ends_at_its_boss_has_one(repo: RepoPaths) -> None:
+    crypt(repo)
+    path = repo.content / "dungeons" / "crypt.yaml"
+    for text, problem in (
+        (dungeon().replace(f"boss: {BOSS}\n", ""), "`ending: boss` names the boss"),
+        (dungeon(layout=TREASURY) + f"boss: {BOSS}\n", "only a dungeon with `ending: boss` has one"),
+        (dungeon(layout=TREASURY) + SUMMON, "this dungeon has none"),
+        (
+            dungeon().replace(BOSS, "realmforge:nope"),
+            "unknown id 'realmforge:nope' in registry realmforge:boss",
+        ),
+    ):
+        path.write_text(text, encoding="utf-8")
+        assert any(problem in p for p in problems_for(repo)), problem
+    lair(repo, (7, 1, 5))
+    for item, problem in (("realmforge:nope", "unknown id"), ("minecraft:stick", "is not ours")):
+        path.write_text(dungeon() + SUMMON.replace("realmforge:weighing_stone", item), encoding="utf-8")
+        found = problems_for(repo)
+        assert len(found) == 1 and "summon.item" in found[0] and problem in found[0], found
+
+
+@pytest.mark.parametrize(
+    ("bosses", "altars", "called", "problem"),
+    [
+        (1, (), False, None),
+        (1, ((7, 1, 9),), False, None),  # nothing calls its boss, so the altar stays away
+        (0, (), False, "exactly one boss marker, where the boss stands, and has none"),
+        (2, (), False, "exactly one boss marker, where the boss stands, and has 2"),
+        (1, ((7, 1, 5),), True, None),  # 6 blocks away
+        (1, (), True, "exactly one altar marker, the altar that calls the boss, and has none"),
+        (
+            1,
+            ((7, 1, 5), (7, 1, 3)),
+            True,
+            "exactly one altar marker, the altar that calls the boss, and has 2",
+        ),
+        (1, ((7, 1, 6),), True, "its altar marker is 5.0 blocks from its boss marker"),
+    ],
+)
+def test_every_lair_has_its_boss_and_its_altar(
+    repo: RepoPaths, bosses: int, altars: tuple[tuple[int, int, int], ...], called: bool, problem: str | None
+) -> None:
+    crypt(repo)
+    lair(repo, *altars, bosses=bosses)
+    (repo.content / "dungeons" / "crypt.yaml").write_text(
+        dungeon() + (SUMMON if called else ""), encoding="utf-8"
+    )
+    if problem is None:
+        load_and_validate(repo)
+        return
+    found = problems_for(repo)
+    assert len(found) == 1 and "crypt/lair" in found[0] and problem in found[0], found
 
 
 def test_container_loot_reaches_each_room_by_its_role(repo: RepoPaths) -> None:

@@ -739,13 +739,13 @@ def test_generated_rooms_can_make_up_a_dungeon_pool(repo: RepoPaths) -> None:
     write_spec(repo, "end", f"kind: dead_end\nfootprint: [5, 7]\nheight: 5\nconnectors: [north]\n{pool}")
     write_spec(
         repo,
-        "lair",
-        f"kind: arena\nfootprint: [13, 13]\nheight: 9\nconnectors: [south]\nfeatures: [balcony]\n{pool}",
+        "vault",
+        f"kind: treasure\nfootprint: [13, 13]\nheight: 9\nconnectors: [south]\nfeatures: [balcony]\n{pool}",
     )
     write(
         repo.content / "dungeons/gen.yaml",
         "id: gen\nname:\n  en_us: Gen\npool: realmforge:gen_vault\nlayout:\n  main_path: [2, 4]\n"
-        "  branches: [1, 1]\n  branch_rooms: [1, 2]\n  ending: boss\nkey: minecraft:tripwire_hook\n"
+        "  branches: [1, 1]\n  branch_rooms: [1, 2]\n  ending: treasure\nkey: minecraft:tripwire_hook\n"
         "open_minutes: 20\nlevel: 14\n"
         # The hallways' barrels are loot containers, so the type names their table (RLM-290).
         "container_loot:\n  default: realmforge:normal\n",
@@ -756,7 +756,7 @@ def test_generated_rooms_can_make_up_a_dungeon_pool(repo: RepoPaths) -> None:
     # the other rooms follow their dungeon type.
     tables = {room.id.split("/")[1]: room.model.containers for room in content.rooms}
     assert tables["hall"] == tables["fork"] == tables["end"] == ContainerTables(barrels={0: 75, 1: 25})
-    assert tables["start"] is None and tables["lair"] is None
+    assert tables["start"] is None and tables["vault"] is None
     for room in content.rooms:
         barrels = [c for c in container_candidates(room.structure) if c.kind == "barrel"]
         assert len(barrels) == (1 if room.model.containers else 0), room.id

@@ -95,11 +95,14 @@ Rules:
   which the game's code for that use reads. An optional `flavor` is a one-sentence flavor line under it in the tooltip, with no
   mechanics, at most 12 words ([lore style guide](../docs/lore/style.md)). `fire_resistant: true` keeps the dropped
   item from burning in fire and lava, as netherite's (a realm's signet). The signet of a realm in `realms/` gets one
-  tooltip line of its own: "Does not consume on use" (`tooltip.yaml`'s `signet_not_consumed`).
+  tooltip line of its own: "Does not consume on use" (`tooltip.yaml`'s `signet_not_consumed`). An optional `tooltip`
+  names a text of `content/texts/tooltip.yaml` that says what the item is for, a grey line above the flavor
+  (`weighing_stone`, RLM-741).
 - `blocks/` may give a block a `kind`, what it does ([architecture
   6.2](../docs/architecture.md#62-what-each-content-type-becomes)): `simple` (the default, a full block),
-  `dungeon_portal` (a dungeon key opens it, lit while open; models `<id>` and `<id>_open`) or `dungeon_exit` (the way
-  out of a dungeon, a plate one pixel high without collision; one block at most)
+  `dungeon_portal` (a dungeon key opens it, lit while open; models `<id>` and `<id>_open`), `dungeon_exit` (the way
+  out of a dungeon, a plate one pixel high without collision; one block at most) or `boss_altar` (the altar that calls
+  a lair's boss, dark once it has; models `<id>` and `<id>_dark`; one block at most, RLM-741)
   ([15.5](../docs/architecture.md#155-instances)), or one of the realm portal's three, which come together, one block
   each ([15.1](../docs/architecture.md#151-dimensions)): `gatewright_bricks` (the frame) and `gatewright_sealstone` (the
   frame's bottom middle) have the blockstate property `generated`, which a trip sets on the frames it builds, and drop
@@ -416,7 +419,12 @@ Rules:
   default) that every player finds in the reward chest every time, on top of its treasure loot: the chest at the
   `reward` marker of the treasury that ends the run. Only a type with `ending: treasure` may have one, and every
   treasure room of its pool then has exactly one such marker. With or without it, opening any chest or barrel in that
-  treasury completes the run.
+  treasury completes the run. Its `boss` (RLM-741) is the boss of `bosses/` whose lair ends the run and whose death
+  completes it: a type with `ending: boss` must name one, any other must not, and every boss room of its pool then has
+  exactly one `boss` marker. Its optional `summon` names the `item` a player uses on the lair's altar to call the boss
+  (`consume: true` uses it up; kept by default); every boss room then also has exactly one `altar` marker, at least 6
+  blocks from the `boss` marker. Without `summon` the boss is there from the start
+  ([architecture 15.5](../docs/architecture.md#155-instances)).
 - Human units in YAML, game units in data: a field named `<name>_seconds` is written as `<name>_ticks`, one named
   `<name>_percent` as the fraction `<name>` ([architecture 6.3](../docs/architecture.md#63-conventions)).
 - `stats/` defines our attributes ([architecture 8.1](../docs/architecture.md#81-the-attribute-set)). Every stat
@@ -962,8 +970,9 @@ Rules:
   players arrive, one at most, only in an entrance room; without one they arrive at a free spot near the room's
   middle), `exit` (W4d), `mob` (W6), `chest` (RLM-736: a chest like one the room holds, so it counts among the
   room's `chests` and its dungeon's chance table decides whether a run keeps it; a kept one faces the room's middle,
-  a dropped one leaves air) or `reward` (RLM-744: a `chest` spot that becomes the reward chest where the room ends a run
-  of a dungeon with a `reward`)
+  a dropped one leaves air), `reward` (RLM-744: a `chest` spot that becomes the reward chest where the room ends a run
+  of a dungeon with a `reward`), `boss` (RLM-741: where a lair's boss stands, its feet in the marker's cell) or `altar`
+  (RLM-741: the altar that calls it)
   ([architecture 15.3](../docs/architecture.md#153-generation-pure-first-then-minecraft)). The builder reads them
   and never places them, and validation refuses any other structure block. A room in the pool of a dungeon type
   keeps its fluids (water, lava, waterlogged blocks, kelp, seagrass) from reaching its sides and floor, through a

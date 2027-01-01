@@ -30,6 +30,12 @@ GENERATED = "generated"
 LOOK = "look"
 # The blockstate property of the realm portal's portal block: its animated texture (PORTAL_ANIMATIONS).
 ANIMATION = "animation"
+# Kinds of full cubes with two looks: the variant that shows the block's own model, the other one, and what its model and
+# texture add to the block's id.
+TWO_LOOK_KINDS = {
+    "dungeon_portal": ("open=false", "open=true", "_open"),
+    "boss_altar": ("lit=true", "lit=false", "_dark"),
+}
 BRICKS_KIND = "gatewright_bricks"
 SEALSTONE_KIND = "gatewright_sealstone"
 
@@ -114,6 +120,8 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
     - dungeon_portal: a full cube that looks different while open (``open=true``: the model and texture
       ``<id>_open``).
     - dungeon_exit: a plate one pixel high, vanilla's carpet shape.
+    - boss_altar: a full cube that goes dark once it has called its boss (``lit=false``: the model and texture
+      ``<id>_dark``).
     - gatewright_bricks: one full cube per look (``look=<look>``: the model and texture ``<id>`` for the first look,
       ``<id>_<look>`` for the others), whether ``generated`` or not. Its textures are the frame's
       (``portal_frame.textures``, written once for both frame kinds).
@@ -162,11 +170,11 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
                 )
         files[f"blockstates/{block_id}.json"] = dump_json({"variants": variants})
         return files
-    if block.kind == "dungeon_portal":
-        open_model = f"{model}_open"
-        variants = {"open=false": {"model": model}, "open=true": {"model": open_model}}
+    if block.kind in TWO_LOOK_KINDS:
+        default, other, suffix = TWO_LOOK_KINDS[block.kind]
+        variants = {default: {"model": model}, other: {"model": f"{model}{suffix}"}}
         files[f"blockstates/{block_id}.json"] = dump_json({"variants": variants})
-        for name in (block_id, f"{block_id}_open"):
+        for name in (block_id, f"{block_id}{suffix}"):
             texture = f"{MOD_ID}:block/{name}"
             files[f"models/block/{name}.json"] = dump_json(
                 {"parent": "minecraft:block/cube_all", "textures": {"all": texture}}

@@ -43,9 +43,6 @@ from realmforge_tools.rooms.walk import (
     walkable,
 )
 
-# Markers a designed room may hold beside the ones the game knows today: the altar and the boss come with RLM-741. A
-# room that goes into the game waits for them (``check_content``).
-KIT_MARKERS = (*MARKERS, "boss", "altar")
 # What ``preview`` puts on the spots of a template, in ``art/rooms/templates/`` alone.
 SPOT_MARKERS = tuple(f"spot_{kind}" for kind in SPOT_KINDS)
 # Blocks between a doorway and the nearest spot, and between a doorway and the nearest spawner's.
@@ -82,9 +79,7 @@ def check_built(
 ) -> list[tuple[str, str]]:
     """``check_room`` on the template alone: also for a room that came back from the game. ``unreachable`` holds the
     boxes nobody is meant to walk to, which the template cannot say (``scripts.check_retired`` reads them)."""
-    problems = check_structure(
-        structure, universe, (*KIT_MARKERS, *SPOT_MARKERS) if template else KIT_MARKERS
-    )
+    problems = check_structure(structure, universe, (*MARKERS, *SPOT_MARKERS) if template else MARKERS)
     problems += _blocks(structure)
     cells = RoomCells.of(structure)
     found = connectors(structure)
@@ -125,8 +120,8 @@ def check_built(
 
 
 def check_content(structure: Structure) -> list[tuple[str, str]]:
-    """What keeps a room that passes ``check_built`` out of the game (``Room.content``): a marker the game does not know
-    yet, or one that only shows a template's spot."""
+    """What keeps a room that passes ``check_built`` out of the game (``Room.content``): a marker the game does not know,
+    as one that only shows a template's spot."""
     return [
         (f"marker {name} at {_fmt(pos)}", f"the game does not know it, only {', '.join(MARKERS)}")
         for name, pos in markers(structure)

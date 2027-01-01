@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "realmforge:block/gatewright_altar"
+    },
+    "lit=false": {
+      "model": "realmforge:block/gatewright_altar_dark"
+    }
+  }
+}

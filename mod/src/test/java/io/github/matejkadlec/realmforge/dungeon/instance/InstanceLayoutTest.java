@@ -40,7 +40,8 @@ class InstanceLayoutTest {
 
     @Test
     void theRoomThatEndsItIsOneOfItsRooms() {
-        InstanceLayout.Ending ending = new InstanceLayout.Ending(1, RoomRole.TREASURE, Optional.empty());
+        InstanceLayout.Ending ending = new InstanceLayout.Ending(1, RoomRole.TREASURE, Optional.empty(),
+                Optional.empty());
         assertThrows(IllegalArgumentException.class,
                 () -> new InstanceLayout(ROOMS, Optional.empty(), Optional.of(ending)));
     }

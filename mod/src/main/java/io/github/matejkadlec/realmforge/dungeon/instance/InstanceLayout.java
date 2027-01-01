@@ -49,12 +49,15 @@ public record InstanceLayout(List<RoomPlacement> rooms, Optional<BlockPos> lookA
      * @param role what it is: a treasury or the boss's lair
      * @param reward the loot table of the reward chest, the one at its {@code reward} marker; empty for a dungeon type
      *               without a reward, whose chest there is one like the room's others
+     * @param boss the boss of a lair, whose death completes the run ({@link InstanceManager#bossDied}, RLM-741); empty
+     *             for a treasury
      */
-    public record Ending(int room, RoomRole role, Optional<ResourceKey<LootTable>> reward) {
+    public record Ending(int room, RoomRole role, Optional<ResourceKey<LootTable>> reward, Optional<LairBoss> boss) {
         public static final Codec<Ending> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ExtraCodecs.NON_NEGATIVE_INT.fieldOf("room").forGetter(Ending::room),
                 RoomRole.CODEC.fieldOf("role").forGetter(Ending::role),
-                LootTable.KEY_CODEC.optionalFieldOf("reward").forGetter(Ending::reward)
+                LootTable.KEY_CODEC.optionalFieldOf("reward").forGetter(Ending::reward),
+                LairBoss.CODEC.optionalFieldOf("boss").forGetter(Ending::boss)
         ).apply(instance, Ending::new));
     }
 

@@ -191,6 +191,11 @@ final class InstanceBuilder {
                 BlockStateProperties.HORIZONTAL_FACING, ChestFacing.towardsMiddle(level, pos, room)), PLACE_FLAGS));
     }
 
+    /** Puts the altar that calls the run's boss into its lair, if a player calls it (RLM-741, {@link BossLair}). */
+    static void placeAltar(ServerLevel level, Plot plot) {
+        BossLair.placeAltar(level, plot, PLACE_FLAGS);
+    }
+
     static StructureTemplate template(ServerLevel level, RoomPlacement room) {
         return level.getStructureManager().get(room.template())
                 .orElseThrow(() -> new IllegalArgumentException("unknown room template " + room.template()));

@@ -476,6 +476,15 @@ public final class GeneratedTexts {
     /** {@code loot_category.realmforge.wand.plural} from {@code content/texts/loot_category.yaml}: "Wands" */
     public static final String LOOT_CATEGORY_WAND_PLURAL = "loot_category.realmforge.wand.plural";
 
+    /** {@code message.realmforge.altar_needs_item} from {@code content/texts/message.yaml}: "Use a %1$s on the altar to call the trial." */
+    public static final String MESSAGE_ALTAR_NEEDS_ITEM = "message.realmforge.altar_needs_item";
+
+    /** {@code message.realmforge.altar_silent} from {@code content/texts/message.yaml}: "The altar does not answer you here." */
+    public static final String MESSAGE_ALTAR_SILENT = "message.realmforge.altar_silent";
+
+    /** {@code message.realmforge.altar_spent} from {@code content/texts/message.yaml}: "This altar is spent. It calls only one trial." */
+    public static final String MESSAGE_ALTAR_SPENT = "message.realmforge.altar_spent";
+
     /** {@code message.realmforge.arena_no_flight} from {@code content/texts/message.yaml}: "Flight Disabled" */
     public static final String MESSAGE_ARENA_NO_FLIGHT = "message.realmforge.arena_no_flight";
 
@@ -913,6 +922,9 @@ public final class GeneratedTexts {
 
     /** {@code tooltip.realmforge.signet_not_consumed} from {@code content/texts/tooltip.yaml}: "Does not consume on use" */
     public static final String TOOLTIP_SIGNET_NOT_CONSUMED = "tooltip.realmforge.signet_not_consumed";
+
+    /** {@code tooltip.realmforge.weighing_stone} from {@code content/texts/tooltip.yaml}: "Use it on a Gatewright Altar to call the trial." */
+    public static final String TOOLTIP_WEIGHING_STONE = "tooltip.realmforge.weighing_stone";
 
     private GeneratedTexts() {
     }

@@ -87,10 +87,26 @@ def test_item_use_and_flavor_become_tooltip_lines_and_a_use_tag(repo: RepoPaths)
     assert '"realmforge:use/unlearn_stat_points",' in files[EXPECTATIONS_JAVA].decode()
 
 
+def test_an_items_tooltip_is_a_text_above_its_flavor(repo: RepoPaths) -> None:
+    # RLM-741: a grey line that says what the item is for, a text of content/texts/tooltip.yaml.
+    path = write(
+        repo.content / "items" / "bell.yaml",
+        "id: bell\nname: {en_us: Bell}\ntooltip: weighing_stone\nflavor: {en_us: It hums.}\n",
+    )
+    content, _ = load_and_validate(repo)
+    java = generate_all(content, repo)[repo.root / GENERATED_JAVA].decode()
+    bell = java[java.index("> BELL =") :].split(";", 1)[0]
+    assert bell.index("tooltip.realmforge.weighing_stone") < bell.index("item.realmforge.bell.flavor")
+    assert "ChatFormatting.GRAY" in bell
+    path.write_text(path.read_text(encoding="utf-8").replace("weighing_stone", "nope"), encoding="utf-8")
+    with pytest.raises(ValidationFailed, match=r"no text 'nope' in content/texts/tooltip\.yaml"):
+        load_and_validate(repo)
+
+
 def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
     # The Scroll of Oblivion has a use line, a realm's signet its "Does not consume on use" line, the coins their
-    # merge and break lines, and the signet shards, the Stone Heart and Skyhearth's Mirror a flavor
-    # line each: without them, no item has lore.
+    # merge and break lines, the Weighing Stone its tooltip, and the signet shards, the Stone Heart and Skyhearth's
+    # Mirror a flavor line each: without them, no item has lore.
     for path in (
         "items/oblivion_scroll.yaml",
         "items/undervault_signet.yaml",
@@ -109,6 +125,7 @@ def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
         "sun_signet_shard",
         "ice_signet_shard",
         "skyhearths_mirror",
+        "weighing_stone",
     ):
         write(repo.content / "items" / f"{name}.yaml", f"id: {name}\nname:\n  en_us: Plain\n")
     # The merchants price their trades in the coins and the container loot tables give coins, so both go with them.

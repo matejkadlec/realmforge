@@ -572,6 +572,21 @@
       "description": "Optional: the recipe that makes the item: shaped, shapeless or a smithing upgrade.",
       "title": "Recipe"
     },
+    "tooltip": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A grey line in the tooltip that says what the item is for: the name of a text in content/texts/tooltip.yaml, above the flavor line.",
+      "title": "Tooltip"
+    },
     "use": {
       "anyOf": [
         {

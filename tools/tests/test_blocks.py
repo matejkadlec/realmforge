@@ -186,6 +186,26 @@ def test_a_block_kind_comes_from_its_feature_with_its_own_blockstate(repo: RepoP
     assert f"{DATA}/realmforge/loot_table/blocks/test_portal.json" in files
 
 
+def test_a_boss_altar_has_a_lit_and_a_dark_look(repo: RepoPaths) -> None:
+    (repo.content / "blocks" / "gatewright_altar.yaml").unlink()  # one altar at most
+    altar = "name: {en_us: Test Altar}\nkind: boss_altar\nhardness: -1\n"
+    write(repo.content / "blocks" / "test_altar.yaml", "id: test_altar\n" + altar)
+    files = generate(repo)
+    assert 'properties -> BlockKinds.create("boss_altar", properties)' in files[JAVA].decode()
+    assert json.loads(files[f"{ASSETS}/blockstates/test_altar.json"]) == {
+        "variants": {
+            "lit=true": {"model": "realmforge:block/test_altar"},
+            "lit=false": {"model": "realmforge:block/test_altar_dark"},
+        }
+    }
+    for look in ("test_altar", "test_altar_dark"):
+        assert json.loads(files[f"{ASSETS}/models/block/{look}.json"])["textures"] == {
+            "all": f"realmforge:block/{look}"
+        }
+    write(repo.content / "blocks" / "second_altar.yaml", "id: second_altar\n" + altar)
+    assert any("boss_altar" in problem for problem in problems_for(repo))
+
+
 def test_simple_blocks_alone_need_no_block_kinds(repo: RepoPaths) -> None:
     for path in (repo.content / "blocks").glob("*.yaml"):
         if "kind:" in path.read_text(encoding="utf-8"):

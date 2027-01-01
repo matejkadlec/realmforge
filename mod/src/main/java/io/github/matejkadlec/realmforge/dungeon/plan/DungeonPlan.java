@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.dungeon.plan;
 
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceLayout;
+import io.github.matejkadlec.realmforge.dungeon.instance.LairBoss;
 import io.github.matejkadlec.realmforge.dungeon.instance.PiecePlacement;
 import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import java.util.List;
@@ -21,9 +22,10 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * @param attempt which of the planner's attempts found it, from 1
  * @param setPieces the set pieces its dungeon type dresses it with ({@link #toInstanceLayout} draws them)
  * @param reward the loot table of its dungeon type's reward chest, which stands in the room that ends it (RLM-744)
+ * @param boss its dungeon type's boss, whose lair ends it (RLM-741)
  */
 public record DungeonPlan(long seed, int attempt, List<PlannedRoom> rooms, List<RoomLink> links, SetPieces setPieces,
-        Optional<ResourceKey<LootTable>> reward) {
+        Optional<ResourceKey<LootTable>> reward, Optional<LairBoss> boss) {
     /** Keeps the containers' draws apart from the planner's, which starts from the same seed. */
     private static final long CONTAINER_SALT = 0x2B7E151628AED2A6L;
     /** Keeps the openings' draws apart from the planner's and the containers'. */
@@ -36,19 +38,24 @@ public record DungeonPlan(long seed, int attempt, List<PlannedRoom> rooms, List<
         links = List.copyOf(links);
     }
 
-    /** A layout without set pieces and reward, as the planner returns it. */
+    /** A layout without set pieces, reward and boss, as the planner returns it. */
     public DungeonPlan(long seed, int attempt, List<PlannedRoom> rooms, List<RoomLink> links) {
-        this(seed, attempt, rooms, links, SetPieces.NONE, Optional.empty());
+        this(seed, attempt, rooms, links, SetPieces.NONE, Optional.empty(), Optional.empty());
     }
 
     /** The same layout dressed with {@code pieces}. */
     public DungeonPlan withSetPieces(SetPieces pieces) {
-        return new DungeonPlan(seed, attempt, rooms, links, pieces, reward);
+        return new DungeonPlan(seed, attempt, rooms, links, pieces, reward, boss);
     }
 
     /** The same layout whose reward chest holds {@code table}. */
     public DungeonPlan withReward(Optional<ResourceKey<LootTable>> table) {
-        return new DungeonPlan(seed, attempt, rooms, links, setPieces, table);
+        return new DungeonPlan(seed, attempt, rooms, links, setPieces, table, boss);
+    }
+
+    /** The same layout whose ending is the lair of {@code lair}'s boss. */
+    public DungeonPlan withBoss(Optional<LairBoss> lair) {
+        return new DungeonPlan(seed, attempt, rooms, links, setPieces, reward, lair);
     }
 
     public PlannedRoom entrance() {
@@ -81,7 +88,8 @@ public record DungeonPlan(long seed, int attempt, List<PlannedRoom> rooms, List<
      * (RLM-412), the loot table of its containers (RLM-290) and its set pieces (RLM-282); all drawn in room order
      * from the layout's seed, each kind from a stream of its own, so the same seed always gives the same rooms. Then
      * the entrance's connector to the next room on the main path, which an arriving player looks at, and the room that
-     * ends the path, which keeps its reward chest whatever its table draws (RLM-744). Where players arrive comes from
+     * ends the path, which keeps its reward chest whatever its table draws (RLM-744) and knows its boss (RLM-741).
+     * Where players arrive comes from
      * the entrance room (its entrance marker, or a spot the builder finds there).
      */
     public InstanceLayout toInstanceLayout() {
@@ -96,7 +104,7 @@ public record DungeonPlan(long seed, int attempt, List<PlannedRoom> rooms, List<
                     .filter(front -> front.getAxis().isHorizontal());
             boolean last = rooms.get(i).slot() == Slot.ENDING;
             if (last) {
-                ending = Optional.of(new InstanceLayout.Ending(i, room.role(), reward));
+                ending = Optional.of(new InstanceLayout.Ending(i, room.role(), reward, boss));
             }
             List<RoomPlacement.Swap> swaps = new ArrayList<>(room.containers().draw(containers, last));
             swaps.addAll(room.openings().draw(wayIn, openings));
