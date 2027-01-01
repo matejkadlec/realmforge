@@ -18,7 +18,8 @@ from typing import Any
 
 from realmforge_tools.formats.nbt import NbtList
 from realmforge_tools.project import REPO_ROOT
-from realmforge_tools.rooms.block_states import ALL_OCTANTS, is_fence, is_wall, octants
+from realmforge_tools.rooms.block_states import ALL_OCTANTS, DIRECTIONS, Octant, is_fence, is_wall, octants
+from realmforge_tools.rooms.check import FLUID_BLOCKS
 from realmforge_tools.rooms.kit.cells import RoomCells
 from realmforge_tools.rooms.structure import SPAWNER, BlockState, Pos, Structure
 from realmforge_tools.schema.mob import SLIME, SLIME_SIZES
@@ -55,6 +56,8 @@ _VANILLA_SIZES = {
     "zoglin": (1.3965, 1.4),
     "zombie_horse": (1.3965, 1.6),
 }
+# Mobs that come in water too (``Mob#checkSpawnObstruction``); for any other a wave's point in water is lost.
+_IN_WATER = frozenset({"minecraft:drowned", "minecraft:guardian", "minecraft:elder_guardian"})
 # Steps of the grid of points in a block.
 _STEPS = 4
 
@@ -138,12 +141,18 @@ def mob_size(mob: str) -> tuple[float, float]:
 
 
 def first_wave(
-    structure: Structure, pos: Pos, count: int, spawn_range: int, size: tuple[float, float] = PERSON
+    structure: Structure,
+    pos: Pos,
+    count: int,
+    spawn_range: int,
+    size: tuple[float, float] = PERSON,
+    in_water: bool = False,
 ) -> float:
     """How many mobs of ``size`` (width, height) the spawner at ``pos`` gets out in its first wave, on average:
     ``count`` times the share of its points where the box is free, over a grid of a quarter block. A block that is
-    neither passable nor a slab or a stair counts as a full one, so a room full of candles gets out a little more."""
-    filled = _filled(structure)
+    neither passable nor a slab, a stair or an open trapdoor counts as a full one, so a room full of candles gets out a
+    little more. Water is full as well, but not for a mob that comes ``in_water``."""
+    filled = _filled(structure, in_water)
     width, height = size
     # Along one axis: the middle of every step of the grid, and how likely the difference of two random numbers is there.
     steps = [(i + 0.5) / _STEPS for i in range(-spawn_range * _STEPS, spawn_range * _STEPS)]
@@ -158,18 +167,26 @@ def first_wave(
     return count * free / (3 * sum(weights) ** 2)
 
 
-def _filled(structure: Structure) -> set[Pos]:
+def _filled(structure: Structure, in_water: bool) -> set[Pos]:
     """The half blocks something stands in, by their place on a grid twice as fine as the blocks'."""
     cells = RoomCells.of(structure)
     filled = set()
     for pos, state in cells.states.items():
-        if cells.passable(pos):
+        if cells.passable(pos) or (in_water and state.name in FLUID_BLOCKS):
             continue
-        for x, y, z in octants(state) or ALL_OCTANTS:
+        for x, y, z in _panel(state) or octants(state) or ALL_OCTANTS:
             filled.add((2 * pos[0] + x, 2 * pos[1] + y, 2 * pos[2] + z))
         if _tall(state):
             filled.update((2 * pos[0] + x, 2 * pos[1] + 2, 2 * pos[2] + z) for x in (0, 1) for z in (0, 1))
     return filled
+
+
+def _panel(state: BlockState) -> frozenset[Octant]:
+    """The half of its cell an open trapdoor stands in: a thin panel on the side it faces away from."""
+    if not state.name.endswith("_trapdoor") or state.get("open") != "true":
+        return frozenset()
+    dx, dz = DIRECTIONS[state.get("facing") or "north"]
+    return frozenset(o for o in ALL_OCTANTS if (o[0] if dx else o[2]) == int(min(dx, dz) < 0))
 
 
 def _tall(state: BlockState) -> bool:
@@ -213,5 +230,6 @@ def spawner_views(structure: Structure) -> list[dict[str, object]]:
 def first_wave_of(structure: Structure, spawner: Spawner) -> float:
     """``first_wave`` of a spawner as it stands in the room: for its own mob, and never more than may stand near it."""
     size = PERSON if spawner.mob is None else mob_size(spawner.mob)
-    wave = first_wave(structure, spawner.pos, spawner.count, spawner.spawn_range, size)
+    in_water = spawner.mob in _IN_WATER
+    wave = first_wave(structure, spawner.pos, spawner.count, spawner.spawn_range, size, in_water)
     return min(wave, float(spawner.nearby))

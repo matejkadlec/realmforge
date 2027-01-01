@@ -53,6 +53,10 @@ class Look:
     """What the floor wears down to where people walked; None for a floor that shows no steps."""
     chain: str = "minecraft:iron_chain"
     """What a lantern hangs on."""
+    rail: str = "minecraft:iron_trapdoor"
+    """The panels of a railing: a trapdoor, which stands open on the edge of a walkway and takes none of its width."""
+    water: str = "minecraft:water"
+    """What a room is flooded with."""
     seed: int = 0
     """The room's share in the seed of every mixture ``walked`` makes; ``for_room`` sets it."""
 

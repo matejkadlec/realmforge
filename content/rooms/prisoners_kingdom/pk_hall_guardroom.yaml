@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/prisoners_kingdom/pk_hall_guardroom.py: edit the script
+pools: []
+tags:
+  - "combat"
+  - "t_junction"
+weight: 1
+max_per_layout: 3
+source:
+  file: "pk_hall_guardroom.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

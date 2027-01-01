@@ -1,5 +1,5 @@
-"""What the ways between a dungeon's fights are built from: wall courses, tunnels on ribs, flights of stairs, the heap of
-something that fell. A part that templates share (``load("templates/_ways")``), no room."""
+"""What the ways between a dungeon's fights are built from, and its halls too: wall courses, tunnels on ribs, flights of
+stairs, railings, the heap of something that fell. A part that templates share (``load("templates/_ways")``), no room."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import math
 from bisect import bisect_right
 from collections.abc import Collection, Iterable, Mapping, Sequence
 
-from realmforge_tools.rooms.block_states import DIRECTIONS
+from realmforge_tools.rooms.block_states import DIRECTIONS, OPPOSITE
 from realmforge_tools.rooms.kit import Look, Room, arch, barrel_vault, door_frame, speck
 from realmforge_tools.rooms.structure import Pos
 
@@ -87,6 +87,13 @@ def stringers(room: Room, look: Look, start: Pos, towards: str, steps: int, side
                 (side, start[1], start[2] + dz * i) if dz else (start[0] + dx * i, start[1], side),
                 look.trim.full,
             )
+
+
+def railing(room: Room, look: Look, cells: Iterable[Pos], edge: str) -> None:
+    """A railing in the open ones of ``cells``, which lie just beyond a walkway's edge: thin panels on their ``edge``
+    side, where the walkway is, so it keeps its whole width."""
+    panel = f"{look.rail}[facing={OPPOSITE[edge]},half=bottom,open=true]"
+    room.fill(cells, panel, only="air")
 
 
 def heap(
