@@ -3299,7 +3299,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
 
 - **Entity types are static, data picks the behaviour** (principle 2). A mob in `content/mobs/<id>.yaml` picks an
   archetype, a Java class in `mob/custom/`: `melee` (`MeleeMob`) walks up to its target and hits it with its attack
-  damage (`PacedMeleeAttackGoal`, vanilla's melee goal at the YAML's `melee.attack_interval_seconds`); `caster`
+  damage (`PacedMeleeAttackGoal`, vanilla's melee goal at the YAML's `melee.attack_interval_seconds`, which unlike
+  vanilla's goes on while the mob stands at its target, so the interval holds to the tick, RLM-921); `caster`
   (`CasterMob`) casts its spells at its target and steps between its casts; `boss` is the body of a boss
   (`boss/BossMob`, [14.3](#143-bosses)), which names either `melee` or `ranged`. The `boss` feature
   sits above `mob`, so it provides that class through `mob/custom/Archetypes` when the mod is constructed, and `GeneratedMobs` creates such a mob through it, as
@@ -3380,7 +3381,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   `attack.cast` (`raise`, the default; the arms raised forward and up, the hands in front of the forehead) or
   `attack.slam` (`slam`; both fists beating up and down at a medium pace, a slam every 0.75 s, so a channel of that
   interval hits as the fists come down: Astone's Quake, Matěj's playtest of 2026-10-29).
-  `attack.swing` lasts half the mob's attack interval (0.75 s for the Sentinel), a stone golem's heavy swing:
+  `attack.swing` lasts half the mob's attack interval (0.6 s for the Sentinel, which hits every 1.25 s), a stone golem's heavy swing:
   `MeleeMob#swing` triggers it on the server (`triggerAnim`, synced to clients) and it plays to its end, since
   GeckoLib's own attack controller stops with vanilla's 6-tick arm swing. While a custom mob (a caster, or a boss such
   as Astone with her boulder) casts a spell that forms its projectile, the projectile's model grows in its hands, drawn

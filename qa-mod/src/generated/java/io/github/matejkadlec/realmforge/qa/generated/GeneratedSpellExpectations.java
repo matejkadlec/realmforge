@@ -1332,7 +1332,7 @@ public final class GeneratedSpellExpectations {
                     "realmforge:current_target",
                     8.0,
                     "cast_time",
-                    30,
+                    15,
                     0,
                     false,
                     false,

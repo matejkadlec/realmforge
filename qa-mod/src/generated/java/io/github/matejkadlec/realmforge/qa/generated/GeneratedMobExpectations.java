@@ -92,7 +92,7 @@ public final class GeneratedMobExpectations {
                     30.0, 7.5, 6.0,
                     0.27, 20.0, 0.6,
                     "stroll",
-                    30, 0.5, 0.0,
+                    25, 0.5, 0.0,
                     List.of(),
                     0.0, 0.0,
                     "realmforge:entity.hewn_sentinel.ambient", "realmforge:entity.hewn_sentinel.hurt", "realmforge:entity.hewn_sentinel.death",

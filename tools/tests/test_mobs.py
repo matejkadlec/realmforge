@@ -528,7 +528,13 @@ def test_the_cast_animation_holds_the_hands_in_front_of_the_forehead() -> None:
 
 
 @pytest.mark.parametrize(
-    ("melee", "seconds"), [({}, 0.5), ({"melee": {"attack_interval_seconds": 1.5}}, 0.75)]
+    ("melee", "seconds"),
+    [
+        ({}, 0.5),
+        ({"melee": {"attack_interval_seconds": 1.5}}, 0.75),
+        # The Hewn Sentinel's (RLM-921): half of 25 ticks, in whole ticks.
+        ({"melee": {"attack_interval_seconds": 1.25}}, 0.6),
+    ],
 )
 def test_the_attack_swing_lasts_half_the_attack_interval(melee: dict, seconds: float) -> None:
     # Matěj's playtest, 2026-10-24: a heavy stone swing, not vanilla's quick one; the hits stay as often.

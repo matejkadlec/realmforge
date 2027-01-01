@@ -78,7 +78,7 @@ public final class GeneratedMobs {
                     CustomMobSpec.id("realmforge:entity.hewn_sentinel.step"), false,
                     CustomMobSpec.id("realmforge:entity.hewn_sentinel.attack")),
             CustomMobSpec.id("realmforge:vaultstone_bricks"),
-            new CustomMobSpec.Melee(30, 0.5),
+            new CustomMobSpec.Melee(25, 0.5),
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(new CustomMobSpec.Variant("sapphire", 1), new CustomMobSpec.Variant("ruby", 1), new CustomMobSpec.Variant("topaz", 1)), Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 2)),
