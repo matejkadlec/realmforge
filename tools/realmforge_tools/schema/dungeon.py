@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, model_validator
 
+from realmforge_tools.rooms.connectors import COMMON_DOOR, DOOR_HEIGHTS, DOOR_WIDTHS, door_name
 from realmforge_tools.schema.chapter import MAX_LEVEL
 from realmforge_tools.schema.common import ContentId, LocalizedText, ResourceId, StrictModel
 from realmforge_tools.schema.room import ChanceTable, ContainerTables, Tag
@@ -34,10 +35,6 @@ RoomRole = Literal["entrance", "hallway", "combat", "stairs", "treasure", "boss"
 assert RoomRole.__args__ == ROOM_ROLES  # type: ignore[attr-defined]
 # The role of the plug rf gen makes from a dungeon type's walls: it closes a doorway, and is no room (RLM-364).
 WALL_ROLE = "wall"
-# The doorway a wall closes: three blocks wide and high, its connector at the middle of the bottom row, like every
-# door of the pools so far (Stonevaults' and the room generator's, architecture 15.4).
-WALL_WIDTH = 3
-WALL_HEIGHT = 3
 # What the path of a dungeon type's instance biome starts with (generate/instance_biomes.py, RLM-409).
 INSTANCE_BIOME_PREFIX = "dungeon_"
 
@@ -106,9 +103,27 @@ BranchRoomRange = Annotated[
 ]
 
 
+def _door(size: list[int]) -> list[int]:
+    door_name(*size)  # raises for a size no doorway of ours has
+    return size
+
+
+DoorSize = Annotated[
+    list[Annotated[int, Field(ge=DOOR_HEIGHTS[0], le=DOOR_WIDTHS[-1])]],
+    Field(
+        min_length=2,
+        max_length=2,
+        description="[width, height] of every doorway of its rooms, in blocks: the width odd, 3 to 9, the height 3 to "
+        "6 (RLM-823). Its walls have this size too.",
+    ),
+    AfterValidator(_door),
+]
+
+
 class WallsDef(StrictModel):
     """A plain wall that closes a doorway nothing else takes, one block behind it: rf gen builds it as a template of
-    3 x 3 blocks with one connector and adds it to the dungeon type's rooms with the role ``wall``."""
+    the size of the type's doorways with one connector and adds it to the dungeon type's rooms with the role
+    ``wall``."""
 
     block: ResourceId = Field(description="The block it is built of, e.g. minecraft:stone_bricks.")
     weight: int = Field(
@@ -146,6 +161,7 @@ class LayoutDef(StrictModel):
     ending: Literal["boss", "treasure"] = Field(
         description="The role of the room that ends the main path: the boss's lair or a treasury."
     )
+    door: DoorSize = Field(default_factory=lambda: list(COMMON_DOOR))
     pacing: PacingDef | None = Field(
         default=None,
         description="If set, the rhythm of corridors, features and fights along the main path, and the treasure at "

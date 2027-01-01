@@ -31,7 +31,14 @@ from realmforge_tools.rooms.check import (
     is_solid,
     markers,
 )
-from realmforge_tools.rooms.connectors import Connector, connectors, could_attach, doorway_gap
+from realmforge_tools.rooms.connectors import (
+    Connector,
+    connectors,
+    could_attach,
+    door_name,
+    door_size,
+    doorway_gap,
+)
 from realmforge_tools.rooms.containers import (
     KINDS,
     LOOT_CONTAINERS,
@@ -79,8 +86,6 @@ from realmforge_tools.schema.dungeon import (
     DEFAULT_CONTAINERS,
     PATH_ROLES,
     ROOM_ROLES,
-    WALL_HEIGHT,
-    WALL_WIDTH,
     DungeonTypeDef,
     room_role,
 )
@@ -651,8 +656,8 @@ def _check_dungeons(content: Content, universe: IdUniverse) -> list[Problem]:
     connectors nothing else takes, rooms that take a branch when it must have one, and only rooms whose every
     connector meets some connector of the pool (architecture 15.3). With a ``pacing`` the rooms to pass through and
     the junctions that take branches are corridors, the pool has a fight, and a type without walls a corridor's dead
-    end (RLM-364). A type's wall is a block, and closes every
-    doorway of its pool. A room in such a pool also holds no fluid at its edge, and an entrance marker only if it is an
+    end (RLM-364). Every doorway of a pool has the size of its
+    types' doors (RLM-823). A type's wall is a block, and closes every doorway of its pool. A room in such a pool also holds no fluid at its edge, and an entrance marker only if it is an
     entrance (``_check_pooled_room``). Whether a layout fits a plot is the planner's to find; JUnit fuzzes it over the
     generated types."""
     problems: list[Problem] = []
@@ -677,8 +682,19 @@ def _check_dungeons(content: Content, universe: IdUniverse) -> list[Problem]:
         for pool in room.model.pools:
             pooled.setdefault(pool, []).append(room)
 
+    door_types: dict[str, Entry[DungeonTypeDef]] = {}
     for entry in content.dungeons:
         dungeon = entry.model
+        first = door_types.setdefault(dungeon.pool, entry)
+        if dungeon.layout.door != first.model.layout.door:
+            problems.append(
+                Problem(
+                    entry.source,
+                    "layout.door",
+                    f"{_size(dungeon.layout.door)} doors, but {first.source} builds from the same pool {dungeon.pool} "
+                    f"with {_size(first.model.layout.door)} doors: a pool has one door size",
+                )
+            )
         rooms = pooled.get(dungeon.pool, [])
         if not rooms:
             problems.append(Problem(entry.source, "pool", f"no room lists {dungeon.pool} in its pools"))
@@ -744,6 +760,7 @@ def _check_dungeons(content: Content, universe: IdUniverse) -> list[Problem]:
                     f"connector to take it{' (a corridor, as the pacing hangs branches off them)' if paced else ''}",
                 )
             )
+        problems += _check_doors(entry, shapes)
         problems += _check_walls(entry, shapes, universe, full)
         problems += _check_dungeon_dressing(entry, rooms, content)
         problems += _check_dungeon_reward(entry, shapes, universe)
@@ -877,14 +894,43 @@ def _holds_containers(piece: SetPieceEntry) -> bool:
     return False
 
 
+def _size(door: Sequence[int]) -> str:
+    return " x ".join(map(str, door))
+
+
+def _check_doors(
+    entry: Entry[DungeonTypeDef], shapes: list[tuple[RoomEntry, str | None, list[Connector]]]
+) -> list[Problem]:
+    """Every side connector of the pool is named as a doorway of the type's door size (RLM-823), so any two doorways
+    of it can meet and its wall closes each. Connectors up and down are no doorways."""
+    door = entry.model.layout.door
+    expected = door_name(*door)
+    problems = []
+    for room, _, found in shapes:
+        for connector in found:
+            if connector.vertical or connector.name == expected:
+                continue
+            size = door_size(connector.name)
+            what = f"a {_size(size)} doorway" if size is not None else "no doorway of ours"
+            problems.append(
+                Problem(
+                    room.source,
+                    _room_location(room, "pools"),
+                    f"its connector at {' '.join(map(str, connector.pos))} is named {connector.name}, {what} in a "
+                    f"pool with {_size(door)} doors ({expected}, layout.door of {entry.source})",
+                )
+            )
+    return problems
+
+
 def _check_walls(
     entry: Entry[DungeonTypeDef],
     shapes: list[tuple[RoomEntry, str | None, list[Connector]]],
     universe: IdUniverse,
     full: Callable[[str], bool],
 ) -> list[Problem]:
-    """A dungeon type's wall is a full solid block, and closes every doorway of its pool: around the middle three by
-    three blocks of each side connector's face, the room is closed (RLM-364). A pane, a fence or air would leave
+    """A dungeon type's wall is a full solid block, and closes every doorway of its pool: around the type's
+    door size (``layout.door``) at each side connector, the room's face is closed (RLM-364). A pane, a fence or air would leave
     every closed doorway open to walk or see through (RLM-419)."""
     walls = entry.model.layout.walls
     if walls is None:
@@ -894,13 +940,12 @@ def _check_walls(
         problems.append(Problem(entry.source, "layout.walls.block", f"unknown block {walls.block!r}"))
     elif not full(walls.block):
         problems.append(Problem(entry.source, "layout.walls.block", f"{walls.block} is not {_NOT_FULL}"))
-    kind = f"doorway_gaps_{WALL_WIDTH}x{WALL_HEIGHT}"
+    width, height = entry.model.layout.door
+    kind = f"doorway_gaps_{width}x{height}"
     for room, _, found in shapes:
         gaps = room.derived(
             kind,
-            lambda structure: [
-                doorway_gap(structure, c, WALL_WIDTH, WALL_HEIGHT) for c in connectors(structure)
-            ],
+            lambda structure: [doorway_gap(structure, c, width, height) for c in connectors(structure)],
         )
         for connector, gap in zip(found, gaps, strict=True):
             if gap is not None:
@@ -909,7 +954,7 @@ def _check_walls(
                         room.source,
                         _room_location(room, "pools"),
                         f"the doorway of its connector at {' '.join(map(str, connector.pos))} is open at "
-                        f"{' '.join(map(str, gap))}, wider than the {WALL_WIDTH} x {WALL_HEIGHT} wall of "
+                        f"{' '.join(map(str, gap))}, wider than the {width} x {height} wall of "
                         f"{entry.source}",
                     )
                 )

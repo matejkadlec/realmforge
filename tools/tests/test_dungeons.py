@@ -12,7 +12,7 @@ from realmforge_tools.generate import generate_all
 from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import DATA_VERSION, REPO_ROOT, RepoPaths
 from realmforge_tools.rooms.check import markers
-from realmforge_tools.rooms.connectors import Connector, connectors, could_attach, doorway_gap
+from realmforge_tools.rooms.connectors import Connector, connectors, could_attach, door_name, doorway_gap
 from realmforge_tools.rooms.containers import candidates, chests, loot_containers
 from realmforge_tools.rooms.dress import reach, reachable_hazards
 from realmforge_tools.rooms.structure import (
@@ -207,17 +207,21 @@ def test_a_rooms_entry_side_reaches_the_game(repo: RepoPaths) -> None:
     )
 
 
-def walled(size: tuple[int, int, int], *faces: str, wide: bool = False) -> Structure:
-    """``room_structure`` with stone brick walls, floor and ceiling, each connector in a doorway three blocks wide and
-    high at its foot; ``wide``: the first doorway is a block wider on one side."""
-    room = room_structure(size, *faces)
+def walled(
+    size: tuple[int, int, int], *faces: str, wide: bool = False, door: tuple[int, int] = (3, 3)
+) -> Structure:
+    """``room_structure`` with stone brick walls, floor and ceiling, each connector at the foot of a doorway of
+    ``door`` (width, height); ``wide``: the first doorway is a block wider on one side."""
+    name = door_name(*door)
+    room = room_structure(size, *faces, name=name, target=name)
+    half = door[0] // 2
     x, y, z = size
     doorway: set[tuple[int, int, int]] = set()
     for index, block in enumerate(room.blocks):
         bx, by, bz = block.pos
         across = (1, 0, 0) if bz in (0, z - 1) else (0, 0, 1)
-        sides = range(-1, 3 if wide and index == 0 else 2)
-        doorway |= {(bx + d * across[0], by + up, bz + d * across[2]) for d in sides for up in range(3)}
+        sides = range(-half, half + (2 if wide and index == 0 else 1))
+        doorway |= {(bx + d * across[0], by + up, bz + d * across[2]) for d in sides for up in range(door[1])}
     jigsaws = {block.pos for block in room.blocks}
     bricks = tuple(
         StructureBlock(
@@ -318,6 +322,108 @@ def test_walls_close_the_doorways_nothing_else_takes(repo: RepoPaths) -> None:
         dungeon(layout=LAYOUT + "  walls:\n    block: minecraft:oak_fence\n    weight: 3\n"), encoding="utf-8"
     )
     assert any("missing from SOLID_BLOCKS in rooms/check.py belongs there" in p for p in problems_for(repo))
+
+
+WALLED_5X4 = LAYOUT + "  door: [5, 4]\n  walls:\n    block: minecraft:stone_bricks\n    weight: 3\n"
+
+
+def big_crypt(repo: RepoPaths) -> None:
+    """``crypt`` with walls around its rooms and doorways of 5 x 4, which the type names as its door size."""
+    crypt(repo)
+    for name, faces in {
+        "entrance": ("south",),
+        "hall": ("north", "south"),
+        "crossing": ("north", "south", "east", "west"),
+        "lair": ("north",),
+        "nook": ("north",),
+    }.items():
+        path = repo.content / "rooms" / "crypt" / f"{name}.nbt"
+        path.write_bytes(write_structure(walled((9, 7, 9), *faces, door=(5, 4))))
+    write(repo.content / "dungeons" / "crypt.yaml", dungeon(layout=WALLED_5X4))
+
+
+def test_a_dungeon_types_door_size_sizes_its_wall(repo: RepoPaths) -> None:
+    # RLM-823: the wall is as wide and high as the type's doorways, and named as one of them.
+    big_crypt(repo)
+    files = generate(repo)
+    data = json.loads(files[f"{DATA}/crypt.json"])
+    assert "door" not in data["layout"], "the game reads the size from the wall and the connectors' names"
+    wall = data["rooms"][-1]
+    assert (wall["template"], wall["size"], wall["role"]) == (
+        "realmforge:dungeon_walls/crypt",
+        [5, 4, 1],
+        "wall",
+    )
+    (connector,) = wall["connectors"]
+    assert connector["pos"] == [2, 0, 0], "the middle of the bottom row"
+    assert connector["name"] == connector["target"] == "realmforge:door_5x4"
+    template = read_structure(
+        files["mod/src/generated/resources/data/realmforge/structure/dungeon_walls/crypt.nbt"]
+    )
+    assert template.size == (5, 4, 1)
+    assert sorted(block.state.name for block in template.blocks) == ["minecraft:jigsaw"] + 19 * [
+        "minecraft:stone_bricks"
+    ]
+    assert (
+        'new RoomExpectation("realmforge:dungeon_walls/crypt", 5, 4, 1, "wall", 3,'
+        in files[EXPECTATIONS].decode()
+    )
+
+
+def test_a_pools_doorways_have_the_types_door_size(repo: RepoPaths) -> None:
+    big_crypt(repo)
+    rooms = repo.content / "rooms" / "crypt"
+    # A shaft is no doorway and keeps its name.
+    add_room(
+        repo, "crypt/shaft", ["stairs"], "up", "down", name="realmforge:shaft", target="realmforge:shaft"
+    )
+    load_and_validate(repo)
+
+    (rooms / "nook.nbt").write_bytes(write_structure(walled((9, 7, 9), "north")))
+    (rooms / "hall.nbt").write_bytes(
+        write_structure(walled((9, 7, 9), "north", "south", wide=True, door=(5, 4)))
+    )
+    problems = problems_for(repo)
+    assert any(
+        "nook.yaml" in p
+        and "connector at 4 1 0 is named realmforge:door, a 3 x 3 doorway in a pool with 5 x 4 doors" in p
+        for p in problems
+    ), problems
+    assert any("hall.yaml" in p and "is open at 7 1 0, wider than the 5 x 4 wall" in p for p in problems), (
+        problems
+    )
+
+    # Without walls too, and a name that is no doorway of ours.
+    write(repo.content / "dungeons" / "crypt.yaml", dungeon())
+    (rooms / "nook.nbt").write_bytes(
+        write_structure(room_structure((9, 7, 9), "north", name="other:door", target="other:door"))
+    )
+    problems = problems_for(repo)
+    assert any(
+        "lair.yaml" in p and "a 5 x 4 doorway in a pool with 3 x 3 doors (realmforge:door," in p
+        for p in problems
+    ), problems
+    assert any("nook.yaml" in p and "named other:door, no doorway of ours" in p for p in problems), problems
+
+
+def test_dungeon_types_on_one_pool_share_its_door_size(repo: RepoPaths) -> None:
+    big_crypt(repo)
+    vault = repo.content / "dungeons" / "vault.yaml"
+    write(vault, dungeon("vault", layout=WALLED_5X4, key="minecraft:stick"))
+    load_and_validate(repo)
+    write(vault, dungeon("vault", key="minecraft:stick"))
+    assert any(
+        "vault.yaml" in p
+        and "layout.door: 3 x 3 doors, but content/dungeons/crypt.yaml builds from the same pool" in p
+        for p in problems_for(repo)
+    )
+
+
+@pytest.mark.parametrize("door", ["[4, 4]", "[11, 4]", "[1, 3]", "[5, 7]", "[5, 2]", "[5]", "[5, 4, 1]"])
+def test_a_door_size_is_one_our_doorways_have(repo: RepoPaths, door: str) -> None:
+    crypt(repo)
+    write(repo.content / "dungeons" / "crypt.yaml", dungeon(layout=LAYOUT + f"  door: {door}\n"))
+    assert any("crypt.yaml" in p and "layout.door" in p for p in problems_for(repo))
 
 
 def test_a_doorways_corners_need_no_wall() -> None:
@@ -866,7 +972,6 @@ def test_every_connector_must_meet_one_in_the_pool(repo: RepoPaths) -> None:
         ["hallway"],
         "north",
         "south",
-        name="realmforge:hatch",
         target="realmforge:gate",
     )
     found = problems_for(repo)

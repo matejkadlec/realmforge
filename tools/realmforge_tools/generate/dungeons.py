@@ -11,8 +11,8 @@ carries how many (``spawners``, ``chests``): a combat room with a spawner is a f
 planner ends the main path and branches in the rooms with the most chests (RLM-364); a room with lava a player
 reaches, TNT or a dispenser is a ``hazard``, which the planner keeps from the start, from right before a fight and from
 other hazards (lava sealed away, as over the egg room's glass ceiling, hurts nobody: RLM-361). A
-type with ``walls`` also gets its wall (RLM-364): ``rf gen`` builds a template of 3 x 3 blocks of the wall's block,
-written as the structure ``realmforge:dungeon_walls/<id>``, with one connector at the middle of its bottom row whose
+type with ``walls`` also gets its wall (RLM-364): ``rf gen`` builds a template of the wall's block, as wide
+and high as the type's doorways (``layout.door``, 3 x 3 by default; RLM-823), written as the structure ``realmforge:dungeon_walls/<id>``, with one connector at the middle of its bottom row whose
 jigsaw turns into the same block, and lists it last among the rooms with the role ``wall``: the planner may close a
 doorway with it instead of a dead end.
 
@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -57,11 +58,11 @@ from realmforge_tools.generate.datapack import data_dir, entry_data
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
 from realmforge_tools.generate.set_pieces import template_id, variants
 from realmforge_tools.project import DATA_VERSION, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
-from realmforge_tools.rooms.connectors import Connector, connectors
+from realmforge_tools.rooms.connectors import Connector, connectors, door_name
 from realmforge_tools.rooms.containers import KINDS, Candidate, Kind, candidates
 from realmforge_tools.rooms.containers import chests as room_chests
 from realmforge_tools.rooms.dress import reachable_hazards
-from realmforge_tools.rooms.generator import DOOR, EMPTY_POOL, GENERATED_DIR, paths
+from realmforge_tools.rooms.generator import EMPTY_POOL, GENERATED_DIR, paths
 from realmforge_tools.rooms.openings import SIDES
 from realmforge_tools.rooms.set_pieces import DENSITY, Fit, Pattern, RoomView, match, pattern_cells
 from realmforge_tools.rooms.structure import (
@@ -78,9 +79,7 @@ from realmforge_tools.schema.container_loot import loot_table_id, reward_table_i
 from realmforge_tools.schema.dungeon import (
     DEFAULT_CONTAINERS,
     ROOM_ROLES,
-    WALL_HEIGHT,
     WALL_ROLE,
-    WALL_WIDTH,
     DungeonTypeDef,
     WallsDef,
     room_role,
@@ -106,7 +105,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         walls = entry.model.layout.walls
         if walls is not None:
             files[data_dir(paths) / "structure" / WALLS_DIR / f"{entry.model.id}.nbt"] = write_structure(
-                wall_structure(walls)
+                wall_structure(walls, entry.model.layout.door)
             )
         if entry.model.reward:
             files[data_dir(paths) / "loot_table" / f"{reward_table_path(entry.model.id)}.json"] = dump_json(
@@ -162,6 +161,7 @@ def dungeon_data(dungeon: DungeonTypeDef, content: Content) -> dict[str, Any]:
         data.pop(key, None)
     if dungeon.reward:
         data["reward"] = reward_table_id(dungeon.id)
+    del data["layout"]["door"]  # the rooms' connectors and the wall carry it
     walls = dungeon.layout.walls
     if walls is not None:
         del data["layout"]["walls"]
@@ -284,15 +284,17 @@ def block_state_data(state: BlockState) -> dict[str, Any]:
     return data
 
 
-def wall_structure(walls: WallsDef) -> Structure:
-    """The wall of a dungeon type: ``WALL_WIDTH`` x ``WALL_HEIGHT`` blocks, one deep, with its connector facing north
-    at the middle of its bottom row. Placed against a doorway, it fills the three by three blocks behind it; its jigsaw
-    turns into the wall's block like the rest."""
+def wall_structure(walls: WallsDef, door: Sequence[int]) -> Structure:
+    """The wall of a dungeon type whose doorways are ``door`` (width, height): that many blocks, one deep, with its
+    connector facing north at the middle of its bottom row, named as a doorway of that size. Placed against a doorway,
+    it fills the blocks behind the opening; its jigsaw turns into the wall's block like the rest."""
+    width, height = door
+    name = door_name(width, height)
     block = BlockState(walls.block, ())
-    jigsaw = (WALL_WIDTH // 2, 0, 0)
+    jigsaw = (width // 2, 0, 0)
     blocks = []
-    for y in range(WALL_HEIGHT):
-        for x in range(WALL_WIDTH):
+    for y in range(height):
+        for x in range(width):
             if (x, y, 0) == jigsaw:
                 blocks.append(
                     StructureBlock(
@@ -302,15 +304,15 @@ def wall_structure(walls: WallsDef) -> Structure:
                             "id": JIGSAW,
                             "final_state": walls.block,
                             "joint": "aligned",
-                            "name": DOOR,
+                            "name": name,
                             "pool": EMPTY_POOL,
-                            "target": DOOR,
+                            "target": name,
                         },
                     )
                 )
             else:
                 blocks.append(StructureBlock((x, y, 0), block, None))
-    return Structure((WALL_WIDTH, WALL_HEIGHT, 1), DATA_VERSION, tuple(blocks))
+    return Structure((width, height, 1), DATA_VERSION, tuple(blocks))
 
 
 def wall_template(dungeon: DungeonTypeDef) -> str:
@@ -318,12 +320,13 @@ def wall_template(dungeon: DungeonTypeDef) -> str:
 
 
 def _wall(dungeon: DungeonTypeDef, walls: WallsDef) -> dict[str, Any]:
+    wall = wall_structure(walls, dungeon.layout.door)
     return {
         "template": wall_template(dungeon),
-        "size": [WALL_WIDTH, WALL_HEIGHT, 1],
+        "size": list(wall.size),
         "role": WALL_ROLE,
         "weight": walls.weight,
-        "connectors": [_connector(connector) for connector in connectors(wall_structure(walls))],
+        "connectors": [_connector(connector) for connector in connectors(wall)],
     }
 
 
@@ -637,10 +640,12 @@ def _room_expectation(room: RoomEntry, dungeon: DungeonTypeDef, data: dict[str, 
 
 
 def _wall_expectation(dungeon: DungeonTypeDef, walls: WallsDef) -> str:
-    connector_list = _connector_expectations(connectors(wall_structure(walls)))
+    wall = wall_structure(walls, dungeon.layout.door)
+    width, height, depth = wall.size
+    connector_list = _connector_expectations(connectors(wall))
     return (
         f"                            new RoomExpectation({string_literal(wall_template(dungeon))}, "
-        f"{WALL_WIDTH}, {WALL_HEIGHT}, 1, {string_literal(WALL_ROLE)}, {walls.weight},\n"
+        f"{width}, {height}, {depth}, {string_literal(WALL_ROLE)}, {walls.weight},\n"
         f"                                    {connector_list},\n"
         "                                    0, false, List.of(), -1,\n"
         "                                    new ContentsExpectation(0, 0, false), 0, List.of(), List.of(), List.of(),\n"

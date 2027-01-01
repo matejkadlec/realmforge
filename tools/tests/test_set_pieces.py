@@ -17,6 +17,7 @@ from realmforge_tools.id_universe import load_vanilla
 from realmforge_tools.project import DATA_VERSION, REPO_ROOT, RepoPaths
 from realmforge_tools.rooms import gallery
 from realmforge_tools.rooms import set_piece_import as piece_import
+from realmforge_tools.rooms.connectors import door_name
 from realmforge_tools.rooms.render import DRESSING, VIEWS, View, drawn_blocks
 from realmforge_tools.rooms.set_pieces import (
     NAMED_MASKS,
@@ -60,13 +61,14 @@ def box_room(
     height: int = 5,
     *,
     doors: tuple[str, ...] = ("north", "south"),
+    door_width: int = 3,
     wall: str = BRICKS,
     floor: str = STONE,
     blocks: dict[Pos, str] | None = None,
     entities: tuple[StructureEntity, ...] = (),
 ) -> Structure:
-    """A room: a floor at y 0, a ceiling on top, walls around, air inside, and a three-wide doorway with a connector at
-    its foot in the middle of each side in ``doors``. ``blocks`` replaces cells."""
+    """A room: a floor at y 0, a ceiling on top, walls around, air inside, and a doorway three high and
+    ``door_width`` wide with a connector at its foot in the middle of each side in ``doors``. ``blocks`` replaces cells."""
     cells: dict[Pos, str] = {}
     for x in range(width):
         for z in range(depth):
@@ -74,6 +76,7 @@ def box_room(
                 edge = x in (0, width - 1) or z in (0, depth - 1)
                 cells[x, y, z] = floor if y == 0 else STONE if y == height - 1 else wall if edge else AIR
     data: dict[Pos, dict] = {}
+    name = door_name(door_width, 3)
     middle = {
         "north": (width // 2, 0),
         "south": (width // 2, depth - 1),
@@ -83,11 +86,11 @@ def box_room(
     for side in doors:
         mx, mz = middle[side]
         along_x = side in ("north", "south")
-        for offset in (-1, 0, 1):
+        for offset in range(-(door_width // 2), door_width // 2 + 1):
             for y in range(1, 4):
                 cells[(mx + offset, y, mz) if along_x else (mx, y, mz + offset)] = AIR
         cells[mx, 1, mz] = f"minecraft:jigsaw[orientation={side}_up]"
-        data[mx, 1, mz] = {"id": "minecraft:jigsaw", "name": "realmforge:door", "target": "realmforge:door"}
+        data[mx, 1, mz] = {"id": "minecraft:jigsaw", "name": name, "target": name}
     cells.update(blocks or {})
     built = tuple(
         StructureBlock(pos, BlockState.parse(name), data.get(pos)) for pos, name in sorted(cells.items())
@@ -160,6 +163,18 @@ def test_placements_turn_and_mirror_like_vanilla() -> None:
 
 
 # --- the matcher's rules ----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("door_width", [3, 5, 7])
+def test_no_piece_stands_in_a_doorway_however_wide(door_width: int) -> None:
+    # RLM-823: the jamb of a wide doorway is a wall too, but its opening and the row in front stay free.
+    room = box_room(width=17, depth=17, doors=("north", "west"), door_width=door_width)
+    half = door_width // 2
+    spots = {(spot.pos[0], spot.pos[2]) for spot in singles(room, fit("wall_1x1"))}
+    opening = {(8 + side, row) for side in range(-half, half + 1) for row in (0, 1)}
+    assert not spots & (opening | {(z, x) for x, z in opening})
+    beside = {(8 - half - 1, 1), (8 + half + 1, 1)}
+    assert beside | {(z, x) for x, z in beside} <= spots, "right beside the opening a piece may stand"
 
 
 def test_a_wall_piece_stands_against_a_wall_away_from_the_doorways() -> None:

@@ -48,7 +48,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache, cached_property
 
 from realmforge_tools.rooms.check import FLUID_BLOCKS, LOOT_TABLE, is_solid, markers
-from realmforge_tools.rooms.connectors import connectors
+from realmforge_tools.rooms.connectors import Connector, connectors, door_cells, door_size
 from realmforge_tools.rooms.dress import family
 from realmforge_tools.rooms.structure import AIR, BlockState, Pos, Structure, StructureBlock
 from realmforge_tools.rooms.walk import LIGHT_SOURCES, Cells, light_levels, reach, walkable
@@ -58,7 +58,8 @@ WALL, PIECE, CLEAR, ANY = "W", ".", "_", "?"
 MASK_CELLS = (WALL, PIECE, CLEAR, ANY)
 # The tallest piece (Matěj's maximum) and the default height.
 MAX_HEIGHT = 3
-# A spot keeps this far from every connector, seen from above (on the larger axis).
+# A spot keeps this far from every connector, seen from above (on the larger axis); in a doorway wider than three
+# blocks, from every column of it but the outermost, so it stays out of the whole opening (``_doorway_columns``).
 CONNECTOR_DISTANCE = 2
 AIR_BLOCKS = frozenset({AIR, "minecraft:cave_air", "minecraft:void_air"})
 BARRIER = "minecraft:barrier"
@@ -358,6 +359,15 @@ def pattern_cells(fit: Fit, spot: Spot) -> tuple[set[Pos], set[Pos]]:
     return filled, clear
 
 
+def _doorway_columns(connector: Connector) -> list[tuple[int, int]]:
+    """The columns (x, z) a spot keeps ``CONNECTOR_DISTANCE`` from: the connector's own and, in a doorway wider than
+    three blocks, those beside it up to the outermost, which the distance covers as it covers a three-wide one's."""
+    size = None if connector.vertical else door_size(connector.name)
+    if size is None:
+        return [(connector.pos[0], connector.pos[2])]
+    return [(x, z) for x, _, z in door_cells(connector, size[0] - 2, 1)]
+
+
 class RoomView:
     """What the matcher reads from a room: its cells, where players stand, its connectors, markers and entities, its
     main floor's mirrors and its light. A generated room also has its theme (``theme_blocks``: each role's block)
@@ -383,7 +393,7 @@ class RoomView:
         self.paths = paths
         self.stands = walkable(self.cells)
         found = connectors(structure)
-        self.connectors = [(c.pos[0], c.pos[2]) for c in found]
+        self.connectors = [column for c in found for column in _doorway_columns(c)]
         self.doors = [c.pos for c in found if not c.vertical and c.pos in self.stands]
         self.markers = {pos for _, pos in markers(structure)}
         self.mobs = [pos for name, pos in markers(structure) if name == "mob"]
