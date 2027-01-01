@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Illusioner, the Ominous Chief's trick (RLM-827): he and his mirror images each vanish and stand somewhere else within
+# 12 blocks, at least 5 from his target and never outside his arena, so the real one is lost among them again.
+id: illusioner_blink
+name: {en_us: Vanish}
+description: {en_us: "Moves the caster and his images to random places near him."}
+school: realmforge:arcane
+scales_with: spell_power
+targeting: {type: realmforge:self}
+cast: {type: instant, sound: realmforge:entity.illusioner.blink}
+cooldown_seconds: 6
+npc_only: true
+visuals: {look: realmforge:arcane}
+effects:
+  - {type: realmforge:blink, radius: 12, min_distance: 5, with_summons: true}

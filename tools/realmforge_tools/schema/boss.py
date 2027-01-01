@@ -147,6 +147,11 @@ class BossDef(StrictModel):
         description="How long it stands, unhurt and casting nothing, when it enters a new phase, in seconds (research "
         "BM-2: 3 s); 0 for no pause. Particles round it show it.",
     )
+    phase_change_sound: ResourceId | None = Field(
+        default=None,
+        description="The sound event it makes when it enters a new phase, e.g. realmforge:entity.illusioner.phase; none "
+        "when left out. The on_enter spells are cast without a sound of their own.",
+    )
     immune_to: list[EffectOrTag] = Field(
         default_factory=list,
         description="Status effects it never takes, e.g. [realmforge:frozen, realmforge:stunned] (RLM-539): per boss, "

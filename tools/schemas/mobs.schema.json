@@ -780,7 +780,7 @@
       "description": "Its sounds."
     },
     "tags": {
-      "description": "Our entity type tags it belongs to, e.g. realmforge:stone_creatures, which a spell's projectile may spare. A boss joins c:bosses by itself.",
+      "description": "The entity type tags it belongs to: ours, e.g. realmforge:stone_creatures, which a spell's projectile may spare, or vanilla's, e.g. minecraft:illager, whose members are allies. A boss joins c:bosses by itself.",
       "items": {
         "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
         "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",

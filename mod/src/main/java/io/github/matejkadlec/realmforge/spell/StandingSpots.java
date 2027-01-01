@@ -13,8 +13,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Where a creature can stand, for the effects that put one down: {@link SummonEffect} and {@link BlinkEffect}. */
@@ -62,5 +64,22 @@ final class StandingSpots {
         return level.noCollision(body, box) && !level.containsAnyLiquid(box)
                 && level.getEntitiesOfClass(LivingEntity.class, box, other -> other != body && other.isAlive())
                         .isEmpty();
+    }
+
+    /** Where {@code caster} sees a spot from: its eyes, and where they would be in the middle of its bounds. */
+    static List<Vec3> eyes(LivingEntity caster) {
+        List<Vec3> eyes = new ArrayList<>();
+        if (caster instanceof CasterBounds bounds) {
+            bounds.middle().ifPresent(spot -> eyes.add(spot.add(0, caster.getEyeHeight(), 0)));
+        }
+        eyes.add(caster.getEyePosition());
+        return eyes;
+    }
+
+    /** Whether no block lies between one of {@code eyes} and the eyes of {@code body} at {@code spot}. */
+    static boolean isSeen(ServerLevel level, List<Vec3> eyes, LivingEntity body, Vec3 spot) {
+        Vec3 point = spot.add(0, body.getEyeHeight(), 0);
+        return eyes.stream().anyMatch(from -> level.clip(new ClipContext(from, point, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, body)).getType() == HitResult.Type.MISS);
     }
 }

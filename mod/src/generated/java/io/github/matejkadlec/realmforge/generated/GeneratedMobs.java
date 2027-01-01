@@ -94,6 +94,46 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(1.2F, 3.0F)
                             .clientTrackingRange(8));
 
+    /** {@code realmforge:illusioner} from {@code content/mobs/illusioner.yaml}: boss, "Illusioner, the Ominous Chief". */
+    private static final CustomMobSpec ILLUSIONER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
+            new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.illusioner.ambient"),
+                    CustomMobSpec.id("realmforge:entity.illusioner.hurt"),
+                    CustomMobSpec.id("realmforge:entity.illusioner.death"),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(20, 0.0),
+            Optional.of(new CustomMobSpec.Ranged(12.0)),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(0.7578, 1.9375));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CustomMob>> ILLUSIONER =
+            ENTITY_TYPES.registerEntityType("illusioner",
+                    (type, level) -> Archetypes.create("boss", type, level, ILLUSIONER_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(0.6F, 1.95F)
+                            .clientTrackingRange(10));
+
+    /** {@code realmforge:illusioner_image} from {@code content/mobs/illusioner_image.yaml}: caster, "Illusioner, the Ominous Chief". */
+    private static final CustomMobSpec ILLUSIONER_IMAGE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+            new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.illusioner.ambient"),
+                    CustomMobSpec.id("realmforge:entity.illusioner.hurt"),
+                    CustomMobSpec.id("realmforge:entity.illusioner.death"),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(20, 0.0),
+            Optional.empty(),
+            List.of(GeneratedSpells.ILLUSIONER_BOLT), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(0.7578, 1.9375));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CasterMob>> ILLUSIONER_IMAGE =
+            ENTITY_TYPES.registerEntityType("illusioner_image",
+                    (type, level) -> new CasterMob(type, level, ILLUSIONER_IMAGE_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(0.6F, 1.95F)
+                            .clientTrackingRange(8));
+
     /** {@code realmforge:rubble_slime} from {@code content/mobs/rubble_slime.yaml}: slime, "Rubble Slime". */
     private static final SlimeMobSpec RUBBLE_SLIME_SPEC = new SlimeMobSpec(new SlimeMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.rubble_slime.hurt"),
                     CustomMobSpec.id("realmforge:entity.rubble_slime.death"),
@@ -171,7 +211,7 @@ public final class GeneratedMobs {
 
     /** Every mob above but the slimes, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
 
     /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */
     public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =
@@ -179,6 +219,7 @@ public final class GeneratedMobs {
 
     /** Each mob that looks like another ({@code model.like}): whose model, animations and textures it uses. */
     public static final Map<Identifier, Identifier> LOOKS = Map.ofEntries(
+            Map.entry(Identifier.parse("realmforge:illusioner_image"), Identifier.parse("realmforge:illusioner")),
             Map.entry(Identifier.parse("realmforge:test_titan_image"), Identifier.parse("realmforge:test_titan")));
 
     private GeneratedMobs() {
@@ -218,6 +259,22 @@ public final class GeneratedMobs {
                 .add(Attributes.MOVEMENT_SPEED, 0.27)
                 .add(Attributes.FOLLOW_RANGE, 20.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
+                .build());
+        event.put(ILLUSIONER.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 227.0)
+                .add(Attributes.ATTACK_DAMAGE, 5.0)
+                .add(Attributes.ARMOR, 0.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.FOLLOW_RANGE, 24.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
+                .build());
+        event.put(ILLUSIONER_IMAGE.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 227.0)
+                .add(Attributes.ATTACK_DAMAGE, 5.0)
+                .add(Attributes.ARMOR, 0.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.FOLLOW_RANGE, 24.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
                 .build());
         event.put(RUBBLE_SLIME.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)

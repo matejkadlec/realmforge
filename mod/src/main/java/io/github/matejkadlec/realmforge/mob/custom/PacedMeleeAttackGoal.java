@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.mob.custom;
 
+import io.github.matejkadlec.realmforge.effect.AttackPace;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -13,6 +14,8 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
  * <p>Vanilla's goal also stops as soon as the mob stands at its target (its path is done) and may start again only 20
  * ticks after its last try, so a mob at a target that stands still could hit only every 20, 40 or 60 ticks: an
  * interval of 25 or 30 ticks came out as 40 (RLM-921). This goal goes on while its target is in reach and in sight.
+ *
+ * <p>An effect that gives attack speed (Rallied) shortens the interval ({@link AttackPace}, RLM-827).
  */
 final class PacedMeleeAttackGoal extends MeleeAttackGoal {
     private final int intervalTicks;
@@ -39,7 +42,7 @@ final class PacedMeleeAttackGoal extends MeleeAttackGoal {
     @Override
     protected void resetAttackCooldown() {
         super.resetAttackCooldown();
-        nextAttack = mob.level().getGameTime() + intervalTicks;
+        nextAttack = mob.level().getGameTime() + AttackPace.ticks(mob, intervalTicks);
     }
 
     @Override

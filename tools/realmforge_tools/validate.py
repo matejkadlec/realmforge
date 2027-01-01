@@ -2202,10 +2202,17 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
                     Problem(entry.source, f"sounds.{name}", _unknown(sound, SOUND_EVENT_REGISTRY, universe))
                 )
         for n, tag in enumerate(mob.tags):
-            if not tag.startswith(f"{MOD_ID}:"):
+            if tag.startswith("minecraft:"):
+                if not universe.contains_tag(ENTITY_TYPE_REGISTRY, tag):
+                    problems.append(
+                        Problem(entry.source, f"tags.{n}", f"{tag} is no entity type tag of vanilla's")
+                    )
+            elif not tag.startswith(f"{MOD_ID}:"):
                 problems.append(
                     Problem(
-                        entry.source, f"tags.{n}", f"{tag}: a mob joins our own entity type tags ({MOD_ID}:)"
+                        entry.source,
+                        f"tags.{n}",
+                        f"{tag}: a mob joins our own entity type tags ({MOD_ID}:) or vanilla's (minecraft:)",
                     )
                 )
         if mob.death_particles is not None and not universe.contains(BLOCK_REGISTRY, mob.death_particles):
@@ -2298,6 +2305,11 @@ def _check_bosses(content: Content, universe: IdUniverse) -> list[Problem]:
             )
         else:
             bodies[boss.entity] = entry.source
+        sound = boss.phase_change_sound
+        if sound is not None and not universe.contains(SOUND_EVENT_REGISTRY, sound):
+            problems.append(
+                Problem(entry.source, "phase_change_sound", _unknown(sound, SOUND_EVENT_REGISTRY, universe))
+            )
         for n, immune in enumerate(boss.immune_to):
             unknown = _unknown_effect_or_tag(immune, universe)
             if unknown is not None:

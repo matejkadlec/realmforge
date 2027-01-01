@@ -3,7 +3,6 @@ package io.github.matejkadlec.realmforge.spell;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
@@ -13,8 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -89,9 +86,7 @@ public record BlinkEffect(double radius, double minDistance, boolean withSummons
             LivingEntity caster = context.caster();
             Optional<CasterBounds> bounds = bounds(caster);
             Optional<Vec3> middle = bounds.flatMap(CasterBounds::middle);
-            List<Vec3> eyes = new ArrayList<>();
-            middle.ifPresent(spot -> eyes.add(spot.add(0, caster.getEyeHeight(), 0)));
-            eyes.add(caster.getEyePosition());
+            List<Vec3> eyes = StandingSpots.eyes(caster);
             Optional<Vec3> target = Optional.ofNullable(Summons.enemyOf(caster))
                     .filter(enemy -> enemy.isAlive() && enemy.level() == context.level()).map(LivingEntity::position);
             List<Vec3> players = bounds.map(inside -> context.level().players().stream()
@@ -144,7 +139,7 @@ public record BlinkEffect(double radius, double minDistance, boolean withSummons
                 .filter(spot -> bounds.isEmpty() || bounds.get().holds(spot))
                 .filter(spot -> spot.distanceToSqr(body.position()) >= 1)
                 .filter(spot -> StandingSpots.hasRoom(level, body, spot))
-                .filter(spot -> isSeen(level, search.eyes(), spot.add(0, body.getEyeHeight(), 0), body))
+                .filter(spot -> StandingSpots.isSeen(level, search.eyes(), body, spot))
                 .iterator();
         Vec3 farthest = null;
         for (int tried = 0; tried < MAX_TRIES && free.hasNext(); tried++) {
@@ -157,12 +152,6 @@ public record BlinkEffect(double radius, double minDistance, boolean withSummons
             }
         }
         return Optional.ofNullable(farthest);
-    }
-
-    /** Whether no block lies between one of {@code eyes} and {@code point}. */
-    private static boolean isSeen(ServerLevel level, List<Vec3> eyes, Vec3 point, LivingEntity body) {
-        return eyes.stream().anyMatch(from -> level.clip(new ClipContext(from, point, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, body)).getType() == HitResult.Type.MISS);
     }
 
     /** Plays the spell's sound at {@code at}: one that followed the caster would leave with it. */

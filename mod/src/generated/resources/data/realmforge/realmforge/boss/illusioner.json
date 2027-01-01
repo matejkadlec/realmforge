@@ -1,0 +1,92 @@
+{
+  "entity": "realmforge:illusioner",
+  "level": 8,
+  "arena": {
+    "radius": 12.0
+  },
+  "bar_color": "purple",
+  "phase_change_ticks": 30,
+  "phase_change_sound": "realmforge:entity.illusioner.phase",
+  "immune_to": [],
+  "phases": [
+    {
+      "id": "chief",
+      "name": "boss.realmforge.illusioner.phases.0.name",
+      "on_enter": [],
+      "abilities": [
+        {
+          "spell": "realmforge:illusioner_rally",
+          "cooldown_ticks": 0
+        },
+        {
+          "spell": "realmforge:illusioner_blink",
+          "cooldown_ticks": 200
+        },
+        {
+          "spell": "realmforge:illusioner_bolt",
+          "cooldown_ticks": 90
+        }
+      ]
+    },
+    {
+      "id": "images",
+      "name": "boss.realmforge.illusioner.phases.1.name",
+      "enter_when": {
+        "type": "realmforge:health_below",
+        "health": 0.7
+      },
+      "on_enter": [
+        "realmforge:illusioner_mirror_images",
+        "realmforge:illusioner_blink"
+      ],
+      "abilities": [
+        {
+          "spell": "realmforge:illusioner_mirror_images",
+          "cooldown_ticks": 320
+        },
+        {
+          "spell": "realmforge:illusioner_rally",
+          "cooldown_ticks": 0
+        },
+        {
+          "spell": "realmforge:illusioner_blink",
+          "cooldown_ticks": 160
+        },
+        {
+          "spell": "realmforge:illusioner_bolt",
+          "cooldown_ticks": 90
+        }
+      ]
+    },
+    {
+      "id": "last_trick",
+      "name": "boss.realmforge.illusioner.phases.2.name",
+      "enter_when": {
+        "type": "realmforge:health_below",
+        "health": 0.3
+      },
+      "on_enter": [
+        "realmforge:illusioner_mirror_images",
+        "realmforge:illusioner_blink"
+      ],
+      "abilities": [
+        {
+          "spell": "realmforge:illusioner_silence",
+          "cooldown_ticks": 0
+        },
+        {
+          "spell": "realmforge:illusioner_mirror_images",
+          "cooldown_ticks": 0
+        },
+        {
+          "spell": "realmforge:illusioner_blink",
+          "cooldown_ticks": 0
+        },
+        {
+          "spell": "realmforge:illusioner_bolt",
+          "cooldown_ticks": 0
+        }
+      ]
+    }
+  ]
+}

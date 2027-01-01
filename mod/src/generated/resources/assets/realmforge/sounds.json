@@ -135,6 +135,87 @@
     ],
     "subtitle": "subtitles.realmforge.entity.hewn_sentinel.step"
   },
+  "entity.illusioner.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.ambient"
+  },
+  "entity.illusioner.blink": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.mirror_move",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.blink"
+  },
+  "entity.illusioner.cast": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_attack",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.cast"
+  },
+  "entity.illusioner.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.death"
+  },
+  "entity.illusioner.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.hurt",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.hurt"
+  },
+  "entity.illusioner.mirror": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.prepare_mirror",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.mirror"
+  },
+  "entity.illusioner.phase": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.celebrate",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.phase"
+  },
+  "entity.illusioner.silence": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.cast_spell",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.silence"
+  },
+  "entity.illusioner.summon": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.illusioner.summon"
+  },
   "entity.rubble_slime.attack": {
     "sounds": [
       {

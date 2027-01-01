@@ -37,6 +37,7 @@ from realmforge_tools.schema.common import (
     StrictModel,
 )
 from realmforge_tools.schema.spell_school import HexColor
+from realmforge_tools.schema.stat_rule import Role
 
 FiniteNumber = Annotated[float, Field(allow_inf_nan=False)]
 NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -423,6 +424,18 @@ class ApplyEffectEffectDef(StrictModel):
         description="Spell levels (ranks) from which the amplifier is one higher, in ascending order: [5] makes "
         "Slowness I Slowness II from rank 5.",
     )
+    roles: list[Role] | None = Field(
+        default=None,
+        min_length=1,
+        description="Only players whose class plays one of these roles (melee, caster, ranged) get it, and no mob "
+        "(RLM-827: the Illusioner's Hush silences casters and disarms the others); left out, every target does.",
+    )
+
+    @model_validator(mode="after")
+    def _roles_once(self) -> ApplyEffectEffectDef:
+        if self.roles is not None and len(set(self.roles)) != len(self.roles):
+            raise ValueError(f"a role is listed twice: {self.roles}")
+        return self
 
     @model_validator(mode="after")
     def _duration(self) -> ApplyEffectEffectDef:

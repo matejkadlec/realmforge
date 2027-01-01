@@ -1,0 +1,42 @@
+{
+  "name": "spell.realmforge.illusioner_mirror_images.name",
+  "description": "spell.realmforge.illusioner_mirror_images.description",
+  "school": "realmforge:arcane",
+  "scales_with": "spell_power",
+  "targeting": {
+    "type": "realmforge:self"
+  },
+  "cast": {
+    "castable_while_moving": false,
+    "lock_on": false,
+    "keep_sight": false,
+    "sound": "realmforge:entity.illusioner.mirror",
+    "type": "cast_time",
+    "duration_ticks": 20
+  },
+  "cooldown_ticks": 200,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": true,
+  "requires": [],
+  "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:arcane"
+  },
+  "effects": [
+    {
+      "type": "realmforge:summon",
+      "entity": "realmforge:illusioner_image",
+      "count": 2,
+      "radius": 10.0,
+      "max_alive": 4,
+      "lifetime_ticks": 600,
+      "decoy": true,
+      "decoy_damage": 0.25
+    }
+  ]
+}

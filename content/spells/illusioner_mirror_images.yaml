@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Illusioner, the Ominous Chief's mirror images (RLM-827, RLM-822): two more of him, at most four at a time, for 30 s.
+# An image bursts at a player's first hit and deals a quarter of his damage.
+id: illusioner_mirror_images
+name: {en_us: Mirror Images}
+description: {en_us: "Summons images of the caster that burst when they are hit."}
+school: realmforge:arcane
+scales_with: spell_power
+targeting: {type: realmforge:self}
+cast: {type: cast_time, duration_seconds: 1, sound: realmforge:entity.illusioner.mirror}
+cooldown_seconds: 10
+npc_only: true
+visuals: {look: realmforge:arcane}
+effects:
+  - type: realmforge:summon
+    entity: realmforge:illusioner_image
+    count: 2
+    radius: 10
+    max_alive: 4
+    lifetime_seconds: 30
+    decoy: true
+    decoy_damage_percent: 25

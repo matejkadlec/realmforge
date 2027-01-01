@@ -15,7 +15,7 @@ from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.boss import BossDef
 from realmforge_tools.schema.mob import MobDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_unused_mob_art, write
+from tests.conftest import drop_boss_ranks, drop_unused_mob_art, write
 
 BOSS_DATA = "mod/src/generated/resources/data/realmforge/realmforge/boss"
 BOSSES_TAG = "mod/src/generated/resources/data/c/tags/entity_type/bosses.json"
@@ -97,10 +97,10 @@ def boss_model(**fields: object) -> BossDef:
     return BossDef.model_validate(data)
 
 
-def test_the_repository_has_the_test_bosses_and_astone() -> None:
+def test_the_repository_has_the_test_bosses_astone_and_the_illusioner() -> None:
     content, _ = load_and_validate(RepoPaths())
     bosses = {entry.model.id: entry.model for entry in content.bosses}
-    assert set(bosses) == {"astone", "test_oracle", "test_titan"}
+    assert set(bosses) == {"astone", "illusioner", "test_oracle", "test_titan"}
     titan = bosses["test_titan"]
     assert titan.entity == "realmforge:test_titan"
     assert [phase.id for phase in titan.phases] == ["awakening", "fury", "frenzy"]
@@ -110,7 +110,7 @@ def test_the_repository_has_the_test_bosses_and_astone() -> None:
     oracle = bosses["test_oracle"]
     assert oracle.phases[1].abilities[0].spell == "realmforge:test_oracle_blink"
     ranged = {entry.model.id: entry.model.ranged for entry in content.mobs if entry.model.ranged is not None}
-    assert {mob: how.reach_blocks for mob, how in ranged.items()} == {"test_oracle": 10}
+    assert {mob: how.reach_blocks for mob, how in ranged.items()} == {"illusioner": 12, "test_oracle": 10}
     # W5b (RLM-491): Undervault's guardian, three phases by health, an on_enter spell for each later one.
     astone = bosses["astone"]
     assert astone.entity == "realmforge:astone"
@@ -126,6 +126,40 @@ def test_the_repository_has_the_test_bosses_and_astone() -> None:
         ["realmforge:astone_shockwave"],
         ["realmforge:astone_cracked_stone"],
     ]
+
+
+def test_the_illusioner_deceives_and_never_blinds() -> None:
+    # RLM-827: Overworld's final boss, Illusioner, the Ominous Chief, in three phases; no Blindness, no Darkness.
+    content, _ = load_and_validate(RepoPaths())
+    boss = next(entry.model for entry in content.bosses if entry.model.id == "illusioner")
+    assert (boss.level, boss.arena.radius, boss.phase_change_seconds) == (8, 12, 1.5)
+    assert [phase.name.en_us for phase in boss.phases] == [
+        "The Ominous Chief",
+        "Mirror Images",
+        "The Last Trick",
+    ]
+    enters = ["realmforge:illusioner_mirror_images", "realmforge:illusioner_blink"]
+    assert [phase.on_enter for phase in boss.phases] == [[], enters, enters]
+    cast = {ability.spell for phase in boss.phases for ability in phase.abilities}
+    spells = {f"realmforge:{entry.model.id}": entry.model for entry in content.spells}
+    assert cast == {spell for spell in spells if spell.startswith("realmforge:illusioner_")}
+    assert all(spells[spell].npc_only for spell in cast)
+    given = str([spells[spell].model_dump() for spell in cast])
+    assert "blindness" not in given and "darkness" not in given
+    mobs = {entry.model.id: entry.model for entry in content.mobs}
+    body, image = mobs["illusioner"], mobs["illusioner_image"]
+    assert [drop.item for drop in body.loot] == ["realmforge:stone_signet_shard"]
+    # Nothing tells an image from him before a hit.
+    assert (image.name, image.size, image.sounds, image.tags) == (
+        body.name,
+        body.size,
+        body.sounds,
+        body.tags,
+    )
+    assert image.attributes == body.attributes
+    assert image.model.like == "realmforge:illusioner"
+    assert body.tags == ["minecraft:illager"]
+    assert not image.loot
 
 
 @pytest.mark.parametrize(
@@ -304,6 +338,16 @@ def test_a_bosses_immunities_go_into_its_data(repo: RepoPaths) -> None:
     assert data["immune_to"] == ["realmforge:frozen"]
 
 
+def test_a_boss_sounds_its_phase_change(repo: RepoPaths) -> None:
+    body(repo)
+    sound = "arena: {radius: 20}\nphase_change_sound: minecraft:entity.evoker.%s\n"
+    fight(repo, text=FIGHT.replace("arena: {radius: 20}\n", sound % "celebrate"))
+    data = json.loads(generate(repo)[f"{BOSS_DATA}/stone_colossus.json"])
+    assert data["phase_change_sound"] == "minecraft:entity.evoker.celebrate"
+    fight(repo, text=FIGHT.replace("arena: {radius: 20}\n", sound % "giggle"))
+    assert_problem(repo, "phase_change_sound: unknown id 'minecraft:entity.evoker.giggle'")
+
+
 def test_a_bosses_immunity_may_name_an_effect_tag(repo: RepoPaths) -> None:
     """RLM-601: #realmforge:bleeds makes a boss immune to Rend and Deep Wounds alike, and to any later bleed."""
     body(repo)
@@ -419,11 +463,14 @@ def test_generation_writes_the_fight_the_body_and_the_expectations(repo: RepoPat
 
 
 def test_no_bosses_still_compile(repo: RepoPaths) -> None:
-    for name in ("astone", "test_oracle", "test_titan"):
+    for name in ("astone", "illusioner", "test_oracle", "test_titan"):
         (repo.content / "bosses" / f"{name}.yaml").unlink()
         (repo.content / "mobs" / f"{name}.yaml").unlink()
-    # Astone's kill XP rank names her body; the decoy test's mob looks like the titan (RLM-822).
-    (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
+    # The bosses' kill XP ranks name their bodies; the decoy test's mob looks like the titan (RLM-822), and the
+    # Illusioner's images like him (RLM-827).
+    drop_boss_ranks(repo)
+    (repo.content / "spells" / "illusioner_mirror_images.yaml").unlink()
+    (repo.content / "mobs" / "illusioner_image.yaml").unlink()
     (repo.content / "spells" / "test_titan_decoy.yaml").unlink()
     (repo.content / "mobs" / "test_titan_image.yaml").unlink()
     drop_unused_mob_art(repo)
@@ -439,13 +486,13 @@ RANGED = BODY.replace("melee: {attack_interval_seconds: 2}", "ranged: {reach_blo
 
 
 def test_a_ranged_boss_reaches_the_game(repo: RepoPaths) -> None:
-    body(repo, text=RANGED)
+    body(repo, text=RANGED.replace("reach_blocks: 12", "reach_blocks: 14"))
     fight(repo)
     files = generate(repo)
     registrations = files[REGISTRATIONS].decode()
-    # The test oracle and this one; the melee bosses have none.
-    assert registrations.count("Optional.of(new CustomMobSpec.Ranged(12.0)),") == 1
-    assert registrations.count("new CustomMobSpec.Ranged(") == 2
+    # The Illusioner, the test oracle and this one; the melee bosses have none.
+    assert registrations.count("Optional.of(new CustomMobSpec.Ranged(14.0)),") == 1
+    assert registrations.count("new CustomMobSpec.Ranged(") == 3
 
 
 @pytest.mark.parametrize(

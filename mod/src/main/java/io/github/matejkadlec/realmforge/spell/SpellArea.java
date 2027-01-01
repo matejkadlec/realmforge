@@ -178,6 +178,15 @@ public final class SpellArea extends Entity {
                                 !(effect instanceof ApplyEffectEffect applied) || !kin.hasEffect(applied.effect()))));
     }
 
+    /**
+     * Whether {@code area}, which affects allies, would reach one round {@code caster} that is neither the caster nor one
+     * of its summons. A boss asks it before it begins the cast (RLM-827).
+     */
+    public static boolean hasAllyInside(LivingEntity caster, AreaEffect area) {
+        return caster.level() instanceof ServerLevel level && inside(level, caster, caster.position(), area).stream()
+                .anyMatch(ally -> ally != caster && Summons.owner(ally).filter(owner -> owner == caster).isEmpty());
+    }
+
     /** Whether {@code area} of {@code caster}'s acts on {@code entity}. */
     private static boolean affects(LivingEntity caster, LivingEntity entity, AreaEffect area) {
         if (area.kin().isPresent()) {

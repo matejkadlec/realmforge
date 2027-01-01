@@ -12,7 +12,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.effect import EffectDef, modifier_id
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_class_kits, drop_unused_mob_art, write
+from tests.conftest import drop_class_kits, drop_mob_ranks, drop_unused_mob_art, write
 
 LANG = "mod/src/generated/resources/assets/realmforge/lang/en_us.json"
 ICONS = "mod/src/generated/resources/assets/realmforge/textures/mob_effect"
@@ -276,6 +276,9 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
         "stoneform",
         "stone_ward",
         "test_titan_summon",
+        "illusioner_mirror_images",
+        "illusioner_rally",
+        "illusioner_silence",
         "test_sentinel_decoy",
         "test_titan_decoy",
         "battle_shout",
@@ -307,8 +310,7 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
     (repo.content / "spells" / "astone_boulder.yaml").unlink()
-    for name in ("astone", "rubble_slime"):
-        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
+    drop_mob_ranks(repo)
     drop_unused_mob_art(repo)
     files = generate(repo)
     assert "ALL = List.of();" in files[REGISTRATIONS].decode()

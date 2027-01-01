@@ -696,8 +696,8 @@ arrival: {y: [63, 310], floor: minecraft:stone_bricks, pocket_radius: 3}   # por
   `content/recipes/`), a quest that buys it (`buy`, the shop: a price in coins and a limit of purchases,
   [architecture 16](../architecture.md#16-progression-and-quests)), or a drop at 100 % of a boss's mob. The rest of
   the "every item obtainable" rule is not in the pipeline yet, and neither is a check that every realm has an unlock
-  quest. The Signet of the Undervault has its recipe (RLM-824), but nothing drops its shard until the Illusioner
-  exists (RLM-827), and the unlock has no source until Q2 adds the chapter 1 quests: `/give`, `/advancement grant`
+  quest. The Signet of the Undervault has its recipe (RLM-824) and the Illusioner drops its shard (RLM-827), who
+  stands nowhere in the world until his tower (RLM-833), and the unlock has no source until Q2 adds the chapter 1 quests: `/give`, `/advancement grant`
   and a QA command hand them out for tests and playtests, so W2a and W2b do not wait for Q2.
 - **Not in the data yet:** a realm map's positions and parents (RE-7). They join when a client view needs them,
   synced with the realm entry. The realm's level band is in it (`levels`, for the arrival title): mob levels follow

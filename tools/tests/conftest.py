@@ -97,6 +97,18 @@ def drop_unused_mob_art(repo: RepoPaths) -> None:
                 file.unlink()
 
 
+def drop_boss_ranks(repo: RepoPaths) -> None:
+    """Deletes the kill XP ranks of our bosses, which name their bodies, for a test that takes the bosses out."""
+    for name in ("astone", "illusioner"):
+        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
+
+
+def drop_mob_ranks(repo: RepoPaths) -> None:
+    """Deletes the kill XP ranks of all our mobs, bosses included, for a test that takes the mobs out."""
+    drop_boss_ranks(repo)
+    (repo.content / "kill_xp_multipliers" / "rubble_slime.yaml").unlink()
+
+
 def without_signet_recipe(repo: RepoPaths) -> None:
     """Takes the Signet of the Undervault's own recipe away, its renewable source in our content (RLM-824)."""
     signet = repo.content / "items" / "undervault_signet.yaml"

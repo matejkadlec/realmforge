@@ -319,8 +319,8 @@ Rules:
   stood and walks back to it); `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
   (RLM-621), and a caster or a ranged boss, which never swings, may not name one; `death_particles` names the block it
-  breaks apart into when it dies (its body gone at once); `tags` puts it in our entity type tags (`realmforge:stone_creatures`, which a projectile
-  may spare). Each entry of `loot` drops on its own: an `item`, its `count` (`min` to `max`, 1 by default; a `min` of 0
+  breaks apart into when it dies (its body gone at once); `tags` puts it in entity type tags, ours (`realmforge:stone_creatures`, which a projectile
+  may spare) or vanilla's (`minecraft:illager`, whose members are its allies, RLM-827). Each entry of `loot` drops on its own: an `item`, its `count` (`min` to `max`, 1 by default; a `min` of 0
   sometimes gives none, as vanilla's witch drops 0 to 2 glowstone dust), its `chance_percent` (100 by default), and what
   each level of Looting adds: `looting_count` more at most (0 to that many) and `looting_chance_percent` to the chance.
   Two or more `variants` (`id`, `weight`, `loot`, and a placeholder's `accent`) give a mob kinds rolled at spawn, each
@@ -341,7 +341,8 @@ Rules:
   dungeon run's level wins over it), its `arena` (`radius`, 4 to 64 blocks round its home, the spot where it first
   stood: it fights only what stands inside, takes no hurt from outside, and resets when pulled out), its `bar_color`
   (vanilla's boss bar colours, `red` by default), `phase_change_seconds` (3 by default: how long it stands unhurt,
-  casting nothing, when it enters a later phase) and `immune_to` (RLM-539: the status effects it never takes, boss by
+  casting nothing, when it enters a later phase), `phase_change_sound` (optional: the sound event it makes then, since
+  `on_enter` spells are cast without their sounds) and `immune_to` (RLM-539: the status effects it never takes, boss by
   boss, e.g. `[realmforge:frozen, realmforge:stunned]`, or every effect of a tag after `#`, quoted in YAML:
   `"#realmforge:bleeds"`, RLM-601; ordinary mobs have no immunity). Its `phases` come in order: each has an `id`, a `name` the boss bar
   shows after the boss's name (Title Case, 1 to 3 words), and every phase after the first an `enter_when`, a
@@ -350,8 +351,10 @@ Rules:
   spells it casts at once when the phase begins (not for the first phase), and `abilities` the spells it casts while the
   phase lasts (`spell`, and its own `cooldown_seconds` on top of the spell's), at its target, or at a player or itself
   when the spell picks so (no `ally` spells, and no passive spells, which are never cast). An ability on the boss itself
-  whose first effect is an area (a quake) is cast only while its target stands inside it, and while any area spell is
-  cast a ring marks where it lands. `astone` is Undervault's guardian (W5b); the `test_titan` boss and the ranged
+  whose first effect is an area (a quake) is cast only while its target stands inside it, or, when it `affects: allies`
+  (a Rallying Call), only while an ally other than itself and its summons does; while any area spell is
+  cast a ring marks where it lands. `astone` is Undervault's guardian (W5b) and `illusioner` Overworld's final boss
+  (RLM-827); the `test_titan` boss and the ranged
   `test_oracle` are test content (like `items/test_item`) for the boss GameTests.
 - **The spell visuals kit** (RLM-439, [ADR 0073](../docs/decisions/0073-spell-visuals-are-reusable-parts-in-data.md),
   [architecture 11.3](../docs/architecture.md#113-spell-entities), [design](../docs/design/spell-visuals.md)): a
@@ -830,7 +833,9 @@ Rules:
   `minecraft:instant_health`, which would apply every tick: use `realmforge:heal` or `realmforge:damage`;
   `duration_seconds` up to 600, a long buff's 10 minutes (Battle Shout), `amplifier`, and for a spell of several
   ranks `duration_per_level_seconds` (added
-  for every rank above 1) and `stronger_at_levels` (the ranks from which the amplifier is one higher); an area or a
+  for every rank above 1) and `stronger_at_levels` (the ranks from which the amplifier is one higher); `roles`
+  (`[caster]`, `[melee, ranged]`) gives it only to players whose class plays one of them, and to no mob (Hush,
+  RLM-827); an area or a
   channel may apply one of our effects with `periodic` again at any interval: its ticks keep the pace of its first
   application, so an application while it lasts only lengthens it and it still ticks at every one of its intervals,
   however often an area, a channel hastened by Cast Time Reduction or a channel's overlapping areas apply it again, and
@@ -872,7 +877,7 @@ Rules:
   otherwise stays until its caster is gone; they have their caster's level, fight for it and pay nothing for their
   death; at most one per spell; with `decoy: true` (RLM-822) each is an image of its caster, with its name, level, health
   and armor, that nothing hurts and a player's first hit or spell bursts, and its hits and spells deal
-  `decoy_damage_percent`, 0 to 100 and 0 by default, of their damage; its `entity` is a mob with `model.like`, never a
+  `decoy_damage_percent`, 0 to 100 and 0 by default, of their damage, and it appears only in sight of its caster; its `entity` is a mob with `model.like`, never a
   boss's); and `realmforge:blink` (RLM-821, whatever the spell targets: the caster jumps to a
   random free spot in sight within `radius` blocks, 2 to 32, of itself or, for a boss, of its home and inside its arena;
   `min_distance`, 0 to 16 and 4 by default, is how far from its target and from the players in its arena it lands when

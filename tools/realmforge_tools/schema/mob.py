@@ -441,8 +441,9 @@ class MobDef(StrictModel):
     )
     tags: UniqueResourceIds = Field(
         default_factory=list,
-        description="Our entity type tags it belongs to, e.g. realmforge:stone_creatures, which a spell's projectile "
-        "may spare. A boss joins c:bosses by itself.",
+        description="The entity type tags it belongs to: ours, e.g. realmforge:stone_creatures, which a spell's "
+        "projectile may spare, or vanilla's, e.g. minecraft:illager, whose members are allies. A boss joins c:bosses by "
+        "itself.",
     )
     loot: list[MobDropDef] = Field(
         default_factory=list,

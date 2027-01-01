@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# The body of Illusioner, the Ominous Chief (RLM-827; chapter 1, Part 6): the chief of the illagers, who stole and broke
+# the stone signet and holds the tower in the dark forest. Overworld's final boss, a caster who never hits in melee and
+# stands within 12 blocks of his target; his fight is content/bosses/illusioner.yaml. Not vanilla's Illusioner, whose
+# Blindness has no place here (the vision). The tag minecraft:illager makes vindicators, pillagers and the rest his
+# allies, as it makes them each other's. 400 health at his level 8 (227 x the level curve's 1.76). He drops the Stone
+# Signet Shard on every kill (RLM-395). His look is a placeholder until his own (RLM-951). Numbers: proposals for
+# Matěj's playtest.
+id: illusioner
+name: {en_us: "Illusioner, the Ominous Chief"}
+archetype: boss
+size: {width: 0.6, height: 1.95}
+attributes:
+  max_health: 227
+  attack_damage: 5
+  movement_speed: 0.3
+  follow_range: 24
+  knockback_resistance_percent: 50
+ranged: {reach_blocks: 12}
+sounds:
+  ambient: realmforge:entity.illusioner.ambient
+  hurt: realmforge:entity.illusioner.hurt
+  death: realmforge:entity.illusioner.death
+tags: [minecraft:illager]
+loot:
+  - {item: realmforge:stone_signet_shard}
+model: {build: slim, surface: smooth, eyes: tall, color: "#3F4C7C"}

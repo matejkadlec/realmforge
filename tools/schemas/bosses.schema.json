@@ -235,6 +235,21 @@
       "title": "Phase Change Seconds",
       "type": "number"
     },
+    "phase_change_sound": {
+      "anyOf": [
+        {
+          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The sound event it makes when it enters a new phase, e.g. realmforge:entity.illusioner.phase; none when left out. The on_enter spells are cast without a sound of their own.",
+      "title": "Phase Change Sound"
+    },
     "phases": {
       "description": "Its phases, in the order the fight goes through.",
       "items": {

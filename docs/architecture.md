@@ -1053,7 +1053,9 @@ Like absorption hearts, it takes any damage that reaches health (falls, drowning
 drain more of it than it takes of the hit (RLM-580, Astone): the attacker's `realmforge:magic_shield_damage`, a stat
 only mobs' data set (hidden on the character sheet), plus its spell's own (`DamageEffect`'s `magic_shield_damage`, in
 the `HitBonus`) is the bonus; the shield loses the damage left × (1 + bonus), up to its points, and takes that loss
-÷ (1 + bonus) of the hit, so health gets the rest (`DamageCalculator#shieldDrained`, `#shieldAbsorbs`).
+÷ (1 + bonus) of the hit, so health gets the rest (`DamageCalculator#shieldDrained`, `#shieldAbsorbs`). Astone and the
+Illusioner's bolt (50 %, RLM-827) have one. When more enemies turn out to need it, the magic shield itself is lowered
+instead and every such bonus is removed (Matěj, 2027-01-01).
 
 `DamageCalculatorTest` covers the formulas, the armor formula against vanilla's `CombatRules` over a grid of damage,
 armor and toughness; `DamageTypeResistanceGameTests` plays each damage type resistance against a vanilla source (a
@@ -1985,7 +1987,8 @@ type only for genuinely new behaviour.
 - **`realmforge:summon`** (`spell/SummonEffect`, RLM-818) brings `count` mobs (at most 8) of the entity type `entity`
   onto free spots within `radius` blocks across the ground of the target's position (the caster's feet, an enemy's, a
   ground point). A spot is a block's middle with a solid floor, room for the mob's own size and no other creature in it,
-  at most 3 blocks above or below the caster's feet; the caster need not see it. A caster that implements
+  at most 3 blocks above or below the caster's feet; the caster need not see it, but a
+  decoy's spot must be in sight, as a blink's must (RLM-827: an image behind a wall fools nobody). A caster that implements
   `spell/CasterBounds`, as a `BossMob` does with its arena, summons only inside them. A mob without a spot is left
   out, and a cast brings only as many as `max_alive` (at most 16; `count` by default) leaves room for among the spell's living
   summons of that caster: at the cap the spell is not ready, so a boss casts its next ability. A spell has at most one
@@ -2215,9 +2218,16 @@ attack; the spell engine refuses a stunned caster's spells and interrupts the ca
 but for a spell `castable_while_stunned`. Ordinary mobs have no stun immunity or diminishing returns (Matěj,
 2026-10-24, RLM-392). `apply_effect` grows with the spell's rank: `duration_per_level_seconds` adds to its duration
 for every rank above 1 (at most 10 minutes) and `stronger_at_levels` lists the ranks that raise its amplifier by one
-(Frostbolt's Slowness II at rank 5). An effect's modifier may grow by a fixed step per amplifier level instead of
+(Frostbolt's Slowness II at rank 5). Its `roles` give it only to players whose class plays one of them
+(`CharacterStats#role`), never to a mob or a player without a character (RLM-827: Hush). An effect's modifier may grow by a fixed step per amplifier level instead of
 vanilla's multiplying by the level (`per_amplifier`, NeoForge's attribute curve), or name every level's own amount
 (`higher_levels_percent`: Rallied's 10, 20, 40 and 80 %; a level above the last keeps the last).
+**Attack speed on a mob** (RLM-827): vanilla's attack speed is a player's attribute, and mobs' goals count fixed ticks
+between two attacks, so an effect that gives it would do nothing to a mob. `effect/AttackPace` turns the attack speed of
+our effects on a mob into a shorter wait, never that of the weapon it holds, in our melee goal (`PacedMeleeAttackGoal`),
+in vanilla's (`MeleeAttackGoalMixin`: vindicators, zombies) and for a mob's crossbow (pillagers): its draw time in the
+item itself, which loads the arrow only when that time is over (`CrossbowItemMixin`), and the aim after it in vanilla's
+goal (`RangedCrossbowAttackGoalMixin`). Rallied I makes a vindicator's 20 ticks 18. A bow's and a spell's pace stay.
 `realmforge:cleanse` (`spell/CleanseEffect`, Will To Survive) removes every harmful effect from the caster or an ally,
 a stun included. **Frozen** (`realmforge:frozen`, RLM-541, RLM-539) is a root: -100 % movement speed and jump strength,
 but no `stun`, so its holder still attacks and casts; Shatter's crit chance and Ice Lance's bonus read it, Frostbite's
@@ -2294,8 +2304,8 @@ so only Will To Survive keeps its colours. `look: stone` (Petrified) draws a van
 cover of ours (`art/textures/cover/stone.png`, 64 x 64 as a body's skin is laid out, drawn by `art/draw/covers.py`), as
 `ice` does in Packed Ice, without the shiver; our GeckoLib mobs show nothing of it yet. Petrified, Silenced and Disarmed have `on_bosses` as Stunned has, each
 with its own immunity. Today's givers: Astone's Quake (Weight of Stone, 2 s), Stoneform (Dampened, 6 s), the Hewn
-Sentinel (Enraged II) and the Hewn Chanter (Stone Ward, at most 10 s); Rallied and Silenced wait for the Ominous Chief
-(RLM-321), Disarmed and Petrified for the Halls of Halcyar (RLM-451). `HindranceGameTests` covers what each changes and
+Sentinel (Enraged II) and the Hewn Chanter (Stone Ward, at most 10 s); the Ominous Chief (Rallied, 12 s, and
+Silenced or Disarmed by class role, 3 s, RLM-827); Petrified waits for the Halls of Halcyar (RLM-451). `HindranceGameTests` covers what each changes and
 that it ends cleanly, and the givers; `BossControlGameTests` the three rules on Astone.
 
 ### 11.5 Resources, cooldowns, modifiers
@@ -3344,7 +3354,9 @@ holds the same text. New feedback on a mob goes into both in the same run.
   `world/BlockKinds` does for block kinds ([4.4](#44-dependencies-between-features)); `slime` (`SlimeMob`) is vanilla's
   slime in our look ("Slimes" below). The rest is the mob's data: its
   name, hitbox, attributes at level 1 (health, attack damage, armor, speed, follow range, knockback resistance), how it
-  idles and hits, its sounds, its death particles, its entity type tags, a caster's spells and kiting, its loot, its
+  idles and hits, its sounds, its death particles, its entity type tags (ours, or vanilla's since RLM-827:
+  `minecraft:illager` makes every illager its ally, `Entity#isAlliedTo`; the pipeline checks a vanilla tag against the
+  snapshot), a caster's spells and kiting, its loot, its
   variants and its look. A new archetype is Java; a new mob of an existing one is YAML.
 - **Generated** (`generate/mobs.py`): `GeneratedMobs`, which belongs to `mob`, registers each entity type with its
   `CustomMobSpec` (idle, sounds, death particles, melee, ranged, spells, kiting, variants) and gives it its attributes
@@ -3461,7 +3473,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
 
 Built in W5a (RLM-490, part 1 of W5, RLM-35): the framework every boss runs on, tested with the test boss
 `realmforge:test_titan`. The first real boss is W5b (RLM-491): Astone, the Unbroken, Undervault's guardian
-(`content/bosses/astone.yaml`, [below](#astone-the-unbroken)).
+(`content/bosses/astone.yaml`, [below](#astone-the-unbroken)). The second is Overworld's, Illusioner, the Ominous Chief
+(RLM-827, [below](#illusioner-the-ominous-chief)).
 
 ```yaml
 # content/bosses/test_titan.yaml (the format, schema/boss.py)
@@ -3470,7 +3483,7 @@ entity: realmforge:test_titan          # its body: a mob of archetype boss in co
 level: 5                               # fixed; a dungeon run's level wins over it
 arena: {radius: 12}                    # round its home, the spot where it first stood on the ground
 bar_color: purple
-phase_change_seconds: 1                # 3 by default (research BM-2)
+phase_change_seconds: 1                # 3 by default (research BM-2); phase_change_sound names its sound, if any
 phases:
   - id: awakening
     name: {en_us: Awakening}           # the boss bar: "Test Titan — Awakening"
@@ -3503,7 +3516,8 @@ phases:
 - **Boss entity** (`boss/BossMob`, a `MeleeMob`): every tick on the server, it follows its fight. Its phases move on and
   its time in a phase counts only once a fight has begun (it has had a target since its last reset), so a boss nobody
   has pulled stays in its first phase and an enrage timer starts with the fight. A new phase cancels the cast in
-  progress, casts the phase's `on_enter` spells at once through `SpellCaster#castProc` (no cooldowns, no procs from
+  progress, plays the boss's `phase_change_sound`, if it has one (RLM-827: an `on_enter` spell is cast without its
+  sound), casts the phase's `on_enter` spells at once through `SpellCaster#castProc` (no cooldowns, no procs from
   their hits), and for `phase_change_seconds` the boss stands, casts nothing and takes no hurt; particles round it show
   it, and a refused hit sounds like a blocked shield (BM-18: no immunity without a tell). While it has a target, it
   tries its phase's abilities every 5 ticks through `SpellCaster`, the first that is off its own `cooldown_seconds`
@@ -3511,7 +3525,9 @@ phases:
   its own (`random_player`, `farthest_player`) or acts on itself (`self`). An area round itself (a spell on itself
   whose first effect is an area: a quake) it casts only while its target stands inside it, measured as the area
   measures (`SpellArea#reaches`: within its radius across the ground and within its height, half a block below its
-  middle to 3 above, RLM-506), so a target on a ledge or in a pit never makes it channel for nothing.
+  middle to 3 above, RLM-506), so a target on a ledge or in a pit never makes it channel for nothing. One that
+  `affects: allies` (RLM-827: a Rallying Call) it casts only while an ally that is neither itself nor one of its summons
+  stands inside (`SpellArea#hasAllyInside`), wherever its target is.
   Between casts it fights in melee or keeps its distance (below); while a cast runs it stands and faces its target (`BossHoldGoal`). Ground movement only: no flying bosses.
 - **Melee or ranged** (RLM-821): a boss's body names exactly one of the two. With `melee` it walks up to its target and
   hits it, as Astone and the test titan do. With `ranged: {reach_blocks: 10}` (4 to 32, no farther than its abilities
@@ -3601,7 +3617,7 @@ phases:
   effect, the refused hit during the change), its ability cast at a target with its own cooldown, the reset outside the
   arena and after a fight, the refused hit from outside the arena, its fixed level, and that a boss summoned as
   `/summon` does it never despawns; `RangedBossGameTests` cover the ranged test boss, the test oracle;
-  `AstoneGameTests` cover Astone (below); `ContentBossGameTests` compare the registry with the generated expectations.
+  `AstoneGameTests` and `IllusionerGameTests` cover Astone and the Illusioner (below); `ContentBossGameTests` compare the registry with the generated expectations.
 
 #### Astone, the Unbroken
 
@@ -3643,6 +3659,39 @@ Cracked Stone again as an ability), her buff's health, damage, armor shred, magi
 Frostbolt deals her 90 % of what it would without it), her three drops on three kills, and the playtest's commands
 (`/summon`, `/qa boss phase`, `/qa boss reset`, `/kill`); `BossPhaseMachineTest` walks her definition through all three
 phases.
+
+#### Illusioner, the Ominous Chief
+
+RLM-827 ([chapter 1, Part 6](lore/chapters/01-the-ominous-tale.md)): Overworld's final boss, the chief of the illagers
+(he/him), a ranged boss who fights by deceiving, with no Blindness and no Darkness (the vision). He is our own mob, not
+vanilla's Illusioner: body `content/mobs/illusioner.yaml` (0.6 by 1.95 blocks, `reach_blocks: 12`, in
+`#minecraft:illager`, a placeholder look until RLM-951), fight `content/bosses/illusioner.yaml`, sounds
+`content/sounds/illusioner.yaml` (vanilla's until RLM-834), kill XP rank 20. Level 8, 400 health, an arena of radius 12,
+which holds the whole top room of his tower (9 x 9 x 6) although his spot is 3 blocks off its middle, a purple bar and a
+1.5 s phase change. His numbers are those of Matěj's playtest (2027-01-01).
+
+| Phase | Enters | `on_enter` | Abilities, most important first (own cooldown) |
+| --- | --- | --- | --- |
+| The Ominous Chief | at the start | - | Rallying Call, Vanish (10 s), Ominous Bolt (4.5 s) |
+| Mirror Images | below 70 % health | Mirror Images, Vanish | Mirror Images (16 s), Rallying Call, Vanish (8 s), Ominous Bolt (4.5 s) |
+| The Last Trick | below 30 % health | Mirror Images, Vanish | Hush, Mirror Images, Vanish, Ominous Bolt (each on its spell's cooldown alone) |
+
+- **Ominous Bolt:** a 1.5 s cast, then a projectile of about 14 damage, slow enough to step aside from at 8 blocks. It
+  drains 50 % more of a magic shield than it deals ([9.1](#91-damage-pipeline)) and passes his allies.
+- **Vanish:** `realmforge:blink` with his images, 5 blocks or more from his target and inside his arena.
+- **Rallying Call:** Rallied for 12 s on every illager within 10 blocks, and on him and his images, so the shout does not
+  tell them apart. Only while another illager stands there.
+- **Mirror Images:** two decoys ([11.3](#113-spell-entities), RLM-822) for 30 s, at most four:
+  `content/mobs/illusioner_image.yaml`, a caster with his name, size, look and sounds, his bolt at a quarter of the
+  damage, and no loot.
+- **Hush:** a 1 s cast with a slam of its own and a ring that marks where it lands, then 3 s on every player within 10
+  blocks: Silenced for a caster, Disarmed for a melee or ranged class, so no class gains from it (Matěj, 2027-01-01;
+  `apply_effect`'s `roles`).
+
+He drops the Stone Signet Shard on every kill (RLM-395). His tower, which puts him into the world, is RLM-833's; until
+then `/summon realmforge:illusioner`. `IllusionerGameTests` cover each phase change, each spell in the fight, the images'
+number and end, the illagers he rallies and how much faster they attack, the shard on three kills, the playtest's
+commands, images that never appear behind a wall, and a whole fight in a closed 9 x 9 x 6 room without Blindness, Darkness or a reset.
 
 ### 14.4 Merchants
 
@@ -5256,7 +5305,7 @@ content.
 
 Last resort, only where no event or API exists. Each one sits in `mixin/` (or the access transformer file) with a
 comment saying why, and gets a test. A mod lists its mixins in `<modid>.mixins.json`, which `neoforge.mods.toml`
-names under `[[mixins]]`. The core mod has fourteen: `RangedAttributeAccessor`, which raises attribute caps
+names under `[[mixins]]`. The core mod has sixteen: `RangedAttributeAccessor`, which raises attribute caps
 ([8.4](#84-caps)) and caps two of Apothic Attributes' down ([19.4](#194-optional-integrations)),
 `PlayerBlockActionMixin`, which lets Adventure mode break the allowlist inside instances ([15.5](#155-instances)),
 `PlayerExhaustionMixin`, which lowers a player's food exhaustion by their Stamina ([8.1](#81-the-attribute-set);
@@ -5266,7 +5315,9 @@ replace with an identical copy, so an open backpack stays open ([19.4](#194-opti
 `InventorySortingGameTests`). It targets another mod's class by name and is `@Pseudo`, so the core mod loads without
 Inventory Sorting; with it, its injector is required, so a changed target fails at load. `MobStunMixin` skips a
 stunned mob's AI step, as vanilla skips an immobile one's, so goals without control flags and brains wait too
-([11.4](#114-status-effects), RLM-532; `StunGameTests`). `NetherPortalBlockMixin` makes a standing Nether portal do
+([11.4](#114-status-effects), RLM-532; `StunGameTests`). `MeleeAttackGoalMixin`, `RangedCrossbowAttackGoalMixin`
+and `CrossbowItemMixin` shorten the fixed waits of vanilla's melee and crossbow goals and a mob's crossbow draw by the attack speed our effects give the mob
+([11.4](#114-status-effects), RLM-827; `IllusionerGameTests`). `NetherPortalBlockMixin` makes a standing Nether portal do
 nothing with what stands in it ([15.1](#151-dimensions), RLM-773; `NetherPortalGameTests`): NeoForge's
 `EntityTravelToDimensionEvent` comes only after vanilla built the exit portal on the other side.
 Three keep at most two protection enchantments in a roll
