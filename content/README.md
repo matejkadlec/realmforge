@@ -1018,25 +1018,28 @@ Rules:
   label), the room `pool` the type is built from, and the `layout` the planner follows, each range written `[min, max]`:
   `main_path` (rooms between the entrance and the ending, 1 to 96), `branches` (side branches off the main path's rooms,
   0 to 16), `branch_rooms` (rooms per branch, its dead end included, 1 to 8) and `ending` (`boss` or `treasure`, the
-  role of the room that ends the main path), and two optional rules (RLM-364): `pacing` (the rhythm of the main path,
+  role of the room that ends the main path), the size of its doorways, `door` (`[width, height]` in blocks, the width
+  odd, 3 to 9, the height 3 to 6; `[3, 3]` when left out, RLM-823), and two optional rules (RLM-364): `pacing` (the rhythm of the main path,
   [architecture 15.3](../docs/architecture.md#153-generation-pure-first-then-minecraft): `corridors`, 1 to 8 corridors
   in a row before a feature or a fight; `fights`, 1 to 16 rooms between two fights, both drawn binomially, so their
   middle comes most often; `repeat`, 0 to 64 rooms the planner keeps between two copies of a room that is no corridor,
   and half of it between two locks or two hazards; a `combat` room is a fight when its template holds a mob spawner,
   else a feature, a hazard when it holds lava a player reaches, TNT or a dispenser, and branches are corridors up to a treasure room) and
-  `walls` (`block` and `weight`: `rf gen` builds a plain wall of three by three blocks, the structure
+  `walls` (`block` and `weight`: `rf gen` builds a plain wall of the size of `door`, the structure
   `realmforge:dungeon_walls/<id>`, which the planner may set behind a leftover doorway instead of a dead end, picked by
   its weight among them). The planner closes every connector left over with a dead end or a wall, so a layout holds more
   rooms than these counts. Validation wants in the pool an entrance (role `entrance`, a connector), a room to pass
   through (role `hallway`, `combat` or `stairs`, two connectors; three when `branches` starts above 0), a room with the
-  ending's role, and a dead end (one connector, role `hallway`, `combat`, `stairs` or `treasure`); with a `pacing` the
+  ending's role, and a dead end (one connector, role `hallway`, `combat`, `stairs` or `treasure`); every doorway must have the
+  type's `door` size, which its connector's name gives (`realmforge:door` is 3 x 3, `realmforge:door_5x4` 5 x 4), and
+  types that share a pool share it; with a `pacing` the
   rooms to pass through and the junctions must be corridors (`hallway`, `stairs`), the pool needs a fight (a `combat`
   room with a spawner, two connectors) and, without `walls`, a corridor's dead end. Every connector of its rooms must
   meet one of the pool by the jigsaw rules (its `target` is the other's `name`; sides meet sides, up meets down), and
   with `walls` the wall's block must be a full solid block (vanilla's, or one of our own `simple` blocks) and every
   doorway of the pool one the wall closes: no open
-  block beside, above or below its middle
-  three by three blocks. `rf gen` resolves the pool into the entry, so the game plans without loading a template, and
+  block beside, above or below an opening
+  of the `door` size. `rf gen` resolves the pool into the entry, so the game plans without loading a template, and
   writes each room's set-piece spots into it: the patterns where the pieces that reach the room's role fit, each with
   the pieces that may fill it. `test_dungeon` is test content (like `items/test_item`) that only `/qa dungeon plan`,
   `build` and `enter` use and its key opens, about 50 rooms on one long main road with a fight after every 2 to 4 rooms

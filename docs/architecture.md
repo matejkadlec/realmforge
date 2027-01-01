@@ -3812,6 +3812,7 @@ layout:
   branches: [3, 4]                    # side branches off the main path's rooms
   branch_rooms: [2, 3]                # rooms in each branch, its dead end included
   ending: treasure                    # the role of the room that ends the main path: boss or treasure
+  door: [3, 3]                        # [width, height] of every doorway of its rooms (RLM-823); 3 x 3 by default
   pacing:                             # the rhythm of the main path (RLM-364); optional
     corridors: [1, 2]                 #   corridors in a row before a feature or a fight, drawn binomially
     fights: [2, 4]                    #   rooms between two fights, drawn binomially: 2, 3, 3, 4
@@ -3858,10 +3859,11 @@ sidecar's own for that kind, else the type's for the room's role, else the type'
 no candidates and keeps them all, and the type's own `containers` is left out of its entry. A room's `openings` go
 into its entry as written, by side (RLM-412): per side of the template, the blocks a run turns to air there. A type
 with `walls` gets
-its wall last among the rooms: a template of three by
-three blocks of the wall's block, one deep, `rf gen` writes as `realmforge:dungeon_walls/<id>`, with one connector at
-the middle of its bottom row whose jigsaw turns into the same block, and the role `wall`, which only closes leftover
-doorways ([15.3](#153-generation-pure-first-then-minecraft)). Every room carries its `container_loot` (RLM-290): the
+its wall last among the rooms: a template of the wall's block, as wide and high as the type's doorways
+(`layout.door`, 3 x 3 unless the type says otherwise, RLM-823) and one deep, `rf gen` writes as `realmforge:dungeon_walls/<id>`, with one connector at
+the middle of its bottom row, named as a doorway of that size, whose jigsaw turns into the same block, and the role `wall`, which only closes leftover
+doorways ([15.3](#153-generation-pure-first-then-minecraft)). The entry leaves `door` out: the wall's size and the connectors'
+names carry it. Every room carries its `container_loot` (RLM-290): the
 loot table its chests, trapped chests and barrels get when a run is built, `realmforge:containers/<id>` of the type's
 container loot table for the room's role, else its `default`; the type's own `container_loot` is left out of its
 entry. A type with `set_pieces` (RLM-280, RLM-282) gets its rooms' set-piece spots ([15.4](#154-rooms)) as
@@ -3884,10 +3886,12 @@ never drawn. It also checks that the pool holds an entrance, rooms to pass throu
 the rules always want a branch), a room for the ending and a dead end, that every room in it has exactly one role tag,
 and that every connector of every room meets some connector of the pool, that its key is an item and no other type's
 key. With a `pacing`, the rooms to pass through and the junctions that take branches must be corridors (`hallway`,
-`stairs`), the pool needs a fight (a `combat` room with a spawner) and, without walls, a corridor's dead end; with
-`walls`, the wall's block must be a full solid block (no pane, fence or air, RLM-419) and every doorway
-of the pool must be one the wall closes: no open block beside, above or below the middle three by three blocks of a
-side connector's face (`rooms/connectors.py`, `doorway_gap`; the corners do not count, as no player passes a gap that
+`stairs`), the pool needs a fight (a `combat` room with a spawner) and, without walls, a corridor's dead end. Every side connector of
+the pool is named as a doorway of the type's `door` (`realmforge:door` for 3 x 3, `realmforge:door_5x4` for 5 x 4;
+`door_name` in `rooms/connectors.py`), with or without walls, and two types on one pool have the same `door`
+(RLM-823). With `walls`, the wall's block must be a full solid block (no pane, fence or air, RLM-419) and every doorway
+of the pool must be one the wall closes: no open block beside, above or below the opening of the type's
+door size at a side connector (`rooms/connectors.py`, `doorway_gap`; the corners do not count, as no player passes a gap that
 only touches the doorway at a corner). The keys also form the item tag `realmforge:dungeon_key`, which the client reads to know which items a portal
 takes, as the dungeon types stay on the server. `realmforge:test_dungeon` is test content like `realmforge:test_item`,
 opened with the Prisoner's Kingdom Key, and W6 brings the real types. What later tasks add, as a sketch:
@@ -4020,7 +4024,7 @@ Steps 1 and 2 exist since W4a (`dungeon/plan/`; `DungeonType#plan(seed)` → `Du
   entered from its mechanism side, and a loop closes only where no room with an entry lies on the way from either end
   up to the room both hang from: such a loop would be a second way in, from behind.
 - **Closable doorways** (RLM-363): a placement must leave every doorway that is still free closable. The space in
-  front of it (the wall's box when the pool has a wall, else the block in front, which any room that closes it holds)
+  front of it (the wall's box, as big as the type's doorways, when the pool has a wall, else the block in front, which any room that closes it holds)
   stays inside the limits and clear of other rooms and of the other free doorways' spaces, unless a connector there
   takes it and can close a loop, and a room has no more connectors that no dead end or wall can take (a shaft up) than
   rooms will hang off it, which take those first. Without these rules a room boxed a doorway in and the search only
@@ -4344,8 +4348,8 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   things on the template's spots. The game never sees a template or a look: each finished room is a file of its own. Their
   doorways may be 3 to 9 wide and 3 to 6 high; a doorway's jigsaw carries the size in its name and target
   (`realmforge:door_5x4`, `rooms/connectors.py`), so only doorways of one size join, and plain `realmforge:door` stays
-  the 3 x 3 one of every other room. A dungeon type still plans and closes 3 x 3 doorways alone, until it has a door size of its own
-  (RLM-823). In a template's preview `spot_chest`, `spot_barrel`, `spot_spawner` and `spot_prop` mark its spots, which
+  the 3 x 3 one of every other room. A dungeon type names the one size its pool's doorways have (`layout.door`,
+  [15.2](#152-dungeon-types), RLM-823). In a template's preview `spot_chest`, `spot_barrel`, `spot_spawner` and `spot_prop` mark its spots, which
   `QaRooms` shows as a chest, a barrel, an empty spawner and a pot; no other room may hold them.
   **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`
   takes it in: its file counts from then on, also in `content/rooms/`, whose sidecar is then edited by hand, and the

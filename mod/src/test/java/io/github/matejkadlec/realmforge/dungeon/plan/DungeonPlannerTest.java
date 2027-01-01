@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
  */
 class DungeonPlannerTest {
     private static final Identifier DOOR = Identifier.parse("realmforge:door");
+    private static final Identifier DOOR_5X4 = Identifier.parse("realmforge:door_5x4");
     private static final Identifier SHAFT = Identifier.parse("realmforge:shaft");
     /** Where {@code rf gen} writes the dungeon types, inside the folder Gradle names (mod/build.gradle). */
     private static final String DUNGEON_TYPES = "data/realmforge/realmforge/dungeon_type";
@@ -233,6 +234,44 @@ class DungeonPlannerTest {
         }
         assertTrue(plan(List.of(ENTRANCE, CROSSING, LAIR, WALL), rules(2, 3, 0, 0, 1, 1, RoomRole.BOSS), 7)
                 .rooms().stream().anyMatch(room -> room.room().equals(WALL)), "walls close the crossings' doors");
+    }
+
+    /**
+     * RLM-823: a pool with doorways of 5 x 4 plans like any other. Its 5 x 4 wall closes the leftover ones, clear of
+     * every other room, and a room with a 3 x 3 doorway never joins it.
+     */
+    @Test
+    void biggerDoorwaysGetABiggerWall() {
+        DungeonRoom wall = room("wall_5x4", RoomRole.WALL, 5, 4, 1, door(DOOR_5X4, 2, 0, 0, Direction.NORTH));
+        List<DungeonRoom> rooms = List.of(
+                room("entrance_5x4", RoomRole.ENTRANCE, 9, 7, 9, door(DOOR_5X4, 4, 1, 8, Direction.SOUTH)),
+                room("corridor_5x4", RoomRole.HALLWAY, 7, 6, 9, door(DOOR_5X4, 3, 1, 0, Direction.NORTH),
+                        door(DOOR_5X4, 3, 1, 8, Direction.SOUTH)),
+                room("crossing_5x4", RoomRole.COMBAT, 11, 7, 11, door(DOOR_5X4, 5, 1, 0, Direction.NORTH),
+                        door(DOOR_5X4, 5, 1, 10, Direction.SOUTH), door(DOOR_5X4, 0, 1, 5, Direction.WEST),
+                        door(DOOR_5X4, 10, 1, 5, Direction.EAST)),
+                room("vault_5x4", RoomRole.TREASURE, 9, 6, 9, door(DOOR_5X4, 4, 1, 0, Direction.NORTH)),
+                room("lair_5x4", RoomRole.BOSS, 21, 12, 21, door(DOOR_5X4, 10, 1, 0, Direction.NORTH)),
+                CORRIDOR, wall);
+        LayoutRules rules = rules(2, 6, 1, 3, 1, 3, RoomRole.BOSS);
+        int walls = 0;
+        for (long seed = 0; seed < 500; seed++) {
+            DungeonPlan plan = plan(rooms, rules, seed);
+            PlanChecks.assertValid(plan, rooms, rules, PlotGrid.limits());
+            for (PlannedRoom placed : plan.rooms()) {
+                assertTrue(placed.room() != CORRIDOR, "seed " + seed + ": a 3 x 3 doorway joined a 5 x 4 one");
+                if (placed.room() != wall) {
+                    continue;
+                }
+                walls++;
+                BoundingBox box = placed.box();
+                assertEquals(4, box.getYSpan(), "seed " + seed + ": the wall's height");
+                assertEquals(6, box.getXSpan() + box.getZSpan(), "seed " + seed + ": five wide and one deep");
+                assertTrue(plan.rooms().stream().noneMatch(other -> other != placed && other.box().intersects(box)),
+                        "seed " + seed + ": the wall lies clear of the other rooms");
+            }
+        }
+        assertTrue(walls > 0, "walls close leftover 5 x 4 doorways");
     }
 
     /**
@@ -468,7 +507,12 @@ class DungeonPlannerTest {
     }
 
     private static Connector door(int x, int y, int z, Direction front) {
-        return new Connector(new BlockPos(x, y, z), front, Direction.UP, DOOR, DOOR, JointType.ALIGNED);
+        return door(DOOR, x, y, z, front);
+    }
+
+    /** A doorway whose connector carries {@code name}, which is its size ({@code rooms/connectors.py}). */
+    private static Connector door(Identifier name, int x, int y, int z, Direction front) {
+        return new Connector(new BlockPos(x, y, z), front, Direction.UP, name, name, JointType.ALIGNED);
     }
 
     private static DungeonRoom room(String name, RoomRole role, int x, int y, int z, Connector... connectors) {
