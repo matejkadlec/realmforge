@@ -4,9 +4,9 @@
 # - The Ominous Chief: bolts that can be stepped aside from, a Vanish now and then, and a Rallying Call while illagers
 #   fight at his side.
 # - Mirror Images (below 70 %): two images of him appear and all three change places; more follow.
-# - The Last Trick (below 30 %): he vanishes as often as he can and silences whoever he fights.
+# - The Last Trick (below 30 %): he vanishes as often as he can and hushes every player near him.
 # The arena is 12 blocks wide each way, so the whole top room of his tower is inside it although his spot there is 3
-# blocks off its middle. The order of a phase's abilities is their priority. Numbers: proposals for Matěj's playtest.
+# blocks off its middle. The order of a phase's abilities is their priority. Numbers: Matěj's playtest of 2027-01-01.
 id: illusioner
 entity: realmforge:illusioner
 level: 8

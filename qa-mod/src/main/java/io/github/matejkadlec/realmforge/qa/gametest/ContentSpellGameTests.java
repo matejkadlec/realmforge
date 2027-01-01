@@ -37,6 +37,7 @@ import io.github.matejkadlec.realmforge.spell.SpellRequirement;
 import io.github.matejkadlec.realmforge.spell.SpellTargeting;
 import io.github.matejkadlec.realmforge.spell.SummonEffect;
 import io.github.matejkadlec.realmforge.spell.Visuals;
+import io.github.matejkadlec.realmforge.stats.ClassRole;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -302,6 +303,10 @@ public final class ContentSpellGameTests {
         Map<String, String> names = new HashMap<>(Map.of("effect", apply.effect().getRegisteredName()));
         if (!apply.strongerAtLevels().isEmpty()) {
             names.put("stronger_at_levels", apply.strongerAtLevels().stream().map(String::valueOf)
+                    .collect(Collectors.joining(",")));
+        }
+        if (!apply.roles().isEmpty()) {
+            names.put("roles", apply.roles().stream().map(ClassRole::getSerializedName)
                     .collect(Collectors.joining(",")));
         }
         return Map.copyOf(names);

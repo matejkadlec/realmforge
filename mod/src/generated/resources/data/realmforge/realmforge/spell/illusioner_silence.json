@@ -4,14 +4,12 @@
   "school": "realmforge:arcane",
   "scales_with": "spell_power",
   "targeting": {
-    "type": "realmforge:current_target",
-    "range": 16.0
+    "type": "realmforge:self"
   },
   "cast": {
     "castable_while_moving": false,
     "lock_on": false,
-    "keep_sight": true,
-    "keep_range": 0.5,
+    "keep_sight": false,
     "sound": "realmforge:entity.illusioner.silence",
     "animation": "slam",
     "type": "cast_time",
@@ -32,11 +30,35 @@
   },
   "effects": [
     {
-      "type": "realmforge:apply_effect",
-      "effect": "realmforge:silenced",
-      "duration_ticks": 60,
-      "amplifier": 0,
-      "stronger_at_levels": []
+      "type": "realmforge:area",
+      "radius": 10.0,
+      "duration_ticks": 10,
+      "interval_ticks": 10,
+      "affects": "enemies",
+      "effects": [
+        {
+          "type": "realmforge:apply_effect",
+          "effect": "realmforge:silenced",
+          "duration_ticks": 60,
+          "amplifier": 0,
+          "stronger_at_levels": [],
+          "roles": [
+            "caster"
+          ]
+        },
+        {
+          "type": "realmforge:apply_effect",
+          "effect": "realmforge:disarmed",
+          "duration_ticks": 60,
+          "amplifier": 0,
+          "stronger_at_levels": [],
+          "roles": [
+            "melee",
+            "ranged"
+          ]
+        }
+      ],
+      "ring_color": "#4F6FB0"
     }
   ]
 }

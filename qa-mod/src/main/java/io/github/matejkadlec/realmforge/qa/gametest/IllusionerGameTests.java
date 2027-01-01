@@ -3,11 +3,13 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.boss.BossMob;
 import io.github.matejkadlec.realmforge.character.Characters;
+import io.github.matejkadlec.realmforge.combat.MagicShields;
 import io.github.matejkadlec.realmforge.effect.AttackPace;
 import io.github.matejkadlec.realmforge.generated.GeneratedEffects;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
+import io.github.matejkadlec.realmforge.generated.GeneratedStats;
 import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellAim;
@@ -23,6 +25,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.resources.ResourceKey;
@@ -30,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -132,7 +136,7 @@ public final class IllusionerGameTests {
         helper.assertTrue(boss.inArena(boss), "and stands in his arena");
     }
 
-    /** His bolt flies past a vindicator between him and his target, whom it hurts for about 8. */
+    /** His bolt flies past a vindicator between him and his target, whom it hurts for about 14. */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
     public static void hisBoltPassesAVindicator(GameTestHelper helper) {
         BossMob boss = illusioner(helper, new Vec3(8.5, 1, 1.5));
@@ -148,7 +152,7 @@ public final class IllusionerGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the bolt hit"))
                 .thenExecute(() -> {
                     float hit = husk.getMaxHealth() - husk.getHealth();
-                    helper.assertTrue(hit > 7 && hit < 9, "about 8 damage at level 8: " + hit);
+                    helper.assertTrue(hit > 13 && hit < 15, "about 14 damage at level 8: " + hit);
                     helper.assertValueEqual(vindicator.getHealth(), vindicator.getMaxHealth(), "the vindicator");
                 })
                 .thenSucceed();
@@ -365,23 +369,74 @@ public final class IllusionerGameTests {
                 .thenSucceed();
     }
 
-    /** In his last phase he silences his target for 3 s with his arms brought down, and nobody else. */
-    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 300)
-    public static void heSilencesHisTarget(GameTestHelper helper) {
-        BossMob boss = illusioner(helper, MIDDLE);
+    /**
+     * Hush (Matěj, 2027-01-01): every player within 10 blocks, whoever his target is, a caster Silenced and a melee
+     * class Disarmed for 3 s, never both. A player farther away, a player without a class and a mob get nothing.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
+    public static void hushSilencesCastersAndDisarmsTheOthers(GameTestHelper helper) {
+        BossMob boss = illusioner(helper, new Vec3(8.5, 1, 1.5));
+        ServerPlayer mage = player(helper, "qa-hush-mage", new Vec3(5.5, 1, 6.5), "mage");
+        ServerPlayer warrior = player(helper, "qa-hush-warrior", new Vec3(11.5, 1, 6.5), "warrior");
+        ServerPlayer far = player(helper, "qa-hush-far", new Vec3(8.5, 1, 14.5), "mage");
+        ServerPlayer classless = player(helper, "qa-hush-none", new Vec3(8.5, 1, 7.5));
         Husk husk = husk(helper, new Vec3(8.5, 1, 4.5));
-        Husk other = husk(helper, new Vec3(10.5, 1, 4.5));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(boss.home().isPresent(), "he took his home"))
                 .thenExecute(() -> {
-                    boss.setTarget(husk);
-                    boss.enterPhase(2);
+                    boss.setNoAi(true);
+                    helper.assertTrue(SpellCaster.cast(boss, GeneratedSpells.ILLUSIONER_SILENCE, SpellAim.NONE)
+                            .success(), "he casts Hush");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(husk.hasEffect(GeneratedEffects.SILENCED), "his target is silenced"))
+                .thenExecuteAfter(15, () -> helper.assertFalse(hushed(mage) || hushed(warrior), "a tell of 1 s first"))
+                .thenWaitUntil(() -> helper.assertTrue(hushed(mage) && hushed(warrior), "both are hushed"))
                 .thenExecute(() -> {
-                    int left = husk.getEffect(GeneratedEffects.SILENCED).getDuration();
-                    helper.assertTrue(left > 50 && left <= 60, "for 3 s: " + left);
-                    helper.assertFalse(other.hasEffect(GeneratedEffects.SILENCED), "nobody else");
+                    assertHushed(helper, mage, GeneratedEffects.SILENCED, GeneratedEffects.DISARMED);
+                    assertHushed(helper, warrior, GeneratedEffects.DISARMED, GeneratedEffects.SILENCED);
+                })
+                .thenExecuteAfter(5, () -> {
+                    helper.assertFalse(hushed(far), "13 blocks away");
+                    helper.assertFalse(hushed(classless), "without a class");
+                    helper.assertFalse(hushed(husk), "a mob");
+                    List.of(mage, warrior, far, classless).forEach(IllusionerGameTests::logout);
+                })
+                .thenSucceed();
+    }
+
+    private static boolean hushed(LivingEntity entity) {
+        return entity.hasEffect(GeneratedEffects.SILENCED) || entity.hasEffect(GeneratedEffects.DISARMED);
+    }
+
+    private static void assertHushed(GameTestHelper helper, ServerPlayer player, Holder<MobEffect> has,
+            Holder<MobEffect> lacks) {
+        String name = player.getScoreboardName();
+        helper.assertTrue(player.hasEffect(has), name + " has " + has.getRegisteredName());
+        int left = player.getEffect(has).getDuration();
+        helper.assertTrue(left > 50 && left <= 60, name + " for 3 s: " + left);
+        helper.assertFalse(player.hasEffect(lacks), name + " without " + lacks.getRegisteredName());
+    }
+
+    /** His bolt drains 50 % more of a magic shield than it deals (Matěj, 2027-01-01): about 21 of 100 points. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
+    public static void hisBoltDrainsMoreOfAMagicShield(GameTestHelper helper) {
+        BossMob boss = illusioner(helper, new Vec3(8.5, 1, 1.5));
+        ServerPlayer player = player(helper, "qa-illusioner-shield", new Vec3(8.5, 1, 9.5));
+        CombatGameTests.setBase(player, GeneratedStats.MAGIC_SHIELD, 100);
+        helper.startSequence()
+                .thenExecuteFor(5, player::doTick)
+                .thenWaitUntil(() -> helper.assertTrue(boss.home().isPresent(), "he took his home"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(MagicShields.points(player), 100F, "a full shield");
+                    boss.setNoAi(true);
+                    helper.assertTrue(SpellCaster.cast(boss, GeneratedSpells.ILLUSIONER_BOLT, player).success(),
+                            "he casts his bolt");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(MagicShields.points(player) < 100, "the bolt hit"))
+                .thenExecute(() -> {
+                    float drained = 100 - MagicShields.points(player);
+                    helper.assertTrue(drained > 20 && drained < 22, "drained " + drained);
+                    helper.assertValueEqual(player.getHealth(), player.getMaxHealth(), "health behind the shield");
+                    logout(player);
                 })
                 .thenSucceed();
     }
@@ -401,7 +456,7 @@ public final class IllusionerGameTests {
     /**
      * A whole fight in a closed room of 9 x 9 x 6 blocks, the top of his tower, where he stands 3 blocks off its middle:
      * a player hits him until he dies. He and his images never leave the room, he goes through his phases in order and
-     * never resets, he silences the player in the last one, and the player is never blind nor in Darkness.
+     * never resets, he silences the player, a Mage, in the last one, and the player is never blind nor in Darkness.
      */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 1500)
     public static void aWholeFightInHisTowerRoom(GameTestHelper helper) {
@@ -414,7 +469,7 @@ public final class IllusionerGameTests {
         AABB room = AABB.encapsulatingFullBlocks(helper.absolutePos(new BlockPos(4, 1, 4)),
                 helper.absolutePos(new BlockPos(12, 6, 12)));
         BossMob boss = illusioner(helper, new Vec3(8.5, 1, 5.5));
-        ServerPlayer player = player(helper, "qa-illusioner-fight", new Vec3(8.5, 1, 11.5));
+        ServerPlayer player = player(helper, "qa-illusioner-fight", new Vec3(8.5, 1, 11.5), "mage");
         CombatGameTests.setBase(player, Attributes.MAX_HEALTH, 1000);
         player.setHealth(1000);
         int[] phase = {0};
@@ -566,6 +621,14 @@ public final class IllusionerGameTests {
         ServerPlayer player = QaPlayers.loginOnPlatform(helper, name, where);
         player.setGameMode(GameType.SURVIVAL);
         player.connection.markClientLoaded();
+        return player;
+    }
+
+    /** The same with a Human character of {@code playerClass}, whose role decides what Hush does to it. */
+    private static ServerPlayer player(GameTestHelper helper, String name, Vec3 where, String playerClass) {
+        ServerPlayer player = player(helper, name, where);
+        run(helper.getLevel(), player.createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS),
+                "qa character create realmforge:human realmforge:" + playerClass);
         return player;
     }
 

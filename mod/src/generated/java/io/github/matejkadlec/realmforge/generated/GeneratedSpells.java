@@ -86,7 +86,7 @@ public final class GeneratedSpells {
     /** {@code realmforge:illusioner_rally} from {@code content/spells/illusioner_rally.yaml}: arcane, self, area. */
     public static final ResourceKey<Spell> ILLUSIONER_RALLY = key("illusioner_rally");
 
-    /** {@code realmforge:illusioner_silence} from {@code content/spells/illusioner_silence.yaml}: arcane, current_target, apply_effect. */
+    /** {@code realmforge:illusioner_silence} from {@code content/spells/illusioner_silence.yaml}: arcane, self, area. */
     public static final ResourceKey<Spell> ILLUSIONER_SILENCE = key("illusioner_silence");
 
     /** {@code realmforge:improved_frostbolt} from {@code content/spells/improved_frostbolt.yaml}: frost, passive. */

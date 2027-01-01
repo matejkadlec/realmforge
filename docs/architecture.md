@@ -1053,7 +1053,9 @@ Like absorption hearts, it takes any damage that reaches health (falls, drowning
 drain more of it than it takes of the hit (RLM-580, Astone): the attacker's `realmforge:magic_shield_damage`, a stat
 only mobs' data set (hidden on the character sheet), plus its spell's own (`DamageEffect`'s `magic_shield_damage`, in
 the `HitBonus`) is the bonus; the shield loses the damage left × (1 + bonus), up to its points, and takes that loss
-÷ (1 + bonus) of the hit, so health gets the rest (`DamageCalculator#shieldDrained`, `#shieldAbsorbs`).
+÷ (1 + bonus) of the hit, so health gets the rest (`DamageCalculator#shieldDrained`, `#shieldAbsorbs`). Astone and the
+Illusioner's bolt (50 %, RLM-827) have one. When more enemies turn out to need it, the magic shield itself is lowered
+instead and every such bonus is removed (Matěj, 2027-01-01).
 
 `DamageCalculatorTest` covers the formulas, the armor formula against vanilla's `CombatRules` over a grid of damage,
 armor and toughness; `DamageTypeResistanceGameTests` plays each damage type resistance against a vanilla source (a
@@ -2216,7 +2218,8 @@ attack; the spell engine refuses a stunned caster's spells and interrupts the ca
 but for a spell `castable_while_stunned`. Ordinary mobs have no stun immunity or diminishing returns (Matěj,
 2026-10-24, RLM-392). `apply_effect` grows with the spell's rank: `duration_per_level_seconds` adds to its duration
 for every rank above 1 (at most 10 minutes) and `stronger_at_levels` lists the ranks that raise its amplifier by one
-(Frostbolt's Slowness II at rank 5). An effect's modifier may grow by a fixed step per amplifier level instead of
+(Frostbolt's Slowness II at rank 5). Its `roles` give it only to players whose class plays one of them
+(`CharacterStats#role`), never to a mob or a player without a character (RLM-827: Hush). An effect's modifier may grow by a fixed step per amplifier level instead of
 vanilla's multiplying by the level (`per_amplifier`, NeoForge's attribute curve), or name every level's own amount
 (`higher_levels_percent`: Rallied's 10, 20, 40 and 80 %; a level above the last keeps the last).
 **Attack speed on a mob** (RLM-827): vanilla's attack speed is a player's attribute, and mobs' goals count fixed ticks
@@ -2301,7 +2304,7 @@ cover of ours (`art/textures/cover/stone.png`, 64 x 64 as a body's skin is laid 
 `ice` does in Packed Ice, without the shiver; our GeckoLib mobs show nothing of it yet. Petrified, Silenced and Disarmed have `on_bosses` as Stunned has, each
 with its own immunity. Today's givers: Astone's Quake (Weight of Stone, 2 s), Stoneform (Dampened, 6 s), the Hewn
 Sentinel (Enraged II) and the Hewn Chanter (Stone Ward, at most 10 s); the Ominous Chief (Rallied, 12 s, and
-Silenced, 3 s, RLM-827); Disarmed and Petrified wait for the Halls of Halcyar (RLM-451). `HindranceGameTests` covers what each changes and
+Silenced or Disarmed by class role, 3 s, RLM-827); Petrified waits for the Halls of Halcyar (RLM-451). `HindranceGameTests` covers what each changes and
 that it ends cleanly, and the givers; `BossControlGameTests` the three rules on Astone.
 
 ### 11.5 Resources, cooldowns, modifiers
@@ -3664,7 +3667,7 @@ vanilla's Illusioner: body `content/mobs/illusioner.yaml` (0.6 by 1.95 blocks, `
 `#minecraft:illager`, a placeholder look until RLM-951), fight `content/bosses/illusioner.yaml`, sounds
 `content/sounds/illusioner.yaml` (vanilla's until RLM-834), kill XP rank 20. Level 8, 400 health, an arena of radius 12,
 which holds the whole top room of his tower (9 x 9 x 6) although his spot is 3 blocks off its middle, a purple bar and a
-1.5 s phase change. His numbers are proposals until Matěj's playtest.
+1.5 s phase change. His numbers are those of Matěj's playtest (2027-01-01).
 
 | Phase | Enters | `on_enter` | Abilities, most important first (own cooldown) |
 | --- | --- | --- | --- |
@@ -3672,15 +3675,17 @@ which holds the whole top room of his tower (9 x 9 x 6) although his spot is 3 b
 | Mirror Images | below 70 % health | Mirror Images, Vanish | Mirror Images (16 s), Rallying Call, Vanish (8 s), Ominous Bolt (4.5 s) |
 | The Last Trick | below 30 % health | Mirror Images, Vanish | Hush, Mirror Images, Vanish, Ominous Bolt (each on its spell's cooldown alone) |
 
-- **Ominous Bolt:** a 1.5 s cast, then a projectile of about 8 damage, slow enough to step aside from at 8 blocks. It
-  passes his allies.
+- **Ominous Bolt:** a 1.5 s cast, then a projectile of about 14 damage, slow enough to step aside from at 8 blocks. It
+  drains 50 % more of a magic shield than it deals ([9.1](#91-damage-pipeline)) and passes his allies.
 - **Vanish:** `realmforge:blink` with his images, 5 blocks or more from his target and inside his arena.
 - **Rallying Call:** Rallied for 12 s on every illager within 10 blocks, and on him and his images, so the shout does not
   tell them apart. Only while another illager stands there.
 - **Mirror Images:** two decoys ([11.3](#113-spell-entities), RLM-822) for 30 s, at most four:
   `content/mobs/illusioner_image.yaml`, a caster with his name, size, look and sounds, his bolt at a quarter of the
   damage, and no loot.
-- **Hush:** a 1 s cast with a slam of its own, then Silenced for 3 s on his target.
+- **Hush:** a 1 s cast with a slam of its own and a ring that marks where it lands, then 3 s on every player within 10
+  blocks: Silenced for a caster, Disarmed for a melee or ranged class, so no class gains from it (Matěj, 2027-01-01;
+  `apply_effect`'s `roles`).
 
 He drops the Stone Signet Shard on every kill (RLM-395). His tower, which puts him into the world, is RLM-833's; until
 then `/summon realmforge:illusioner`. `IllusionerGameTests` cover each phase change, each spell in the fight, the images'

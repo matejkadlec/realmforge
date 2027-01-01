@@ -1,21 +1,28 @@
 # yaml-language-server: $schema=../../tools/schemas/spells.schema.json
-# Illusioner, the Ominous Chief's last trick (RLM-827): he brings his hands down and takes his target's voice, Silenced
-# for 3 s. A tell of its own, the slam and its sound, so a player can step behind a wall: he must keep sight of them.
+# Illusioner, the Ominous Chief's last trick (RLM-827): he brings his hands down, and every player within 10 blocks loses
+# what they fight with for 3 s: casters are Silenced, melee and ranged classes Disarmed, so no class gains from it
+# (Matěj, 2027-01-01). A tell of its own, the slam, its sound and the ring that marks where it lands (BossMob), so a
+# player can step out of it.
 id: illusioner_silence
 name: {en_us: Hush}
-description: {en_us: "Silences an enemy for {duration} sec."}
+description: {en_us: "Silences casters and disarms everyone else within {radius} blocks for {duration} sec."}
 school: realmforge:arcane
 scales_with: spell_power
-targeting: {type: realmforge:current_target, range: 16}
+targeting: {type: realmforge:self}
 cast:
   type: cast_time
   duration_seconds: 1
   animation: slam
-  keep_sight: true
-  keep_range_percent: 50
   sound: realmforge:entity.illusioner.silence
 cooldown_seconds: 15
 npc_only: true
 visuals: {look: realmforge:arcane}
 effects:
-  - {type: realmforge:apply_effect, effect: realmforge:silenced, duration_seconds: 3}
+  - type: realmforge:area
+    radius: 10
+    duration_seconds: 0.5
+    interval_seconds: 0.5
+    ring_color: "#4F6FB0"
+    effects:
+      - {type: realmforge:apply_effect, effect: realmforge:silenced, duration_seconds: 3, roles: [caster]}
+      - {type: realmforge:apply_effect, effect: realmforge:disarmed, duration_seconds: 3, roles: [melee, ranged]}

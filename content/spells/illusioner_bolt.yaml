@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../../tools/schemas/spells.schema.json
 # Illusioner, the Ominous Chief's attack (RLM-827), and his mirror images': a bolt of arcane force forms in his raised
 # hands for 1.5 s and flies at his target, slow enough to step aside from 8 blocks away (0.7 s of flight). It passes
-# his allies. About 8 damage at his level 8 (5.8 x the level curve's 1.38). Proposals for Matěj's playtest.
+# his allies. About 14 damage at his level 8 (10.15 x the level curve's 1.38), and it drains 50 % more of a magic shield
+# than it deals: 8 without the bonus never got through a Mage's shield (Matěj's playtest, 2027-01-01).
 id: illusioner_bolt
 name: {en_us: Ominous Bolt}
 description: {en_us: "Hurls a bolt of arcane force at an enemy for {damage} damage."}
@@ -24,4 +25,4 @@ effects:
     lifetime_seconds: 1.5
     model: realmforge:crystal
     effects:
-      - {type: realmforge:damage, amount: 5.8}
+      - {type: realmforge:damage, amount: 10.15, magic_shield_damage_percent: 50}

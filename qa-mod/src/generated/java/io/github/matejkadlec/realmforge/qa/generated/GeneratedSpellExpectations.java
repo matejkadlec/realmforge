@@ -1061,7 +1061,7 @@ public final class GeneratedSpellExpectations {
                     Optional.empty(),
                     List.of(
                             new EffectExpectation("realmforge:projectile", Map.of("lifetime_ticks", 30.0, "size", 0.4, "speed", 12.0), Map.of("model", "realmforge:crystal", "trajectory", "realmforge:straight"), List.of(
-                                    new EffectExpectation("realmforge:damage", Map.of("amount", 5.8, "attack_damage", 0.0, "attack_damage_per_level", 0.0, "per_level", 0.0, "spell_power", 0.0, "spell_power_per_level", 0.0), Map.of(), List.of()))))),
+                                    new EffectExpectation("realmforge:damage", Map.of("amount", 10.15, "attack_damage", 0.0, "attack_damage_per_level", 0.0, "magic_shield_damage", 0.5, "per_level", 0.0, "spell_power", 0.0, "spell_power_per_level", 0.0), Map.of(), List.of()))))),
             new SpellExpectation(
                     "realmforge:illusioner_mirror_images",
                     "spell.realmforge.illusioner_mirror_images.name",
@@ -1155,15 +1155,15 @@ public final class GeneratedSpellExpectations {
                     "spell.realmforge.illusioner_silence.description",
                     Optional.of("realmforge:arcane"),
                     "spell_power",
-                    "realmforge:current_target",
-                    16.0,
+                    "realmforge:self",
+                    0.0,
                     "cast_time",
                     20,
                     0,
                     false,
                     false,
-                    true,
-                    Optional.of(0.5),
+                    false,
+                    Optional.empty(),
                     Optional.of("realmforge:entity.illusioner.silence"),
                     Optional.empty(),
                     Optional.of("realmforge:arcane"),
@@ -1191,7 +1191,9 @@ public final class GeneratedSpellExpectations {
                     false,
                     Optional.empty(),
                     List.of(
-                            new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 60.0), Map.of("effect", "realmforge:silenced"), List.of()))),
+                            new EffectExpectation("realmforge:area", Map.of("duration_ticks", 10.0, "interval_ticks", 10.0, "radius", 10.0), Map.of("affects", "enemies", "ring_color", "#4F6FB0"), List.of(
+                                    new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 60.0), Map.of("effect", "realmforge:silenced", "roles", "caster"), List.of()),
+                                    new EffectExpectation("realmforge:apply_effect", Map.of("amplifier", 0.0, "duration_ticks", 60.0), Map.of("effect", "realmforge:disarmed", "roles", "melee,ranged"), List.of()))))),
             new SpellExpectation(
                     "realmforge:improved_frostbolt",
                     "spell.realmforge.improved_frostbolt.name",

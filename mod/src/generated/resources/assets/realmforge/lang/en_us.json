@@ -594,7 +594,7 @@
   "spell.realmforge.illusioner_mirror_images.name": "Mirror Images",
   "spell.realmforge.illusioner_rally.description": "Rallies every ally within {radius} blocks for {duration} sec.",
   "spell.realmforge.illusioner_rally.name": "Rallying Call",
-  "spell.realmforge.illusioner_silence.description": "Silences an enemy for {duration} sec.",
+  "spell.realmforge.illusioner_silence.description": "Silences casters and disarms everyone else within {radius} blocks for {duration} sec.",
   "spell.realmforge.illusioner_silence.name": "Hush",
   "spell.realmforge.improved_frostbolt.description": "Your Frostbolt deals {spell_damage}% more damage. From rank {splash_radius_rank}, its splash reaches {splash_radius} blocks farther.",
   "spell.realmforge.improved_frostbolt.name": "Improved Frostbolt",

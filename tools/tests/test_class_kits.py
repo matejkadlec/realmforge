@@ -205,6 +205,9 @@ def test_status_effects_last_longer_and_grow_stronger_by_rank() -> None:
         ({"effects": [slowing(stronger_at_levels=[7])]}, "a level above max_level 5 is never reached"),
         ({"effects": [slowing(duration_seconds=590, duration_per_level_seconds=5)]}, "more than 600"),
         ({"effects": [slowing(duration_per_level_seconds=0)]}, "duration_per_level_seconds is more than 0"),
+        ({"effects": [slowing(roles=["caster", "caster"])]}, "a role is listed twice"),
+        ({"effects": [slowing(roles=[])]}, "at least 1 item"),
+        ({"effects": [slowing(roles=["healer"])]}, "'melee', 'caster' or 'ranged'"),
         (
             {"crit": {"bonus_chance_percent": 50, "bonus_chance_per_level_percent": 20}},
             "the bonus chance stays",

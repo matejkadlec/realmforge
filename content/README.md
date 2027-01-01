@@ -833,7 +833,9 @@ Rules:
   `minecraft:instant_health`, which would apply every tick: use `realmforge:heal` or `realmforge:damage`;
   `duration_seconds` up to 600, a long buff's 10 minutes (Battle Shout), `amplifier`, and for a spell of several
   ranks `duration_per_level_seconds` (added
-  for every rank above 1) and `stronger_at_levels` (the ranks from which the amplifier is one higher); an area or a
+  for every rank above 1) and `stronger_at_levels` (the ranks from which the amplifier is one higher); `roles`
+  (`[caster]`, `[melee, ranged]`) gives it only to players whose class plays one of them, and to no mob (Hush,
+  RLM-827); an area or a
   channel may apply one of our effects with `periodic` again at any interval: its ticks keep the pace of its first
   application, so an application while it lasts only lengthens it and it still ticks at every one of its intervals,
   however often an area, a channel hastened by Cast Time Reduction or a channel's overlapping areas apply it again, and

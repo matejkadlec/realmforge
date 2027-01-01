@@ -88,10 +88,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   damage, her hits ignoring 15 % of armor and draining 15 % more of a magic shield, her spells 30 %, half the armor
   wear; 10 % Spell Resistance, RLM-616). Eight status effects of ours change a fight (RLM-754): Weight of Stone from
   Astone's Quake, Dampened from Stoneform, the Hewn Sentinel's Enraged II below 30 % health and the Hewn Chanter's Stone
-  Ward on its kin, Rallied (attack speed, four levels; a mob's too, RLM-827) and Silenced from the Illusioner; Disarmed (every
-  weapon hit misses) and Petrified wait for their mobs (RLM-451). Overworld's final boss is Illusioner, the Ominous Chief
+  Ward on its kin, Rallied (attack speed, four levels; a mob's too, RLM-827), Silenced and Disarmed (every
+  weapon hit misses) from the Illusioner; Petrified waits for its mobs (RLM-451). Overworld's final boss is Illusioner, the Ominous Chief
   (RLM-827, `/summon realmforge:illusioner` until his tower, RLM-833): a level 8 caster of three phases who blinks, splits
-  into mirror images that burst at a hit, rallies the illagers near him, silences, and never blinds; he drops the Stone
+  into mirror images that burst at a hit, rallies the illagers near him, hushes every player near him (casters silenced, the others disarmed), and never blinds; he drops the Stone
   Signet Shard on every kill; his look (RLM-951) and sounds (RLM-834) are placeholders. A new player
   creates a character (C1): the Human race and the Warrior and Mage classes, with their stats, starting kits and
   FTB Quests' Quest Book, and their specialization spell trees (C5, RLM-333): the spellbook (P) has a Spell Tree and a Spell Bar tab, a player

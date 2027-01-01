@@ -38,9 +38,10 @@
       "lifetime_ticks": 30,
       "effects": [
         {
-          "amount": 5.8,
+          "amount": 10.15,
           "per_level": 0,
-          "type": "realmforge:damage"
+          "type": "realmforge:damage",
+          "magic_shield_damage": 0.5
         }
       ],
       "model": "realmforge:crystal",
