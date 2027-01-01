@@ -37,6 +37,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -91,6 +92,28 @@ public final class CompassGameTests {
             CompassGoal goal = CompassGoal.place(Realmforge.id(place));
             sequence.thenExecute(() -> WayfarersCompass.search(player, goal, false))
                     .thenWaitUntil(() -> assertPointsAt(helper, player, goal));
+        }
+        sequence.thenExecute(() -> leave(player)).thenSucceed();
+    }
+
+    /** Vanilla sets these onto the ground only as it places their blocks; the line under the crosshair names a height. */
+    @QaGameTest(timeoutTicks = 7 * SEARCH_TICKS)
+    public static void theCompassKnowsTheHeightOfWhatIsNotPlacedYet(GameTestHelper helper) {
+        ServerPlayer player = wayfarer(helper, WildsDimension.LEVEL, "qa-compass-h");
+        GameTestSequence sequence = helper.startSequence();
+        for (String place : List.of("shipwreck", "ocean_ruin", "buried_treasure", "igloo", "desert_pyramid",
+                "jungle_temple", "witch_hut")) {
+            CompassGoal goal = CompassGoal.place(Realmforge.id(place));
+            sequence.thenExecute(() -> WayfarersCompass.search(player, goal, false))
+                    .thenWaitUntil(() -> assertPointsAt(helper, player, goal))
+                    .thenExecute(() -> {
+                        BlockPos found = target(player).position().pos();
+                        // Carved and shaped, without the trees that count as ground later.
+                        int ground = player.level().getChunk(found.getX() >> 4, found.getZ() >> 4, ChunkStatus.CARVERS)
+                                .getHeight(Heightmap.Types.OCEAN_FLOOR_WG, found.getX(), found.getZ());
+                        helper.assertTrue(Math.abs(found.getY() - ground) <= 2,
+                                place + " is found at y " + found.getY() + ", the ground there is at y " + ground);
+                    });
         }
         sequence.thenExecute(() -> leave(player)).thenSucceed();
     }

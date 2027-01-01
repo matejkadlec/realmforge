@@ -4711,7 +4711,9 @@ window; the player picks a place or the nearest of a whole group, and the needle
   which the wanted sets may start a structure, nearest first, whatever their spacings: per set a source, a grid with one
   chunk per cell for vanilla's random spread, every chunk for a placement type we do not know, and the list for
   concentric rings. Each chunk then gets vanilla's own check (`StructureManager#checkStructurePresence`) and, when that
-  cannot rule it out, its structure starts. A player has one search at a time; leaving the dimension, dying or logging
+  cannot rule it out, its structure starts. The height of a find is its first piece's, but the ground's for the pieces
+  that vanilla sets onto the ground only as it places them (shipwrecks, ocean ruins, buried treasure, igloos, desert
+  pyramids, jungle temples, witch huts). A player has one search at a time; leaving the dimension, dying or logging
   out ends it.
 - **What the compass keeps** (`CompassTarget`, the data component `realmforge:compass_target`): the goal, the place found
   (a group's search finds one of many), its position and the last 64 finds of this goal, which "Find Another" passes

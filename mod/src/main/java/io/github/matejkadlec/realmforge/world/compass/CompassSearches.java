@@ -12,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -19,9 +20,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.ScatteredFeaturePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.structures.BuriedTreasurePieces;
+import net.minecraft.world.level.levelgen.structure.structures.IglooPieces;
+import net.minecraft.world.level.levelgen.structure.structures.OceanRuinPieces;
+import net.minecraft.world.level.levelgen.structure.structures.ShipwreckPieces;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -119,9 +127,25 @@ public final class CompassSearches {
             StructureStart start = structures.getStartForStructure(SectionPos.bottomOf(access), structure, access);
             if (start != null && start.isValid()) {
                 // The first piece is the one the structure grows from: its entrance hall, its well, its meeting point.
-                return new Found(wanted.getValue(), chunk, start.getPieces().getFirst().getBoundingBox().getCenter());
+                return new Found(wanted.getValue(), chunk, middle(level, start.getPieces().getFirst()));
             }
         }
         return null;
+    }
+
+    /**
+     * The middle of a piece, at the ground's height for vanilla's pieces that are set onto the ground only as their blocks
+     * are placed: until then a shipwreck or an igloo says that it is at y 90.
+     */
+    private static BlockPos middle(ServerLevel level, StructurePiece piece) {
+        BlockPos middle = piece.getBoundingBox().getCenter();
+        if (piece instanceof ScatteredFeaturePiece || piece instanceof ShipwreckPieces.ShipwreckPiece
+                || piece instanceof OceanRuinPieces.OceanRuinPiece || piece instanceof IglooPieces.IglooPiece
+                || piece instanceof BuriedTreasurePieces.BuriedTreasurePiece) {
+            ServerChunkCache chunks = level.getChunkSource();
+            return middle.atY(chunks.getGenerator().getFirstOccupiedHeight(middle.getX(), middle.getZ(),
+                    Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState()));
+        }
+        return middle;
     }
 }
