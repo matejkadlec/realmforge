@@ -12,6 +12,7 @@ import pytest
 from realmforge_tools import cli
 from realmforge_tools.content import load_content
 from realmforge_tools.formats.png import encode_rgba
+from realmforge_tools.generate.gametest import marker_room
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.project import REPO_ROOT, RepoPaths
 from realmforge_tools.rooms.block_states import connect, is_full
@@ -95,10 +96,10 @@ def test_a_stair_beside_its_like_stays_straight() -> None:
         {
             (0, 0, 0): f"{STAIRS}[facing=north,half=bottom]",
             (0, 0, -1): f"{STAIRS}[facing=east,half=bottom]",
-            (1, 0, 0): f"{STAIRS}[facing=north,half=bottom]",
+            (-1, 0, 0): f"{STAIRS}[facing=north,half=bottom]",
         }
     )
-    assert result[0, 0, 0].get("shape") in ("straight", "outer_right")
+    assert result[0, 0, 0].get("shape") == "straight"
     turned = {pos: transform_state(block, 1, False) for pos, block in result.items()}
     assert turned[0, 0, 0].get("facing") == "east"
 
@@ -133,6 +134,24 @@ def test_fences_and_panes_join_solid_blocks() -> None:
 
 
 # --- shapes, mixes and pictures -------------------------------------------------------------------------------------
+
+
+def test_nothing_joins_a_marker() -> None:
+    """A run never places a marker, so an arm towards one would end in the air (RLM-785)."""
+    assert not is_full("minecraft:structure_block")
+    room = marker_room()
+    states = {block.pos: block.state for block in room.structure().blocks}
+    for pos, side in (((2, 1, 3), "east"), ((4, 1, 3), "west"), ((3, 1, 2), "south"), ((3, 1, 4), "north")):
+        assert states[pos].get(side) in ("none", "false"), f"{states[pos]} reaches into the marker"
+    under = states[1, 1, 1]
+    assert (under.get("north"), under.get("west")) == ("low", "low"), "a marker covers no wall"
+
+
+def test_a_marker_closes_no_wall(universe: IdUniverse) -> None:
+    room = hall()
+    room.put((4, 6, 4), AIR)
+    room.marker("mob", (4, 7, 4))
+    assert "1 hole(s) to the void outside: 4 7 4" in problems(room, universe)
 
 
 def test_a_vault_is_smooth_and_the_same_on_both_sides() -> None:
@@ -207,6 +226,17 @@ def test_a_picture_reads_from_left_to_right_on_every_wall(wall: str, at: Pos, ri
     assert cell(1, 0) == AIR and cell(1, 0, 1) == "minecraft:white_terracotta", "cut one block into the wall"
     assert cell(2, 0) == "realmforge:vaultstone", "an empty pixel leaves the wall"
     assert cell(2, 1, 1) == "minecraft:white_terracotta"
+
+
+def test_a_raised_pixel_leaves_no_gap_behind_it() -> None:
+    room = Room("relief", (9, 7, 9))
+    room.carve(box((2, 1, 2), (6, 5, 6)))
+    inks = {"a": Ink(STONE, -1), "b": Ink(STONE, -2)}
+    cells = room.hang(Picture.drawn(["ab"], inks), "north", (3, 4, 1))
+    assert cells == {(3, 4, 2), (4, 4, 2), (4, 4, 3)}
+    assert {room[pos].name for pos in cells} == {STONE}
+    assert room[3, 4, 1].name == room[4, 4, 1].name == "realmforge:vaultstone", "the wall behind them stays"
+    assert room[3, 4, 3].name == room[4, 4, 4].name == AIR
 
 
 def test_a_picture_from_a_png(tmp_path: Path) -> None:

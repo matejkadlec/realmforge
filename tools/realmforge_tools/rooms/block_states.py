@@ -30,6 +30,8 @@ ALL_OCTANTS: frozenset[Octant] = frozenset((x, y, z) for x in (0, 1) for y in (0
 
 # Blocks of ours that are no full cube; every other block of content/blocks/ is one.
 _OURS_OPEN = frozenset({"realmforge:realm_portal", "realmforge:dungeon_exit"})
+# What the game takes away before anybody sees the room: a data marker is named like a full block, and is none.
+_NEVER_PLACED = "minecraft:structure_block"
 # Full cubes a wall, a fence or a pane never joins (Block#isExceptionForConnection), beside every kind of leaves.
 _NEVER_JOINED = frozenset(
     {
@@ -82,7 +84,10 @@ def is_fence(state: BlockState) -> bool:
 
 @cache
 def is_full(name: str) -> bool:
-    """Whether a block is a full cube with six whole faces: vanilla's by name (``rooms/check.py``) and ours."""
+    """Whether a block is a full cube with six whole faces: vanilla's by name (``rooms/check.py``) and ours. A
+    marker's cell is as good as air."""
+    if name == _NEVER_PLACED:
+        return False
     if name.startswith("realmforge:"):
         return name not in _OURS_OPEN
     # A copper grate is a full cube with holes one sees through; it holds water, so it is none of the solid ones there.
