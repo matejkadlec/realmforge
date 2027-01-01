@@ -13,6 +13,13 @@ texts:
   # A quest that buys something more than once (Q1-4): which purchase it is. %1$s its number, %2$s how many there are.
   purchase:
     en_us: "Purchase %1$s of %2$s"
+  # A free first purchase (RLM-886).
+  purchase_free:
+    en_us: The first one is free.
+  # A quest that sells something (RLM-886). %1$s how many it takes, %2$s the item's name, %3$s the coins it pays, as in
+  # "1 Silver Coin, 10 Copper Coins".
+  sale:
+    en_us: "Takes %1$sx %2$s and pays %3$s."
   # The title of a structure task (RLM-712). %1$s the structure's name from the quest's place.
   task_structure:
     en_us: Visit %1$s

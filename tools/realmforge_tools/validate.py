@@ -3923,7 +3923,7 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                         entry.source, f"dependencies.{i}", f"unknown quest {dependency!r} (content/quests/)"
                     )
                 )
-            elif quests[dependency].model.repeatable:
+            elif quests[dependency].model.starts_over:
                 problems.append(
                     Problem(
                         entry.source,
@@ -3974,6 +3974,8 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
         for i, reward in enumerate(quest.rewards):
             problems += _quest_reward_problems(entry.source, f"rewards.{i}", reward, universe)
         problems += _buy_quest_problems(entry.source, quest, content, universe, quest_ids)
+        problems += _sell_quest_problems(entry.source, quest, content, universe)
+    problems += _check_shop_prices(content)
     problems += _quest_cycles(content)
     problems += _check_signet_sources(content)
 
@@ -4128,21 +4130,20 @@ def _check_quest_words(content: Content) -> list[Problem]:
 def _buy_quest_problems(
     source: str, quest: QuestDef, content: Content, universe: IdUniverse, quest_ids: set[str]
 ) -> list[Problem]:
-    """A quest that buys something (Q1-4): the item exists, our coins pay its price exactly, and none of the quests
+    """A quest that buys something (Q1-4): the item exists, our coins pay each of its prices exactly, and none of the quests
     it becomes in the book (``<id>_2``, ``<id>_3``, one per purchase) takes another quest's id."""
     if quest.buy is None:
         return []
     problems: list[Problem] = []
     if not universe.contains(ITEM_REGISTRY, quest.buy.item):
         problems.append(Problem(source, "buy.item", _unknown(quest.buy.item, ITEM_REGISTRY, universe)))
-    values = [coin.coin.value for coin in coin_chain(entry.model for entry in content.items) if coin.coin]
-    paid = sum(count * value for count, value in zip(split(quest.buy.price, values), values, strict=True))
-    if paid != quest.buy.price:
+    unpayable = next((price for price in quest.buy.prices() if not _payable(price, content)), None)
+    if unpayable is not None:
         problems.append(
             Problem(
                 source,
                 "buy.price",
-                f"our coins cannot pay {quest.buy.price} exactly: a price is paid in the coins of content/items/ "
+                f"our coins cannot pay {unpayable} exactly: a price is paid in the coins of content/items/ "
                 "(an item's coin), the smallest worth 1",
             )
         )
@@ -4156,6 +4157,68 @@ def _buy_quest_problems(
                     "another quest's id: rename one of the two",
                 )
             )
+    return problems
+
+
+def _payable(amount: int, content: Content) -> bool:
+    """Whether our coins make up ``amount`` copper exactly."""
+    values = [value for _, value in content.coins()]
+    return sum(n * value for n, value in zip(split(amount, values), values, strict=True)) == amount
+
+
+def _sell_quest_problems(
+    source: str, quest: QuestDef, content: Content, universe: IdUniverse
+) -> list[Problem]:
+    """A quest that sells something (RLM-886): the item exists and is no coin, and our coins pay its price exactly."""
+    if quest.sell is None:
+        return []
+    problems: list[Problem] = []
+    if not universe.contains(ITEM_REGISTRY, quest.sell.item):
+        problems.append(Problem(source, "sell.item", _unknown(quest.sell.item, ITEM_REGISTRY, universe)))
+    if quest.sell.item in {coin for coin, _ in content.coins()}:
+        problems.append(
+            Problem(
+                source,
+                "sell.item",
+                f"{quest.sell.item} is a coin: coins are what a sale pays, never what it takes",
+            )
+        )
+    if not _payable(quest.sell.pays, content):
+        problems.append(
+            Problem(
+                source,
+                "sell.pays",
+                f"our coins cannot pay {quest.sell.pays} exactly: a sale pays in the coins of content/items/ "
+                "(an item's coin), the smallest worth 1",
+            )
+        )
+    return problems
+
+
+def _check_shop_prices(content: Content) -> list[Problem]:
+    """Nothing is bought for less than it sells for (RLM-886), or buying and selling it in turn would make coins out of
+    nothing: every buy quest of an item asks more per piece, at its first paid purchase, its lowest price, than any sell
+    quest pays. A free first purchase does not count, since a player gets it once."""
+    problems: list[Problem] = []
+    for sale in content.quests:
+        sell = sale.model.sell
+        if sell is None:
+            continue
+        for purchase in content.quests:
+            buy = purchase.model.buy
+            if buy is None or buy.item != sell.item:
+                continue
+            # Per piece, without fractions: price / count <= pays / count.
+            if buy.price * sell.count <= sell.pays * buy.count:
+                problems.append(
+                    Problem(
+                        sale.source,
+                        "sell.pays",
+                        f"{sale.model.id!r} pays {sell.pays} copper for {sell.count} {sell.item}, and "
+                        f"{purchase.model.id!r} asks {buy.price} copper for {buy.count}: a piece must cost more than "
+                        "it sells for",
+                    )
+                )
     return problems
 
 

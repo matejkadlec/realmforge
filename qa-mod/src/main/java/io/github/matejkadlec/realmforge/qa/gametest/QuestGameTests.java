@@ -9,6 +9,7 @@ import io.github.matejkadlec.realmforge.dungeon.instance.PlotState;
 import io.github.matejkadlec.realmforge.dungeon.instance.PortalLink;
 import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
+import io.github.matejkadlec.realmforge.generated.GeneratedItems;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.progression.ProgressionStats;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedQuestBookExpectations;
@@ -42,6 +43,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
@@ -262,13 +266,115 @@ public final class QuestGameTests {
 
     /**
      * FTB Quests reads what the pipeline writes for a page in a group, a page without one, a repeatable quest,
-     * structure tasks (a structure, a tag, a list) and kills by entity tag (RLM-712): it loads the pipeline's sample
-     * book, since no quest of {@code content/quests/} uses them yet.
+     * structure tasks (a structure, a tag, a list), kills by entity tag (RLM-712) and a quest shop (RLM-886): it loads
+     * the pipeline's sample book, since no quest of {@code content/quests/} uses them yet.
      */
     @QaGameTest
     public static void ftbQuestsReadsTheSampleBook(GameTestHelper helper) {
         QuestBook.assertReadsTheSampleBook(helper);
         helper.succeed();
+    }
+
+    /** A purchase without a limit (RLM-886) takes its price every time, and nothing without enough coins. */
+    @QaGameTest
+    public static void anUnlimitedPurchaseIsBoughtAgainAndAgain(GameTestHelper helper) {
+        ServerPlayer player = StatPointsGameTests.loginWithCharacter(helper, "qa-shop-unlimited");
+        QuestBook.SampleShop shop = new QuestBook.SampleShop(helper, player);
+        int bread = count(player, Items.BREAD);
+        give(player, GeneratedItems.COPPER_COIN.get(), 50);
+        for (int purchase = 1; purchase <= 2; purchase++) {
+            helper.assertTrue(shop.trade("sample_bread"), "purchase " + purchase + " with enough coins");
+            helper.assertValueEqual(count(player, Items.BREAD), bread + purchase, "the bread after a purchase");
+            helper.assertValueEqual(count(player, GeneratedItems.COPPER_COIN.get()), 50 - 20 * purchase,
+                    "the coins after a purchase");
+            helper.assertFalse(shop.isCompleted("sample_bread"), "a purchase without a limit starts over");
+        }
+        helper.assertFalse(shop.trade("sample_bread"), "a third purchase with 10 of the 20 coins it costs");
+        helper.assertValueEqual(count(player, Items.BREAD), bread + 2, "the bread without enough coins");
+        CastGameTests.logout(player);
+        helper.succeed();
+    }
+
+    /**
+     * A rising price (RLM-886): 50 copper, doubled by every purchase, so the third takes four times the first's, up to
+     * the cap of 300, at which the last one is bought again and again. Each opens with the one before it.
+     */
+    @QaGameTest
+    public static void aRisingPriceDoublesUpToItsCap(GameTestHelper helper) {
+        ServerPlayer player = StatPointsGameTests.loginWithCharacter(helper, "qa-shop-rising");
+        QuestBook.SampleShop shop = new QuestBook.SampleShop(helper, player);
+        Item copper = GeneratedItems.COPPER_COIN.get();
+        Item silver = GeneratedItems.SILVER_COIN.get();
+        int paper = count(player, Items.PAPER);
+        give(player, copper, 50);
+        give(player, silver, 9);
+        List<String> purchases = List.of("sample_paper", "sample_paper_2", "sample_paper_3", "sample_paper_4");
+        for (String later : purchases.subList(1, 4)) {
+            helper.assertFalse(shop.isOpen(later), later + " waits for the purchase before it");
+        }
+        int[] silverLeft = {9, 8, 6, 3};
+        for (int i = 0; i < purchases.size(); i++) {
+            helper.assertTrue(shop.trade(purchases.get(i)), purchases.get(i) + " with enough coins");
+            helper.assertValueEqual(count(player, Items.PAPER), paper + i + 1, "the paper after " + purchases.get(i));
+            helper.assertValueEqual(count(player, copper), 0, "the copper after " + purchases.get(i));
+            helper.assertValueEqual(count(player, silver), silverLeft[i], "the silver after " + purchases.get(i));
+        }
+        helper.assertFalse(shop.trade("sample_paper"), "the first price is paid once");
+        helper.assertTrue(shop.trade("sample_paper_4"), "the purchase at the cap repeats");
+        helper.assertValueEqual(count(player, silver), 0, "the silver after the second purchase at the cap");
+        helper.assertValueEqual(count(player, Items.PAPER), paper + 5, "the paper after five purchases");
+        CastGameTests.logout(player);
+        helper.succeed();
+    }
+
+    /** A free first purchase (RLM-886) gives its item once to a player without a coin; the next one takes the price. */
+    @QaGameTest
+    public static void aFreeFirstPurchaseIsFreeOnce(GameTestHelper helper) {
+        ServerPlayer player = StatPointsGameTests.loginWithCharacter(helper, "qa-shop-free");
+        QuestBook.SampleShop shop = new QuestBook.SampleShop(helper, player);
+        Item copper = GeneratedItems.COPPER_COIN.get();
+        int compasses = count(player, Items.COMPASS);
+        helper.assertValueEqual(count(player, copper), 0, "the coins of a new player");
+        helper.assertFalse(shop.isOpen("sample_compass_2"), "the paid purchase waits for the free one");
+        helper.assertTrue(shop.trade("sample_compass"), "the free purchase without a coin");
+        helper.assertValueEqual(count(player, Items.COMPASS), compasses + 1, "the compasses after the free purchase");
+        helper.assertFalse(shop.trade("sample_compass"), "a second free purchase");
+        helper.assertValueEqual(count(player, Items.COMPASS), compasses + 1, "the free purchase comes once");
+        helper.assertFalse(shop.trade("sample_compass_2"), "a paid purchase without a coin");
+        give(player, copper, 30);
+        helper.assertTrue(shop.trade("sample_compass_2"), "a paid purchase with its price");
+        helper.assertValueEqual(count(player, copper), 0, "the coins after the paid purchase");
+        helper.assertValueEqual(count(player, Items.COMPASS), compasses + 2, "the compasses after the paid purchase");
+        CastGameTests.logout(player);
+        helper.succeed();
+    }
+
+    /** A sale (RLM-886) takes its 64 items and pays its coins, as often as the player has the items. */
+    @QaGameTest
+    public static void aSaleTakesItemsAndPaysCoinsEveryTime(GameTestHelper helper) {
+        ServerPlayer player = StatPointsGameTests.loginWithCharacter(helper, "qa-shop-sale");
+        QuestBook.SampleShop shop = new QuestBook.SampleShop(helper, player);
+        give(player, Items.ROTTEN_FLESH, 130);
+        for (int sale = 1; sale <= 2; sale++) {
+            helper.assertTrue(shop.trade("sample_flesh"), "sale " + sale);
+            helper.assertValueEqual(count(player, Items.ROTTEN_FLESH), 130 - 64 * sale, "the flesh after a sale");
+            helper.assertValueEqual(count(player, GeneratedItems.SILVER_COIN.get()), sale, "the silver of a sale");
+            helper.assertValueEqual(count(player, GeneratedItems.COPPER_COIN.get()), 10 * sale, "the copper of a sale");
+        }
+        helper.assertFalse(shop.trade("sample_flesh"), "a sale of the 2 left");
+        helper.assertValueEqual(count(player, GeneratedItems.SILVER_COIN.get()), 2, "the silver after two sales");
+        CastGameTests.logout(player);
+        helper.succeed();
+    }
+
+    private static int count(ServerPlayer player, Item item) {
+        return player.getInventory().countItem(item);
+    }
+
+    private static void give(ServerPlayer player, Item item, int count) {
+        for (int left = count; left > 0; left -= item.getDefaultMaxStackSize()) {
+            player.getInventory().add(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
+        }
     }
 
     /** The structure tag the pipeline writes for a structure task's list holds the listed structures. */

@@ -665,10 +665,20 @@ Rules:
   in the largest coins, and a `limit` of 1 to 9 purchases, then never again. It is `optional: true` and has no tasks,
   rewards or `xp`; its `dependencies` lock the shop on another quest. The book holds one quest per purchase (`<id>`,
   `<id>_2`, ...), each a place further right and hidden until the one before it is bought, so keep those places and
-  ids free. A quest with `repeatable: true` (RLM-712) starts over once its rewards are claimed, without a limit (sell 64
+  ids free. Three more forms of a purchase (RLM-886): `limit: unlimited` is one quest that can be bought again and
+  again. A `price_factor` above 1 multiplies the price with each purchase (2 doubles it), rounded to whole copper, up
+  to a `price_cap` in copper; without a limit the cap is required, and the purchase at the cap is the one that repeats
+  (`price: 500`, `price_factor: 2`, `price_cap: 99000000`: 18 purchases from 5 silver up, then 99 platinum every
+  time; at most 24 quests in the book). `first_free: true` puts a free purchase before the paid ones, once per player,
+  which counts neither for the price nor towards the limit. A quest with `sell` is the other way round: it takes
+  `count` of an `item` and `pays` copper, handed out in the largest coins, again and again; it is `optional: true`, has
+  no tasks, rewards or `xp` either, and never takes a coin. Validation refuses a `buy` quest whose first price per
+  piece is not above what any `sell` quest pays for that item. FTB Quests keeps progress per team, so players who
+  share a team share a purchase's prices and limit; the pack turns teams of several players off (RLM-206). A quest with `repeatable: true` (RLM-712) starts over once its rewards are claimed, without a limit (sell 64
   Rotten Flesh for coins): every task is an `item` task with `consume: true`, it has a reward, and it says its `xp`
   itself (0 for none), as it pays it every time. It neither completes its chapter, nor is a final boss quest, nor
-  `buy`s, and no quest may depend on it: starting over takes its completion back. A final boss quest does not wait for
+  `buy`s or `sell`s, and no quest may depend on it, on a `sell` quest or on a purchase that only repeats: starting over
+  takes the completion back. A final boss quest does not wait for
   it either. `hide_until_dependencies_complete: true` hides any quest until the quests it waits for are done. A
   realm's signet that a quest gives as a reward also needs a renewable source: its recipe, a `buy` or repeatable quest,
   or a boss's drop at 100 % (the signet source check). A chapter's last quest says `completes_chapter: true`, which grants the chapter's

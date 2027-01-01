@@ -673,7 +673,7 @@ def test_validation_refuses_a_broken_tag_kill(repo: RepoPaths, change: Any, expe
 # ---- The QA mod's sample book ----
 
 
-def test_the_sample_book_shows_all_four_without_a_quest_of_ours(repo: RepoPaths) -> None:
+def test_the_sample_book_shows_them_all_without_a_quest_of_ours(repo: RepoPaths) -> None:
     files = generate(repo)
     assert not any(path.startswith((BOOK, f"{TAGS}/quest/")) for path in files)
     root = f"{QA_DATA}/realmforge_qa/sample_quest_book"
@@ -685,6 +685,18 @@ def test_the_sample_book_shows_all_four_without_a_quest_of_ours(repo: RepoPaths)
     assert trials["group"] == group["id"]
     assert [quest.get("can_repeat", False) for quest in trials["quests"]] == [True, False]
     assert trials["quests"][1]["tasks"][0]["entityTypeTag"] == "#minecraft:undead"
+    # The shop (RLM-886): a purchase without a limit, four of a rising price, a free and a paid one, and a sale.
+    shop = sample["chapters/sample_shop.json5"]
+    assert sorted((quest["x"], quest.get("can_repeat", False)) for quest in shop["quests"]) == [
+        (0, True),
+        (2, False),
+        (3, False),
+        (4, False),
+        (5, True),
+        (7, False),
+        (8, True),
+        (10, True),
+    ]
     structures = [
         task["structure"]
         for page in ("chapter_1", "sample_basics")

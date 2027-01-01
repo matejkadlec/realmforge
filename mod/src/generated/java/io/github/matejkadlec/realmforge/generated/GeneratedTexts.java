@@ -719,6 +719,9 @@ public final class GeneratedTexts {
     /** {@code quest.realmforge.purchase} from {@code content/texts/quest.yaml}: "Purchase %1$s of %2$s" */
     public static final String QUEST_PURCHASE = "quest.realmforge.purchase";
 
+    /** {@code quest.realmforge.purchase_free} from {@code content/texts/quest.yaml}: "The first one is free." */
+    public static final String QUEST_PURCHASE_FREE = "quest.realmforge.purchase_free";
+
     /** {@code quest.realmforge.room_boss} from {@code content/texts/quest.yaml}: "lair" */
     public static final String QUEST_ROOM_BOSS = "quest.realmforge.room_boss";
 
@@ -736,6 +739,9 @@ public final class GeneratedTexts {
 
     /** {@code quest.realmforge.room_treasure} from {@code content/texts/quest.yaml}: "treasury" */
     public static final String QUEST_ROOM_TREASURE = "quest.realmforge.room_treasure";
+
+    /** {@code quest.realmforge.sale} from {@code content/texts/quest.yaml}: "Takes %1$sx %2$s and pays %3$s." */
+    public static final String QUEST_SALE = "quest.realmforge.sale";
 
     /** {@code quest.realmforge.task_any_dungeon} from {@code content/texts/quest.yaml}: "Complete a dungeon" */
     public static final String QUEST_TASK_ANY_DUNGEON = "quest.realmforge.task_any_dungeon";

@@ -13,8 +13,9 @@ structure reached, is counted by our mod in a custom statistic of the task's own
 ``realmforge:realm/<id>``, and its character XP, which nobody writes: the pipeline computes it from the quest's
 ``level`` and ``type`` (``quest_xp``, RLM-189; ``xp`` replaces it) and adds it as a ``CommandReward`` that runs our
 operator command ``/realmforge xp quest``. A quest with ``buy`` is a purchase in the quest shop (Q1-4, RLM-424): the
-book holds one quest per allowed purchase, each taking the price in coins and giving the item (``book_quests``). A
-``repeatable`` quest (RLM-712) takes items and gives its rewards again and again, without a limit. A chapter's last
+book holds one quest per purchase at a price of its own, each taking that price in coins and giving the item, and a
+purchase without a limit is one quest that starts over (RLM-886, ``book_quests``). A quest with ``sell`` takes items for
+coins, again and again. A ``repeatable`` quest (RLM-712) takes items and gives its rewards again and again, without a limit. A chapter's last
 quest says ``completes_chapter: true`` and grants the chapter's advancement ``realmforge:chapter/<id>``, which raises
 the level cap (C2). Every advancement reward is per player and claims itself, so each member of an FTB Teams team gets
 it (architecture 16, RLM-73).
@@ -44,6 +45,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Iterable, Mapping
+from fractions import Fraction
 from typing import Annotated, Literal
 
 from pydantic import Field, PrivateAttr, StringConstraints, model_validator
@@ -755,8 +757,12 @@ QUEST_TYPE_FACTORS: dict[str, float] = {
     "dungeon": 2.0,
     "finale": 4.0,
 }
-# The most purchases a buy quest allows: each is a quest of its own in the book.
+# The most purchases a buy quest with a number as its limit allows: each is a quest of its own in the book.
 MAX_PURCHASES = 9
+# The limit of a buy quest that can be bought again and again.
+UNLIMITED = "unlimited"
+# The most quests a purchase without a limit becomes in the book while its price rises to the cap, the free one included.
+MAX_PRICE_CHAIN = 24
 # How far apart the purchases of a buy quest stand, to the right of the first, in FTB Quests' grid units.
 PURCHASE_SPACING = 1.0
 
@@ -771,8 +777,9 @@ def quest_xp(kill_xp: CurveDef, level: int, quest_type: str) -> int:
 
 class BuyDef(StrictModel):
     """Makes the quest a purchase in the quest shop (Q1-4, RLM-424; realm portal design, "Realm signets"): its task
-    takes coins and its reward is an item. The pipeline writes one quest per allowed purchase, each opening with the
-    one before it, since FTB Quests has no repeat limit of its own; after the last, the shop is closed for good."""
+    takes coins and its reward is an item. FTB Quests has no repeat limit and no price that changes, so the pipeline
+    writes one quest per purchase, each opening with the one before it; the last of a purchase without a limit starts
+    over each time it is bought (RLM-886)."""
 
     item: ResourceId = Field(description="What is bought, e.g. realmforge:undervault_signet.")
     count: int = Field(default=1, ge=1, le=_MAX_REWARD_COUNT, description="How many a purchase gives.")
@@ -780,15 +787,99 @@ class BuyDef(StrictModel):
         ge=1,
         le=_INT_MAX,
         description=(
-            "What a purchase costs, in the smallest coin (copper), the same every time: 50 is 50 Copper Coins, 250 "
-            "is 2 Silver Coins and 50 Copper Coins. The quest takes the coins."
+            "What the first purchase costs, in the smallest coin (copper), and every other one without a "
+            "price_factor: 50 is 50 Copper Coins, 250 is 2 Silver Coins and 50 Copper Coins. The quest takes the coins."
         ),
     )
-    limit: int = Field(
-        default=1,
+    price_factor: float = Field(
+        default=1.0,
         ge=1,
-        le=MAX_PURCHASES,
-        description="How often it can be bought, then never again: 3 for a realm's lost signet.",
+        allow_inf_nan=False,
+        description=(
+            "What each purchase multiplies the price by, rounded to whole copper: 2 doubles it every time. 1, the "
+            "default, keeps the price."
+        ),
+    )
+    price_cap: int | None = Field(
+        default=None,
+        ge=1,
+        le=_INT_MAX,
+        description=(
+            "The most a rising price becomes, in copper. Required for a rising price without a limit: the purchase at "
+            "the cap is the one that repeats."
+        ),
+    )
+    limit: Annotated[int, Field(ge=1, le=MAX_PURCHASES)] | Literal["unlimited"] = Field(
+        default=1,
+        description=(
+            "How often it can be bought, then never again: 3 for a realm's lost signet; or unlimited. A free first "
+            "purchase does not count."
+        ),
+    )
+    first_free: bool = Field(
+        default=False,
+        description=(
+            "The first purchase costs nothing, once per player; the ones after it follow price, price_factor and "
+            "limit as if they were the first."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _prices_add_up(self) -> BuyDef:
+        if self.price_cap is not None:
+            if self.price_factor == 1:
+                raise ValueError(
+                    "price_cap limits a rising price: give a price_factor above 1, or no price_cap"
+                )
+            if self.price_cap < self.price:
+                raise ValueError(f"price_cap {self.price_cap} is below the price {self.price}")
+        elif self.limit == UNLIMITED and self.price_factor > 1:
+            raise ValueError(
+                "a price that rises without a limit needs a price_cap: the purchase at the cap is the one that repeats"
+            )
+        if self.limit == UNLIMITED and self.quest_count() > MAX_PRICE_CHAIN:
+            raise ValueError(
+                f"the price needs more than {MAX_PRICE_CHAIN} quests in the book to reach its price_cap, one per "
+                "purchase (a free first one included): raise the price_factor or the price, or lower the price_cap"
+            )
+        if self.prices()[-1] > _INT_MAX:
+            raise ValueError(f"the last purchase would cost more than {_INT_MAX} copper: give a price_cap")
+        return self
+
+    def prices(self) -> list[int]:
+        """What each purchase costs, in copper, without the free one: ``price * price_factor^(n - 1)``, at most
+        ``price_cap``, to the nearest whole copper, halves up. Without a limit the last price is the one that repeats:
+        the cap, or the price that never changes. A chain that never gets there stops one past what the book may hold,
+        which validation refuses."""
+        if self.limit == UNLIMITED:
+            prices = [self._price(1)]
+            while (
+                self.price_cap is not None and prices[-1] < self.price_cap and len(prices) <= MAX_PRICE_CHAIN
+            ):
+                prices.append(self._price(len(prices) + 1))
+            return prices
+        return [self._price(number) for number in range(1, self.limit + 1)]
+
+    def _price(self, number: int) -> int:
+        # The factor as it is written (1.1), not as the float next to it, so a price never misses by a copper.
+        exact = self.price * Fraction(str(self.price_factor)) ** (number - 1)
+        price = int(exact + Fraction(1, 2))
+        return price if self.price_cap is None else min(price, self.price_cap)
+
+    def quest_count(self) -> int:
+        """How many quests it becomes in the book, the free purchase included."""
+        return len(self.prices()) + self.first_free
+
+
+class SellDef(StrictModel):
+    """Makes the quest a sale in the quest shop (RLM-886): it takes items and pays coins, as often as the player likes."""
+
+    item: ResourceId = Field(description="What the player sells, e.g. minecraft:rotten_flesh. Never a coin.")
+    count: int = Field(default=1, ge=1, le=_INT_MAX, description="How many a sale takes.")
+    pays: int = Field(
+        ge=1,
+        le=_INT_MAX,
+        description="What a sale pays, in the smallest coin (copper), handed out in the largest coins.",
     )
 
 
@@ -910,9 +1001,16 @@ class QuestDef(StrictModel):
             "a quest has no tasks, rewards or XP of its own and is optional."
         ),
     )
+    sell: SellDef | None = Field(
+        default=None,
+        description=(
+            "Makes the quest a sale in the quest shop: it takes items and pays coins, without a limit. Such a quest "
+            "has no tasks, rewards or XP of its own, is optional and does not buy anything."
+        ),
+    )
     tasks: list[TaskDef] = Field(
         default_factory=list,
-        description="Every task must be done to complete the quest. At least one, unless the quest buys something.",
+        description="Every task must be done to complete the quest. At least one, unless the quest buys or sells something.",
     )
     rewards: list[RewardDef] = Field(
         default_factory=list,
@@ -942,19 +1040,22 @@ class QuestDef(StrictModel):
             raise ValueError(
                 f"the reward key {XP_REWARD_KEY!r} is taken: it is the key of the quest's computed character XP"
             )
-        if self.buy is None:
+        if self.buy is not None and self.sell is not None:
+            raise ValueError("a quest buys or sells, never both: write two quests")
+        if self.buy is None and self.sell is None:
             if not self.tasks:
                 raise ValueError("a quest needs at least one task")
         else:
+            trades = "buys" if self.buy is not None else "sells"
             if self.tasks or self.rewards or self.xp is not None:
                 raise ValueError(
-                    "a quest that buys something has no tasks, rewards or xp of its own: the price is its task and "
-                    "the item its reward"
+                    f"a quest that {trades} something has no tasks, rewards or xp of its own: what it takes is its "
+                    "task and what it gives its reward"
                 )
             if not self.optional or self.completes_chapter or self.requires_mandatory:
                 raise ValueError(
-                    "a quest that buys something is optional (optional: true), and neither completes its chapter "
-                    "nor is a final boss quest: a purchase never counts towards the story"
+                    f"a quest that {trades} something is optional (optional: true), and neither completes its chapter "
+                    "nor is a final boss quest: a trade never counts towards the story"
                 )
         if self.repeatable:
             self._check_repeatable()
@@ -1033,10 +1134,10 @@ class QuestDef(StrictModel):
     def _check_repeatable(self) -> None:
         """FTB Quests starts a repeatable quest over when a player has claimed its last reward: it resets the tasks'
         progress and takes the quest's completion back (``Quest#resetProgressIfRepeatable``, 26.1.2.9)."""
-        if self.completes_chapter or self.requires_mandatory or self.buy is not None:
+        if self.completes_chapter or self.requires_mandatory or self.buy is not None or self.sell is not None:
             raise ValueError(
-                "a repeatable quest neither completes its chapter nor is a final boss quest nor buys something (buy "
-                "has its own limit): it is never done for good"
+                "a repeatable quest neither completes its chapter nor is a final boss quest nor buys or sells "
+                "something (buy has its own limit, and sell repeats by itself): it is never done for good"
             )
         for i, task in enumerate(self.tasks):
             if not isinstance(task, ItemTaskDef) or not task.consume:
@@ -1063,6 +1164,24 @@ class QuestDef(StrictModel):
     def purchase(self) -> int:
         """Which purchase of a buy quest this book quest is, from 1; 0 for a quest as written (``book_quests``)."""
         return self._purchase
+
+    @property
+    def free(self) -> bool:
+        """Whether this book quest is a buy quest's free first purchase (``first_free``)."""
+        return self.buy is not None and self.buy.first_free and self._purchase == 1
+
+    @property
+    def paid_purchase(self) -> int:
+        """Which paid purchase of a buy quest this book quest is, from 1, as ``limit`` counts them."""
+        return self._purchase - (1 if self.buy is not None and self.buy.first_free else 0)
+
+    @property
+    def starts_over(self) -> bool:
+        """Whether the quest under its own id in the book is never done for good, so no quest can wait for it: a
+        repeatable quest, a sale, or a purchase without a limit whose first price is the one that repeats."""
+        if self.buy is not None:
+            return self.buy.limit == UNLIMITED and self.buy.quest_count() == 1
+        return self.repeatable or self.sell is not None
 
     @property
     def guide(self) -> bool:
@@ -1096,7 +1215,9 @@ def purchase_id(quest_id: str, number: int) -> str:
 
 def purchase_ids(quest: QuestDef) -> list[str]:
     """The ids of the quests a buy quest becomes in the book; empty for any other quest."""
-    return [] if quest.buy is None else [purchase_id(quest.id, n) for n in range(1, quest.buy.limit + 1)]
+    if quest.buy is None:
+        return []
+    return [purchase_id(quest.id, number) for number in range(1, quest.buy.quest_count() + 1)]
 
 
 def book_quests(
@@ -1104,44 +1225,77 @@ def book_quests(
 ) -> list[QuestDef]:
     """The quests as the quest book holds them, which the generator writes and the checks of ids and places read:
 
-    - a buy quest becomes one quest per allowed purchase (``purchase_ids``): each takes the price in the largest coins
-      of ``coins`` (item id and value, smallest first) and gives the item; the first keeps the quest's dependencies
-      and place, each later one depends on the purchase before it, stands ``PURCHASE_SPACING`` further right and is
-      hidden until that one is bought. They give no XP;
+    - a buy quest becomes one quest per purchase (``purchase_ids``): each takes its price (``BuyDef.prices``) in the
+      largest coins of ``coins`` (item id and value, smallest first) and gives the item; the first keeps the quest's
+      dependencies and place, each later one depends on the purchase before it, stands ``PURCHASE_SPACING`` further
+      right and is hidden until that one is bought. A free first purchase has a checkmark in place of the coins, and the
+      last purchase without a limit is repeatable. They give no XP;
+    - a sell quest becomes a repeatable quest that takes its items and gives the coins, largest first, and no XP;
     - any other quest gets its character XP as a reward, after its own rewards: its ``xp``, or ``quest_xp`` of its
       level and type on the curve ``kill_xp`` (none without a level, an ``xp`` of 0, or the curve).
     """
     book: list[QuestDef] = []
     for quest in quests:
-        if quest.buy is None:
+        if quest.buy is not None:
+            book += _purchases(quest, quest.buy, coins)
+        elif quest.sell is not None:
+            book.append(_sale(quest, quest.sell, coins))
+        else:
             book.append(_with_xp(quest, kill_xp))
-            continue
-        counts = split(quest.buy.price, [value for _, value in coins])
-        tasks = [
-            ItemTaskDef(type="item", item=coins[index][0], count=counts[index], consume=True)
-            for index in range(len(coins) - 1, -1, -1)
-            if counts[index] > 0
-        ]
-        reward = ItemRewardDef(type="item", item=quest.buy.item, count=quest.buy.count)
-        for number in range(1, quest.buy.limit + 1):
-            later = number > 1
-            copy = quest.model_copy(
-                update={
-                    "id": purchase_id(quest.id, number),
-                    "tasks": tasks,
-                    "rewards": [reward],
-                    "dependencies": [purchase_id(quest.id, number - 1)]
-                    if later
-                    else list(quest.dependencies),
-                    "position": PositionDef(
-                        x=quest.position.x + (number - 1) * PURCHASE_SPACING, y=quest.position.y
-                    ),
-                    "hide_until_dependencies_complete": later or quest.hide_until_dependencies_complete,
-                }
-            )
-            copy._purchase = number
-            book.append(copy)
     return book
+
+
+def _in_coins(amount: int, coins: list[tuple[str, int]]) -> list[tuple[str, int]]:
+    """The coins that make up ``amount``, largest first: item id and count."""
+    counts = split(amount, [value for _, value in coins])
+    return [
+        (item, count) for (item, _), count in reversed(list(zip(coins, counts, strict=True))) if count > 0
+    ]
+
+
+def _purchases(quest: QuestDef, buy: BuyDef, coins: list[tuple[str, int]]) -> list[QuestDef]:
+    reward = ItemRewardDef(type="item", item=buy.item, count=buy.count)
+    payments: list[list[TaskDef]] = [
+        [
+            ItemTaskDef(type="item", item=item, count=count, consume=True)
+            for item, count in _in_coins(price, coins)
+        ]
+        for price in buy.prices()
+    ]
+    if buy.first_free:
+        payments.insert(0, [CheckmarkTaskDef(type="checkmark")])
+    purchases: list[QuestDef] = []
+    for number, tasks in enumerate(payments, start=1):
+        later = number > 1
+        copy = quest.model_copy(
+            update={
+                "id": purchase_id(quest.id, number),
+                "tasks": tasks,
+                "rewards": [reward],
+                "dependencies": [purchase_id(quest.id, number - 1)] if later else list(quest.dependencies),
+                "position": PositionDef(
+                    x=quest.position.x + (number - 1) * PURCHASE_SPACING, y=quest.position.y
+                ),
+                "hide_until_dependencies_complete": later or quest.hide_until_dependencies_complete,
+                "repeatable": buy.limit == UNLIMITED and number == len(payments),
+            }
+        )
+        copy._purchase = number
+        purchases.append(copy)
+    return purchases
+
+
+def _sale(quest: QuestDef, sell: SellDef, coins: list[tuple[str, int]]) -> QuestDef:
+    return quest.model_copy(
+        update={
+            "tasks": [ItemTaskDef(type="item", item=sell.item, count=sell.count, consume=True)],
+            "rewards": [
+                ItemRewardDef(type="item", item=item, count=count)
+                for item, count in _in_coins(sell.pays, coins)
+            ],
+            "repeatable": True,
+        }
+    )
 
 
 def with_guides(quests: Iterable[QuestDef], guides: Mapping[str, str]) -> list[QuestDef]:

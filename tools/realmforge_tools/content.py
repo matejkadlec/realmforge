@@ -262,18 +262,21 @@ class Content:
     # What validation warns about without failing (``validate.load_and_validate``, RLM-627), sorted.
     warnings: tuple[Problem, ...] = ()
 
-    def book_quests(self) -> list[QuestDef]:
-        """The quests as the quest book holds them (``schema.quest.book_quests``): a buy quest as one quest per
-        purchase, paid in our coins, and every other quest with its computed character XP as a reward; and a chapter's
-        first quests wait for its guides (``quest_guides``)."""
-        coins = [
+    def coins(self) -> list[tuple[str, int]]:
+        """Our coins, smallest first: item id and value."""
+        return [
             (f"{MOD_ID}:{coin.id}", coin.coin.value)
             for coin in coin_chain(entry.model for entry in self.items)
             if coin.coin is not None
         ]
+
+    def book_quests(self) -> list[QuestDef]:
+        """The quests as the quest book holds them (``schema.quest.book_quests``): a buy quest as one quest per
+        purchase, paid in our coins, a sell quest as a repeatable one that pays them, and every other quest with its
+        computed character XP as a reward; and a chapter's first quests wait for its guides (``quest_guides``)."""
         kill_xp = next((entry.model for entry in self.curves if entry.model.id == KILL_XP), None)
         return with_guides(
-            book_quests([entry.model for entry in self.quests], coins, kill_xp), self.quest_guides()
+            book_quests([entry.model for entry in self.quests], self.coins(), kill_xp), self.quest_guides()
         )
 
     def quest_guides(self) -> dict[str, str]:
