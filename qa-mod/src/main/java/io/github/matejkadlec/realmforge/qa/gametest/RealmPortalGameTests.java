@@ -685,6 +685,39 @@ public final class RealmPortalGameTests {
     }
 
     /**
+     * No trip ends in a cave under the floor (RLM-894): ten trips whose scaled positions lie in the middle of a cave
+     * entrance, where the cave's ground is the nearest spot, all build their frame at the realm's arrival heights, on
+     * the floor near the entrance.
+     */
+    @QaGameTest(timeoutTicks = 400)
+    public static void tripsOverCaveEntrancesBuildTheirFramesOnTheFloor(GameTestHelper helper) {
+        RealmExpectation stone = RealmGameTests.stone();
+        ServerLevel level = helper.getLevel();
+        ServerLevel realm = RealmGameTests.realm(helper, stone);
+        int scale = scale(realm);
+        List<BlockPos> entrances = RealmCaveGameTests
+                .entrancesNear(RealmCaveGameTests.density(realm), new BlockPos(4_000, 0, 4_000), 600).limit(10).toList();
+        helper.assertValueEqual(entrances.size(), 10, "cave entrances within 600 blocks of 4,000 4,000");
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-portal-caves");
+        try {
+            RealmGameTests.unlock(helper, player, stone);
+            for (BlockPos entrance : entrances) {
+                PortalFrame.Frame start = litOverworldFrame(level, entrance.getX() * scale + 1,
+                        entrance.getZ() * scale + 1, stone);
+                travel(helper, player, level, start.at(1, 1));
+                PortalFrame.Frame built = realmPortalNear(helper, realm, entrance.atY(REALM_FLOOR));
+                helper.assertTrue(built.sealstone().getY() >= 46 && built.sealstone().getY() <= 90,
+                        "the frame built near the entrance at " + entrance + " stands on the floor: " + built.sealstone());
+                assertArrivedAt(helper, player, built);
+                player.teleportTo(level, start.at(1, 1).getX(), 100, start.at(1, 1).getZ(), Set.of(), 0.0F, 0.0F, true);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    /**
      * The worst rounding: an Overworld portal centred at the last block of its cell (x 7 at 1:8) aims at the cell's realm
      * x, and the only free spot in the realm lies the realm's build radius (15 blocks at 1:8) towards negative x. The
      * trip builds the return portal there, and the way back still arrives at the Overworld portal it came from (realm
