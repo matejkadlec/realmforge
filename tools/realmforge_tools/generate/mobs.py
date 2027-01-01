@@ -48,6 +48,7 @@ from realmforge_tools.schema.mob import (
     mob_textures,
     tags_of,
 )
+from realmforge_tools.schema.spell import SpellDef, target_reach
 
 GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
@@ -890,15 +891,26 @@ def _slime_spec(mob: MobDef) -> str:
     )
 
 
-def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
+def _abilities(mob: MobDef, spells: dict[str, SpellDef]) -> list[tuple[str, float, float, int]]:
+    """A melee mob's abilities (RLM-931): the spell's id, the least and the most distance to its target in blocks (the
+    spell's reach unless the YAML names it) and the ability's own cooldown in ticks."""
+    found = []
+    for ability in melee_of(mob).abilities:
+        longest = ability.max_range if ability.max_range is not None else target_reach(spells[ability.spell])
+        assert longest is not None, f"{ability.spell} has no reach"  # validate.py refuses it
+        found.append((ability.spell, ability.min_range, longest, seconds_to_ticks(ability.cooldown_seconds)))
+    return found
+
+
+def _spell_constant(spell: str) -> str:
+    return f"GeneratedSpells.{constant_name(spell.split(':', 1)[1])}"
+
+
+def _spec(mob: MobDef, hands: tuple[float, float], spells_by_id: dict[str, SpellDef]) -> str:
     if mob.archetype == SLIME:
         return _slime_spec(mob)
     caster = mob.caster
-    spells = (
-        ", ".join(f"GeneratedSpells.{constant_name(spell.split(':', 1)[1])}" for spell in caster.spells)
-        if caster is not None
-        else ""
-    )
+    spells = ", ".join(_spell_constant(spell) for spell in caster.spells) if caster is not None else ""
     kiting = (
         f"Optional.of(new KiteRules({_double(caster.kiting.step_blocks)}, "
         f"{_double(percent_to_fraction(caster.kiting.speed_percent))}))"
@@ -908,6 +920,10 @@ def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
     sounds = mob.sounds
     step = None if sounds.step == "silent" else sounds.step
     melee = melee_of(mob)
+    abilities = ", ".join(
+        f"new CustomMobSpec.Ability({_spell_constant(spell)}, {_double(shortest)}, {_double(longest)}, {cooldown})"
+        for spell, shortest, longest, cooldown in _abilities(mob, spells_by_id)
+    )
     variants = ", ".join(
         f"new CustomMobSpec.Variant({string_literal(variant.id)}, {variant.weight})"
         for variant in mob.variants
@@ -922,7 +938,8 @@ def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
         f"                    {_id(sounds.attack)}),\n"
         f"            {_id(mob.death_particles)},\n"
         f"            new CustomMobSpec.Melee({seconds_to_ticks(melee.attack_interval_seconds)}, "
-        f"{_double(melee.knock_up_blocks)}),\n"
+        f"{_double(melee.knock_up_blocks)},\n"
+        f"                    List.of({abilities})),\n"
         f"            {_ranged(mob)},\n"
         f"            List.of({spells}), {kiting},\n"
         f"            List.of({variants}), {_enrage(mob)},\n"
@@ -999,12 +1016,17 @@ def _builder(mob: MobDef) -> str:
     return f".clientTrackingRange({BOSS_TRACKING_RANGE if mob.archetype == BOSS else CLIENT_TRACKING_RANGE})"
 
 
+def _spells(content: Content) -> dict[str, SpellDef]:
+    return {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
+
+
 def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
     mobs = [entry.model for entry in content.mobs]
+    spells = _spells(content)
     fields = "".join(
         f"    /** {{@code {mob_id(entry.model.id)}}} from {{@code {entry.source}}}: {_comment(entry.model)}. */\n"
         f"    private static final {_spec_class(entry.model)} {constant_name(entry.model.id)}_SPEC = "
-        f"{_spec(entry.model, hands[entry.model.id])};\n"
+        f"{_spec(entry.model, hands[entry.model.id], spells)};\n"
         "\n"
         f"    public static final DeferredHolder<EntityType<?>, EntityType<{_entity_class(entry.model)}>> "
         f"{constant_name(entry.model.id)} =\n"
@@ -1104,12 +1126,16 @@ def _string(value: str | None) -> str:
     return string_literal(value if value is not None else "")
 
 
-def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
+def _expectation(mob: MobDef, hands: tuple[float, float], spells_by_id: dict[str, SpellDef]) -> str:
     values = mob.attributes
     caster = mob.caster
     spells = ", ".join(string_literal(spell) for spell in (caster.spells if caster is not None else []))
     kiting = caster.kiting if caster is not None else None
     melee = melee_of(mob)
+    abilities = ", ".join(
+        f"new AbilityExpectation({string_literal(spell)}, {_double(shortest)}, {_double(longest)}, {cooldown})"
+        for spell, shortest, longest, cooldown in _abilities(mob, spells_by_id)
+    )
     sounds = mob.sounds
     variants = ",\n".join(
         f"                            new VariantExpectation({string_literal(variant.id)}, {variant.weight}, "
@@ -1131,6 +1157,7 @@ def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
         f"                    {string_literal(idle_of(mob))},\n"
         f"                    {seconds_to_ticks(melee.attack_interval_seconds)}, {_double(melee.knock_up_blocks)}, "
         f"{_double(mob.ranged.reach_blocks if mob.ranged else 0)},\n"
+        f"                    List.of({abilities}),\n"
         f"                    List.of({spells}),\n"
         f"                    {_double(kiting.step_blocks if kiting else 0)}, "
         f"{_double(percent_to_fraction(kiting.speed_percent) if kiting else 0)},\n"
@@ -1171,8 +1198,9 @@ def _slime_expectation(mob: MobDef) -> str:
 
 
 def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
+    spells = _spells(content)
     rows = [
-        _expectation(entry.model, hands[entry.model.id])
+        _expectation(entry.model, hands[entry.model.id], spells)
         for entry in content.mobs
         if entry.model.archetype != SLIME
     ]
@@ -1203,6 +1231,13 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "    }\n"
         "\n"
         "    /**\n"
+        "     * One ability of a melee mob (RLM-931): its spell, how far away its target is at least and at most, in blocks\n"
+        "     * across the ground, and its own cooldown beside the spell's.\n"
+        "     */\n"
+        "    public record AbilityExpectation(String spell, double minRange, double maxRange, int cooldownTicks) {\n"
+        "    }\n"
+        "\n"
+        "    /**\n"
         "     * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its\n"
         "     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), and the\n"
         "     * effect it gives itself once below a share of its health (RLM-754).\n"
@@ -1210,7 +1245,7 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "    public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,\n"
         "            double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,\n"
         "            double knockbackResistance, String idle, int attackIntervalTicks, double knockUpBlocks,\n"
-        "            double rangedReachBlocks, List<String> spells, double kitingStepBlocks, double kitingSpeed, String ambientSound,\n"
+        "            double rangedReachBlocks, List<AbilityExpectation> abilities, List<String> spells, double kitingStepBlocks, double kitingSpeed, String ambientSound,\n"
         "            String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,\n"
         "            String deathParticles,\n"
         "            List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,\n"

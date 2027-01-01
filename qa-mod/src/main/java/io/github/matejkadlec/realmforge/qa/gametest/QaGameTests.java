@@ -108,6 +108,7 @@ public final class QaGameTests {
             InstantAnimationGameTests.class,
             InventorySortingGameTests.class,
             InCombatGameTests.class,
+            MeleeAbilityGameTests.class,
             MeleeWeaponGameTests.class,
             DungeonPortalGameTests.class,
             DungeonRoomGameTests.class,

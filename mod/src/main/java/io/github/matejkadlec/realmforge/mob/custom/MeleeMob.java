@@ -5,7 +5,13 @@ import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.constant.DefaultAnimations;
 import io.github.matejkadlec.realmforge.mob.ai.KnockUp;
+import io.github.matejkadlec.realmforge.spell.CastEndedEvent;
+import io.github.matejkadlec.realmforge.spell.Spell;
+import io.github.matejkadlec.realmforge.spell.Spells;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -22,10 +28,23 @@ import net.minecraft.world.phys.Vec3;
  * a stone golem raises and drops its arms slower than that (Matěj's playtest, 2026-10-24). With
  * {@code knock_up_blocks}, each hit throws its target that high on top of vanilla's push back (less the target's
  * knockback resistance).
+ *
+ * <p><b>Abilities</b> ({@code melee.abilities}, RLM-931): between its hits it casts spells, as a boss does. Every few
+ * ticks, with a target it sees, it casts the first one that is off its cooldowns and whose range window its target
+ * stands in, measured across the ground ({@link MobAbilities}). While a cast runs it stands, faces what it aims at
+ * ({@link CastHoldGoal}) and hits nothing, and its next hit comes one attack interval after the cast's end at the
+ * earliest. A stun ends the cast, and a stunned mob's AI does not run, so it casts nothing. A boss ({@code
+ * boss/BossMob}) is a melee mob without these: its abilities are its phases'.
  */
 public class MeleeMob extends CustomMob {
     private static final String ATTACK_CONTROLLER = "Attack";
     private static final String SWING = "swing";
+
+    /** When each ability may be cast again, in game time; its own cooldown, beside the spell's. */
+    private final Map<ResourceKey<Spell>, Long> abilityReady = new HashMap<>();
+    private int castDelay;
+    /** The game time of its first hit after its last ability at the earliest. */
+    private long hitsAgain;
 
     public MeleeMob(EntityType<? extends MeleeMob> type, Level level, CustomMobSpec spec) {
         super(type, level, spec);
@@ -33,7 +52,60 @@ public class MeleeMob extends CustomMob {
 
     @Override
     protected void addFightGoals() {
+        if (hasAbilities()) {
+            goalSelector.addGoal(1, new CastHoldGoal(this));
+        }
         goalSelector.addGoal(2, new PacedMeleeAttackGoal(this, spec().melee().attackIntervalTicks()));
+    }
+
+    private boolean hasAbilities() {
+        return !spec().melee().abilities().isEmpty();
+    }
+
+    /** Whether its abilities let it hit in melee now: none is being cast, and the last one ended an interval ago. */
+    boolean mayHit() {
+        return !hasAbilities() || Spells.currentCast(this).isEmpty() && level().getGameTime() >= hitsAgain;
+    }
+
+    /** {@code CastEndedEvent}: a melee mob's ability ended, finished or not (registered by {@code MobFeature}). */
+    public static void onCastEnded(CastEndedEvent event) {
+        if (event.getCaster() instanceof MeleeMob mob && mob.hasAbilities()) {
+            mob.holdHits();
+        }
+    }
+
+    /** Its next hit comes one attack interval from now at the earliest. */
+    private void holdHits() {
+        hitsAgain = level().getGameTime() + spec().melee().attackIntervalTicks();
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        LivingEntity target = getTarget();
+        if (!hasAbilities() || target == null || !target.isAlive() || Spells.currentCast(this).isPresent()
+                || --castDelay > 0) {
+            return;
+        }
+        castDelay = MobAbilities.CAST_INTERVAL;
+        if (getSensing().hasLineOfSight(target)) {
+            castAbility(level.getGameTime(), target);
+        }
+    }
+
+    /** Casts the first ability that is ready, whose range window holds {@code target} and that the engine lets it cast. */
+    private void castAbility(long now, LivingEntity target) {
+        double distance = target.position().subtract(position()).horizontalDistance();
+        for (CustomMobSpec.Ability ability : spec().melee().abilities()) {
+            if (abilityReady.getOrDefault(ability.spell(), 0L) <= now && distance >= ability.minRange()
+                    && distance <= ability.maxRange() && MobAbilities.cast(this, ability.spell(), target)) {
+                abilityReady.put(ability.spell(), now + ability.cooldownTicks());
+                getNavigation().stop();
+                // An instant spell is over at once, without a CastEndedEvent.
+                holdHits();
+                return;
+            }
+        }
     }
 
     @Override

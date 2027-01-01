@@ -24,6 +24,13 @@ public final class GeneratedMobExpectations {
     }
 
     /**
+     * One ability of a melee mob (RLM-931): its spell, how far away its target is at least and at most, in blocks
+     * across the ground, and its own cooldown beside the spell's.
+     */
+    public record AbilityExpectation(String spell, double minRange, double maxRange, int cooldownTicks) {
+    }
+
+    /**
      * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its
      * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), and the
      * effect it gives itself once below a share of its health (RLM-754).
@@ -31,7 +38,7 @@ public final class GeneratedMobExpectations {
     public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,
             double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,
             double knockbackResistance, String idle, int attackIntervalTicks, double knockUpBlocks,
-            double rangedReachBlocks, List<String> spells, double kitingStepBlocks, double kitingSpeed, String ambientSound,
+            double rangedReachBlocks, List<AbilityExpectation> abilities, List<String> spells, double kitingStepBlocks, double kitingSpeed, String ambientSound,
             String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,
             String deathParticles,
             List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,
@@ -61,6 +68,7 @@ public final class GeneratedMobExpectations {
                     "guard",
                     40, 0.6, 0.0,
                     List.of(),
+                    List.of(),
                     0.0, 0.0,
                     "realmforge:entity.astone.ambient", "realmforge:entity.astone.hurt", "realmforge:entity.astone.death",
                     "realmforge:entity.astone.step", false, "realmforge:entity.astone.attack",
@@ -82,6 +90,7 @@ public final class GeneratedMobExpectations {
                     0.25, 24.0, 0.0,
                     "stroll",
                     20, 0.0, 0.0,
+                    List.of(),
                     List.of("realmforge:stone_ward", "realmforge:stoneform"),
                     2.0, 1.5,
                     "realmforge:entity.hewn_chanter.ambient", "realmforge:entity.hewn_chanter.hurt", "realmforge:entity.hewn_chanter.death",
@@ -104,6 +113,7 @@ public final class GeneratedMobExpectations {
                     0.27, 20.0, 0.6,
                     "stroll",
                     25, 0.5, 0.0,
+                    List.of(),
                     List.of(),
                     0.0, 0.0,
                     "realmforge:entity.hewn_sentinel.ambient", "realmforge:entity.hewn_sentinel.hurt", "realmforge:entity.hewn_sentinel.death",
@@ -134,6 +144,7 @@ public final class GeneratedMobExpectations {
                     "guard",
                     20, 0.0, 12.0,
                     List.of(),
+                    List.of(),
                     0.0, 0.0,
                     "realmforge:entity.illusioner.ambient", "realmforge:entity.illusioner.hurt", "realmforge:entity.illusioner.death",
                     "", false, "",
@@ -153,6 +164,7 @@ public final class GeneratedMobExpectations {
                     0.3, 24.0, 0.5,
                     "stroll",
                     20, 0.0, 0.0,
+                    List.of(),
                     List.of("realmforge:illusioner_bolt"),
                     0.0, 0.0,
                     "realmforge:entity.illusioner.ambient", "realmforge:entity.illusioner.hurt", "realmforge:entity.illusioner.death",
@@ -165,6 +177,27 @@ public final class GeneratedMobExpectations {
                     0.7578, 1.9375,
                     "", 0.0, 0),
             new MobExpectation(
+                    "realmforge:test_brawler",
+                    "entity.realmforge.test_brawler",
+                    "melee",
+                    1.2F, 2.6F,
+                    100.0, 3.0, 0.0,
+                    0.25, 16.0, 0.0,
+                    "stroll",
+                    30, 0.0, 0.0,
+                    List.of(new AbilityExpectation("realmforge:test_stomp", 0.0, 3.0, 0)),
+                    List.of(),
+                    0.0, 0.0,
+                    "", "", "",
+                    "", false, "",
+                    "",
+                    List.of(),
+                    "realmforge:entities/test_brawler",
+                    List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
+                    List.of(),
+                    1.299, 2.625,
+                    "", 0.0, 0),
+            new MobExpectation(
                     "realmforge:test_oracle",
                     "entity.realmforge.test_oracle",
                     "boss",
@@ -173,6 +206,7 @@ public final class GeneratedMobExpectations {
                     0.25, 32.0, 1.0,
                     "guard",
                     20, 0.0, 10.0,
+                    List.of(),
                     List.of(),
                     0.0, 0.0,
                     "", "", "",
@@ -194,6 +228,7 @@ public final class GeneratedMobExpectations {
                     "guard",
                     30, 0.0, 0.0,
                     List.of(),
+                    List.of(),
                     0.0, 0.0,
                     "", "", "",
                     "", false, "",
@@ -213,6 +248,7 @@ public final class GeneratedMobExpectations {
                     0.25, 32.0, 1.0,
                     "stroll",
                     20, 0.0, 0.0,
+                    List.of(),
                     List.of("realmforge:test_npc_bolt"),
                     0.0, 0.0,
                     "", "", "realmforge:entity.hewn_sentinel.death",

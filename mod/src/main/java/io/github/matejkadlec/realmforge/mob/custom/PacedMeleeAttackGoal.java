@@ -3,7 +3,6 @@ package io.github.matejkadlec.realmforge.mob.custom;
 import io.github.matejkadlec.realmforge.effect.AttackPace;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 
 /**
@@ -16,14 +15,18 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
  * interval of 25 or 30 ticks came out as 40 (RLM-921). This goal goes on while its target is in reach and in sight.
  *
  * <p>An effect that gives attack speed (Rallied) shortens the interval ({@link AttackPace}, RLM-827).
+ *
+ * <p>A mob with abilities hits nothing while it casts one, nor within an interval after it ({@link MeleeMob#mayHit}).
  */
 final class PacedMeleeAttackGoal extends MeleeAttackGoal {
+    private final MeleeMob melee;
     private final int intervalTicks;
     /** The game time of its next hit at the earliest. */
     private long nextAttack;
 
-    PacedMeleeAttackGoal(PathfinderMob mob, int intervalTicks) {
+    PacedMeleeAttackGoal(MeleeMob mob, int intervalTicks) {
         super(mob, 1.0, false);
+        melee = mob;
         this.intervalTicks = intervalTicks;
     }
 
@@ -47,7 +50,7 @@ final class PacedMeleeAttackGoal extends MeleeAttackGoal {
 
     @Override
     protected boolean isTimeToAttack() {
-        return mob.level().getGameTime() >= nextAttack;
+        return mob.level().getGameTime() >= nextAttack && melee.mayHit();
     }
 
     @Override

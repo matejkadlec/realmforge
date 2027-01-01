@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Melee abilities test (RLM-931): the test brawler stamps the ground round itself after a 1 s cast. Not gameplay
+# content; the GameTests in the QA mod check when it casts it.
+id: test_stomp
+name: {en_us: Test Stomp}
+description: {en_us: "Stamps the ground, dealing {damage} damage to every enemy within {radius} blocks."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:self}
+cast: {type: cast_time, duration_seconds: 1}
+cooldown_seconds: 4
+npc_only: true
+effects:
+  - type: realmforge:area
+    radius: 3
+    duration_seconds: 0.5
+    interval_seconds: 0.5
+    effects:
+      - {type: realmforge:damage, amount: 2, attack_damage_percent: 20}

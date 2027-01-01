@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.mob;
 
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.mob.custom.CasterMob;
+import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
 import io.github.matejkadlec.realmforge.mob.merchant.Merchants;
 import io.github.matejkadlec.realmforge.spell.CastEndedEvent;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,7 @@ public final class MobFeature {
         modBus.addListener(EntityAttributeCreationEvent.class, GeneratedMobs::createAttributes);
         modBus.addListener(RegisterSpawnPlacementsEvent.class, MobFeature::registerSpawnPlacements);
         NeoForge.EVENT_BUS.addListener(CastEndedEvent.class, CasterMob::onCastEnded);
+        NeoForge.EVENT_BUS.addListener(CastEndedEvent.class, MeleeMob::onCastEnded);
         // Merchants generated from content/merchants/: villager professions with fixed trades (architecture 14.4).
         Merchants.register(modBus);
 
