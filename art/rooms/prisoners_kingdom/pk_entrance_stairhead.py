@@ -16,6 +16,6 @@ def build() -> Room:
     room.content(pools=[], tags=["entrance", "dead_end"])
     spots = room.spots
     room.put(spots["landing"].pos, THINGS.BUCKET)
-    THINGS.bed(room, spots["foot"].pos, skull=5)
+    THINGS.bed(room, spots["foot"].pos, skull=True)
     THINGS.cobwebs(room, 2, 4)
     return room

@@ -76,7 +76,7 @@ SPOTS = {
     "junction_t": {"prop": 2},
     "lobby_gate": {"prop": 4, "barrel": 1},
     "stair_straight": {"prop": 2},
-    "stair_turning": {"prop": 1},
+    "stair_turning": {"prop": 1, "chest": 1},
     "treasure_strongroom": {"chest": 7, "barrel": 1, "prop": 3},
 }
 SEEN_THROUGH = ("corridor_cells",)
@@ -370,3 +370,27 @@ def test_a_stair_climbs_six_blocks(name: str) -> None:
 @pytest.mark.parametrize("name", ["entrance_gatehouse", "entrance_stairhead"])
 def test_a_run_begins_in_an_entrance(name: str) -> None:
     assert [marker for marker, _ in template(name).template(QUARTZ).markers] == ["entrance"]
+
+
+@pytest.mark.parametrize(
+    ("name", "floors"),
+    [
+        ("entrance_stairhead", {3: (7, 5)}),
+        ("stair_straight", {16: (1, 6), 10: (4, 6), 3: (7, 5)}),
+    ],
+)
+def test_a_stair_leaves_room_over_the_head(name: str, floors: dict[int, tuple[int, int]]) -> None:
+    """Matěj's playtest (RLM-826): the landings felt low. In the middle, each row z has a floor and blocks of room."""
+    room = template(name).template(QUARTZ)
+    middle = room.size[0] // 2
+    for z, (feet, high) in floors.items():
+        assert not room.open((middle - 1, feet - 1, z))
+        assert all(room.open((middle - 1, y, z)) for y in range(feet, feet + high)), (z, high)
+        assert not room.open((middle - 1, feet + high, z))
+
+
+def test_the_turning_stair_opens_upwards_into_the_hall() -> None:
+    room = template("stair_turning").template(QUARTZ)
+    for x in range(1, 5):
+        assert room.open((x, 5, 8))
+        assert (room[(x, 6, 8)].get("facing"), room[(x, 6, 8)].get("half")) == ("south", "top")

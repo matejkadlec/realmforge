@@ -17,6 +17,6 @@ def build() -> Room:
     spots = room.spots
     room.put(spots["west_wall"].pos, THINGS.BUCKET)
     room.pot(spots["before_the_fall"].pos, "west", "miner")
-    room.skull(spots["east_end"].pos, 3)
+    room.skull(spots["east_end"].pos)
     THINGS.cobwebs(room, 2, 9)
     return room

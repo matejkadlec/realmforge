@@ -11,11 +11,13 @@ from realmforge_tools.rooms.kit import QUARTZ, Look, Room, box, hanging_lantern,
 
 WAYS = load("templates/_ways")
 NAME = "entrance_stairhead"
-SIZE = (11, 12, 19)
+SIZE = (11, 13, 19)
 FLOOR = WAYS.FLOOR
 STEPS = 6
 LANDING = FLOOR + STEPS
 """A player's feet on the landing."""
+CROWN = LANDING + 4
+"""The highest open cell, in the middle of the vault: five blocks of room on the landing."""
 MIDDLE = 5
 FOOT = 11
 """The row of the lowest step."""
@@ -24,25 +26,25 @@ RIBS = (5, 11, 17)
 
 def template(look: Look, name: str = NAME) -> Room:
     room = Room(name, SIZE, look=look)
-    room.carve(box((1, FLOOR, FOOT + 1), (9, 10, 17)) | box((1, LANDING, 1), (9, 10, FOOT)))
+    room.carve(box((1, FLOOR, FOOT + 1), (9, CROWN, 17)) | box((1, LANDING, 1), (9, CROWN, FOOT)))
     for i in range(STEPS):
         room.carve(box((1, FLOOR + i, FOOT - i), (9, LANDING, FOOT - i)))
-    WAYS.courses(room, look, (5, 8))
+    WAYS.courses(room, look, (5, CROWN - 2))
     for x in (0, 10):
         for z in RIBS:
             bottom = LANDING if z == RIBS[0] else FLOOR
-            room.fill(box((x, bottom, z), (x, 8, z)), look.pillar.full)
-    WAYS.tunnel(room, look, box((1, 8, 1), (9, 10, 17)), 5.5, 9.0, 4.5, 2.2, RIBS)
-    room.fill(box((1, 11, 1), (9, 11, 17)), look.ceiling)
+            room.fill(box((x, bottom, z), (x, CROWN - 2, z)), look.pillar.full)
+    WAYS.tunnel(room, look, box((1, CROWN - 2, 1), (9, CROWN, 17)), 5.5, CROWN - 1, 4.5, 2.2, RIBS)
+    room.fill(box((1, CROWN + 1, 1), (9, CROWN + 1, 17)), look.ceiling)
     floor(room, look)
     WAYS.flight(room, look, (MIDDLE, FLOOR, FOOT), "north", STEPS, range(2, 9))
     WAYS.stringers(room, look, (MIDDLE, FLOOR, FOOT), "north", STEPS, (1, 9))
     gate(room, look)
     WAYS.doorways(room, look, {"south": FLOOR})
-    hanging_lantern(room, (MIDDLE, LANDING + 2, 4), look.lantern, look.chain)
+    hanging_lantern(room, (MIDDLE, LANDING + 3, 4), look.lantern, look.chain)
     for x in (3, 7):
         hanging_lantern(room, (x, 5, 15), look.lantern, look.chain)
-    hanging_lantern(room, (MIDDLE, LANDING + 1, 9), look.lantern, look.chain)
+    hanging_lantern(room, (MIDDLE, LANDING + 2, 9), look.lantern, look.chain)
     room.marker("entrance", (MIDDLE, LANDING, 3))
     room.spot("landing", "prop", (1, LANDING, 3), "east")
     room.spot("foot", "prop", (9, FLOOR, 13), "west")
@@ -53,7 +55,7 @@ def template(look: Look, name: str = NAME) -> Room:
 
 def gate(room: Room, look: Look) -> None:
     """A shut gate in the landing's back wall, flush with it, the fallen ground close behind the bars."""
-    room.fill(box((1, LANDING, 1), (9, 10, 1)), look.wall, "air")
+    room.fill(box((1, LANDING, 1), (9, CROWN, 1)), look.wall, "air")
     for x in (2, 8):
         room.put((x, LANDING, 1), look.trim.full)
         room.fill(box((x, LANDING + 1, 1), (x, LANDING + 2, 1)), look.pillar.full)

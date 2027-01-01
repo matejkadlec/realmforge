@@ -15,29 +15,29 @@ FLOOR = WAYS.FLOOR
 MIDDLE = 4
 RISE = 3
 """The steps of one flight."""
-STRETCHES = ((1, 15, 17), (4, 8, 14), (7, 1, 7))
-"""The height of each stretch's floor and its rows, from below: the flight up to a floor lies under that floor's vault."""
+STRETCHES = ((1, 15, 17, 6), (4, 8, 14, 6), (7, 1, 7, 5))
+"""The height of each stretch's floor, its rows and how many blocks high it is in the middle, from below: the flight up to a floor lies under that floor's vault."""
 FLIGHTS = (14, 7)
 """The rows the two flights start in."""
 
 
 def template(look: Look, name: str = NAME) -> Room:
     room = Room(name, SIZE, look=look)
-    for feet, north, south in STRETCHES:
-        room.carve(box((1, feet, north), (7, feet + 4, south)))
+    for feet, north, south, high in STRETCHES:
+        room.carve(box((1, feet, north), (7, feet + high - 1, south)))
     for start, feet in zip(FLIGHTS, (1, 4), strict=True):
         for i in range(RISE):
             room.carve(box((1, feet + i, start - i), (7, feet + RISE, start - i)))
     WAYS.courses(room, look)
-    for feet, north, south in STRETCHES:
-        vault(room, look, feet, north, south)
+    for stretch in STRETCHES:
+        vault(room, look, *stretch)
     floor(room, look)
     for start, feet in zip(FLIGHTS, (1, 4), strict=True):
         WAYS.flight(room, look, (MIDDLE, feet, start), "north", RISE, range(2, 7))
         WAYS.stringers(room, look, (MIDDLE, feet, start), "north", RISE, (1, 7))
     WAYS.doorways(room, look, {"south": 1, "north": 7})
-    for feet, z in ((1, 16), (4, 10), (7, 3)):
-        hanging_lantern(room, (MIDDLE, feet + 3, z), look.lantern, look.chain)
+    for (feet, _, _, high), z in zip(STRETCHES, (16, 10, 3), strict=True):
+        hanging_lantern(room, (MIDDLE, feet + high - 2, z), look.lantern, look.chain)
     room.spot("landing_west", "prop", (1, 4, 10), "east")
     room.spot("landing_east", "prop", (7, 4, 9), "west")
     cameras(room)
@@ -45,14 +45,15 @@ def template(look: Look, name: str = NAME) -> Room:
     return room
 
 
-def vault(room: Room, look: Look, feet: int, north: int, south: int) -> None:
+def vault(room: Room, look: Look, feet: int, north: int, south: int, high: int) -> None:
     """A tunnel over one stretch; the rib at its lower end stands in the wall that closes the step in the vault."""
+    crown = feet + high - 1
     for x in (0, 8):
-        room.fill(box((x, feet + 3, north), (x, feet + 3, south)), look.wall_trim)
-        room.fill(box((x, feet, south), (x, feet + 3, south)), look.pillar.full)
-    cells = box((1, feet + 2, north), (7, feet + 4, south))
-    WAYS.tunnel(room, look, cells, 4.5, feet + 2.7, 3.5, 2.2, (north, south))
-    room.fill(box((1, feet + 5, north), (7, feet + 5, south)), look.ceiling, "rock")
+        room.fill(box((x, crown - 1, north), (x, crown - 1, south)), look.wall_trim)
+        room.fill(box((x, feet, south), (x, crown - 1, south)), look.pillar.full)
+    cells = box((1, crown - 2, north), (7, crown, south))
+    WAYS.tunnel(room, look, cells, 4.5, crown - 1.3, 3.5, 2.2, (north, south))
+    room.fill(box((1, crown + 1, north), (7, crown + 1, south)), look.ceiling, "rock")
 
 
 def floor(room: Room, look: Look) -> None:

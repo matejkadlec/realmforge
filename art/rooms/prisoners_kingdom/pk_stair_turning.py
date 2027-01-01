@@ -15,6 +15,7 @@ def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
     room.content(pools=[], tags=["stairs", "curved"])
     spots = room.spots
-    room.skull(spots["landing"].pos, 14)
+    room.skull(spots["landing"].pos)
+    room.chest("balcony_end")
     THINGS.cobwebs(room, 2, 12)
     return room

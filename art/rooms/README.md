@@ -24,7 +24,7 @@ says what the shapes are made of there, and its rooms add things of their own
 | `hall_pillars` | 21 x 10 x 21 | `doors` 2, 3 or 4 | nine piers under groin vaults, one of them fallen (`ruin`) |
 | `treasure_strongroom` | 15 x 9 x 15 | 1 | a guardroom, a barred screen with an open gate, and the hoard on a step behind it |
 | `entrance_gatehouse` | 13 x 9 x 15 | 1 | a run's start: a hall just inside a shut outer gate |
-| `entrance_stairhead` | 11 x 12 x 19 | 1, 6 below the arrival | a run's start: a landing at the top of a broad stair down |
+| `entrance_stairhead` | 11 x 13 x 19 | 1, 6 below the arrival | a run's start: a landing at the top of a broad stair down |
 | `corridor_cells` | 13 x 7 x 17, `length` 11, 13, 15, ... | 2 | cells behind bars on both sides, two of them open; its `bars` must let light through |
 | `corridor_broken` | 9 x 8 x 15 | 2 | the vault came down; the way winds round the heap, under a fallen beam |
 | `bend_round` | 11 x 7 x 11 | 2, adjacent | a curve round a thick corner pier, a niche at the turn |

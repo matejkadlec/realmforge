@@ -15,7 +15,7 @@ def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
     room.content(pools=[], tags=["stairs", "straight"])
     spots = room.spots
-    THINGS.bed(room, spots["landing_west"].pos, skull=12)
+    THINGS.bed(room, spots["landing_west"].pos, skull=True)
     x, y, z = spots["landing_east"].pos
     room.pot((x, y, z), "west", "shelter", "danger")
     room.pot((x, y, z + 1), "west")

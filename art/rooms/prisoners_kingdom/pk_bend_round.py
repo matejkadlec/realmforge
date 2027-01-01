@@ -16,7 +16,7 @@ def build() -> Room:
     room.content(pools=[], tags=["hallway", "curved"])
     spots = room.spots
     x, y, z = spots["niche"].pos
-    room.skull((x, y, z), 14)
+    room.skull((x, y, z))
     hanging_chain(room, (x, y + 2, z))
     room.barrel("outer_wall")
     THINGS.cobwebs(room, 2, 3)

@@ -19,11 +19,11 @@ def build() -> Room:
     room.put((13, 3, 2), "minecraft:candle[candles=3,lit=true]")
     for z in (2, 3):
         room.put((15, 4, z), "minecraft:tripwire_hook[attached=false,facing=west,powered=false]")
-    THINGS.bed(room, spots["northwest"].pos, skull=10)
+    THINGS.bed(room, spots["northwest"].pos, skull=True)
     room.put(spots["southwest"].pos, THINGS.BUCKET)
     x, y, z = spots["southeast"].pos
     room.pot((x, y, z), "west")
-    room.skull((x, y, z + 1), 6)
+    room.skull((x, y, z + 1))
     room.barrel("west_wall")
     THINGS.cobwebs(room, 3, 2)
     return room

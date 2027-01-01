@@ -39,6 +39,7 @@ def template(look: Look, name: str = NAME) -> Room:
         for z in (5, 7):
             room.fill(box((x, LOW, z), (x, 11, z)), look.pillar.full)
     vaults(room, look)
+    lip(room, look)
     floor(room, look)
     WAYS.flight(room, look, (2, LOW, 7), "north", 3, range(1, 5))
     WAYS.flight(room, look, (5, MID, 2), "east", 3, range(1, 5))
@@ -47,6 +48,7 @@ def template(look: Look, name: str = NAME) -> Room:
     for at in ((3, 4, 10), (9, 4, 10), (3, 7, 3), (10, 10, 4)):
         hanging_lantern(room, at, look.lantern, look.chain)
     room.spot("landing", "prop", (1, MID, 1), "south")
+    room.spot("balcony_end", "chest", (7, TOP, 8), "east")
     cameras(room)
     room.cut = 10
     return room
@@ -83,10 +85,18 @@ def vaults(room: Room, look: Look) -> None:
     room.skin("ceiling", look.ceiling)
 
 
+def lip(room: Room, look: Look) -> None:
+    """Where the lower flight comes down into the hall, the hall's vault opens upwards, so nobody walks down into its
+    edge (Matěj's change in the game, RLM-826)."""
+    room.carve(box((1, 5, 8), (4, 5, 8)))
+    room.fill(box((1, 6, 8), (4, 6, 8)), look.vault.stair("south", "top"))
+
+
 def balcony(room: Room, look: Look) -> None:
-    """The top floor reaches a block out over the hall and ends at a rail of bars, which one sees through."""
-    edge = {(x, TOP - 1, 9) for x in range(7, 12)} | {(7, TOP - 1, 8)}
-    room.fill(edge, look.trim.full)
+    """The top floor reaches a block out over the hall and ends at a rail of bars, which one sees through. In the
+    nook beside the pier a chest may stand in place of the rail's last block."""
+    edge = {(x, TOP - 1, 9) for x in range(7, 12)}
+    room.fill(edge | {(7, TOP - 1, 8)}, look.trim.full)
     room.fill({(x, TOP, z) for x, _, z in edge}, look.bars)
 
 

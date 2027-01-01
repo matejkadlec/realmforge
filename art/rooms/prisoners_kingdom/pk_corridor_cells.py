@@ -23,15 +23,15 @@ def furnish(room: Room, length: int) -> None:
     spots = room.spots
     room.barrel("west_cell")
     THINGS.bed(room, spots["west_cell_back"].pos)
-    THINGS.bed(room, spots["east_cell_back"].pos, skull=4)
+    THINGS.bed(room, spots["east_cell_back"].pos, skull=True)
     for index, (x, y, z) in enumerate(TEMPLATE.shut(length)):
         if index % 2 == 0:
-            THINGS.bed(room, (x, y, z), skull=12 if x < 6 else 4)
+            THINGS.bed(room, (x, y, z), skull=True)
             hanging_chain(room, (x, 3, z + 1))
         else:
             room.put((x, y, z - 1), THINGS.BUCKET)
             THINGS.bed(room, (x, y, z + 1))
     x, y, z = spots["west_pier"].pos
     room.pot((x, y, z), "east", "skull")
-    room.skull(spots["east_pier"].pos, 5)
+    room.skull(spots["east_pier"].pos)
     THINGS.cobwebs(room, length // 8, 6)

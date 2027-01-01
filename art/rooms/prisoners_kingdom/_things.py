@@ -21,7 +21,7 @@ def cage(room: Room, middle: tuple[int, int], y: int) -> None:
     for up in (1, 2):
         room.fill(ring((low[0], y + up, low[1]), (high[0], y + up, high[1])), BARS)
     room.put((x, y + 2, z), "minecraft:air")
-    room.skull((x, y + 1, z), 6)
+    room.skull((x, y + 1, z))
     room.fill(box((low[0], y + 3, low[1]), (high[0], y + 3, high[1])), "minecraft:dark_oak_slab[type=bottom]")
     room.put((x, y + 3, z), "minecraft:dark_oak_planks")
     hanging_chain(room, (x, y + 4, z))
@@ -55,8 +55,8 @@ def _around(room: Room, pos: Pos) -> list[Pos]:
     return [cell for cell in box(low, high) if room.inside(cell)]
 
 
-def bed(room: Room, at: Pos, skull: int | None = None) -> None:
-    """A bundle of straw to sleep on, and with ``skull`` (its turn) the one who slept there, on top of it."""
+def bed(room: Room, at: Pos, skull: bool = False) -> None:
+    """A bundle of straw to sleep on, and with ``skull`` the one who slept there, on top of it."""
     room.put(at, STRAW)
-    if skull is not None:
-        room.skull((at[0], at[1] + 1, at[2]), skull)
+    if skull:
+        room.skull((at[0], at[1] + 1, at[2]))
