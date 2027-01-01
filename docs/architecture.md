@@ -1254,9 +1254,10 @@ the playtest covers it.
     them, never hammers (Matěj, 2026-11-04, RLM-563, RLM-624). For a Human, the tooltip of every such weapon (hover,
     JEI) shows two lines below the weapon's stats and above the Apotheosis affixes, where Apotheosis puts "Heavenly
     Implements": "Sword Specialization" in gold and " +10% Damage" in yellow, indented by one space as vanilla indents
-    the attribute lines under "When in Main Hand:" (Matěj, 2026-10-30; 2026-11-04, RLM-563). The race's tooltip on the
-    character sheet's Character tab shows the racial ability and passive the same way, each on two lines: "Racial
-    Ability" in gold over "Will To Survive" in yellow, and "Sword Specialization" in gold over "+10% Damage With
+    the attribute lines under "When in Main Hand:" (Matěj, 2026-10-30; 2026-11-04, RLM-563). The tooltip
+    of the round `?` on the character sheet's Character tab (RLM-626,
+    [section 18](#18-client-code-rendering-gui-input)) shows the racial ability and passive the same way, each on two lines, the second indented by one space: "Racial
+    Ability" in gold over " Will To Survive" in yellow, and "Sword Specialization" in gold over " +10% Damage With
     Sword-like Weapons" in yellow: the sheet names the weapons, the weapon's own tooltip needs only the bonus.
 - **A class** gives its role, resource type, starting stats, its specializations' spell trees and starting kit. Its
   role (melee, caster or ranged) decides which role-bound bonuses of the stat rules its players get
@@ -1363,9 +1364,9 @@ the playtest covers it.
   description for the sheet, an optional shorter line for the weapon's tooltip (`tooltip_description`, RLM-563; the
   description when unset), an item tag the main hand's item must be in, and modifiers that `CharacterBonuses` adds
   while it is (`CharacterBonuses#passiveModifierId`); `character/RacialPassives` writes its tooltip lines, which
-  `client/tooltip/RacialPassiveTooltip` adds to the weapon's (`AddAttributeTooltipsEvent`). The race's tooltip on the
-  character sheet lists both. The Human's Will To Survive is free, as a race spans classes of different resources, and casts
-  while stunned (`castable_while_stunned`). `ClassKitGameTests` covers the kits.
+  `client/tooltip/RacialPassiveTooltip` adds to the weapon's (`AddAttributeTooltipsEvent`). The tooltip of the
+  character sheet's `?` (RLM-626) lists both. The Human's Will To Survive is free, as a race spans classes of
+  different resources, and casts while stunned (`castable_while_stunned`). `ClassKitGameTests` covers the kits.
 
 ### 10.2 Leveling
 
