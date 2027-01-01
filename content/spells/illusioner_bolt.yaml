@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Illusioner, the Ominous Chief's attack (RLM-827), and his mirror images': a bolt of arcane force forms in his raised
+# hands for 1.5 s and flies at his target, slow enough to step aside from 8 blocks away (0.7 s of flight). It passes
+# his allies. About 8 damage at his level 8 (5.8 x the level curve's 1.38). Proposals for Matěj's playtest.
+id: illusioner_bolt
+name: {en_us: Ominous Bolt}
+description: {en_us: "Hurls a bolt of arcane force at an enemy for {damage} damage."}
+school: realmforge:arcane
+scales_with: spell_power
+targeting: {type: realmforge:current_target, range: 16}
+cast:
+  type: cast_time
+  duration_seconds: 1.5
+  keep_sight: true
+  keep_range_percent: 50
+  sound: realmforge:entity.illusioner.cast
+cooldown_seconds: 2.5
+npc_only: true
+visuals: {look: realmforge:arcane, forming: grow}
+effects:
+  - type: realmforge:projectile
+    speed: 12
+    size: 0.4
+    lifetime_seconds: 1.5
+    model: realmforge:crystal
+    effects:
+      - {type: realmforge:damage, amount: 5.8}

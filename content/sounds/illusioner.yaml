@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../tools/schemas/sounds.schema.json
+# The sounds of Illusioner, the Ominous Chief, and his mirror images (RLM-827): vanilla's Illusioner and Evoker until our
+# own are picked (RLM-834). Each spell of his has one, and so does the moment his next phase begins.
+id: illusioner
+category: entity
+events:
+  ambient:
+    subtitle: {en_us: Illusioner laughs}
+    sounds:
+      - {event: minecraft:entity.illusioner.ambient}
+  hurt:
+    subtitle: {en_us: Illusioner hurts}
+    sounds:
+      - {event: minecraft:entity.illusioner.hurt}
+  death:
+    subtitle: {en_us: Illusioner dies}
+    sounds:
+      - {event: minecraft:entity.illusioner.death}
+  cast:
+    subtitle: {en_us: Illusioner gathers a bolt}
+    sounds:
+      - {event: minecraft:entity.evoker.prepare_attack}
+  blink:
+    subtitle: {en_us: Illusioner vanishes}
+    sounds:
+      - {event: minecraft:entity.illusioner.mirror_move}
+  summon:
+    subtitle: {en_us: Illusioner rallies his own}
+    sounds:
+      - {event: minecraft:entity.evoker.prepare_summon}
+  mirror:
+    subtitle: {en_us: Illusioner splits}
+    sounds:
+      - {event: minecraft:entity.illusioner.prepare_mirror}
+  phase:
+    subtitle: {en_us: Illusioner cackles}
+    sounds:
+      - {event: minecraft:entity.evoker.celebrate}
+  silence:
+    subtitle: {en_us: Illusioner hushes}
+    sounds:
+      - {event: minecraft:entity.illusioner.cast_spell}

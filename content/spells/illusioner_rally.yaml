@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Illusioner, the Ominous Chief's shout (RLM-827; RLM-754): every illager within 10 blocks is Rallied, angrier and faster
+# for 12 s, and so are he and his images, so the shout does not tell them apart. He shouts only while an illager other
+# than his images stands near him (BossMob).
+id: illusioner_rally
+name: {en_us: Rallying Call}
+description: {en_us: "Rallies every ally within {radius} blocks for {duration} sec."}
+school: realmforge:arcane
+scales_with: spell_power
+targeting: {type: realmforge:self}
+cast: {type: instant, sound: realmforge:entity.illusioner.summon}
+cooldown_seconds: 10
+npc_only: true
+visuals: {look: realmforge:arcane}
+effects:
+  - type: realmforge:area
+    radius: 10
+    duration_seconds: 0.5
+    interval_seconds: 0.5
+    affects: allies
+    ring_color: "#D9B44A"
+    effects:
+      - {type: realmforge:apply_effect, effect: realmforge:rallied, duration_seconds: 12}

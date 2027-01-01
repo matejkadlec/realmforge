@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# A mirror image of Illusioner, the Ominous Chief (RLM-827), which his Mirror Images bring as decoys (RLM-822): his name,
+# size, look and sounds on a mob of its own, so nothing tells it from him until a hit bursts it. It casts his bolt for a
+# quarter of the damage, stands where he blinks it, and drops nothing. A decoy takes its owner's level and health.
+id: illusioner_image
+name: {en_us: "Illusioner, the Ominous Chief"}
+archetype: caster
+size: {width: 0.6, height: 1.95}
+attributes:
+  max_health: 227
+  attack_damage: 5
+  movement_speed: 0.3
+  follow_range: 24
+  knockback_resistance_percent: 50
+caster: {spells: [realmforge:illusioner_bolt]}
+sounds:
+  ambient: realmforge:entity.illusioner.ambient
+  hurt: realmforge:entity.illusioner.hurt
+  death: realmforge:entity.illusioner.death
+tags: [minecraft:illager]
+model: {like: realmforge:illusioner}

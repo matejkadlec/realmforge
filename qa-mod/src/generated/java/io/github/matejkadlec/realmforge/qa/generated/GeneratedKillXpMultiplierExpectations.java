@@ -53,6 +53,10 @@ public final class GeneratedKillXpMultiplierExpectations {
                     List.of(),
                     List.of(new Sample(-1, 2.5), new Sample(1, 2.5), new Sample(2, 2.5), new Sample(4, 2.5), new Sample(127, 2.5))),
             new KillXpMultiplierExpectation(
+                    "realmforge:illusioner", "realmforge:illusioner", 20.0,
+                    List.of(),
+                    List.of(new Sample(-1, 20.0), new Sample(1, 20.0), new Sample(2, 20.0), new Sample(4, 20.0), new Sample(127, 20.0))),
+            new KillXpMultiplierExpectation(
                     "realmforge:ravager", "minecraft:ravager", 4.0,
                     List.of(),
                     List.of(new Sample(-1, 4.0), new Sample(1, 4.0), new Sample(2, 4.0), new Sample(4, 4.0), new Sample(127, 4.0))),

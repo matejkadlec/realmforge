@@ -1,0 +1,45 @@
+{
+  "name": "spell.realmforge.illusioner_rally.name",
+  "description": "spell.realmforge.illusioner_rally.description",
+  "school": "realmforge:arcane",
+  "scales_with": "spell_power",
+  "targeting": {
+    "type": "realmforge:self"
+  },
+  "cast": {
+    "type": "instant",
+    "sound": "realmforge:entity.illusioner.summon"
+  },
+  "cooldown_ticks": 200,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": true,
+  "requires": [],
+  "castable_while_stunned": false,
+  "visuals": {
+    "look": "realmforge:arcane"
+  },
+  "effects": [
+    {
+      "type": "realmforge:area",
+      "radius": 10.0,
+      "duration_ticks": 10,
+      "interval_ticks": 10,
+      "affects": "allies",
+      "effects": [
+        {
+          "type": "realmforge:apply_effect",
+          "effect": "realmforge:rallied",
+          "duration_ticks": 240,
+          "amplifier": 0,
+          "stronger_at_levels": []
+        }
+      ],
+      "ring_color": "#D9B44A"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Illusioner, the Ominous Chief's last trick (RLM-827): he brings his hands down and takes his target's voice, Silenced
+# for 3 s. A tell of its own, the slam and its sound, so a player can step behind a wall: he must keep sight of them.
+id: illusioner_silence
+name: {en_us: Hush}
+description: {en_us: "Silences an enemy for {duration} sec."}
+school: realmforge:arcane
+scales_with: spell_power
+targeting: {type: realmforge:current_target, range: 16}
+cast:
+  type: cast_time
+  duration_seconds: 1
+  animation: slam
+  keep_sight: true
+  keep_range_percent: 50
+  sound: realmforge:entity.illusioner.silence
+cooldown_seconds: 15
+npc_only: true
+visuals: {look: realmforge:arcane}
+effects:
+  - {type: realmforge:apply_effect, effect: realmforge:silenced, duration_seconds: 3}

@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/kill_xp_multipliers.schema.json
+# Kill XP of Illusioner, the Ominous Chief (RLM-827): Overworld's final boss, with the rank of a realm's guardian, 20 (XP
+# model, RLM-192).
+id: illusioner
+entity: realmforge:illusioner
+multiplier: 20

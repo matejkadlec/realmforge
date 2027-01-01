@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../tools/schemas/bosses.schema.json
+# Illusioner, the Ominous Chief (RLM-827; chapter 1, Part 6): Overworld's final boss, at level 8 wherever he stands. His
+# body is content/mobs/illusioner.yaml. A caster who fights by deceiving, with no Blindness and no Darkness (the vision):
+# - The Ominous Chief: bolts that can be stepped aside from, a Vanish now and then, and a Rallying Call while illagers
+#   fight at his side.
+# - Mirror Images (below 70 %): two images of him appear and all three change places; more follow.
+# - The Last Trick (below 30 %): he vanishes as often as he can and silences whoever he fights.
+# The arena is 12 blocks wide each way, so the whole top room of his tower is inside it although his spot there is 3
+# blocks off its middle. The order of a phase's abilities is their priority. Numbers: proposals for Matěj's playtest.
+id: illusioner
+entity: realmforge:illusioner
+level: 8
+arena: {radius: 12}
+bar_color: purple
+phase_change_seconds: 1.5
+phase_change_sound: realmforge:entity.illusioner.phase
+phases:
+  - id: chief
+    name: {en_us: The Ominous Chief}
+    abilities:
+      - {spell: realmforge:illusioner_rally}
+      - {spell: realmforge:illusioner_blink, cooldown_seconds: 10}
+      - {spell: realmforge:illusioner_bolt, cooldown_seconds: 4.5}
+  - id: images
+    name: {en_us: Mirror Images}
+    enter_when: {type: realmforge:health_below, health_percent: 70}
+    on_enter: [realmforge:illusioner_mirror_images, realmforge:illusioner_blink]
+    abilities:
+      - {spell: realmforge:illusioner_mirror_images, cooldown_seconds: 16}
+      - {spell: realmforge:illusioner_rally}
+      - {spell: realmforge:illusioner_blink, cooldown_seconds: 8}
+      - {spell: realmforge:illusioner_bolt, cooldown_seconds: 4.5}
+  - id: last_trick
+    name: {en_us: The Last Trick}
+    enter_when: {type: realmforge:health_below, health_percent: 30}
+    on_enter: [realmforge:illusioner_mirror_images, realmforge:illusioner_blink]
+    abilities:
+      - {spell: realmforge:illusioner_silence}
+      - {spell: realmforge:illusioner_mirror_images}
+      - {spell: realmforge:illusioner_blink}
+      - {spell: realmforge:illusioner_bolt}

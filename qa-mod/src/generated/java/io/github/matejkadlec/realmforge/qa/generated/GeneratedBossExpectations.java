@@ -53,6 +53,29 @@ public final class GeneratedBossExpectations {
                                     List.of("realmforge:astone_cracked_stone"),
                                     List.of(new AbilityExpectation("realmforge:astone_cracked_stone", 0), new AbilityExpectation("realmforge:astone_quake", 0), new AbilityExpectation("realmforge:astone_rockfall", 0), new AbilityExpectation("realmforge:astone_boulder", 0))))),
             new BossExpectation(
+                    "realmforge:illusioner",
+                    "realmforge:illusioner",
+                    8, 12.0, "purple", 30,
+                    List.of(
+                            new PhaseExpectation(
+                                    "chief",
+                                    "boss.realmforge.illusioner.phases.0.name",
+                                    "", 0.0,
+                                    List.of(),
+                                    List.of(new AbilityExpectation("realmforge:illusioner_rally", 0), new AbilityExpectation("realmforge:illusioner_blink", 200), new AbilityExpectation("realmforge:illusioner_bolt", 90))),
+                            new PhaseExpectation(
+                                    "images",
+                                    "boss.realmforge.illusioner.phases.1.name",
+                                    "realmforge:health_below", 0.7,
+                                    List.of("realmforge:illusioner_mirror_images", "realmforge:illusioner_blink"),
+                                    List.of(new AbilityExpectation("realmforge:illusioner_mirror_images", 320), new AbilityExpectation("realmforge:illusioner_rally", 0), new AbilityExpectation("realmforge:illusioner_blink", 160), new AbilityExpectation("realmforge:illusioner_bolt", 90))),
+                            new PhaseExpectation(
+                                    "last_trick",
+                                    "boss.realmforge.illusioner.phases.2.name",
+                                    "realmforge:health_below", 0.3,
+                                    List.of("realmforge:illusioner_mirror_images", "realmforge:illusioner_blink"),
+                                    List.of(new AbilityExpectation("realmforge:illusioner_silence", 0), new AbilityExpectation("realmforge:illusioner_mirror_images", 0), new AbilityExpectation("realmforge:illusioner_blink", 0), new AbilityExpectation("realmforge:illusioner_bolt", 0))))),
+            new BossExpectation(
                     "realmforge:test_oracle",
                     "realmforge:test_oracle",
                     5, 12.0, "blue", 20,
