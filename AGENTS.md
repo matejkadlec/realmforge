@@ -264,7 +264,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   to a structure and count kills by entity tag (RLM-712). The pack has M1's QoL, UI
   and building mods, and vanilla strongholds are off (PK1 to PK3). M2's first world mods are Illager Invasion and
   Illager Warship (RLM-875): their structures stand in Overworld only, their mobs have levels, and none of
-  Illager Invasion's own joins a raid's waves ([pack README](pack/README.md#configuration)). Next to
+  Illager Invasion's own joins a raid's waves ([pack README](pack/README.md#configuration)); its Imbuing Table cannot be
+  crafted, and its Invoker drops an Apotheosis gem (RLM-985: `content/mob_loot/` replaces the loot of a mob that is not
+  ours). Next to
   the core mod, the pack ships Better Key Binds (RLM-372), our own client mod that gives every key bind a secondary
   key.
 
@@ -390,8 +392,8 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
    (vanilla snapshot + NeoForge's attributes, [ADR 0064](docs/decisions/0064-neoforges-attributes-join-the-id-universe.md),
    + our content); a stat rule may also name Apothic Attributes' stats
    ([ADR 0085](docs/decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)). Other mods' items, entity types,
-   structures, advancements and tags come from the snapshot of the pack's jars: add the mod to `SNAPSHOT_MODS` in
-   `tools/realmforge_tools/pack_ids.py` and run `uv run rf ids pack`
+   structures, advancements, recipes, loot tables and tags come from the snapshot of the pack's jars: add the mod to
+   `SNAPSHOT_MODS` in `tools/realmforge_tools/pack_ids.py` and run `uv run rf ids pack`
    ([ADR 0088](docs/decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)). Their blocks stay out of
    rooms and set pieces.
 4. **English everywhere in the repo**: code, comments, docs, commits, PRs, issues. The game is English only

@@ -14,7 +14,7 @@ from the snapshot of Apotheosis's own data (``tools/id_universe/apotheosis-<vers
 - ``content/apotheosis_new_affixes/``: an affix of our own, a new entry at ``data/realmforge/apotheosis/affixes/``;
 - ``content/apotheosis_gem_bonuses/``: a gem's bonuses for categories it has none for (wands, robes), Apotheosis's own
   extra gem bonuses at ``data/realmforge/apotheosis/extra_gem_bonuses/``, which add to the gem without replacing it;
-- ``content/recipe_removals/``: recipes that no longer exist, Apotheosis's or vanilla's.
+- ``content/recipe_removals/``: recipes that no longer exist, Apotheosis's, vanilla's or another pack mod's.
 
 ``realmforge_tools/apotheosis.py`` applies them; names and units are Apotheosis 9.1.0's. The constants below list what
 Apotheosis 9.1.0 registers in Java; update them with an Apotheosis update.
@@ -534,7 +534,14 @@ class RecipeRemovalDef(StrictModel):
     id: ContentId
     recipes: Annotated[UniqueResourceIds, Field(min_length=1)] = Field(
         description=(
-            "The recipes to remove, e.g. apotheosis:potion_charm: vanilla's or Apotheosis's (its snapshot), never "
-            "our own."
+            "The recipes to remove, e.g. apotheosis:potion_charm: vanilla's, Apotheosis's (its snapshot) or "
+            "another mod's (the pack snapshot), never our own."
         )
+    )
+    hide_items: UniqueResourceIds = Field(
+        default_factory=list,
+        description=(
+            "Items nobody can get any more, e.g. illagerinvasion:imbuing_table, which JEI then leaves out of its list "
+            "(the tag c:hidden_from_recipe_viewers). The creative menu keeps them. Never our own."
+        ),
     )

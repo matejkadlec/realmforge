@@ -412,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{len(content.chapters)} chapter(s), {len(content.quests)} quest(s), "
             f"{len(content.quest_pages)} quest page(s), {len(content.quest_words)} kind(s) of quest word, "
             f"{len(content.kill_xp_multipliers)} kill XP multiplier(s), "
-            f"{len(content.effects)} effect(s), {len(content.spells)} spell(s), {len(content.mobs)} mob(s), "
+            f"{len(content.effects)} effect(s), {len(content.spells)} spell(s), {len(content.mobs)} mob(s), {len(content.mob_loot)} mob loot table(s), "
             f"{len(content.bosses)} boss(es), {len(content.merchants)} merchant(s), "
             f"{len(content.container_loot)} container loot table(s), "
             f"{len(content.sounds)} sound group(s)."

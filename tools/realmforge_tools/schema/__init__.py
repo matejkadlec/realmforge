@@ -31,6 +31,7 @@ from realmforge_tools.schema.item import ItemDef
 from realmforge_tools.schema.kill_xp_multiplier import KillXpMultiplierDef
 from realmforge_tools.schema.merchant import MerchantDef
 from realmforge_tools.schema.mob import MobDef
+from realmforge_tools.schema.mob_loot import MobLootDef
 from realmforge_tools.schema.netherite_upgrade import NetheriteUpgradeDef
 from realmforge_tools.schema.quest import QuestDef
 from realmforge_tools.schema.quest_page import QuestPageDef
@@ -78,6 +79,7 @@ CONTENT_TYPES: dict[str, type] = {
     "spell_trajectories": SpellTrajectoryDef,
     "particles": ParticleDef,
     "mobs": MobDef,
+    "mob_loot": MobLootDef,
     "bosses": BossDef,
     "sounds": SoundGroupDef,
     "room_themes": RoomThemeDef,
@@ -159,6 +161,7 @@ __all__ = [
     "KillXpMultiplierDef",
     "MerchantDef",
     "MobDef",
+    "MobLootDef",
     "NetheriteUpgradeDef",
     "ParticleDef",
     "QuestDef",

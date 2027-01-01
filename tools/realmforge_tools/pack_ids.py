@@ -7,7 +7,7 @@ rule 8).
 
 Two kinds of ids, by what the jar can show without starting the game:
 
-- **Data** (structures, structure templates, advancements, tags): one file is one id, in any namespace, because the
+- **Data** (structures, structure templates, advancements, recipes, loot tables, tags): one file is one id, in any namespace, because the
   game loads every namespace of a mod's data (a structure mod often uses another one than its mod id).
 - **Registered by code** (items, entity types, blocks): read from the mod's assets, only in the jar's own mod ids. An
   item is an item model definition (``assets/<mod id>/items/<path>.json``); entity types and blocks come from the names
@@ -48,6 +48,8 @@ ITEM_REGISTRY = "minecraft:item"
 # Data folders by registry, below data/<namespace>/, with the file ending of an entry.
 DATA_FOLDERS: dict[str, tuple[str, str]] = {
     "minecraft:advancement": ("advancement", "json"),
+    "minecraft:loot_table": ("loot_table", "json"),
+    "minecraft:recipe": ("recipe", "json"),
     "minecraft:structure": ("structure", "nbt"),
     "minecraft:worldgen/structure": ("worldgen/structure", "json"),
 }
