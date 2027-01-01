@@ -18,7 +18,7 @@ from typing import Any
 
 from realmforge_tools.formats.nbt import NbtList
 from realmforge_tools.project import REPO_ROOT
-from realmforge_tools.rooms.block_states import ALL_OCTANTS, DIRECTIONS, Octant, is_fence, is_wall, octants
+from realmforge_tools.rooms.block_states import ALL_OCTANTS, DIRECTIONS, is_fence, is_pane, is_wall, octants
 from realmforge_tools.rooms.check import FLUID_BLOCKS
 from realmforge_tools.rooms.kit.cells import RoomCells
 from realmforge_tools.rooms.structure import SPAWNER, BlockState, Pos, Structure
@@ -58,6 +58,8 @@ _VANILLA_SIZES = {
 }
 # Mobs that come in water too (``Mob#checkSpawnObstruction``); for any other a wave's point in water is lost.
 _IN_WATER = frozenset({"minecraft:drowned", "minecraft:guardian", "minecraft:elder_guardian"})
+# A box's low and high corner.
+Box = tuple[tuple[float, float, float], tuple[float, float, float]]
 # Steps of the grid of points in a block.
 _STEPS = 4
 
@@ -150,8 +152,8 @@ def first_wave(
 ) -> float:
     """How many mobs of ``size`` (width, height) the spawner at ``pos`` gets out in its first wave, on average:
     ``count`` times the share of its points where the box is free, over a grid of a quarter block. A block that is
-    neither passable nor a slab, a stair or an open trapdoor counts as a full one, so a room full of candles gets out a
-    little more. Water is full as well, but not for a mob that comes ``in_water``."""
+    neither passable nor a slab, a stair, a pane, bars or an open trapdoor counts as a full one, so a room full of candles
+    gets out a little more. Water is full as well, but not for a mob that comes ``in_water``."""
     filled = _filled(structure, in_water)
     width, height = size
     # Along one axis: the middle of every step of the grid, and how likely the difference of two random numbers is there.
@@ -167,26 +169,60 @@ def first_wave(
     return count * free / (3 * sum(weights) ** 2)
 
 
-def _filled(structure: Structure, in_water: bool) -> set[Pos]:
-    """The half blocks something stands in, by their place on a grid twice as fine as the blocks'."""
+@dataclass(frozen=True)
+class _Filled:
+    """What a mob's box meets: the half blocks something stands in, by their place on a grid twice as fine as the blocks',
+    and the boxes of what is thinner than that, by cell."""
+
+    halves: set[Pos]
+    thin: dict[Pos, tuple[Box, ...]]
+
+
+def _filled(structure: Structure, in_water: bool) -> _Filled:
     cells = RoomCells.of(structure)
-    filled = set()
+    halves, thin = set(), {}
     for pos, state in cells.states.items():
         if cells.passable(pos) or (in_water and state.name in FLUID_BLOCKS):
             continue
-        for x, y, z in _panel(state) or octants(state) or ALL_OCTANTS:
-            filled.add((2 * pos[0] + x, 2 * pos[1] + y, 2 * pos[2] + z))
+        boxes = _thin(state)
+        if boxes:
+            thin[pos] = tuple(
+                (
+                    tuple(c + v for c, v in zip(pos, low, strict=True)),
+                    tuple(c + v for c, v in zip(pos, high, strict=True)),
+                )
+                for low, high in boxes
+            )
+            continue
+        for x, y, z in octants(state) or ALL_OCTANTS:
+            halves.add((2 * pos[0] + x, 2 * pos[1] + y, 2 * pos[2] + z))
         if _tall(state):
-            filled.update((2 * pos[0] + x, 2 * pos[1] + 2, 2 * pos[2] + z) for x in (0, 1) for z in (0, 1))
-    return filled
+            halves.update((2 * pos[0] + x, 2 * pos[1] + 2, 2 * pos[2] + z) for x in (0, 1) for z in (0, 1))
+    return _Filled(halves, thin)
 
 
-def _panel(state: BlockState) -> frozenset[Octant]:
-    """The half of its cell an open trapdoor stands in: a thin panel on the side it faces away from."""
-    if not state.name.endswith("_trapdoor") or state.get("open") != "true":
-        return frozenset()
-    dx, dz = DIRECTIONS[state.get("facing") or "north"]
-    return frozenset(o for o in ALL_OCTANTS if (o[0] if dx else o[2]) == int(min(dx, dz) < 0))
+def _thin(state: BlockState) -> list[Box]:
+    """The boxes of a pane, of bars and of an open trapdoor inside their cell (``IronBarsBlock``: a post two sixteenths
+    thick and an arm to every side it joins; ``TrapDoorBlock``: three sixteenths on the side it faces away from)."""
+    if is_pane(state):
+        sides = [DIRECTIONS[side] for side in DIRECTIONS if state.get(side) == "true"]
+        return [_slab((0, 0), 1 / 16, 1 / 16), *(_slab(side, 1 / 2, 1 / 16) for side in sides)]
+    if state.name.endswith("_trapdoor") and state.get("open") == "true":
+        dx, dz = DIRECTIONS[state.get("facing") or "north"]
+        return [_slab((-dx, -dz), 3 / 16, 1 / 2)]
+    return []
+
+
+def _slab(side: tuple[int, int], deep: float, half: float) -> Box:
+    """An upright box as high as its cell: from the edge on ``side`` ``deep`` into the cell and ``half`` to both sides of the
+    middle line, or round the middle for no side."""
+    spans = []
+    for along in side:
+        if along:
+            spans.append((1 - deep, 1.0) if along > 0 else (0.0, deep))
+        else:
+            spans.append((0.5 - half, 0.5 + half))
+    return (spans[0][0], 0.0, spans[1][0]), (spans[0][1], 1.0, spans[1][1])
 
 
 def _tall(state: BlockState) -> bool:
@@ -195,16 +231,26 @@ def _tall(state: BlockState) -> bool:
 
 
 def _is_free(
-    filled: set[Pos], room: Pos, low: tuple[float, float, float], size: tuple[float, float, float]
+    filled: _Filled, room: Pos, low: tuple[float, float, float], size: tuple[float, float, float]
 ) -> bool:
-    """Whether a box meets no half block. Outside the room is no free place, though the game finds the void there."""
+    """Whether a box meets nothing. Outside the room is no free place, though the game finds the void there."""
+    high = tuple(start + length for start, length in zip(low, size, strict=True))
     spans = []
-    for start, length, end in zip(low, size, room, strict=True):
-        first, last = _floor(2 * start), _ceil(2 * (start + length))
+    for start, stop, end in zip(low, high, room, strict=True):
+        first, last = _floor(2 * start), _ceil(2 * stop)
         if first < 0 or last > 2 * end:
             return False
         spans.append(range(first, last))
-    return not any((x, y, z) in filled for x in spans[0] for y in spans[1] for z in spans[2])
+    if any((x, y, z) in filled.halves for x in spans[0] for y in spans[1] for z in spans[2]):
+        return False
+    cells = [range(span.start // 2, (span.stop + 1) // 2) for span in spans]
+    return not any(
+        all(a < d and c < b for a, b, c, d in zip(low, high, *box, strict=True))
+        for x in cells[0]
+        for y in cells[1]
+        for z in cells[2]
+        for box in filled.thin.get((x, y, z), ())
+    )
 
 
 def _floor(value: float) -> int:

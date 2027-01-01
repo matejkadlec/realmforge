@@ -108,7 +108,7 @@
         8
       ],
       "mob": "minecraft:zombie",
-      "first_wave": 2.16
+      "first_wave": 2.63
     },
     {
       "at": [
@@ -117,7 +117,7 @@
         10
       ],
       "mob": "minecraft:skeleton",
-      "first_wave": 2.26
+      "first_wave": 2.8
     },
     {
       "at": [
@@ -126,7 +126,7 @@
         20
       ],
       "mob": "minecraft:husk",
-      "first_wave": 2.16
+      "first_wave": 2.63
     }
   ]
 }

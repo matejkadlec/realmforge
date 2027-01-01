@@ -31,7 +31,7 @@ def furnish(room: Room) -> None:
     room.put((x, y, z), "minecraft:candle[candles=3,lit=true]")
     room.put((x, y, z - 1), "minecraft:flower_pot")
     room.skull((x, y, z - 2))
-    room.put((7, 4, 2), "minecraft:bell[attachment=ceiling,facing=north]")
+    room.put((7, 4, 4), "minecraft:bell[attachment=ceiling,facing=north]")
     x, y, z = room.spots["northwest"].pos
     THINGS.bed(room, (x, y, z))
     THINGS.cobwebs(room, 2, 4, stone_only=True)

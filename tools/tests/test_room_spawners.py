@@ -274,6 +274,17 @@ def test_an_open_trapdoor_fills_the_side_it_faces_away_from() -> None:
     assert wave(full, MIDDLE) < near < far < wave(hall_with(MIDDLE), MIDDLE)
 
 
+def test_bars_are_as_thin_as_in_the_game() -> None:
+    """A mob stands close beside bars, so a walkway along a cell's front gets out more than one along a wall."""
+
+    def beside(block: str) -> float:
+        room = hall_with(MIDDLE)
+        room.fill(box((1, 1, 9), (19, 3, 9)), block)
+        return wave(room, MIDDLE)
+
+    assert beside(STONE) < beside("minecraft:iron_bars") < wave(hall_with(MIDDLE), MIDDLE)
+
+
 def test_the_game_tests_know_the_number() -> None:
     """``RoomKitGameTests`` holds it to what the game brings."""
     rooms = spawner_rooms()
