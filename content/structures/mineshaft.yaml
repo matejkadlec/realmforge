@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: mineshaft
+name: {en_us: a Mineshaft}
+realm: overworld
+group: mines
+structures:
+  - minecraft:mineshaft
+  - minecraft:mineshaft_mesa

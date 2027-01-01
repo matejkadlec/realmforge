@@ -3,5 +3,6 @@
 id: labyrinth
 name: {en_us: a Labyrinth}
 realm: overworld
+group: dungeons
 structures:
   - illagerinvasion:labyrinth

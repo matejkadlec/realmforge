@@ -105,8 +105,8 @@ def test_an_items_tooltip_is_a_text_above_its_flavor(repo: RepoPaths) -> None:
 
 def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
     # The Scroll of Oblivion has a use line, a realm's signet its "Does not consume on use" line, the coins their
-    # merge and break lines, the Weighing Stone its tooltip, and the signet shards, the Stone Heart and Skyhearth's
-    # Mirror a flavor line each: without them, no item has lore.
+    # merge and break lines, the Wayfarer's Compass a use line, the Weighing Stone its tooltip, and the signet
+    # shards, the Stone Heart and Skyhearth's Mirror a flavor line each: without them, no item has lore.
     for path in (
         "items/oblivion_scroll.yaml",
         "items/undervault_signet.yaml",
@@ -117,6 +117,8 @@ def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
         "chapters/chapter_2.yaml",  # its realm is the one below
         "realms/stone.yaml",
         "dimensions/stone.yaml",
+        "structures/fossil.yaml",  # in the realm above
+        "items/wayfarers_compass.yaml",
     ):
         (repo.content / path).unlink()
     for name in (

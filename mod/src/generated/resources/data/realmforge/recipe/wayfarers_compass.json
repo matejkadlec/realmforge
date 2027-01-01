@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:bone",
+    "C": "minecraft:chiseled_stone_bricks",
+    "E": "minecraft:ender_pearl",
+    "N": "minecraft:compass",
+    "R": "minecraft:rotten_flesh",
+    "S": "minecraft:spider_eye"
+  },
+  "pattern": [
+    "CRC",
+    "BNS",
+    "CEC"
+  ],
+  "result": {
+    "id": "realmforge:wayfarers_compass"
+  }
+}

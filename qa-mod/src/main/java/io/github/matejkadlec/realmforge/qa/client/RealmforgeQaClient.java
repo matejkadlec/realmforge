@@ -5,6 +5,7 @@ import io.github.matejkadlec.realmforge.qa.client.boss.QaBossRenderers;
 import io.github.matejkadlec.realmforge.qa.client.castanim.QaCastAnimationClient;
 import io.github.matejkadlec.realmforge.qa.client.charge.QaChargeTrace;
 import io.github.matejkadlec.realmforge.qa.client.combat.TrainingDummyRenderer;
+import io.github.matejkadlec.realmforge.qa.client.compass.QaCompassShots;
 import io.github.matejkadlec.realmforge.qa.client.gear.QaGearShots;
 import io.github.matejkadlec.realmforge.qa.client.keybinds.QaKeyBindShots;
 import io.github.matejkadlec.realmforge.qa.client.mobshots.QaMobShots;
@@ -27,6 +28,7 @@ public final class RealmforgeQaClient {
         QaKeyCategories.register();
         QaKeyBindShots.registerIfRequested();
         QaSpellTreeShots.registerIfRequested();
+        QaCompassShots.registerIfRequested();
         QaSpellShots.registerIfRequested();
         QaGearShots.registerIfRequested();
         QaPortalShots.registerIfRequested();

@@ -3,6 +3,7 @@
 id: monster_maze
 name: {en_us: a Monster Maze}
 realm: overworld
+group: dungeons
 structures:
   - dungeons_enhanced:monster_maze_dark
   - dungeons_enhanced:monster_maze_pale

@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Mines, camps and bones below the ground.
+id: mines
+name: {en_us: Mines and Caves}
+order: 9
+icon: minecraft:iron_pickaxe

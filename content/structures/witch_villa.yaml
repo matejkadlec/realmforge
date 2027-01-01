@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: witch_villa
+name: {en_us: "a Witch's Villa"}
+realm: overworld
+group: houses
+structures:
+  - nova_structures:witch_villa

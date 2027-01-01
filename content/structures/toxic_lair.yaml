@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: toxic_lair
+name: {en_us: a Toxic Lair}
+realm: overworld
+group: dungeons
+structures:
+  - nova_structures:toxic_lair

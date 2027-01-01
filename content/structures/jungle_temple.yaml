@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: jungle_temple
+name: {en_us: a Jungle Temple}
+realm: overworld
+group: temples
+structures:
+  - minecraft:jungle_pyramid

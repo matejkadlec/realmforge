@@ -3,5 +3,6 @@
 id: illager_hideout
 name: {en_us: an Illager Hideout}
 realm: overworld
+group: illagers
 structures:
   - nova_structures:illager_hideout

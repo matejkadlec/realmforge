@@ -190,3 +190,12 @@ texts:
   # coin's plural, %3$s the next larger coin.
   coin_merge_too_few:
     en_us: "You need %1$s %2$s to make 1 %3$s."
+  # The Wayfarer's Compass (RLM-319), in the action bar. Used in a dimension without places to find (a dungeon).
+  compass_nothing_here:
+    en_us: There is nothing here for the compass to find.
+  # A search found nothing: %1$s what it looked for ("Witch's Hut", "Dungeons"), %2$s how many blocks around it looked.
+  compass_not_found:
+    en_us: "%1$s: none within %2$s blocks."
+  # The same for "Find Another", when the compass found some before.
+  compass_no_other:
+    en_us: "%1$s: no others within %2$s blocks."

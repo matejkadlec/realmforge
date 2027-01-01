@@ -271,7 +271,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   Illager Invasion's own joins a raid's waves ([pack README](pack/README.md#configuration)); its Imbuing Table cannot be
   crafted, and its Invoker drops an Apotheosis gem (RLM-985: `content/mob_loot/` replaces the loot of a mob that is not
   ours). YUNG's Better Dungeons, Dungeons Enhanced and Dungeons and Taverns (RLM-860) bring the structures chapter 1's
-  quests name, under our own names (`content/structures/`); Structurify keeps those of later realms off. Next to
+  quests name, under our own names (`content/structures/`); Structurify keeps those of later realms off. The
+  Wayfarer's Compass (RLM-319, `world/compass/`) finds them: a player's first loot container outside a village holds it
+  (or its recipe makes it), its window picks a place by name or by group (`content/structure_groups/`), and its needle
+  and a line under the crosshair lead there. Next to
   the core mod, the pack ships Better Key Binds (RLM-372), our own client mod that gives every key bind a secondary
   key.
 

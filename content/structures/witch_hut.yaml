@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: witch_hut
+name: {en_us: "a Witch's Hut"}
+realm: overworld
+group: houses
+structures:
+  - minecraft:swamp_hut
+  - nova_structures:mangrove_witch_hut

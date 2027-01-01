@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: ruined_town
+name: {en_us: a Ruined Town}
+realm: overworld
+group: ruins
+structures:
+  - nova_structures:ruin_town

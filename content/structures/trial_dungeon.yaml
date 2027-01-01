@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: trial_dungeon
+name: {en_us: a Trial Dungeon}
+realm: overworld
+group: dungeons
+structures:
+  - nova_structures:trial_dungeon

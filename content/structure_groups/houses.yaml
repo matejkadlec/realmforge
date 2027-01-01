@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Lone houses, huts and wells.
+id: houses
+name: {en_us: Houses}
+order: 7
+icon: minecraft:oak_door

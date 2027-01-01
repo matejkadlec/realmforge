@@ -22,6 +22,13 @@
   "additionalProperties": false,
   "description": "A place in the world with a name of our own, and the structures that are this place today.",
   "properties": {
+    "group": {
+      "description": "The group of content/structure_groups/ the Wayfarer's Compass lists the place in, e.g. dungeons.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Group",
+      "type": "string"
+    },
     "id": {
       "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
       "maxLength": 64,
@@ -51,12 +58,18 @@
       "title": "Structures",
       "type": "array",
       "uniqueItems": true
+    },
+    "title": {
+      "$ref": "#/$defs/LocalizedText",
+      "description": "The place's name on its own, as the Wayfarer's Compass lists it. Left out, it is the name without its article: 'Catacombs'."
     }
   },
   "required": [
     "id",
     "name",
     "realm",
+    "group",
+    "title",
     "structures"
   ],
   "title": "WorldStructureDef",

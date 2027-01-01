@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: tree_house
+name: {en_us: a Tree House}
+realm: overworld
+group: houses
+structures:
+  - dungeons_enhanced:tree_house

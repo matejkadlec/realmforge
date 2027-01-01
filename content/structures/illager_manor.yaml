@@ -3,5 +3,6 @@
 id: illager_manor
 name: {en_us: an Illager Manor}
 realm: overworld
+group: illagers
 structures:
   - nova_structures:illager_manor

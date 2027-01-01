@@ -4,5 +4,6 @@
 id: ancient_city
 name: {en_us: an Ancient City}
 realm: overworld
+group: dungeons
 structures:
   - minecraft:ancient_city

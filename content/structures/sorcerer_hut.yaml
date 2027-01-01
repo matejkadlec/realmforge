@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: sorcerer_hut
+name: {en_us: "a Sorcerer's Hut"}
+realm: overworld
+group: illagers
+structures:
+  - illagerinvasion:sorcerer_hut

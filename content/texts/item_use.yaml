@@ -1,8 +1,11 @@
 # yaml-language-server: $schema=../../tools/schemas/texts.schema.json
 # What right-clicking an item does, the green "Use:" line of its tooltip (item_use.realmforge.<use>): one per use in
-# tools/realmforge_tools/schema/item.py, shown on every item with that use. One item is used up each time.
+# tools/realmforge_tools/schema/item.py, shown on every item with that use.
 id: item_use
 texts:
   # RLM-196: the Scroll of Oblivion.
   unlearn_stat_points:
     en_us: "Use: Unlearn every stat point you spent, to spend them again"
+  # RLM-319: the Wayfarer's Compass.
+  find_places:
+    en_us: "Use: Choose a place for the needle to point at"

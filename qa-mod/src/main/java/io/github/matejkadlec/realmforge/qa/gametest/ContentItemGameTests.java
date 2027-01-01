@@ -5,6 +5,7 @@ import io.github.matejkadlec.realmforge.generated.GeneratedBlocks;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedItemExpectations;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedItemExpectations.ItemExpectation;
+import io.github.matejkadlec.realmforge.world.compass.WayfarersCompass;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -41,7 +42,8 @@ import net.minecraft.world.level.block.Blocks;
  */
 public final class ContentItemGameTests {
     /** The item tag of every item {@code use}, as the core mod reads it. */
-    private static final List<TagKey<Item>> USE_TAGS = List.of(StatPoints.UNLEARN_ITEMS);
+    private static final List<TagKey<Item>> USE_TAGS =
+            List.of(StatPoints.UNLEARN_ITEMS, WayfarersCompass.COMPASSES);
 
     private ContentItemGameTests() {
     }

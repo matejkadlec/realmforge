@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: creeping_crypt
+name: {en_us: a Creeping Crypt}
+realm: overworld
+group: dungeons
+structures:
+  - nova_structures:creeping_crypt

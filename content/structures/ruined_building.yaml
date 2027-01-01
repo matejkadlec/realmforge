@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: ruined_building
+name: {en_us: a Ruined Building}
+realm: overworld
+group: ruins
+structures:
+  - dungeons_enhanced:ruined_building

@@ -3,5 +3,6 @@
 id: illager_fort
 name: {en_us: an Illager Fort}
 realm: overworld
+group: illagers
 structures:
   - illagerinvasion:illager_fort

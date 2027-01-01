@@ -256,6 +256,12 @@ there while the game runs. The handoff gives the commands
   `run/client/screenshots/<label>-spelltree-<state>.png`, log
   `Spell tree check passed` or `FAILED` for what each click should do, and quit (RLM-333). Headless:
   `xvfb-run -a -s "-screen 0 1920x1080x24"` before it, with the variable set.
+- **Compass screenshots without input.** `REALMFORGE_QA_COMPASS_SHOTS=<label> ./gradlew runClient -PofflineClient` makes
+  the QA mod create a normal world and use the Wayfarer's Compass as a player would: pick a group, search with a double
+  click, with Enter and with Find Another, type, clear (real clicks and payloads, RLM-319). It saves each state to
+  `run/client/screenshots/<label>-compass-<state>.png`, at GUI scale 3, 2 and on Minecraft's smallest screen, logs
+  `Compass check passed` or `FAILED`, and quits, in about three minutes with the whole pack, whose places it lists.
+  Headless: `xvfb-run -a -s "-screen 0 1920x1080x24"` before it, with the variable set.
 - **Gear screenshots without input.** `REALMFORGE_QA_GEAR_SHOTS=<label> ./gradlew runClient -PofflineClient
   -PleanClient` makes the QA mod create a superflat world and a Mage, put on every armor look of ours in turn (the
   pieces that share a `look`, each in its slot), save the player from the front and from the back to

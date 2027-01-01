@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Undervault's giant bones (content/worldgen/structure/undervault_fossil.json), the realm's first world structure.
+id: fossil
+name: {en_us: a Fossil}
+realm: stone
+group: mines
+structures:
+  - realmforge:undervault_fossil

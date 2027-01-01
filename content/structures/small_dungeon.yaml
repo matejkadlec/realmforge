@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# YUNG's small dungeon, which replaces vanilla's monster rooms.
+id: small_dungeon
+name: {en_us: a Small Dungeon}
+realm: overworld
+group: dungeons
+structures:
+  - betterdungeons:small_dungeon

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: deepslate_camp
+name: {en_us: a Deepslate Camp}
+realm: overworld
+group: mines
+structures:
+  - nova_structures:deepslate_camp

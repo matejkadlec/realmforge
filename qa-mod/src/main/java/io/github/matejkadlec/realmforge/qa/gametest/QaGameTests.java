@@ -65,6 +65,7 @@ public final class QaGameTests {
             ClassRoleGameTests.class,
             CoinDropGameTests.class,
             CoinGameTests.class,
+            CompassGameTests.class,
             ContainerLootGameTests.class,
             CombatGameTests.class,
             CombatStatGameTests.class,

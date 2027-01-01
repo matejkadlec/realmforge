@@ -22,11 +22,15 @@ tool is (``minecraft:item/handheld``); and Better Combat reads how it is swung f
 ``data/realmforge/weapon_attributes/<item>.json``, which inherits the preset of its type (architecture 9.2).
 
 An item a vanilla mob drops (``dropped_by``) gets a loot table per mob and a NeoForge loot modifier that adds it to the
-mob's own loot (``neoforge:add_table``), so the mob's loot table stays vanilla's."""
+mob's own loot (``neoforge:add_table``), so the mob's loot table stays vanilla's.
+
+An item with a ``needle`` (RLM-319) has 32 models and textures, which its item model definition picks between as
+vanilla's compass does, and a ``first_container`` is a loot modifier of ours (``realmforge:first_container``)."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from realmforge_tools.art import approved
 from realmforge_tools.art.palette import DEFAULT_PALETTE, load_gpl
@@ -60,6 +64,8 @@ from realmforge_tools.schema.item import (
     ItemDef,
     drop_path,
     entity_loot_table,
+    first_container_path,
+    needle_frames,
     use_tag,
     weapon_attributes_path,
 )
@@ -163,16 +169,17 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         item_id = entry.model.id
         # The item model definition (assets/<ns>/items/) picks the model the item renders with; the model itself
         # stays in models/item/.
-        definition = {"model": {"type": "minecraft:model", "model": f"{MOD_ID}:item/{item_id}"}}
-        files[assets / "items" / f"{item_id}.json"] = dump_json(definition)
+        files[assets / "items" / f"{item_id}.json"] = dump_json({"model": _item_model(entry.model)})
         gear = entry.model.gear
         parent = HANDHELD_MODEL if gear is not None and gear.kind == "weapon" else GENERATED_MODEL
-        model = {"parent": parent, "textures": {"layer0": f"{MOD_ID}:item/{item_id}"}}
-        files[assets / "models" / "item" / f"{item_id}.json"] = dump_json(model)
-        # The item's approved art (art/textures/item/, RLM-642), or its placeholder until it has one.
-        files[assets / "textures" / "item" / f"{item_id}.png"] = approved.placeholder_or_approved(
-            paths, approved.ITEM, item_id, placeholder_texture(f"{MOD_ID}:{item_id}", _rgb(entry.model.color))
-        )
+        placeholder = placeholder_texture(f"{MOD_ID}:{item_id}", _rgb(entry.model.color))
+        for name in needle_frames(item_id) if entry.model.needle else (item_id,):
+            model = {"parent": parent, "textures": {"layer0": f"{MOD_ID}:item/{name}"}}
+            files[assets / "models" / "item" / f"{name}.json"] = dump_json(model)
+            # The item's approved art (art/textures/item/, RLM-642), or its placeholder until it has one.
+            files[assets / "textures" / "item" / f"{name}.png"] = approved.placeholder_or_approved(
+                paths, approved.ITEM, name, placeholder
+            )
     files.update(_looks(content, paths, assets))
 
     tags: dict[str, list[str]] = {tag: list(members) for tag, members in FIXED_ITEM_TAGS.items()}
@@ -191,6 +198,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
 
     files.update(_weapon_attributes(content, paths))
     files.update(_drops(content, paths))
+    files.update(_first_containers(content, paths))
     files.update(_loot_categories(content, paths))
 
     qa_java_root = paths.qa_generated / "java"
@@ -198,6 +206,28 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         content, paths
     )
     return files
+
+
+def _item_model(item: ItemDef) -> dict[str, Any]:
+    """The model of an item model definition: the item's one model, or for an item with a needle its 32, picked as
+    vanilla's compass picks its own, by the angle from where the holder looks to the place the item holds. That angle
+    is a fraction of a turn clockwise, so the needle points up at a place straight ahead, and each picture covers half
+    a step on both sides of its own."""
+    if not item.needle:
+        return {"type": "minecraft:model", "model": f"{MOD_ID}:item/{item.id}"}
+    frames = [
+        {"type": "minecraft:model", "model": f"{MOD_ID}:item/{name}"} for name in needle_frames(item.id)
+    ]
+    return {
+        "type": "minecraft:range_dispatch",
+        "property": "minecraft:compass",
+        "target": "lodestone",
+        "scale": float(len(frames)),
+        "entries": [
+            {"threshold": max(0.0, step - 0.5), "model": frames[step % len(frames)]}
+            for step in range(len(frames) + 1)
+        ],
+    }
 
 
 def _gear_tags(gear: GearDef | None) -> list[str]:
@@ -313,6 +343,24 @@ def _drops(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
                 }
             )
     return files
+
+
+def _first_containers(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
+    """Each ``first_container``: the loot modifier that puts the item into the first loot container a player opens
+    (``loot/FirstContainerModifier``, RLM-319)."""
+    return {
+        data_dir(paths) / "loot_modifiers" / f"{first_container_path(entry.model.id)}.json": dump_json(
+            {
+                "type": f"{MOD_ID}:first_container",
+                "conditions": [],
+                "item": f"{MOD_ID}:{entry.model.id}",
+                "except_tables": sorted(entry.model.first_container.except_tables),
+                "except_structures": sorted(entry.model.first_container.except_structures),
+            }
+        )
+        for entry in content.items
+        if entry.model.first_container is not None
+    }
 
 
 def _registrations(content: Content, paths: RepoPaths) -> bytes:

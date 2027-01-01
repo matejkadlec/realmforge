@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: stray_outlook
+name: {en_us: a Stray Outlook}
+realm: overworld
+group: towers
+structures:
+  - nova_structures:stray_outlook

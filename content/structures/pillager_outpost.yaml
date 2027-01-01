@@ -3,5 +3,6 @@
 id: pillager_outpost
 name: {en_us: a Pillager Outpost}
 realm: overworld
+group: illagers
 structures:
   - minecraft:pillager_outpost

@@ -3,5 +3,6 @@
 id: tower_of_the_undead
 name: {en_us: the Tower of the Undead}
 realm: overworld
+group: dungeons
 structures:
   - dungeons_enhanced:tower_of_the_undead

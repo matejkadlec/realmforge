@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: pale_residence
+name: {en_us: a Pale Residence}
+realm: overworld
+group: houses
+structures:
+  - nova_structures:pale_residence

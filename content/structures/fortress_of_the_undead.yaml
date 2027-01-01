@@ -4,5 +4,6 @@
 id: fortress_of_the_undead
 name: {en_us: the Fortress of the Undead}
 realm: overworld
+group: dungeons
 structures:
   - betterdungeons:skeleton_dungeon

@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: cave_chamber
+name: {en_us: a Cave Chamber}
+realm: overworld
+group: mines
+structures:
+  - nova_structures:cave_chamber
+  - nova_structures:cave_chamber_archeology_ruins
+  - nova_structures:cave_chamber_colony
+  - nova_structures:cave_chamber_dungeon_colony

@@ -1,0 +1,12 @@
+{
+  "type": "realmforge:first_container",
+  "conditions": [],
+  "item": "realmforge:wayfarers_compass",
+  "except_tables": [
+    "minecraft:chests/village/"
+  ],
+  "except_structures": [
+    "#minecraft:village",
+    "#realmforge:village"
+  ]
+}

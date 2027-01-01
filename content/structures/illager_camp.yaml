@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: illager_camp
+name: {en_us: an Illager Camp}
+realm: overworld
+group: illagers
+structures:
+  - dungeons_enhanced:pillager_camp
+  - nova_structures:illager_camp

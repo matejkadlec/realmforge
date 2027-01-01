@@ -1,0 +1,48 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:shrine_biome_tier_1",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_biome_tier_2",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_biome_tier_3",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_biome_tier_4",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_biome_tier_5",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_combat_tier_1",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_combat_tier_2",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_combat_tier_3",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_combat_tier_4",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_combat_tier_5",
+      "required": false
+    },
+    {
+      "id": "nova_structures:shrine_combat_tier_6",
+      "required": false
+    }
+  ]
+}

@@ -3,5 +3,6 @@
 id: illager_warship
 name: {en_us: an Illager Warship}
 realm: overworld
+group: illagers
 structures:
   - illagerwarship:warship

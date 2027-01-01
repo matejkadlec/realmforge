@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: druid_circle
+name: {en_us: a Druid Circle}
+realm: overworld
+group: temples
+structures:
+  - dungeons_enhanced:druid_circle

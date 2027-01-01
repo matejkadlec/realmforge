@@ -47,6 +47,32 @@
       "title": "DropCountDef",
       "type": "object"
     },
+    "FirstContainerDef": {
+      "additionalProperties": false,
+      "description": "The item lies in the first loot container each player opens (RLM-319; Matěj, 2026-10-24): a chest, a barrel or a\nchest minecart with a loot table, in any structure or dungeon but the ones left out here. Each player gets it once\nin their life (``loot/FirstContainerModifier``).",
+      "properties": {
+        "except_structures": {
+          "description": "Structures, or structure tags after #, whose containers never hold it, whatever their loot table: '#realmforge:village'.",
+          "items": {
+            "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+            "type": "string"
+          },
+          "title": "Except Structures",
+          "type": "array"
+        },
+        "except_tables": {
+          "description": "Loot tables that never hold it, each by the start of its id: minecraft:chests/village/ leaves out every chest of vanilla's villages.",
+          "items": {
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+            "type": "string"
+          },
+          "title": "Except Tables",
+          "type": "array"
+        }
+      },
+      "title": "FirstContainerDef",
+      "type": "object"
+    },
     "GearDef": {
       "additionalProperties": false,
       "description": "What makes the item a piece of gear (architecture 13): its kind and slot, its durability, how it is enchanted\nand repaired, and its fixed stats, vanilla attribute modifiers with one id per slot and modifier\n(``realmforge:gear/<slot>/<n>``, architecture 8.2). Gear stacks to 1.",
@@ -506,6 +532,18 @@
       "title": "Fire Resistant",
       "type": "boolean"
     },
+    "first_container": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FirstContainerDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional: the first loot container each player opens holds the item, once per player."
+    },
     "flavor": {
       "anyOf": [
         {
@@ -549,6 +587,12 @@
       "$ref": "#/$defs/LocalizedText",
       "description": "Display name."
     },
+    "needle": {
+      "default": false,
+      "description": "The item has a needle that turns as vanilla's compass does: towards the place it holds (minecraft:lodestone_tracker), and aimlessly without one. It has 32 pictures instead of one, art/textures/item/<id>_00.png (the needle up) to _31.png, clockwise.",
+      "title": "Needle",
+      "type": "boolean"
+    },
     "recipe": {
       "anyOf": [
         {
@@ -590,7 +634,10 @@
     "use": {
       "anyOf": [
         {
-          "const": "unlearn_stat_points",
+          "enum": [
+            "unlearn_stat_points",
+            "find_places"
+          ],
           "type": "string"
         },
         {
@@ -598,7 +645,7 @@
         }
       ],
       "default": null,
-      "description": "What right-clicking the item does; one item is used up each time. unlearn_stat_points: every spent stat point is unspent again (RLM-196).",
+      "description": "What right-clicking the item does. unlearn_stat_points: every spent stat point is unspent again, and one item is used up (RLM-196). find_places: opens the window that searches for the places of content/structures/ and points the item's needle at the one found (RLM-319).",
       "title": "Use"
     }
   },

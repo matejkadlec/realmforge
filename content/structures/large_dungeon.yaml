@@ -3,5 +3,6 @@
 id: large_dungeon
 name: {en_us: a Large Dungeon}
 realm: overworld
+group: dungeons
 structures:
   - dungeons_enhanced:large_dungeon

@@ -90,6 +90,7 @@ def test_repository_content_is_valid() -> None:
         "topaz",
         "topaz_upgrade",
         "undervault_signet",
+        "wayfarers_compass",
         "weighing_stone",
         "wooden_hammer",
         "wooden_katana",

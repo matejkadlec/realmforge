@@ -192,10 +192,11 @@ io.github.matejkadlec.realmforge
 ├─ effect/            behaviour classes of our status effects
 ├─ spell/             spells, effect types, casting, cooldowns, resources, procs, spell entities
 ├─ item/              item behaviours, gear components, coins and their converter; affixes and gems later
-├─ loot/              loot entries of our own, container loot by loot points, loot containers, mob coin drops
+├─ loot/              loot entries of our own, container loot by loot points, loot containers, mob coin drops, the
+│                     item a player's first container holds
 ├─ character/         races, classes, character data, leveling, level caps, the character sheet's view
 ├─ world/             dimension rules and access, realms, world blocks, world defaults, Night Vision, griefing
-│                     protection
+│                     protection, the Wayfarer's Compass
 ├─ mob/               mob levels and scaling, AI goal library, custom mobs, merchants (villager professions)
 ├─ boss/              boss definitions, phase machine, boss entity, the boss bar
 ├─ dungeon/           dungeon types, planner, layout, builder, instances
@@ -333,6 +334,8 @@ How features cooperate without breaking the direction:
 | `realmforge:kill_xp_multiplier` | `content/kill_xp_multipliers/` | how much kill XP the mobs of one entity type give (owned by `character`, C2), named in an `entity` field, by size for slimes and magma cubes; the XP model calls it the mob's rank. Validation allows one entry per entity type | no | M1 |
 | `realmforge:dimension_rules` | `content/dimensions/` | gameplay rules of one dimension, named in a `dimension` field (for example `minecraft:overworld`): mob levels and the access requirements ([15.1](#151-dimensions)); flags later. Validation allows one entry per dimension; the server indexes the entries by dimension | no | M1 |
 | `realmforge:realm` | `content/realms/` | a realm (owned by `world`, W2a): its dimension, name, the name as a sentence refers to it (`in_sentence`: "the Undervault", RLM-337, ADR 0045, which holds the name), subtitle, plain description ("stone realm"), locked hint, level band, flavour line and the icon of its unlock advancement `realmforge:realm/<id>`, and the realm portal's fields (W2b): its signet, colour, particle, sound pitch and arrival (where a trip may build a portal). Overworld has an entry too, which is no realm: no unlock, signet, description, hint or flavour, its colour the return portals', its in-sentence form "the Overworld". Validation allows one entry per dimension and one realm per signet; `world/realm/Realms` indexes them by dimension and by signet, and `Realms#of` never returns Overworld's | yes | M2 |
+| `realmforge:world_structure` | `content/structures/` | a place under our own name (owned by `world`, RLM-319): its name in a sentence, its title in a list and its group; its structures are the structure tag of the same id ([15.6](#156-world-structures-m2)) | yes | M2 |
+| `realmforge:structure_group` | `content/structure_groups/` | a group of places in the Wayfarer's Compass's window ([15.7](#157-the-wayfarers-compass)): name, order, icon item | yes | M2 |
 | `realmforge:boss` | `content/bosses/` | a boss's fight (`boss/Boss`, W5a): the entity type of its body (a mob of archetype `boss`, whose attributes, loot and model come from `content/mobs/`), fixed level, arena, boss bar colour, phase change, phases (name, trigger, `on_enter` spells, abilities); [14.3](#143-bosses) | no | M2 |
 | `realmforge:netherite_upgrade` | `content/netherite_upgrades/` | a netherite upgrade (owned by `item`, RLM-566, [13](#13-items-gear-and-loot)): the line an upgraded piece's tooltip shows and its colour, and the bonus per archetype of the piece (melee, caster); the pipeline also writes its item and template, which its smithing recipe uses | yes | M1 |
 | `realmforge:dungeon_type` | `content/dungeons/` | rule set: the room pool it is built from, resolved into its rooms (template, size, role, weight, connectors), and its layout rules (W4a); its key and how long a portal to it stays open (W4d); its base level (RLM-459, [14.1](#141-mob-levels)); each room's container loot table (RLM-290) and set-piece spots, the pieces that fill them and the density per role (RLM-280, RLM-282, [15.4](#154-rooms)); theme and encounters join with the tasks that use them | no | M2 |
@@ -408,7 +411,8 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `loot/`, tags; the `recipe` of an item or block (exists, W4d); an item's `dropped_by` (RLM-172) | `data/realmforge/loot_table/`, `recipe/<id>.json` (vanilla's `crafting_shaped`, `crafting_shapeless` or `smithing_transform`, with item or tag ingredients, the result the entry itself), `tags/`; per `dropped_by` mob a loot table `loot_table/item_drops/<item>/<ns>/<entity>.json` and a NeoForge `neoforge:add_table` loot modifier `loot_modifiers/item_drops/<item>/<ns>/<entity>.json` that adds it to the mob's own table ([13](#13-items-gear-and-loot)) | reloadable vanilla data; global loot modifiers |
 | `chapters/`, `realms/`, `quests/` | `data/realmforge/advancement/` (a chapter's `chapter/<id>`, a realm's unlock `realm/<id>`, a quest task of ours `quest/<quest>/<key>`); `pack/config/ftbquests/quests/` (FTB Quests' JSON5, stable ids per ADR 0006; exists, Q1-1, [16](#16-progression-and-quests)) | advancements; the FTB Quests book |
 | `worldgen/<registry>/<id>.json` (JSON, [ADR 0012](decisions/0012-procedural-dungeons-and-dimensions.md)) | validated and copied unchanged to `data/realmforge/dimension/`, `dimension_type/`, `worldgen/<registry>/` | vanilla worldgen registries |
-| `structures/` (exists, RLM-858; [15.6](#156-world-structures-m2)) | the structure tag `data/realmforge/tags/worldgen/structure/<id>.json` | a vanilla structure tag |
+| `structures/` (exists, RLM-858; [15.6](#156-world-structures-m2)), `structure_groups/` (exists, RLM-319) | the structure tag `data/realmforge/tags/worldgen/structure/<id>.json`, and `data/realmforge/realmforge/world_structure/<id>.json` and `structure_group/<id>.json` with their lang (`world_structure.realmforge.<id>.name` and `.title`) | a vanilla structure tag; datapack registries |
+| an item's `needle`, its `first_container` (exist, RLM-319) | an item model that picks one of 32 pictures by the lodestone the item points at; `data/realmforge/loot_modifiers/first_container/<id>.json` ([13](#13-items-gear-and-loot)) | an item model definition; a loot modifier |
 | `rooms/` (NBT plus a YAML sidecar; [15.4](#154-rooms)) | validated and copied, normalized, to `data/realmforge/structure/rooms/` | structure templates |
 | `room_specs/`, `room_themes/` (exist, A4d; [15.4](#154-rooms)) | each kept seed of a spec built by the room generator into `data/realmforge/structure/rooms/generated/<spec>/seed_<n>.nbt`; themes name the blocks it builds with | structure templates |
 | `set_pieces/` (NBT plus a YAML fit rule; exist, RLM-280; [15.4](#154-rooms)) | the template, normalized, at `data/realmforge/structure/set_pieces/<id>.nbt`; its spots, and the blocks of it that vary, in the dungeon type entries that place it ([ADR 0078](decisions/0078-a-set-pieces-variants-are-data-drawn-with-the-layout.md)); QA expectations | structure templates; the planner's set-piece draw |
@@ -547,6 +551,7 @@ Player and entity data lives in NeoForge data attachments, one per rate of chang
 | `realmforge:effect_sources` | `effect` | living entities | who applied each status effect a spell gave the holder: the caster's UUID, the spell's id, the proc origin ([11.4](#114-status-effects), C3c) | not synced (the server reads it) |
 | `realmforge:night_vision` | `world` | players | whether Night Vision is switched on (on by default) | not synced (the effect itself is) |
 | `realmforge:visited_realms` | `world` | players | the ids of the realms the player has arrived in, so the arrival shows a realm's flavour line once (W2b); copied on death | not synced |
+| `realmforge:first_container_items` | `loot` | players | the items a loot container already gave the player because it was their first ([13](#13-items-gear-and-loot), RLM-319); copied on death | not synced |
 | `realmforge:instance` | `dungeon` | players | the run's plot, the return point (spike 3) and the game mode to give back when entering switched it to Adventure (W4c) | not synced |
 | `realmforge:stat_tracker` | `stats` | players | when the stat modifiers were last recomputed and what a respawn owes the health ([8.2](#82-where-modifiers-come-from)); transient: not saved or copied | not synced |
 | `realmforge:in_combat` | `combat` | living entities that dealt or took a hit | the game time of the last hit dealt to, or taken from, another living entity and when its combat ends ([9.4](#94-in-combat), RLM-348); transient: not saved or copied, so a new entity starts out of combat | the owner (the time, for UI that shows it) |
@@ -3117,6 +3122,16 @@ proc engine at its end exists since C3a and serves passive spells.
   modifier, without the old `global_loot_modifiers.json` list). Arcane Dust from witches, evokers and illusioners is
   the first (RLM-197). "No trash loot"
   is a validation rule: a denylist plus a minimum value per tier.
+- **A player's first loot container** (RLM-319; Matěj, 2026-10-24): an item's `first_container` in YAML puts it into the
+  first loot container each player opens, in any structure, whatever the loot table: the Wayfarer's Compass
+  ([15.7](#157-the-wayfarers-compass)). It is a loot modifier of ours, `realmforge:first_container`
+  (`loot/FirstContainerModifier`), on every table of the kind `minecraft:chest`. Lootr rolls a container for each player,
+  so those who open one chest together all find their own. The player's attachment `realmforge:first_container_items`
+  records it as the loot is made, whether they take the item or not. Two kinds of containers never count:
+  `except_tables` (loot tables by the start of their id, a village's) and `except_structures` (containers inside these
+  structures or structure tags, which covers the village mods' tables). Loot nobody opens (a hopper, a broken chest)
+  never holds it, and a container whose own loot fills it leaves it to the next one: a chest with 27 stacks, or a
+  decorated pot, which has one slot. `CompassGameTests` checks each.
 - **Container loot by loot points** (RLM-289, [ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md),
   [container loot design](design/container-loot.md)): what a dungeon's chest or barrel holds comes from
   `content/container_loot/` (`normal`, `treasure`, and Undervault's own two, `undervault_normal` and
@@ -4700,8 +4715,45 @@ the structure tag `realmforge:<id>`. A quest's place and structure tasks and a d
 ([14.1](#141-mob-levels)) name `#realmforge:<id>`; a later replacement changes only the entry's list. A structure
 belongs to one entry at most, so a place's name and floor stay unambiguous. Another mod's structure is
 `"required": false` in the tag: the core mod also runs without the pack (the GameTest server, a lean dev client), where
-a required entry that does not exist would drop the whole tag. The first entry is the Overworld's Ancient City; the
-tickets that add the structure mods add theirs.
+a required entry that does not exist would drop the whole tag. The tickets that add structure mods add their places, and
+`test_world_structures.py` fails for a structure of the pack that has no place, is not switched off by Structurify and
+does not belong to the Nether or the End, so the Wayfarer's Compass misses none. A place also names its `group`, a group
+of `content/structure_groups/`, and the client knows both as registry entries; the title in a list is the name without
+its article (`schema/world_structure.py`, `title_of`).
+
+### 15.7 The Wayfarer's Compass
+
+RLM-319 (Matěj, 2026-10-23 and 2026-10-24): our own structure locator, in the spirit of Explorer's Compass and without
+any of its code (CC BY-NC-SA). An item whose `use` is `find_places` (the tag `realmforge:use/find_places`) opens a
+window; the player picks a place or the nearest of a whole group, and the needle points at it. The code is
+`world/compass/`, its public API `WayfarersCompass`.
+
+- **What can be found** (`CompassPlaces`): the places whose structures the dimension's own generator can place, read
+  from its structure sets and its biomes. Nothing is listed by hand: a structure Structurify switches off is not in its
+  set, and Undervault offers its fossil alone. A dimension without a place says so on the action bar.
+- **The search** (`CompassSearches`): the nearest start within 10,000 blocks, in all searches together 5 ms of a server
+  tick. Vanilla's `/locate` holds the server until it is done and understands only its own two placement types, so it
+  never finds Dungeons Enhanced's places (Structure Gel's grid). `NearestScan` (pure, JUnit) hands out the chunks in
+  which the wanted sets may start a structure, nearest first, whatever their spacings: per set a source, a grid with one
+  chunk per cell for vanilla's random spread, every chunk for a placement type we do not know, and the list for
+  concentric rings. Each chunk then gets vanilla's own check (`StructureManager#checkStructurePresence`) and, when that
+  cannot rule it out, its structure starts. The height of a find is its first piece's, but the ground's for the pieces
+  that vanilla sets onto the ground only as it places them (shipwrecks, ocean ruins, buried treasure, igloos, desert
+  pyramids, jungle temples, witch huts). A player has one search at a time; leaving the dimension, dying or logging
+  out ends it.
+- **What the compass keeps** (`CompassTarget`, the data component `realmforge:compass_target`): the goal, the place found
+  (a group's search finds one of many), its position and the last 64 finds of this goal, which "Find Another" passes
+  over. The needle is vanilla's: the search also sets `minecraft:lodestone_tracker`, untracked, and the item model reads
+  it. So two compasses in an inventory point at two places.
+- **The client** sends `SearchPlace` and `ClearCompass` ([17.3](#173-first-payloads-m1)), and the server checks both: a
+  compass in the inventory, a goal this dimension can hold. `client/screen/CompassScreen` filters by group and by what is
+  typed (`CompassList`, pure: every word typed is in the place's or its group's title). `client/hud/CompassHud` shows the
+  target, its distance and how far up or down it lies under the crosshair while the compass is in a hand, or the search
+  that runs, and `client/tooltip/CompassTooltip` the target and its coordinates.
+- **Where it comes from:** the player's first loot container ([13](#13-items-gear-and-loot)), or its recipe.
+- **Checked:** `CompassGameTests` finds a place of every group in the GameTest server's `realmforge_qa:wilds`
+  ([20](#20-tests-per-layer)) and Undervault's fossil; `REALMFORGE_QA_COMPASS_SHOTS` plays the window on a real client
+  ([dev setup](dev-setup.md#33-in-wsl-quick-checks)).
 
 ## 16. Progression and quests
 
@@ -4934,6 +4986,9 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   `client/screen/SpellbookScreen`), `PickSpecialization` and `SpendSpellPoints` (exist:
   `character/net/PickSpecializationPayload` and `SpendSpellPointsPayload`, a whole plan of points, sent by
   `client/screen/SpellTreeTab`),
+  `SearchPlace` and `ClearCompass` (exist: `world/compass/net/SearchPlacePayload`, a place or a group and whether to pass
+  over what was found, and `ClearCompassPayload`, sent by `client/screen/CompassScreen`,
+  [15.7](#157-the-wayfarers-compass)),
   `HighlightTarget` (exists: `spell/net/HighlightTargetPayload`, the Highlight Spell
   Target going on or off, sent by `client/spell/TargetCircle`), `CancelCast`, `ToggleNightVision` (exists:
   `world/net/ToggleNightVisionPayload`, sent by `client/input/NightVisionKey`).
@@ -4947,7 +5002,10 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   `combat/net/CombatTextPayload`, shown by `client/hud/CombatTextHud`), `HitDirection` (exists:
   `combat/net/HitDirectionPayload`, shown by `client/hud/HitDirectionHud`), `RealmRefused` (exists:
   `world/net/RealmRefusedPayload`, a title and the hint of what the player lacks, shown by `client/hud/RealmRefusalHud`,
-  [15.1](#151-dimensions)),
+  [15.1](#151-dimensions)), `OpenCompass` (exists: `world/compass/net/OpenCompassPayload`, the places the player's
+  dimension can hold, which opens `client/screen/CompassScreen`), `CompassSearching` (exists:
+  `world/compass/net/CompassSearchingPayload`, what is being searched for, or nothing once it ends, shown by
+  `client/hud/CompassHud`),
   `DungeonStatus`.
 
 ## 18. Client code: rendering, GUI, input
@@ -5219,9 +5277,10 @@ Two keep our merchants' trading
 fixed and level-free ([14.4](#144-merchants), RLM-285; `MerchantGameTests`): `VillagerSpecialPricesMixin` makes
 `Villager#updateSpecialPrices`, private and called by every `startTrading`, do nothing for a profession in
 `#realmforge:fixed_price` (Hero of the Village's discount is unconditional there), and `MerchantProgressBarMixin`
-makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has five, for dev
+makes `AbstractVillager#showProgressBar` false for one, the flag of every offers packet. The QA mod has six, for dev
 runs only: `GameTestServerMixin` gives the
-GameTest world the data pack dimensions, which vanilla leaves out ([20](#20-tests-per-layer)), `ServerLevelMixin`
+GameTest world the data pack dimensions, which vanilla leaves out, and the wilds, `ChunkStatusTasksMixin` works out where
+structures start in the wilds and the realms there ([20](#20-tests-per-layer)), `ServerLevelMixin`
 makes `ServerLevel#areEntitiesLoaded` read false for a chunk a GameTest holds back (`HeldBackEntities`, with a
 deadline, RLM-651), as while its entities still load on the entity manager's IO thread, which a test cannot otherwise
 slow down, `ServerLevelAccessor` reads the level's private entity manager, so that the GameTest server can wait for
@@ -5742,8 +5801,11 @@ that agents can read. So far:
   original damage, what armor blocked, and the damage dealt and taken from health. A new server starts a new file.
 
 The vanilla GameTest server builds its world from the flat preset with an empty dimension registry, so our data pack
-dimensions (`realmforge:instances`, later the stone realm) exist in GameTests only through the QA mod's
-`GameTestServerMixin`. A GameTest can log a fake player out and in again through the normal save and login path
+dimensions (`realmforge:instances`, the stone realm) exist in GameTests only through the QA mod's
+`GameTestServerMixin`. It adds one more, `realmforge_qa:wilds` (`WildsDimension`, RLM-319): generated as a player's
+Overworld is, with its biomes and the pack's structure sets, for tests that look for places. The GameTest world has
+structures switched off, so `ChunkStatusTasksMixin` works out their starts in the wilds and the realms; their blocks are
+never placed. A GameTest can log a fake player out and in again through the normal save and login path
 (`PlayerList#remove`, `PlayerList#placeNewPlayer`) with `QaPlayers#login`, as `InstanceGameTests` does to test
 reconnects; its connection goes through NeoForge's `NetworkRegistry#configureMockConnection`, so synced attachments
 can be sent to it. `PlayerList#respawn(player, false, ...)` stands in for a respawn after death, which copies the

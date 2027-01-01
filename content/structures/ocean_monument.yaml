@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Moves to Deepholm with that realm (ADR 0044, RLM-265).
+id: ocean_monument
+name: {en_us: an Ocean Monument}
+realm: overworld
+group: sea
+structures:
+  - minecraft:monument

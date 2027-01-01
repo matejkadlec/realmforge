@@ -763,6 +763,14 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:wayfarers_compass",
+                    "item.realmforge.wayfarers_compass",
+                    1,
+                    List.of("minecraft:tools_and_utilities"),
+                    "realmforge:use/find_places",
+                    Optional.empty(),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:weighing_stone",
                     "item.realmforge.weighing_stone",
                     1,
