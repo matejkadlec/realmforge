@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -17,16 +18,23 @@ import net.neoforged.neoforge.common.NeoForge;
  * gets (Controlling's, with the pack), saves it page by page from the top to the bottom of its list to
  * {@code run/client/screenshots/<value>-keybinds-<page>.png}, and quits. Each page overlaps the one before by a row, so
  * every header shows whole on some page. It needs no input and no world, so it runs headless under Xvfb.
+ * {@code REALMFORGE_QA_KEY_BINDS_SHOTS_SIZE=<width>x<height>} takes them in a window of another size (RLM-715).
  */
 public final class QaKeyBindShots {
     static final String ENVIRONMENT_VARIABLE = "REALMFORGE_QA_KEY_BINDS_SHOTS";
 
+    static final String SIZE_VARIABLE = "REALMFORGE_QA_KEY_BINDS_SHOTS_SIZE";
+
     /** The window the shots are taken in: at the dev client's GUI scale 2 the list shows about twenty rows. */
-    private static final int WINDOW_WIDTH = 1280;
-    private static final int WINDOW_HEIGHT = 960;
+    private static final String DEFAULT_SIZE = "1280x960";
     /** Ticks for a resized window, a new screen and a scrolled list to settle before the next step. */
     private static final int SETTLE_TICKS = 10;
     private static final int SCROLL_TICKS = 3;
+    /**
+     * Frames drawn since the last step before a screenshot: a slow renderer (Xvfb's software one) runs several ticks
+     * between two frames, and the picture would still show the page before.
+     */
+    private static final int SETTLE_FRAMES = 3;
     /** Ticks for the last screenshot to reach the disk (written on Minecraft's I/O pool) before the client quits. */
     private static final int WRITE_TICKS = 40;
     /** One row of the list (vanilla's {@code KeyBindsList}), which consecutive pages share. */
@@ -35,12 +43,17 @@ public final class QaKeyBindShots {
     private enum Stage { TITLE, RESIZED, OPENED, PAGES, DONE }
 
     private final String prefix;
+    private final int width;
+    private final int height;
     private Stage stage = Stage.TITLE;
     private int ticks;
+    private int frames;
     private int page;
 
-    private QaKeyBindShots(String prefix) {
+    private QaKeyBindShots(String prefix, int width, int height) {
         this.prefix = prefix;
+        this.width = width;
+        this.height = height;
     }
 
     /** Starts the run when the environment variable is set; a normal dev client is unaffected. */
@@ -49,8 +62,15 @@ public final class QaKeyBindShots {
         if (prefix == null || prefix.isBlank()) {
             return;
         }
-        QaKeyBindShots run = new QaKeyBindShots(prefix.strip());
+        String size = System.getenv().getOrDefault(SIZE_VARIABLE, DEFAULT_SIZE).strip();
+        if (!size.matches("[1-9]\\d{2,3}x[1-9]\\d{2,3}")) {
+            throw new IllegalArgumentException(SIZE_VARIABLE + " is '" + size + "', not <width>x<height>");
+        }
+        String[] sides = size.split("x");
+        QaKeyBindShots run =
+                new QaKeyBindShots(prefix.strip(), Integer.parseInt(sides[0]), Integer.parseInt(sides[1]));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> run.tick(Minecraft.getInstance()));
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, event -> run.frames++);
         RealmforgeQa.LOGGER.info("Key Binds screenshots requested ({}): the client will open Key Binds and quit",
                 prefix);
     }
@@ -62,7 +82,7 @@ public final class QaKeyBindShots {
                 // The title screen exists behind the loading overlay before the first resource load has finished.
                 if (minecraft.screen instanceof TitleScreen && minecraft.getOverlay() == null) {
                     minecraft.options.pauseOnLostFocus = false;
-                    minecraft.getWindow().setWindowed(WINDOW_WIDTH, WINDOW_HEIGHT);
+                    minecraft.getWindow().setWindowed(width, height);
                     next(Stage.RESIZED);
                 }
             }
@@ -85,7 +105,7 @@ public final class QaKeyBindShots {
                 }
             }
             case PAGES -> {
-                if (ticks < SCROLL_TICKS) {
+                if (ticks < SCROLL_TICKS || frames < SETTLE_FRAMES) {
                     return;
                 }
                 AbstractSelectionList<?> list = list(minecraft);
@@ -104,6 +124,7 @@ public final class QaKeyBindShots {
                 page++;
                 scrollTo(minecraft, page);
                 ticks = 0;
+                frames = 0;
             }
             case DONE -> {
                 if (ticks >= WRITE_TICKS) {
@@ -116,6 +137,7 @@ public final class QaKeyBindShots {
     private void next(Stage stage) {
         this.stage = stage;
         ticks = 0;
+        frames = 0;
     }
 
     private static void finish(Minecraft minecraft) {
