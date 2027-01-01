@@ -16,7 +16,7 @@ from realmforge_tools.generate.world_structures import structure_tag
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.quest import code_string, object_id
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import write
+from tests.conftest import without_signet_recipe, write
 from tests.test_quests import (
     BOOK,
     FIRST,
@@ -341,6 +341,7 @@ def test_no_quest_waits_for_a_repeatable_one(repo: RepoPaths) -> None:
 
 def test_a_repeatable_quest_is_a_signets_renewable_source(repo: RepoPaths) -> None:
     signet = "  - type: item\n    item: realmforge:undervault_signet\n"
+    without_signet_recipe(repo)
     add_everything(repo)
     add_quests(repo, TRADE + signet)
     load_and_validate(repo)

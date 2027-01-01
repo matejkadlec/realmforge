@@ -3,7 +3,8 @@
 # Gatewright Sealstone, it opens the realm portal onto Undervault, for a player who has unlocked it. Never used up, one
 # opens any number of portals, and lava does not take it. Its tooltip has one line, "Does not consume on use"
 # (content/realms/stone.yaml names it as the signet). The player crafts it from the Illusioner's Stone Signet
-# Shard; no quest hands it out (RLM-395, RLM-688). Until that recipe exists, `/give @s realmforge:undervault_signet`.
+# Shard: the shard in the middle, 4 diamonds on the sides and 4 stone in the corners (Matěj, 2026-10-24, RLM-395,
+# RLM-824); no quest hands it out (RLM-688). Until the Illusioner drops the shard (RLM-827), `/give` has both.
 # The generated placeholder until the A* textures.
 id: undervault_signet
 name:
@@ -12,3 +13,9 @@ max_stack_size: 1
 fire_resistant: true
 creative_tabs:
   - minecraft:tools_and_utilities
+recipe:
+  pattern: ["SDS", "DXD", "SDS"]
+  key:
+    S: minecraft:stone
+    D: minecraft:diamond
+    X: realmforge:stone_signet_shard

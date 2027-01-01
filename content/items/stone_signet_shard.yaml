@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# The Illusioner's piece of the old signet, which broke when he tried to force the seal with it (RLM-824; chapter 1,
+# Part 7). He drops it at 100 % on every kill (Matěj, 2026-10-23 and 2026-10-24, RLM-395), which comes with his mob
+# (RLM-827). It sits in the middle of the Signet of the Undervault's recipe (undervault_signet.yaml). Lava does not
+# take it. The generated placeholder texture until the A* textures.
+id: stone_signet_shard
+name: {en_us: Stone Signet Shard}
+flavor: {en_us: "A piece of an old signet, and the break is not clean."}
+fire_resistant: true
+creative_tabs: [minecraft:ingredients]
+color: "#7A8FB0"

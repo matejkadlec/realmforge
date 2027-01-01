@@ -696,9 +696,9 @@ arrival: {y: [63, 310], floor: minecraft:stone_bricks, pocket_radius: 3}   # por
   `content/recipes/`), a quest that buys it (`buy`, the shop: a price in coins and a limit of purchases,
   [architecture 16](../architecture.md#16-progression-and-quests)), or a drop at 100 % of a boss's mob. The rest of
   the "every item obtainable" rule is not in the pipeline yet, and neither is a check that every realm has an unlock
-  quest. Until Q2 adds the chapter 1 quests, the Signet of the Undervault and the unlock have no source in play, and
-  the check has nothing to refuse: `/give`, `/advancement grant` and a QA command hand them out for tests and
-  playtests, so W2a and W2b do not wait for Q2.
+  quest. The Signet of the Undervault has its recipe (RLM-824), but nothing drops its shard until the Illusioner
+  exists (RLM-827), and the unlock has no source until Q2 adds the chapter 1 quests: `/give`, `/advancement grant`
+  and a QA command hand them out for tests and playtests, so W2a and W2b do not wait for Q2.
 - **Not in the data yet:** a realm map's positions and parents (RE-7). They join when a client view needs them,
   synced with the realm entry. The realm's level band is in it (`levels`, for the arrival title): mob levels follow
   the nearest player up to the dimension rules' `max_level` (RLM-303), so the band no longer comes from them;
@@ -835,9 +835,9 @@ W2 is split in two (Matěj, RLM-128; the roadmap holds the plan):
 - **Q2** (chapters 1 and 2) adds the stone realm's unlock quest, which rewards the unlock, the quest that asks for the
   crafted signet, and the quests that walk through the frame. Until then `/give`, `/advancement grant` and the QA mod
   stand in.
-- **With the rest of v0.1.0** come the Illusioner and his Stone Signet Shard (RLM-321), the signet's recipe, and the
-  quest shop that sells a lost signet (the Lodge Merchant tab, RLM-407), whose buy quests the quest pipeline generates
-  (Q1, RLM-37).
+- **With the rest of v0.1.0** come the Illusioner, who drops the Stone Signet Shard (RLM-321; the shard and the
+  signet's recipe exist since RLM-824), and the quest shop that sells a lost signet (the Lodge Merchant tab, RLM-407),
+  whose buy quests the quest pipeline generates (Q1, RLM-37).
 - **v0.2.0** brings the Lodge's hall with its five seal gates (RLM-726).
 - **Later:** the "Return to last death" scroll (RLM-155); the desert and tundra signets with M4's realms; a tinted
   overlay; our own sounds (A3); a realm map; shared quests in a party (RLM-156).

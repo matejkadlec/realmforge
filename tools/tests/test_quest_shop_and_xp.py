@@ -25,7 +25,7 @@ from realmforge_tools.schema.quest import (
     quest_xp,
 )
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import write
+from tests.conftest import without_signet_recipe, write
 from tests.test_quests import BOOK, FIRST, LANG, LAST, SECOND, add_book, add_quests, book, problems_for
 
 SIGNET = "realmforge:undervault_signet"
@@ -201,6 +201,7 @@ def test_a_quest_needs_a_task_unless_it_buys(repo: RepoPaths) -> None:
 
 
 def test_a_signet_given_once_needs_a_renewable_source(repo: RepoPaths) -> None:
+    without_signet_recipe(repo)
     add_quests(repo, FIRST, SECOND, GIVES_SIGNET)
     problems = problems_for(repo)
     assert any(
@@ -211,19 +212,19 @@ def test_a_signet_given_once_needs_a_renewable_source(repo: RepoPaths) -> None:
 
 
 def test_the_shop_is_a_signets_renewable_source(repo: RepoPaths) -> None:
+    without_signet_recipe(repo)
     add_quests(repo, FIRST, SECOND, GIVES_SIGNET, SHOP)
     load_and_validate(repo)
 
 
 def test_a_recipe_is_a_signets_renewable_source(repo: RepoPaths) -> None:
+    """The Signet of the Undervault's own recipe (RLM-824) is the source, and without it the check refuses the quest."""
     add_quests(repo, FIRST, SECOND, GIVES_SIGNET)
-    signet = repo.content / "items" / "undervault_signet.yaml"
-    recipe = "recipe:\n  pattern: ['SSS', 'SDS', 'SSS']\n  key:\n    S: minecraft:stone\n    D: minecraft:diamond\n"
-    signet.write_text(signet.read_text(encoding="utf-8") + recipe, encoding="utf-8")
     load_and_validate(repo)
 
 
 def test_a_bosss_guaranteed_drop_is_a_signets_renewable_source(repo: RepoPaths) -> None:
+    without_signet_recipe(repo)
     add_quests(repo, FIRST, SECOND, GIVES_SIGNET)
     boss = repo.content / "mobs" / "astone.yaml"
     shard = "  - {item: realmforge:ice_signet_shard}\n"
@@ -239,8 +240,9 @@ def test_a_bosss_guaranteed_drop_is_a_signets_renewable_source(repo: RepoPaths) 
 
 
 def test_a_signet_no_quest_gives_is_not_checked_yet(repo: RepoPaths) -> None:
-    """Until Q2's quests hand it out, the Signet of the Undervault has no source in play at all (realm portal
-    design): the check starts with the quest that gives it."""
+    """The check starts with the quest that gives the signet: without one, a signet needs no source at all (realm
+    portal design)."""
+    without_signet_recipe(repo)
     add_book(repo)
     load_and_validate(repo)
 

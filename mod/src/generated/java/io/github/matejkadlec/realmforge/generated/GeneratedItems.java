@@ -820,6 +820,12 @@ public final class GeneratedItems {
                             .add(attribute(context, "realmforge:armor_shred"), modifier("realmforge:gear/mainhand/0", 0.1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                             .build()));
 
+    /** {@code realmforge:stone_signet_shard} from {@code content/items/stone_signet_shard.yaml}. */
+    public static final DeferredItem<Item> STONE_SIGNET_SHARD =
+            ITEMS.registerSimpleItem("stone_signet_shard", properties -> properties.fireResistant()
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.translatable("item.realmforge.stone_signet_shard.flavor")))));
+
     /** {@code realmforge:stone_wand} from {@code content/items/stone_wand.yaml}. */
     public static final DeferredItem<Item> STONE_WAND =
             ITEMS.registerSimpleItem("stone_wand", properties -> properties
@@ -1006,6 +1012,7 @@ public final class GeneratedItems {
                 event.accept(SILVER_COIN);
                 event.accept(SPELLWEAVE);
                 event.accept(STONE_HEART);
+                event.accept(STONE_SIGNET_SHARD);
                 event.accept(SUN_SIGNET_SHARD);
                 event.accept(TEST_ITEM);
                 event.accept(TOPAZ);
