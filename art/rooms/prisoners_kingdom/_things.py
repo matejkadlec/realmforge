@@ -34,19 +34,24 @@ def timber(room: Room, start: Pos, axis: str, length: int) -> None:
     room.fill([cell for cell in cells if room.open(cell)], laid(TIMBER, axis))
 
 
-def cobwebs(room: Room, count: int, seed: int) -> None:
-    """``count`` webs under the vault, each in a corner at a wall, far over anybody's head, never in a doorway or next to
-    a light. ``seed`` picks the corners."""
+def cobwebs(room: Room, count: int, seed: int, stone_only: bool = False) -> None:
+    """``count`` webs under the vault, each in a corner at a wall, far over anybody's head and never next to
+    a light. ``seed`` picks the corners. With ``stone_only`` a corner is one of full blocks inside the room, never of bars,
+    a rail or a doorway."""
+
+    def held(room: Room, at: Pos) -> bool:
+        return is_full(room[at].name) if stone_only else not room.open(at)
+
     doorways = {
         cell for cell in room.blocks if cell[0] in (0, room.size[0] - 1) or cell[2] in (0, room.size[2] - 1)
     }
     corners = [
         (x, y, z)
         for x, y, z in room.blocks
-        if (x, y, z) not in doorways
+        if not (stone_only and (x, y, z) in doorways)
         and all(room.open((x, y - down, z)) for down in range(4))
         and not room.open((x, y + 1, z))
-        and sum(is_full(room[x + dx, y, z + dz].name) for dx, dz in DIRECTIONS.values()) >= 2
+        and sum(held(room, (x + dx, y, z + dz)) for dx, dz in DIRECTIONS.values()) >= 2
         and any(not room.open((x + dx, y - 2, z + dz)) for dx, dz in DIRECTIONS.values())
         and not any("lantern" in room[near].name for near in _around(room, (x, y, z)))
     ]

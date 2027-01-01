@@ -34,4 +34,4 @@ def furnish(room: Room) -> None:
     room.put((7, 4, 2), "minecraft:bell[attachment=ceiling,facing=north]")
     x, y, z = room.spots["northwest"].pos
     THINGS.bed(room, (x, y, z))
-    THINGS.cobwebs(room, 2, 4)
+    THINGS.cobwebs(room, 2, 4, stone_only=True)

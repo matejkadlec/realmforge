@@ -24,7 +24,7 @@ def build() -> Room:
     room.put((1, 6, 21), THINGS.BUCKET)
     room.pot(room.spots["northeast"].pos, "west", "skull", "mourner")
     room.skull(room.spots["southwest"].pos)
-    THINGS.cobwebs(room, 5, 8)
+    THINGS.cobwebs(room, 5, 8, stone_only=True)
     room.spawner("west_cell_below", "minecraft:zombie", count=11, nearby=7)
     room.spawner("east_cell_below", "minecraft:husk", count=11, nearby=7)
     room.spawner("east_walkway", "minecraft:skeleton", count=6)

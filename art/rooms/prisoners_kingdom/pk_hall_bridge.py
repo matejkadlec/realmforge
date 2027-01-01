@@ -24,7 +24,7 @@ def build() -> Room:
     THINGS.bed(room, room.spots["northeast"].pos)
     room.pot(room.spots["southeast"].pos, "north", "angler", "shelter")
     room.pot((1, 7, 1), "south")
-    THINGS.cobwebs(room, 4, 2)
+    THINGS.cobwebs(room, 4, 2, stone_only=True)
     room.spawner("high_ledge", "minecraft:skeleton", count=8, nearby=7)
     room.spawner("west_stump", "minecraft:drowned", count=6)
     room.chest("east_ledge")

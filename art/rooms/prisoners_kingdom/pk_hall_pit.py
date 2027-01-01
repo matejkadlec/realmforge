@@ -27,7 +27,7 @@ def build() -> Room:
     THINGS.bed(room, room.spots["southwest"].pos)
     room.skull((2, 4, 21))
     room.pot(room.spots["northeast"].pos, "south")
-    THINGS.cobwebs(room, 4, 3)
+    THINGS.cobwebs(room, 4, 3, stone_only=True)
     room.spawner("yard_northwest", "minecraft:zombie")
     room.spawner("yard_southeast", "minecraft:husk")
     room.chest("far_corner")
