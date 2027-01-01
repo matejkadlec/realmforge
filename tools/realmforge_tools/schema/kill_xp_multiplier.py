@@ -3,8 +3,8 @@
 
 An entry names an entity type in ``entity`` and multiplies the kill XP its mobs give (the XP model of 2026-10-15,
 RLM-192, calls it the mob's rank): 0 for a mob that gives nothing, 0.25 for a minion, 1.5 for a strong mob, 10 for
-a boss. A hostile mob without an entry gives 1.0. Slimes and magma cubes may also give by size (``by_size``): the
-first entry whose ``max_size`` the mob does not exceed. At most one entry per entity type.
+a boss. A hostile mob without an entry gives 1.0. Slimes, ours too, and magma cubes may also give by size
+(``by_size``): the first entry whose ``max_size`` the mob does not exceed. At most one entry per entity type.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ class KillXpMultiplierDef(StrictModel):
     by_size: list[SizeMultiplierDef] = Field(
         default_factory=list,
         description=(
-            "Slimes and magma cubes only: multipliers by size, in increasing max_size order; the first entry whose "
+            "Slimes, ours too, and magma cubes only: multipliers by size, in increasing max_size order; the first entry whose "
             "max_size the mob does not exceed applies, larger mobs take multiplier."
         ),
     )

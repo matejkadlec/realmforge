@@ -104,7 +104,7 @@ from realmforge_tools.schema.item import (
 from realmforge_tools.schema.kill_xp_multiplier import SIZED_ENTITY_TYPES
 from realmforge_tools.schema.leveling import LEVELING_CURVES
 from realmforge_tools.schema.merchant import MAX_COST_SLOTS
-from realmforge_tools.schema.mob import BOSS, TRASH_LOOT, MobDef, mob_description_id, mob_id
+from realmforge_tools.schema.mob import BOSS, SLIME, TRASH_LOOT, MobDef, mob_description_id, mob_id
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
@@ -2136,6 +2136,8 @@ def _wrong_look(mob: MobDef, like: str, other: MobDef | None) -> str | None:
     """Why ``mob`` cannot look like the mob ``like``, which is ``other``, or None when it can."""
     if other is None:
         return f"{like} is no mob of content/mobs/: a mob looks like another custom mob"
+    if other.archetype == SLIME:
+        return f"{like} is a slime, whose look only a slime can have"
     if other.model.like is not None:
         return f"{like} looks like {other.model.like} itself: name a mob with a look of its own"
     if mob.size != other.size:
@@ -4214,6 +4216,9 @@ def _check_kill_xp_multipliers(content: Content, universe: IdUniverse) -> list[P
     by size (architecture 10.2)."""
     problems: list[Problem] = []
     seen: dict[str, str] = {}
+    sized = [*SIZED_ENTITY_TYPES] + [
+        mob_id(entry.model.id) for entry in content.mobs if entry.model.archetype == SLIME
+    ]
     for entry in content.kill_xp_multipliers:
         entity = entry.model.entity
         if not universe.contains(ENTITY_TYPE_REGISTRY, entity):
@@ -4225,12 +4230,12 @@ def _check_kill_xp_multipliers(content: Content, universe: IdUniverse) -> list[P
                 )
             )
         seen.setdefault(entity, entry.source)
-        if entry.model.by_size and entity not in SIZED_ENTITY_TYPES:
+        if entry.model.by_size and entity not in sized:
             problems.append(
                 Problem(
                     entry.source,
                     "by_size",
-                    f"only {' and '.join(SIZED_ENTITY_TYPES)} have a size; {entity} gives by multiplier alone",
+                    f"only {', '.join(sized)} have a size; {entity} gives by multiplier alone",
                 )
             )
     return problems

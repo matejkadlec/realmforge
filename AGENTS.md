@@ -72,9 +72,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   and Fall Resistance by damage type tag, which Apotheosis's reduction affixes give (RLM-233), and the combat core (F5: spell schools, crit, dodge, resistances, our armor formula, combat text, the QA training dummy), and
   hostile mobs get levels near the nearest player's, floored per realm (W1, RLM-303), scaled by curves. The first
   custom mobs exist (W3): Undervault's Hewn, the Hewn Sentinel (melee, of one of three gems it may drop) and the
-  Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, the only monsters that spawn naturally in Undervault (RLM-618), wandering as vanilla's mobs do, with
+  Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, with the Rubble Slime the only monsters that spawn naturally in Undervault (RLM-618), wandering as vanilla's mobs do, with
   their own GeckoLib models and textures (`art/models/entity/`, Matěj's picks of 2026-12-28, RLM-743, ADR 0083; Astone's
-  too), and our own sound events from `content/sounds/`, which since RLM-621
+  too), and since RLM-350 the Rubble Slime, vanilla's slime as a cube of stone pieces (archetype `slime`), and our own sound events from `content/sounds/`, which since RLM-621
   play our own ElevenLabs sounds (`art/sounds/`, ADR 0079: ambient, hurt, death, step and a melee swing's attack
   sound; agents' provisional picks until Matěj listens, RLM-669); every custom mob follows Matěj's Realmforge Mobs Guideline (Jira copy: RLM-491 comment 23008,
   [architecture 14.2](docs/architecture.md#142-custom-mobs)). Bosses run on the boss framework (W5a, RLM-490): a

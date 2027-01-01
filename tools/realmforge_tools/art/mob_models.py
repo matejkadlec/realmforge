@@ -7,7 +7,7 @@ A mob whose YAML has ``model.art`` (``content/mobs/<id>.yaml``) brings its look 
 
 ``rf gen`` writes both to the game as they are (the texture re-encoded by our own encoder, so it is byte-identical on
 every machine). ``problems`` refuses what the game would draw wrong: a model without the bones that the animations turn
-(``BONES``, each a child of the body), a cube whose texture lies outside the sheet, a texture of another size than the
+(``BONES``, each a child of the body; a slime's are its pieces, which it names itself), a cube whose texture lies outside the sheet, a texture of another size than the
 model says or with half-transparent pixels, and files that no mob names. A mob's texture keeps its own colours: the
 project palette is for the 16 x 16 textures (ADR 0083).
 """
@@ -25,7 +25,7 @@ from realmforge_tools.content import Content
 from realmforge_tools.formats.png import PngError, decode_rgba, encode_rgba
 from realmforge_tools.problems import Problem
 from realmforge_tools.project import RepoPaths
-from realmforge_tools.schema.mob import MobDef, mob_textures
+from realmforge_tools.schema.mob import SLIME, MobDef, mob_textures
 
 MODELS_DIR = Path("art") / "models" / "entity"
 SUFFIX = ".geo.json"
@@ -41,13 +41,15 @@ class MobModelError(Exception):
 
 @dataclass(frozen=True)
 class MobModel:
-    """A mob's own model: its geometry as the file has it, its texture's size, and the ends of its left arm, which
-    hangs down: the shoulder it turns about and its lowest cube corner, in model pixels above the feet."""
+    """A mob's own model: its geometry as the file has it, its texture's size, the ends of its left arm, which hangs
+    down: the shoulder it turns about and its lowest cube corner, in model pixels above the feet (0 for a slime, which
+    has none), and where the middle of every bone's cubes is."""
 
     geometry: dict[str, Any]
     texture_size: tuple[int, int]
     shoulder: float
     arm_end: float
+    middles: dict[str, Triple]
 
 
 def models_dir(paths: RepoPaths) -> Path:
@@ -95,9 +97,16 @@ def _check_cube(cube: Any, where: str, sheet: tuple[int, int]) -> tuple[Triple, 
     return origin, size
 
 
-def parse(data: Any) -> MobModel:
-    """The mob model in Bedrock geometry ``data``. Raises ``MobModelError`` for one that the animations or the game
-    could not use."""
+def _middle(cubes: list[tuple[Triple, Triple]]) -> Triple:
+    """The middle of the box round ``cubes``, each an origin and a size."""
+    low = [min(origin[axis] for origin, _ in cubes) for axis in range(3)]
+    high = [max(origin[axis] + size[axis] for origin, size in cubes) for axis in range(3)]
+    return ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2)
+
+
+def parse(data: Any, slime: bool = False) -> MobModel:
+    """The mob model in Bedrock geometry ``data``, a ``slime``'s or one with arms and legs. Raises ``MobModelError`` for
+    one that the animations or the game could not use."""
     geometries = data.get("minecraft:geometry") if isinstance(data, dict) else None
     if not isinstance(geometries, list) or len(geometries) != 1 or not isinstance(geometries[0], dict):
         raise MobModelError('a mob\'s model is Bedrock geometry with one entry in "minecraft:geometry"')
@@ -126,9 +135,14 @@ def parse(data: Any) -> MobModel:
             _check_cube(cube, f"bone {name}, cube {index}", sheet) for index, cube in enumerate(listed)
         ]
     pivots: dict[str, Triple] = {}
-    for name in BONES:
+    if slime and len(by_name) < 2:
+        raise MobModelError(
+            "a slime's pieces, which its animations move, are bones beside its body: there are none"
+        )
+    wanted = ("body", *(name for name in by_name if name != "body")) if slime else BONES
+    for name in wanted:
         if name not in by_name:
-            raise MobModelError(f"the animations turn the bones {', '.join(BONES)}: {name} is missing")
+            raise MobModelError(f"the animations turn the bones {', '.join(wanted)}: {name} is missing")
         parent = by_name[name].get("parent")
         if parent != (None if name == "body" else "body"):
             raise MobModelError(
@@ -137,8 +151,11 @@ def parse(data: Any) -> MobModel:
         pivots[name] = _triple(by_name[name].get("pivot"), f"bone {name}: pivot")
         if not cubes[name]:
             raise MobModelError(f"bone {name} has no cube")
+    middles = {name: _middle(cubes[name]) for name in wanted}
+    if slime:
+        return MobModel(data, sheet, 0, 0, middles)
     arm_end = min(origin[1] for origin, _ in cubes["left_arm"])
-    return MobModel(data, sheet, pivots["left_arm"][1], arm_end)
+    return MobModel(data, sheet, pivots["left_arm"][1], arm_end, middles)
 
 
 def read(paths: RepoPaths, mob: MobDef) -> MobModel:
@@ -151,9 +168,11 @@ def read(paths: RepoPaths, mob: MobDef) -> MobModel:
         data = json.loads(path.read_text("utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
         raise MobModelError(f"cannot be read as JSON: {e}") from e
-    model = parse(data)
+    model = parse(data, mob.archetype == SLIME)
     assert mob.model.art is not None
     hands = mob.model.art.hand_height
+    if hands is None:
+        return model
     if not model.arm_end <= hands < model.shoulder:
         raise MobModelError(
             f"the left arm hangs from {model.shoulder:g} down to {model.arm_end:g} pixels above the feet, so the "

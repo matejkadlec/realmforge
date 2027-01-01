@@ -770,6 +770,182 @@ reckless_strike/swing_1:
     limited_by_peak: true
     encoder: libvorbis q5
     ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/death_1:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/death/07
+  prompt: 'A gravel slime creature collapsing into a heap of wet rubble and mud: a squelching gritty splat, fantasy creature death, no voice'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.028
+    gain_db: 1.93
+    loudness_lufs: -18.0
+    peak_dbfs: -2.45
+    limited_by_peak: false
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/death_2:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/death/05
+  prompt: 'A gravel slime creature collapsing into a heap of wet rubble and mud: a squelching gritty splat, fantasy creature death, no voice'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.085
+    cut_after: 0.102
+    gain_db: 1.39
+    loudness_lufs: -20.19
+    peak_dbfs: -1.0
+    limited_by_peak: true
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/hurt_1:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/hurt/01
+  prompt: 'A gravel slime creature struck: a wet gritty squish with pebbles scattering, fantasy creature hurt, no voice'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.02
+    gain_db: 1.16
+    loudness_lufs: -20.75
+    peak_dbfs: -1.0
+    limited_by_peak: true
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/hurt_2:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/hurt/07
+  prompt: 'A gravel slime creature struck: a wet gritty squish with pebbles scattering, fantasy creature hurt, no voice'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.054
+    gain_db: 2.53
+    loudness_lufs: -18.96
+    peak_dbfs: -1.0
+    limited_by_peak: true
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/jump_1:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/jump/03
+  prompt: 'A slime made of gravel and wet clay hopping: a squelchy gritty plop with rattling pebbles, fantasy creature'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.033
+    gain_db: 4.74
+    loudness_lufs: -24.15
+    peak_dbfs: -1.0
+    limited_by_peak: true
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/jump_2:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/jump/02
+  prompt: 'A slime made of gravel and wet clay hopping: a squelchy gritty plop with rattling pebbles, fantasy creature'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.045
+    gain_db: 1.01
+    loudness_lufs: -28.22
+    peak_dbfs: -1.0
+    limited_by_peak: true
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/split_1:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/split/04
+  prompt: 'A blob of gravel slime tearing apart into two smaller blobs: a stretchy wet squelch and a gritty pop, fantasy creature'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.081
+    gain_db: 0.82
+    loudness_lufs: -18.0
+    peak_dbfs: -2.11
+    limited_by_peak: false
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+rubble_slime/split_2:
+  source: elevenlabs
+  license: elevenlabs-paid
+  candidate: rubble_slime/split/01
+  prompt: 'A blob of gravel slime tearing apart into two smaller blobs: a stretchy wet squelch and a gritty pop, fantasy creature'
+  model: eleven_text_to_sound_v3
+  created: '2026-11-23'
+  ticket: RLM-350
+  picked_by: 'Claude, provisional (deferred review: RLM-669)'
+  stereo: false
+  conversion:
+    loop: false
+    loudness_target: -18.0
+    ceiling_dbfs: -1.0
+    cut_before: 0.0
+    cut_after: 0.005
+    gain_db: 3.44
+    loudness_lufs: -19.92
+    peak_dbfs: -1.0
+    limited_by_peak: true
+    encoder: libvorbis q5
+    ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
 shield_bash/hit_1:
   source: elevenlabs
   license: elevenlabs-paid

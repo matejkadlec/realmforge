@@ -273,7 +273,8 @@ there while the game runs. The handoff gives the commands
   its variants, and save it to `run/client/screenshots/<label>-mob-<mob>[-<variant>]-<view>.png` without the HUD
   (`front`, `half` turned, `left`, `right`, `back`), then the first variant walking past, swinging for a hit and casting
   (Stoneform, Hurled Boulder, Quake) at a quarter of the game's speed (`-walk-t<tick>`, `-swing-t<tick>`,
-  `-<spell>-t<tick>`), and quit (RLM-743). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
+  `-<spell>-t<tick>`), and quit (RLM-743). A slime is shot in its three sizes (`-size4-front`), then jumping and
+  splitting (`-jump-t<tick>`, `-split-t<tick>`). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
   ids match. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set. The last scene,
   `decoys`, is the test titan among its two mirror images with the HUD on (`<label>-mob-decoys-titan-in-the-middle`,
   `-decoy-in-the-middle`, `-burst-t<tick>`), to see whether Neat's cards or Jade's tooltip tell them apart (RLM-822): run

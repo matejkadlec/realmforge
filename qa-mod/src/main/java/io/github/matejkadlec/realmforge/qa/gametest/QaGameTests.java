@@ -88,6 +88,7 @@ public final class QaGameTests {
             ContentStatGameTests.class,
             CritGameTests.class,
             CustomMobGameTests.class,
+            SlimeMobGameTests.class,
             DamageTypeResistanceGameTests.class,
             DungeonLevelGameTests.class,
             DungeonPlanGameTests.class,

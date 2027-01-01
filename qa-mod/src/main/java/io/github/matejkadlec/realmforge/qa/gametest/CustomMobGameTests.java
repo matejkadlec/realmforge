@@ -205,7 +205,7 @@ public final class CustomMobGameTests {
      * levels' extra) and as often as its chance ({@link #expectedShare}); with Looting, a drop that
      * Looting may raise beyond its count does so at least once.
      */
-    private static void rollLoot(GameTestHelper helper, CustomMob mob, DamageSource source, ResourceKey<LootTable> table,
+    static void rollLoot(GameTestHelper helper, LivingEntity mob, DamageSource source, ResourceKey<LootTable> table,
             List<DropExpectation> loot, int looting, String what) {
         ServerLevel level = helper.getLevel();
         Map<String, DropExpectation> drops = loot.stream()

@@ -23,8 +23,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -101,10 +99,6 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     private static final Map<SpellCast.Animation, RawAnimation> CAST_LOOPS = Arrays.stream(ANIMATIONS).collect(
             Collectors.toUnmodifiableMap(Function.identity(),
                     animation -> RawAnimation.begin().thenLoop(animation.modelAnimation())));
-    /** Break particles per cubic block of the mob's hitbox, and the most a death bursts into. */
-    private static final double PARTICLES_PER_BLOCK = 40;
-    private static final int MAX_PARTICLES = 160;
-
     private final CustomMobSpec spec;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     /** Where a guard stands: the spot where it first stood on the ground. */
@@ -321,16 +315,8 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         boolean wasDead = dead;
         super.die(source);
         if (!wasDead && dead && level() instanceof ServerLevel level) {
-            deathParticles().ifPresent(block -> burst(level, block.defaultBlockState()));
+            deathParticles().ifPresent(block -> StoneBody.burst(level, this, block.defaultBlockState()));
         }
-    }
-
-    /** Its break particles, flying to every side from all of its hitbox, as a mined block's do. */
-    private void burst(ServerLevel level, BlockState block) {
-        double volume = getBbWidth() * getBbWidth() * getBbHeight();
-        int count = Mth.clamp((int) Math.round(volume * PARTICLES_PER_BLOCK), 12, MAX_PARTICLES);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block), getX(), getY() + getBbHeight() / 2,
-                getZ(), count, getBbWidth() / 3, getBbHeight() / 3, getBbWidth() / 3, 0.15);
     }
 
     /** A mob that breaks apart is gone at once: no falling over, no smoke. */
@@ -352,17 +338,17 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
 
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return sound(spec.sounds().ambient(), super.getAmbientSound());
+        return StoneBody.sound(spec.sounds().ambient(), super.getAmbientSound());
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return sound(spec.sounds().hurt(), super.getHurtSound(source));
+        return StoneBody.sound(spec.sounds().hurt(), super.getHurtSound(source));
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return sound(spec.sounds().death(), super.getDeathSound());
+        return StoneBody.sound(spec.sounds().death(), super.getDeathSound());
     }
 
     @Override
@@ -370,21 +356,12 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         if (spec.sounds().silentSteps()) {
             return;
         }
-        SoundEvent step = sound(spec.sounds().step(), null);
+        SoundEvent step = StoneBody.sound(spec.sounds().step(), null);
         if (step == null) {
             super.playStepSound(pos, block);
         } else {
             playSound(step, 1.0F, 1.0F);
         }
-    }
-
-    /** The sound event of {@code id}, or {@code fallback} when the spec names none or the game has no such sound. */
-    private static @Nullable SoundEvent sound(Optional<Identifier> id, @Nullable SoundEvent fallback) {
-        if (id.isEmpty()) {
-            return fallback;
-        }
-        SoundEvent sound = BuiltInRegistries.SOUND_EVENT.getValue(id.get());
-        return sound == null ? fallback : sound;
     }
 
     @Override

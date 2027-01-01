@@ -134,6 +134,8 @@ def test_repository_kill_xp_multipliers_follow_the_model() -> None:
         "minecraft:endermite": 0.1,
         "minecraft:vex": 0.1,
         "minecraft:slime": 0.25,
+        # Undervault's slime of stone (RLM-350), as vanilla's.
+        "realmforge:rubble_slime": 0.25,
         "minecraft:cave_spider": 0.5,
         "minecraft:witch": 1.5,
         "minecraft:enderman": 1.5,
@@ -147,8 +149,8 @@ def test_repository_kill_xp_multipliers_follow_the_model() -> None:
         "realmforge:astone": 20,
     }
     assert {entity: entry.multiplier for entity, entry in given.items()} == expected
-    slime = given["minecraft:slime"]
-    assert [slime.multiplier_at(size) for size in (1, 2, 4)] == [0, 0.25, 0.25]
+    for slime in (given["minecraft:slime"], given["realmforge:rubble_slime"]):
+        assert [slime.multiplier_at(size) for size in (1, 2, 4)] == [0, 0.25, 0.25]
 
 
 # XP rules (schema/leveling.py, the reference for character/XpTable and character/KillXp)

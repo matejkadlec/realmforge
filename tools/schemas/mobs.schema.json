@@ -161,21 +161,26 @@
       "description": "What the pipeline cannot read off a mob's own model (``art/models/entity/<id>.geo.json``).",
       "properties": {
         "hand_height": {
-          "description": "How high above its feet the middle of its hands is while its arms hang down, in model pixels (16 a block). A projectile that its spell forms grows there once the arms are raised.",
-          "exclusiveMinimum": 0,
-          "title": "Hand Height",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Every mob with arms names it, a slime has none. How high above its feet the middle of its hands is while its arms hang down, in model pixels (16 a block). A projectile that its spell forms grows there once the arms are raised.",
+          "title": "Hand Height"
         }
       },
-      "required": [
-        "hand_height"
-      ],
       "title": "MobArtDef",
       "type": "object"
     },
     "MobAttributesDef": {
       "additionalProperties": false,
-      "description": "The mob's vanilla attributes at level 1; its level scales health, armor and damage (architecture 14.1).",
+      "description": "The mob's vanilla attributes at level 1; its level scales health, armor and damage (architecture 14.1). A slime's\nare its largest size's: one of size 2 has a quarter of the health, half the damage and two thirds of the speed, one\nof size 1 a sixteenth, a quarter (it never hits) and half, as vanilla's slimes.",
       "properties": {
         "armor": {
           "default": 0,
@@ -419,7 +424,7 @@
     },
     "MobSizeDef": {
       "additionalProperties": false,
-      "description": "The mob's hitbox in blocks; the placeholder model fills it.",
+      "description": "The mob's hitbox in blocks; the placeholder model fills it. A slime's is its smallest size's: twice and four times\nthat for the larger ones.",
       "properties": {
         "height": {
           "description": "Height in blocks, 0.3 to 6.",
@@ -474,7 +479,7 @@
             }
           ],
           "default": null,
-          "description": "Each melee attack, as it swings (a melee mob's or a boss's with melee); none when left out (RLM-621).",
+          "description": "Each melee attack, as it swings (a melee mob's or a boss's with melee); none when left out (RLM-621). A slime's: each time its touch hurts.",
           "title": "Attack"
         },
         "death": {
@@ -506,6 +511,51 @@
           "default": null,
           "description": "When it is hurt.",
           "title": "Hurt"
+        },
+        "jump": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A slime's only: each jump.",
+          "title": "Jump"
+        },
+        "land": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A slime's only: each landing.",
+          "title": "Land"
+        },
+        "split": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A slime's only: when one that is not the smallest dies and splits; death is the smallest's.",
+          "title": "Split"
         },
         "step": {
           "anyOf": [
@@ -603,11 +653,12 @@
   "description": "A custom mob, ``realmforge:<id>``: an entity type of one archetype with its data. Its name is the entity\ntype's translation, ``entity.realmforge.<id>``, shown in Neat's card, Jade's tooltip and death messages.",
   "properties": {
     "archetype": {
-      "description": "melee: walks up to its target and hits it; caster: casts its spells from a distance; boss: the body of a boss, which hits in melee or keeps its distance (ranged) and casts its phases' abilities (content/bosses/).",
+      "description": "melee: walks up to its target and hits it; caster: casts its spells from a distance; boss: the body of a boss, which hits in melee or keeps its distance (ranged) and casts its phases' abilities (content/bosses/); slime: jumps, hurts what it touches and splits in three sizes, as vanilla's slime.",
       "enum": [
         "melee",
         "caster",
-        "boss"
+        "boss",
+        "slime"
       ],
       "title": "Archetype",
       "type": "string"
@@ -672,7 +723,7 @@
       "type": "string"
     },
     "loot": {
-      "description": "What it may drop when it dies.",
+      "description": "What it may drop when it dies. Of a slime, only the smallest drops it.",
       "items": {
         "$ref": "#/$defs/MobDropDef"
       },
@@ -721,6 +772,9 @@
         "attack": null,
         "death": null,
         "hurt": null,
+        "jump": null,
+        "land": null,
+        "split": null,
         "step": null
       },
       "description": "Its sounds."

@@ -8,6 +8,7 @@ images before they are processed into game textures. Nothing here is loaded by t
 | --- | --- |
 | `branding/` | the logos and the icon at full size, not game textures: no palette, no grid ([Branding](#branding), below) |
 | `draw/` | **the scripts that draw our pictures** with draw-with-python, one per picture or family (`arms_icons.py`: seven of the Arms Warrior's spell icons, RLM-701; `effect_icons.py`: eight status effects' icons, RLM-754; `undervault_stones.py`: the tiles of Undervault's four stones and of Vaultstone Bricks, RLM-901). `uv run rf art draw <script>` writes their PNGs into `textures/` (Texture pipeline, below) |
+| `models/draw/` | the scripts that write mobs' models and textures, run with `uv run python` (the Rubble Slime's so far) |
 | `models/entity/` | the custom mobs' own models and textures (`content/mobs/` with `model.art`): `<id>.geo.json` and `<id>.png`, or `<id>_<variant>.png` for each variant (mob models, below) |
 | `models/spell/` | the spell models of shape `cubes` (`content/spell_models/`): `<id>.geo.json`, Bedrock geometry from Blockbench or a script, which `rf gen` turns into the game's GeckoLib model (spell models, below) |
 | `palette/realmforge.gpl` | the project palette (GIMP palette; Aseprite and LibreSprite read it too). Every texture stays in its colours (Texture pipeline, step 2), except the mobs' (`models/entity/`) |
@@ -162,11 +163,15 @@ Chanter and Astone.
 
 - **Made by a script,** not in Blockbench
   ([ADR 0093](../docs/decisions/0093-mob-models-and-animations-are-written-by-scripts-without-blockbench.md)):
-  draw-with-python writes the model and paints its texture (`uv run python -m dwp guide mobs`).
+  draw-with-python writes the model and paints its texture (`uv run python -m dwp guide mobs`). The Rubble Slime's
+  script is `models/draw/rubble_slime.py` (RLM-350): change it there and run `uv run python
+  art/models/draw/rubble_slime.py [sheet.png]`, which writes both files and, when named, a review sheet.
 - **As they are:** `rf gen` copies the geometry and the pixels. The textures keep their own colours, so never run
   `rf art clean` on them.
 - **Six bones**, which the generated animations turn: `body`, and its children `head`, `left_arm`, `right_arm`,
-  `left_leg` and `right_leg`, each with the pivot it turns about. More bones are fine. Cubes may be rotated.
+  `left_leg` and `right_leg`, each with the pivot it turns about. More bones are fine. Cubes may be rotated. A slime
+  (archetype `slime`) has a `body` and, as its children, as many pieces as it likes, each a bone with any name, which
+  part as it jumps; its model is the slime of size 2, 16 pixels across, and has no `hand_height`.
 - **Box UVs** inside the texture, whose size the geometry's `texture_width` and `texture_height` name. Every pixel is
   opaque or clear. A variant's texture uses the same layout.
 - **`hand_height`** in the YAML is how high the middle of the hands is while the arms hang down, in model pixels above

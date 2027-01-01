@@ -32,7 +32,7 @@
   "description": "How much kill XP the mobs of one entity type give, as a multiple of a normal mob's.",
   "properties": {
     "by_size": {
-      "description": "Slimes and magma cubes only: multipliers by size, in increasing max_size order; the first entry whose max_size the mob does not exceed applies, larger mobs take multiplier.",
+      "description": "Slimes, ours too, and magma cubes only: multipliers by size, in increasing max_size order; the first entry whose max_size the mob does not exceed applies, larger mobs take multiplier.",
       "items": {
         "$ref": "#/$defs/SizeMultiplierDef"
       },

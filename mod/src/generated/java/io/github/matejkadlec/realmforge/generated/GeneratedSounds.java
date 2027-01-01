@@ -72,6 +72,30 @@ public final class GeneratedSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_HEWN_SENTINEL_STEP =
             register("entity.hewn_sentinel.step");
 
+    /** {@code realmforge:entity.rubble_slime.attack} from {@code content/sounds/rubble_slime.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_RUBBLE_SLIME_ATTACK =
+            register("entity.rubble_slime.attack");
+
+    /** {@code realmforge:entity.rubble_slime.death} from {@code content/sounds/rubble_slime.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_RUBBLE_SLIME_DEATH =
+            register("entity.rubble_slime.death");
+
+    /** {@code realmforge:entity.rubble_slime.hurt} from {@code content/sounds/rubble_slime.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_RUBBLE_SLIME_HURT =
+            register("entity.rubble_slime.hurt");
+
+    /** {@code realmforge:entity.rubble_slime.jump} from {@code content/sounds/rubble_slime.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_RUBBLE_SLIME_JUMP =
+            register("entity.rubble_slime.jump");
+
+    /** {@code realmforge:entity.rubble_slime.land} from {@code content/sounds/rubble_slime.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_RUBBLE_SLIME_LAND =
+            register("entity.rubble_slime.land");
+
+    /** {@code realmforge:entity.rubble_slime.split} from {@code content/sounds/rubble_slime.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_RUBBLE_SLIME_SPLIT =
+            register("entity.rubble_slime.split");
+
     /** {@code realmforge:spell.arcane_missiles.impact} from {@code content/sounds/arcane_missiles.yaml}. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPELL_ARCANE_MISSILES_IMPACT =
             register("spell.arcane_missiles.impact");
@@ -154,7 +178,7 @@ public final class GeneratedSounds {
 
     /** Every event above, in id order. */
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> ALL =
-            List.of(ENTITY_ASTONE_AMBIENT, ENTITY_ASTONE_ATTACK, ENTITY_ASTONE_DEATH, ENTITY_ASTONE_HURT, ENTITY_ASTONE_STEP, ENTITY_HEWN_CHANTER_AMBIENT, ENTITY_HEWN_CHANTER_DEATH, ENTITY_HEWN_CHANTER_HURT, ENTITY_HEWN_SENTINEL_AMBIENT, ENTITY_HEWN_SENTINEL_ATTACK, ENTITY_HEWN_SENTINEL_DEATH, ENTITY_HEWN_SENTINEL_HURT, ENTITY_HEWN_SENTINEL_STEP, SPELL_ARCANE_MISSILES_IMPACT, SPELL_ARCANE_MISSILES_LAUNCH, SPELL_ASTONE_BOULDER_FORM, SPELL_ASTONE_BOULDER_IMPACT, SPELL_ASTONE_QUAKE_RUMBLE, SPELL_ASTONE_ROCKFALL_CRACK, SPELL_CAST_INSTANT, SPELL_CAST_INTERRUPT, SPELL_FIREBALL_FORM, SPELL_FIREBALL_IMPACT, SPELL_FROSTBOLT_FORM, SPELL_FROSTBOLT_IMPACT, SPELL_RECKLESS_STRIKE_HIT, SPELL_RECKLESS_STRIKE_SWING, SPELL_SHIELD_BASH_HIT, SPELL_SHIELD_BASH_SWING, SPELL_SLAM_HIT, SPELL_SLAM_SWING, SPELL_STONEFORM_FORM, SPELL_STONEFORM_IMPACT);
+            List.of(ENTITY_ASTONE_AMBIENT, ENTITY_ASTONE_ATTACK, ENTITY_ASTONE_DEATH, ENTITY_ASTONE_HURT, ENTITY_ASTONE_STEP, ENTITY_HEWN_CHANTER_AMBIENT, ENTITY_HEWN_CHANTER_DEATH, ENTITY_HEWN_CHANTER_HURT, ENTITY_HEWN_SENTINEL_AMBIENT, ENTITY_HEWN_SENTINEL_ATTACK, ENTITY_HEWN_SENTINEL_DEATH, ENTITY_HEWN_SENTINEL_HURT, ENTITY_HEWN_SENTINEL_STEP, ENTITY_RUBBLE_SLIME_ATTACK, ENTITY_RUBBLE_SLIME_DEATH, ENTITY_RUBBLE_SLIME_HURT, ENTITY_RUBBLE_SLIME_JUMP, ENTITY_RUBBLE_SLIME_LAND, ENTITY_RUBBLE_SLIME_SPLIT, SPELL_ARCANE_MISSILES_IMPACT, SPELL_ARCANE_MISSILES_LAUNCH, SPELL_ASTONE_BOULDER_FORM, SPELL_ASTONE_BOULDER_IMPACT, SPELL_ASTONE_QUAKE_RUMBLE, SPELL_ASTONE_ROCKFALL_CRACK, SPELL_CAST_INSTANT, SPELL_CAST_INTERRUPT, SPELL_FIREBALL_FORM, SPELL_FIREBALL_IMPACT, SPELL_FROSTBOLT_FORM, SPELL_FROSTBOLT_IMPACT, SPELL_RECKLESS_STRIKE_HIT, SPELL_RECKLESS_STRIKE_SWING, SPELL_SHIELD_BASH_HIT, SPELL_SHIELD_BASH_SWING, SPELL_SLAM_HIT, SPELL_SLAM_SWING, SPELL_STONEFORM_FORM, SPELL_STONEFORM_IMPACT);
 
     private GeneratedSounds() {
     }
