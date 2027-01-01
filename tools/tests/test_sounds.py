@@ -60,6 +60,15 @@ def test_repository_sounds_are_the_first_spells_and_our_mobs(repo: RepoPaths) ->
         "realmforge:entity.hewn_sentinel.death",
         "realmforge:entity.hewn_sentinel.hurt",
         "realmforge:entity.hewn_sentinel.step",
+        "realmforge:entity.illusioner.ambient",
+        "realmforge:entity.illusioner.blink",
+        "realmforge:entity.illusioner.cast",
+        "realmforge:entity.illusioner.death",
+        "realmforge:entity.illusioner.hurt",
+        "realmforge:entity.illusioner.mirror",
+        "realmforge:entity.illusioner.phase",
+        "realmforge:entity.illusioner.silence",
+        "realmforge:entity.illusioner.summon",
         "realmforge:entity.rubble_slime.attack",
         "realmforge:entity.rubble_slime.death",
         "realmforge:entity.rubble_slime.hurt",
@@ -87,9 +96,10 @@ def test_repository_sounds_are_the_first_spells_and_our_mobs(repo: RepoPaths) ->
         "realmforge:spell.stoneform.form",
         "realmforge:spell.stoneform.impact",
     ]
-    # Every event plays our own files now (RLM-445, RLM-621), and every file is in the copied art/sounds/.
+    # Every event plays our own files now (RLM-445, RLM-621), and every file is in the copied art/sounds/; only the
+    # Illusioner's are vanilla's until his own are picked (RLM-834).
     assert all(
-        ref.file is not None
+        (ref.file is None) == (entry.model.id == "illusioner")
         for entry in content.sounds
         for e in entry.model.events.values()
         for ref in e.sounds

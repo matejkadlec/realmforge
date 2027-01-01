@@ -12,7 +12,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.spell_school import SpellSchoolDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_class_kits, drop_unused_mob_art, write
+from tests.conftest import drop_class_kits, drop_mob_ranks, drop_unused_mob_art, write
 
 DATA = "mod/src/generated/resources/data"
 SCHOOL_DATA = f"{DATA}/realmforge/realmforge/spell_school"
@@ -291,11 +291,10 @@ def test_no_magic_school_writes_no_armor_tag(repo: RepoPaths) -> None:
             if "realmforge:physical" not in file.read_text(encoding="utf-8"):
                 file.unlink()
     # Astone's physical spells go with her body (her boulder spares the stone creatures, her cracks are an effect of
-    # no school), and the kill XP ranks that name her and the Rubble Slime go too.
+    # no school), and so do the mobs' kill XP ranks, which name their bodies.
     for file in (repo.content / "spells").glob("astone_*.yaml"):
         file.unlink()
-    for name in ("astone", "rubble_slime"):
-        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
+    drop_mob_ranks(repo)
     # The Warrior's Battle Shout, Shield Bash and Charge apply effects of no school, which went, and the class kits name
     # the spells that went; the summon tests bring mobs that went.
     for name in (
@@ -351,12 +350,11 @@ def test_keys_and_expectations_cover_every_school(repo: RepoPaths) -> None:
 
 def test_no_schools_still_compile(repo: RepoPaths) -> None:
     # Spells and effects name their school, so they go too, and the mobs and bosses that cast the spells, the class
-    # kits that teach them, and the kill XP ranks of mobs that went.
+    # kits that teach them, and the mobs' kill XP ranks, which name their bodies.
     for folder in ("spell_schools", "spells", "effects", "mobs", "bosses"):
         for file in (repo.content / folder).glob("*.yaml"):
             file.unlink()
-    for name in ("astone", "rubble_slime"):
-        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
+    drop_mob_ranks(repo)
     drop_class_kits(repo.content)
     drop_unused_mob_art(repo)
     files = generate(repo)

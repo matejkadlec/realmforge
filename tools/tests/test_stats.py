@@ -12,7 +12,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.stat_rule import StatRuleDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_unused_mob_art, write
+from tests.conftest import drop_mob_ranks, drop_unused_mob_art, write
 
 GENERATED = "mod/src/generated/java/io/github/matejkadlec/realmforge/generated"
 STATS_JAVA = f"{GENERATED}/GeneratedStats.java"
@@ -864,9 +864,8 @@ def test_no_stats_or_rules_still_compile(repo: RepoPaths) -> None:
     for file in (repo.content / "apotheosis_affixes").glob("*.yaml"):
         if "\nto_attribute:" in file.read_text(encoding="utf-8"):
             file.unlink()
-    # Astone's and the Rubble Slime's kill XP ranks name them, and Royalty's all-stats our caster stats (RLM-548).
-    for name in ("astone", "rubble_slime"):
-        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
+    # The mobs' kill XP ranks name their bodies, and Royalty's all-stats our caster stats (RLM-548).
+    drop_mob_ranks(repo)
     (repo.content / "apotheosis_gems" / "royalty.yaml").unlink()
     drop_unused_mob_art(repo)
     files = generate(repo)

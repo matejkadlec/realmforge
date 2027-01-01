@@ -104,6 +104,7 @@ public final class QaGameTests {
             HindranceGameTests.class,
             HurtCooldownGameTests.class,
             IllagerInvasionGameTests.class,
+            IllusionerGameTests.class,
             InstantAnimationGameTests.class,
             InventorySortingGameTests.class,
             InCombatGameTests.class,

@@ -26,7 +26,7 @@ from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.mob import TRASH_LOOT, MobDef
 from realmforge_tools.validate import load_and_validate
-from tests.conftest import drop_unused_mob_art, write
+from tests.conftest import drop_mob_ranks, drop_unused_mob_art, write
 
 LANG = "mod/src/generated/resources/assets/realmforge/lang/en_us.json"
 ASSETS = "mod/src/generated/resources/assets/realmforge"
@@ -256,9 +256,26 @@ def test_death_particles_name_a_block(repo: RepoPaths) -> None:
     assert_problem(repo, "death_particles: unknown id 'realmforge:vaultstones'")
 
 
-def test_a_mob_joins_only_our_tags(repo: RepoPaths) -> None:
-    mob(repo, "hewn_brute", MELEE + "tags: [minecraft:undead]\n")
-    assert_problem(repo, "tags.0: minecraft:undead: a mob joins our own entity type tags (realmforge:)")
+def test_a_mob_joins_our_tags_and_vanillas(repo: RepoPaths) -> None:
+    mob(repo, "hewn_brute", MELEE + "tags: [minecraft:undead, realmforge:brutes]\n")
+    files = generate(repo)
+    tag = json.loads(files["mod/src/generated/resources/data/minecraft/tags/entity_type/undead.json"])
+    assert tag == {"values": ["realmforge:hewn_brute"]}
+
+
+@pytest.mark.parametrize(
+    ("tag", "expected"),
+    [
+        ("minecraft:illagers", "minecraft:illagers is no entity type tag of vanilla's"),
+        (
+            "c:bosses",
+            "c:bosses: a mob joins our own entity type tags (realmforge:) or vanilla's (minecraft:)",
+        ),
+    ],
+)
+def test_a_mob_joins_no_other_tag(repo: RepoPaths, tag: str, expected: str) -> None:
+    mob(repo, "hewn_brute", MELEE + f"tags: [{tag}]\n")
+    assert_problem(repo, f"tags.0: {expected}")
 
 
 def caster(spell: str, step: float = 2) -> str:
@@ -618,8 +635,7 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
         file.unlink()
     drop_unused_mob_art(repo)
     # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; the summon
-    # tests bring Hewn Sentinels and the titan's image; Astone's and the
-    # Rubble Slime's kill XP ranks name them.
+    # tests bring Hewn Sentinels and the titan's image, and the Illusioner his own; the kill XP ranks name them.
     for name in (
         "stoneform",
         "stone_ward",
@@ -627,10 +643,10 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
         "test_titan_summon",
         "test_sentinel_decoy",
         "test_titan_decoy",
+        "illusioner_mirror_images",
     ):
         (repo.content / "spells" / f"{name}.yaml").unlink()
-    for name in ("astone", "rubble_slime"):
-        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
+    drop_mob_ranks(repo)
     files = generate(repo)
     registrations = files[REGISTRATIONS].decode()
     assert "ALL =\n            List.of();" in registrations
