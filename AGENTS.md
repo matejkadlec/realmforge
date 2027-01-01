@@ -393,8 +393,9 @@ bash tests/test_gradle_queue.sh           # the Gradle queue's cloud warm-up sui
    (vanilla snapshot + NeoForge's attributes, [ADR 0064](docs/decisions/0064-neoforges-attributes-join-the-id-universe.md),
    + our content); a stat rule may also name Apothic Attributes' stats
    ([ADR 0085](docs/decisions/0085-stat-rules-may-name-apothic-attributes-stats.md)). Other mods' items, entity types,
-   structures, advancements, recipes, loot tables and tags come from the snapshot of the pack's jars: add the mod to
-   `SNAPSHOT_MODS` in `tools/realmforge_tools/pack_ids.py` and run `uv run rf ids pack`
+   structures, advancements, recipes, loot tables, and block, entity type and structure tags (not item tags) come from
+   the snapshot of the pack's jars: add the mod to `SNAPSHOT_MODS` in `tools/realmforge_tools/pack_ids.py` and run
+   `uv run rf ids pack`
    ([ADR 0088](docs/decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md)). Their blocks stay out of
    rooms and set pieces.
 4. **English everywhere in the repo**: code, comments, docs, commits, PRs, issues. The game is English only
