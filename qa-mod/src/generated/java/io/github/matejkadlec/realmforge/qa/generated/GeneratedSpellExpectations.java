@@ -1351,7 +1351,7 @@ public final class GeneratedSpellExpectations {
                     0.0,
                     0.0,
                     0.0,
-                    60,
+                    20,
                     0,
                     10,
                     1,

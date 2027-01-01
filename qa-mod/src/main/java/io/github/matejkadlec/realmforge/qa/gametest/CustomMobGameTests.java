@@ -624,6 +624,32 @@ public final class CustomMobGameTests {
     }
 
     /**
+     * The Chanter casts again 1 s (20 ticks) after a cast ended, a third of its first pause (Matěj's playtest of
+     * 2027-01-01, RLM-921): its step aside is over by then, and it tries its spells every 5 ticks.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 300)
+    public static void aHewnChanterCastsAgainASecondAfterItsCast(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-chanter-pause", new Vec3(11.5, 1, 8.5));
+        CasterMob chanter = helper.spawn(GeneratedMobs.HEWN_CHANTER.get(), new Vec3(6.5, 1, 8.5));
+        List<Long> starts = new ArrayList<>();
+        helper.onEachTick(() -> {
+            chanter.setTarget(player);
+            player.setHealth(player.getMaxHealth());
+            Spells.currentCast(chanter).map(CombatState.Cast::startGameTime).filter(start -> !starts.contains(start))
+                    .ifPresent(starts::add);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(starts.size() >= 4, "the Chanter cast 4 times: " + starts);
+            for (int i = 1; i < starts.size(); i++) {
+                long pause = starts.get(i) - starts.get(i - 1) - 15;
+                helper.assertTrue(pause >= 20 && pause <= 26,
+                        "the Chanter paused " + pause + " ticks between two casts: " + starts);
+            }
+            logout(player);
+        });
+    }
+
+    /**
      * Blocks that come between the Chanter and its target end its cast at once (Matěj's playtest: even at 99 %), and
      * it then goes after the target.
      */
