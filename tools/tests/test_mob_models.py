@@ -267,7 +267,7 @@ def test_matejs_picks_are_in_the_game(
         assert decode_rgba(looked.textures[name]) == decode_rgba(source)
 
 
-@pytest.mark.parametrize("mob", ["hewn_sentinel", "hewn_chanter", "astone"])
+@pytest.mark.parametrize("mob", ["hewn_sentinel", "hewn_chanter", "astone", "rubble_slime"])
 def test_every_face_of_a_pick_is_painted(picks: dict[str, MobDef], mob: str) -> None:
     # A clear texel on a face would be a hole in the stone.
     paths = RepoPaths(REPO_ROOT)
@@ -281,3 +281,15 @@ def test_every_face_of_a_pick_is_painted(picks: dict[str, MobDef], mob: str) -> 
                 texels |= {(x, y) for x in range(u, u + 2 * (w + d)) for y in range(v + d, v + d + h)}
                 clear = [at for at in sorted(texels) if pixels[at[1] * width + at[0]][3] == 0]
                 assert not clear, (name, bone["name"], cube["origin"], clear[:4])
+
+
+def test_a_slime_is_a_body_and_its_pieces() -> None:
+    geometry = json.loads((REPO_ROOT / "art/models/entity/rubble_slime.geo.json").read_text("utf-8"))
+    model = mob_models.parse(geometry, slime=True)
+    assert len(model.middles) == 13 and "body" in model.middles
+    with pytest.raises(mob_models.MobModelError, match="head"):
+        mob_models.parse(geometry)
+    bones = _bones(geometry)
+    bones[:] = [bone for bone in bones if bone["name"] == "body"]
+    with pytest.raises(mob_models.MobModelError, match="there are none"):
+        mob_models.parse(geometry, slime=True)

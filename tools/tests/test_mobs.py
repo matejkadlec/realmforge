@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import struct
 
 import pytest
@@ -82,7 +83,7 @@ def mob_model(**fields: object) -> MobDef:
     return MobDef.model_validate(data)
 
 
-def test_repository_mobs_are_the_hewn() -> None:
+def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
     content, universe = load_and_validate(RepoPaths())
     # The bosses' bodies, the test titan and Astone, have their own tests (test_bosses.py), and so has a mob that looks
     # like another (below).
@@ -94,10 +95,14 @@ def test_repository_mobs_are_the_hewn() -> None:
     assert {mob_id: model.archetype for mob_id, model in mobs.items()} == {
         "hewn_chanter": "caster",
         "hewn_sentinel": "melee",
+        "rubble_slime": "slime",
     }
+    assert all(model.tags == ["realmforge:stone_creatures"] for model in mobs.values())
+    # RLM-350: as big as vanilla's slime in every size.
+    slime = mobs.pop("rubble_slime")
+    assert (slime.size.width, slime.size.height) == (0.52, 0.52)
     # Matěj's playtest, 2026-10-23: about 3 blocks tall, Undervault's stone creatures, Sentinels of three gems.
     assert all(model.size.height == 3 for model in mobs.values())
-    assert all(model.tags == ["realmforge:stone_creatures"] for model in mobs.values())
     assert [variant.id for variant in mobs["hewn_sentinel"].variants] == ["sapphire", "ruby", "topaz"]
     assert universe.contains("minecraft:sound_event", "realmforge:entity.hewn_sentinel.step")
 
@@ -126,7 +131,7 @@ def test_repository_mobs_are_the_hewn() -> None:
             },
             "sounds.attack is only for archetypes melee and boss: a caster never swings",
         ),
-        ({"archetype": "summoner"}, "Input should be 'melee', 'caster' or 'boss'"),
+        ({"archetype": "summoner"}, "Input should be 'melee', 'caster', 'boss' or 'slime'"),
         ({"size": {"width": 0.1, "height": 2}}, "Input should be greater than or equal to 0.3"),
         ({"attributes": {"max_health": 0, "attack_damage": 1, "movement_speed": 0.2}}, "greater than 0"),
         (
@@ -613,7 +618,8 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
         file.unlink()
     drop_unused_mob_art(repo)
     # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; the summon
-    # tests bring Hewn Sentinels and the titan's image; Astone's kill XP rank names her.
+    # tests bring Hewn Sentinels and the titan's image; Astone's and the
+    # Rubble Slime's kill XP ranks name them.
     for name in (
         "stoneform",
         "stone_ward",
@@ -623,7 +629,8 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
         "test_titan_decoy",
     ):
         (repo.content / "spells" / f"{name}.yaml").unlink()
-    (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
+    for name in ("astone", "rubble_slime"):
+        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
     files = generate(repo)
     registrations = files[REGISTRATIONS].decode()
     assert "ALL =\n            List.of();" in registrations
@@ -722,3 +729,93 @@ def test_a_mobs_attack_sound_must_exist_and_reaches_the_game(repo: RepoPaths) ->
     assert 'CustomMobSpec.id("minecraft:entity.iron_golem.attack")' in mobs_java
     mob(repo, "hewn_brute", MELEE + "sounds: {attack: minecraft:no.such.swing}\n")
     assert_problem(repo, "sounds.attack: unknown id 'minecraft:no.such.swing'")
+
+
+SLIME = """name: {en_us: Pebble Slime}
+archetype: slime
+size: {width: 0.52, height: 0.52}
+attributes: {max_health: 20, attack_damage: 4, movement_speed: 0.5}
+sounds: {jump: realmforge:entity.rubble_slime.jump}
+death_particles: realmforge:vaultstone
+loot: [{item: minecraft:diamond, chance_percent: 50, looting_count: 1}, {item: minecraft:emerald}]
+model: {art: {}}
+"""
+
+
+def slime(repo: RepoPaths) -> None:
+    """A slime of a test's own, with the Rubble Slime's model and texture."""
+    mob(repo, "pebble_slime", SLIME)
+    art = repo.root / "art/models/entity"
+    for suffix in (".geo.json", ".png"):
+        (art / f"pebble_slime{suffix}").write_bytes((art / f"rubble_slime{suffix}").read_bytes())
+
+
+def test_only_the_smallest_slime_drops_its_loot(repo: RepoPaths) -> None:
+    slime(repo)
+    table = json.loads(generate(repo)[f"{LOOT}/pebble_slime.json"])
+    smallest = {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {"type_specific": {"type": "minecraft:slime", "size": 1}},
+    }
+    assert len(table["pools"]) == 2
+    assert all(pool["conditions"][0] == smallest for pool in table["pools"])
+    assert table["pools"][0]["conditions"][1:] == [{"condition": "minecraft:random_chance", "chance": 0.5}]
+
+
+def test_a_slime_is_registered_apart_from_the_other_mobs(repo: RepoPaths) -> None:
+    slime(repo)
+    files = generate(repo)
+    registrations = files[REGISTRATIONS].decode()
+    assert "DeferredHolder<EntityType<?>, EntityType<SlimeMob>> PEBBLE_SLIME" in registrations
+    every, slimes = (registrations.split(f" {name} =")[1].split(";")[0] for name in ("ALL", "SLIMES"))
+    assert "PEBBLE_SLIME" in slimes and "PEBBLE_SLIME" not in every
+    assert "HEWN_SENTINEL" in every and "HEWN_SENTINEL" not in slimes
+    assert "realmforge:pebble_slime" in files[EXPECTATIONS].decode()
+
+
+def test_a_slimes_pieces_part_as_it_jumps_and_meet_again_as_it_lands() -> None:
+    written = json.loads(
+        generate_all(load_and_validate(RepoPaths())[0], RepoPaths())[
+            RepoPaths().root / f"{ASSETS}/geckolib/animations/entity/rubble_slime.animation.json"
+        ]
+    )["animations"]
+    assert set(written) == {"misc.idle", "move.jump", "move.land"}
+    pieces = set(written["misc.idle"]["bones"])
+    assert "body" not in pieces and len(pieces) == 12
+    jump, land = written["move.jump"]["bones"], written["move.land"]["bones"]
+    assert set(jump) == set(land) == pieces
+    for piece in pieces:
+        parted = jump[piece]["position"]
+        assert any(list(parted.values())[-1]), (piece, "stays apart in the air")
+        assert not any(list(land[piece]["position"].values())[-1]), (
+            piece,
+            "is back in place once it has landed",
+        )
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"idle": "stroll"}, "a slime moves and hits as vanilla's: it has no idle"),
+        ({"melee": {"knock_up_blocks": 1}}, "it has no melee"),
+        ({"sounds": {"step": "silent"}}, "it has no sounds.step"),
+        ({"model": {"color": "#8C8577"}}, "a slime has a model of its own"),
+        ({"model": {"art": {"hand_height": 6}}}, "a slime has no hands"),
+        ({"death_particles": None}, "a slime names its death_particles"),
+    ],
+)
+def test_what_a_slime_does_not_have(fields: dict, expected: str) -> None:
+    data = {
+        "archetype": "slime",
+        "death_particles": "realmforge:vaultstone",
+        "model": {"art": {}},
+        **fields,
+    }
+    with pytest.raises(ValueError, match=re.escape(expected)):
+        mob_model(**data)
+
+
+def test_only_a_slime_jumps_lands_and_splits() -> None:
+    with pytest.raises(ValueError, match=r"sounds.split is only for archetype slime, not melee"):
+        mob_model(sounds={"split": "realmforge:entity.rubble_slime.split"})

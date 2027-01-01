@@ -30,6 +30,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -205,6 +206,9 @@ public final class SlimeMobGameTests {
     public static void slimesHurtWhatTheyTouchButTheSmallest(GameTestHelper helper) {
         ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-slime-touch");
         try {
+            player.setGameMode(GameType.SURVIVAL);
+            // A fake player's client never reports that it loaded, which keeps the player invulnerable.
+            player.connection.markClientLoaded();
             long start = helper.getLevel().getGameTime();
             for (int size : List.of(1, 4)) {
                 SlimeMob slime = GeneratedMobs.RUBBLE_SLIME.get().spawn(helper.getLevel(), player.blockPosition(),
@@ -216,8 +220,7 @@ public final class SlimeMobGameTests {
                 slime.discard();
             }
             assertHeard(helper, player.position(), start, GeneratedMobs.RUBBLE_SLIME.get()
-                    .create(helper.getLevel(), EntitySpawnReason.COMMAND).spec().sounds()
-                    .attack());
+                    .create(helper.getLevel(), EntitySpawnReason.COMMAND).spec().sounds().attack());
         } finally {
             player.level().getServer().getPlayerList().remove(player);
         }

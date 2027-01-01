@@ -864,8 +864,9 @@ def test_no_stats_or_rules_still_compile(repo: RepoPaths) -> None:
     for file in (repo.content / "apotheosis_affixes").glob("*.yaml"):
         if "\nto_attribute:" in file.read_text(encoding="utf-8"):
             file.unlink()
-    # Astone's kill XP rank names her body, and Royalty's all-stats our caster stats (RLM-548).
-    (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
+    # Astone's and the Rubble Slime's kill XP ranks name them, and Royalty's all-stats our caster stats (RLM-548).
+    for name in ("astone", "rubble_slime"):
+        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
     (repo.content / "apotheosis_gems" / "royalty.yaml").unlink()
     drop_unused_mob_art(repo)
     files = generate(repo)
