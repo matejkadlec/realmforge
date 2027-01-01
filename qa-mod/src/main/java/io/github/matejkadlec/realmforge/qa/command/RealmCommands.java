@@ -14,6 +14,7 @@ import io.github.matejkadlec.realmforge.world.realm.RealmPortals;
 import io.github.matejkadlec.realmforge.world.realm.Realms;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
@@ -28,13 +29,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.level.Level;
 
 /**
  * {@code /qa realm} for realms without the realm portal (W2a; the portal, W2b, needs a frame and a signet):
  * <ul>
  *   <li>{@code /qa realm enter <realm> [<x> <z>]} takes the player to the realm's floor at x, z (0, 0 by default):
- *       the highest standing spot below y {@value #SEARCH_FROM_Y} with two blocks of air above it. It moves the player
- *       as {@code /tp} does, so a player without the realm's unlock is refused as on every way in;
+ *       the highest standing spot below y {@value #SEARCH_FROM_Y} with two blocks of air above it, in a realm never
+ *       below its arrival heights, so not in a cave under the floor (RLM-894): over a cave entrance or in a wall, the
+ *       nearest floor within {@value #FLOOR_RADIUS} blocks. It moves the player as {@code /tp} does, so a player
+ *       without the realm's unlock is refused as on every way in;
  *   <li>{@code /qa realm unlock <realm>} and {@code /qa realm lock <realm>} grant and revoke the realm's unlock
  *       advancement, as {@code /advancement grant|revoke @s only realmforge:realm/<realm>} does;
  *   <li>{@code /qa realm storm} starts a storm blink now on the nearest lit realm portal within
@@ -45,6 +49,8 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 public final class RealmCommands {
     /** Where the floor search starts: above Undervault's floor (about y 52), below its ceiling (about y 100). */
     static final int SEARCH_FROM_Y = 72;
+    /** How far {@code /qa realm enter} looks for a floor when its column has none. */
+    static final int FLOOR_RADIUS = 16;
     /** How far {@code /qa realm storm} looks for a sealstone. */
     static final int STORM_RADIUS = 16;
 
@@ -100,7 +106,8 @@ public final class RealmCommands {
         if (level == null) {
             throw NO_LEVEL.create(realm.dimension().identifier());
         }
-        BlockPos floor = floor(level, x, z);
+        int lowest = level.dimension() == Level.OVERWORLD ? level.getMinY() + 1 : realm.arrival().minY();
+        BlockPos floor = nearestFloor(level, x, z, lowest);
         if (floor == null) {
             throw NO_FLOOR.create(x + ", " + z);
         }
@@ -145,11 +152,23 @@ public final class RealmCommands {
         return realm;
     }
 
-    /** The highest block below {@link #SEARCH_FROM_Y} whose top a player stands on, with two blocks of air above it. */
-    static BlockPos floor(ServerLevel level, int x, int z) {
+    /** The floor nearest to the column at {@code x}, {@code z}, its own first, or null without one near. */
+    private static BlockPos nearestFloor(ServerLevel level, int x, int z, int lowest) {
+        return BlockPos.betweenClosedStream(-FLOOR_RADIUS, 0, -FLOOR_RADIUS, FLOOR_RADIUS, 0, FLOOR_RADIUS)
+                .map(BlockPos::immutable)
+                .sorted(Comparator.comparingDouble(offset -> offset.distSqr(BlockPos.ZERO)))
+                .map(offset -> floor(level, x + offset.getX(), z + offset.getZ(), lowest))
+                .filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /**
+     * The highest block from {@link #SEARCH_FROM_Y} down to {@code lowest} whose top a player stands on, with two blocks
+     * of air above it.
+     */
+    private static BlockPos floor(ServerLevel level, int x, int z, int lowest) {
         level.getChunk(x >> 4, z >> 4);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, SEARCH_FROM_Y, z);
-        for (int y = SEARCH_FROM_Y; y > level.getMinY(); y--) {
+        for (int y = SEARCH_FROM_Y; y >= lowest; y--) {
             pos.setY(y);
             if (level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(2)).isAir()
                     && level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP)) {

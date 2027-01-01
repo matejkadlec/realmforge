@@ -76,8 +76,10 @@ public final class RealmGameTests {
     /** The heights the walkable floor keeps in generated chunks (about y 52, RLM-893). */
     static final int LOWEST_FLOOR = 44;
     static final int HIGHEST_FLOOR = 62;
+    /** A column whose first solid block lies below this height is a cave entrance, no floor (RLM-894). */
+    static final int ENTRANCE_BELOW = 40;
     /** A column is open cave when its floor and ceiling lie further apart; the cave is about 48 blocks high. */
-    private static final int OPEN_HEIGHT = 20;
+    static final int OPEN_HEIGHT = 20;
     /** A wall column holds no air between these heights: above the floor's highest, below the ceiling's lowest. */
     private static final int WALL_FROM_Y = 62;
     private static final int WALL_TO_Y = 84;
@@ -328,7 +330,7 @@ public final class RealmGameTests {
     /**
      * The realm is one walkable cave floor under a ceiling (Matěj, 2026-10-15): bedrock at the bottom and the top,
      * and in most columns around the origin a floor at about y 52 (RLM-893) with tens of blocks of air above it; walls
-     * fill the rest. Siltstone lies below the floor with the ancient debris in it, coreslate in the ceiling (swapped,
+     * and a few cave entrances (RLM-894, {@link RealmCaveGameTests}) fill the rest. Siltstone lies below the floor with the ancient debris in it, coreslate in the ceiling (swapped,
      * Matěj, 2026-12-31, RLM-901), mottlestone in patches. Logs the measured shape.
      */
     @QaGameTest(timeoutTicks = 400)
@@ -379,7 +381,7 @@ public final class RealmGameTests {
                         IntPredicate solid = y -> stones.contains(
                                 chunk.getBlockState(pos.set(worldX, y, worldZ)).getBlock());
                         int floor = floorBelow(solid);
-                        if (floor >= 0 && ceilingAbove(solid) - floor > OPEN_HEIGHT) {
+                        if (floor >= ENTRANCE_BELOW && ceilingAbove(solid) - floor > OPEN_HEIGHT) {
                             open++;
                             lowestFloor = Math.min(lowestFloor, floor);
                             highestFloor = Math.max(highestFloor, floor);
@@ -406,7 +408,8 @@ public final class RealmGameTests {
 
     /**
      * The floor of a column: the first solid block going down from {@link #OPEN_Y}, or -1 where that height lies in a
-     * wall. Downwards, because caves under the floor are no floor (RLM-894).
+     * wall. Downwards, because caves under the floor are no floor (RLM-894); where one opens onto the floor, it is the
+     * cave's own ground, below {@link #ENTRANCE_BELOW}.
      */
     static int floorBelow(IntPredicate solid) {
         if (solid.test(OPEN_Y)) {
@@ -420,7 +423,7 @@ public final class RealmGameTests {
     }
 
     /** The ceiling of a column: the first solid block going up from {@link #OPEN_Y}. */
-    private static int ceilingAbove(IntPredicate solid) {
+    static int ceilingAbove(IntPredicate solid) {
         int y = OPEN_Y;
         while (y < 127 && !solid.test(y)) {
             y++;
@@ -506,12 +509,14 @@ public final class RealmGameTests {
     /**
      * The terrain's density function over 2,048 by 2,048 blocks, one column every 16 blocks, without generating the
      * chunks: most columns are open cave whose floor lies within a few blocks of y 52 under a ceiling at about y 100,
-     * and the rest are walls from floor to ceiling, with their tunnels.
+     * and the rest are walls from floor to ceiling, with their tunnels. Cave entrances are open, but have no floor at
+     * that height, so the floor's heights leave them out.
      */
     private static void assertCaveShape(GameTestHelper helper, ServerLevel realm) {
         DensityFunction density = realm.getChunkSource().randomState().router().finalDensity();
         int columns = 0;
         int open = 0;
+        int entrances = 0;
         int floorNear52 = 0;
         int ceilingHigh = 0;
         for (int x = -1024; x < 1024; x += 16) {
@@ -522,15 +527,19 @@ public final class RealmGameTests {
                 int ceiling = ceilingAbove(solid);
                 if (floor >= 0 && ceiling - floor > OPEN_HEIGHT) {
                     open++;
+                    entrances += floor < ENTRANCE_BELOW ? 1 : 0;
                     floorNear52 += floor >= 46 && floor <= 60 ? 1 : 0;
                     ceilingHigh += ceiling >= 85 ? 1 : 0;
                 }
             }
         }
-        LOGGER.info("Undervault's density over 2,048 blocks: {} of {} columns open, {} with the floor at y 46 to 60, "
-                + "{} with the ceiling at y 85 or above", open, columns, floorNear52, ceilingHigh);
+        LOGGER.info("Undervault's density over 2,048 blocks: {} of {} columns open, {} of them cave entrances, "
+                + "{} with the floor at y 46 to 60, {} with the ceiling at y 85 or above", open, columns, entrances,
+                floorNear52, ceilingHigh);
         helper.assertTrue(open >= columns * 3 / 4, "mostly open cave: " + open + " of " + columns + " columns");
-        helper.assertTrue(floorNear52 >= open * 95 / 100, "one walkable floor near y 52: " + floorNear52 + " of " + open);
+        int floors = open - entrances;
+        helper.assertTrue(floorNear52 >= floors * 95 / 100,
+                "one walkable floor near y 52: " + floorNear52 + " of " + floors);
         helper.assertTrue(ceilingHigh >= open * 95 / 100, "a high ceiling: " + ceilingHigh + " of " + open);
     }
 
@@ -644,12 +653,12 @@ public final class RealmGameTests {
         helper.succeed();
     }
 
-    /** Whether the open cave fills a chunk: no wall at any of its corners or its middle. */
+    /** Whether the open cave fills a chunk: no wall and no cave entrance at any of its corners or its middle. */
     private static boolean isOpenCave(DensityFunction density, ChunkPos chunk) {
         for (int[] column : new int[][] {{0, 0}, {15, 0}, {0, 15}, {15, 15}, {8, 8}}) {
             IntPredicate solid = solid(density, chunk.getMinBlockX() + column[0], chunk.getMinBlockZ() + column[1]);
             int floor = floorBelow(solid);
-            if (floor < 0 || ceilingAbove(solid) - floor <= OPEN_HEIGHT) {
+            if (floor < LOWEST_FLOOR || ceilingAbove(solid) - floor <= OPEN_HEIGHT) {
                 return false;
             }
         }

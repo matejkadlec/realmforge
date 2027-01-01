@@ -135,6 +135,7 @@ public final class QaGameTests {
             RageGameTests.class,
             RaidWaveGameTests.class,
             RangedBossGameTests.class,
+            RealmCaveGameTests.class,
             RealmGameTests.class,
             NetherPortalGameTests.class,
             RealmPortalGameTests.class,
