@@ -3,14 +3,18 @@ package io.github.matejkadlec.realmforge.client.render;
 import com.geckolib.model.DefaultedEntityGeoModel;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import io.github.matejkadlec.realmforge.client.compat.neat.NeatCard;
 import io.github.matejkadlec.realmforge.client.compat.neat.NeatCompat;
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
@@ -80,6 +84,19 @@ public final class CustomMobRenderers {
                         .map(variant -> look.withPath("textures/entity/" + look.getPath() + "_" + variant.id() + ".png"))
                         .orElse(null);
             }
+        }
+
+        /**
+         * The model, and its outline while the mob glows ({@link GlowOutline}). Raw, as GeckoLib's type parameter wants a
+         * {@code GeoRenderState}, which vanilla's render state is only at runtime.
+         */
+        @Override
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public void submitRenderTasks(RenderPassInfo pass, OrderedSubmitNodeCollector collector,
+                @Nullable RenderType renderType) {
+            super.submitRenderTasks(pass, collector, renderType);
+            GeoRenderState state = pass.renderState();
+            GlowOutline.submit((EntityRenderState) (Object) state, pass, collector, getGeoModel().getTextureResource(state));
         }
     }
 

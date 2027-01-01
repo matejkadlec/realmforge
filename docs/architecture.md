@@ -3448,6 +3448,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   end of its arms in the cast pose (`CustomMobSpec.Hands`; Matěj's playtest of Astone, 2026-10-29)
   ([11.6](#116-client-side)). `rf gen` works that point out from the shoulder's pivot and from where the hands hang: the
   YAML's `model.art.hand_height`, or half an arm's thickness back from the end of a placeholder's arm.
+  GeckoLib gives a visible mob's model no outline colour, so both renderers of ours submit the model once more into
+  vanilla's outline target while the mob glows (`client/render/GlowOutline`, RLM-1008).
 - **A mob's look** is its own model and textures from `art/models/entity/` (`model.art`, `art/mob_models.py`,
   [ADR 0083](decisions/0083-a-mobs-texture-keeps-its-own-colours.md), [art/README](../art/README.md)), which `rf gen`
   writes as they are and checks for the six bones the animations turn (a slime's: its body and its pieces). The animations are generated for every mob. The

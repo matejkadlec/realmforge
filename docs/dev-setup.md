@@ -284,7 +284,8 @@ there while the game runs. The handoff gives the commands
   (`-walk-t<tick>`, `-swing-t<tick>`,
   `-<spell>-t<tick>`), and quit (RLM-743). A slime is shot in its three sizes (`-size4-front`), then jumping and
   splitting (`-jump-t<tick>`, `-split-t<tick>`). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
-  ids match. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set. The last scene,
+  ids match; `glow` is the Illusioner with Glowing, in the open and behind a wall, and a glowing slime (RLM-1008).
+  Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set. The last scene,
   `decoys`, is the test titan among its two mirror images with the HUD on (`<label>-mob-decoys-titan-in-the-middle`,
   `-decoy-in-the-middle`, `-burst-t<tick>`), to see whether Neat's cards or Jade's tooltip tell them apart (RLM-822): run
   it without `-PleanClient`, so the pack's mods load, with `REALMFORGE_QA_MOB_SHOTS_MOBS=decoys`.

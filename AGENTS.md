@@ -574,7 +574,8 @@ that compiles here.
   extracts render state like vanilla: `GeoEntityRenderer<T, R extends EntityRenderState>`. Its models and animations
   load from `assets/<ns>/geckolib/models/` and `geckolib/animations/`. Its interface injections (`GeoRenderState` on
   vanilla's render states) are not visible to our compiler, so its `RenderPassInfo` hooks don't compile against
-  `LivingEntityRenderState`; turn bones in the animation JSON (molang `query.head_x_rotation`) instead. To hand a
+  `LivingEntityRenderState`; turn bones in the animation JSON (molang `query.head_x_rotation`) instead. A hook is
+  overridden only with the raw type (`CustomMobRenderers`' `submitRenderTasks`). To hand a
   model data per entity (a variant's texture), give the renderer its own render state, a non-final subclass of
   `LivingEntityRenderState` from `createRenderState`, and cast the model's `GeoRenderState` to it. No sources jar:
   decompile the pack's jar to read it ([architecture 14.2](docs/architecture.md#142-custom-mobs)).
