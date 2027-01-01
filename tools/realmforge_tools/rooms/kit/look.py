@@ -53,6 +53,8 @@ class Look:
     """What the floor wears down to where people walked; None for a floor that shows no steps."""
     chain: str = "minecraft:iron_chain"
     """What a lantern hangs on."""
+    seed: int = 0
+    """The room's share in the seed of every mixture ``walked`` makes; ``for_room`` sets it."""
 
     @property
     def vault(self) -> Family:
@@ -70,13 +72,15 @@ class Look:
         """``floor`` as it looks after years of feet: worn where the field ``where`` is strong."""
         if self.floor_worn is None:
             return floor
-        return Mix(floor, (self.floor_worn, where), seed=zlib.crc32(self.name.encode()), grain=1.7)
+        seed = zlib.crc32(self.name.encode()) ^ self.seed
+        return Mix(floor, (self.floor_worn, where), seed=seed, grain=1.7)
 
     def for_room(self, room: str) -> Look:
-        """This look for one room: the same mixtures, with patches of the room's own. Two rooms of a dungeon that shared
-        a seed would show the same moss in the same corner."""
+        """This look for one room: the same mixtures, with patches of the room's own, the worn floor's too. Two rooms of a
+        dungeon that shared a seed would show the same moss in the same corner."""
         seed = zlib.crc32(room.encode())
-        return replace(self, **{f.name: _seeded(getattr(self, f.name), seed) for f in fields(self)})
+        seeded = {f.name: _seeded(getattr(self, f.name), seed) for f in fields(self)}
+        return replace(self, **{**seeded, "seed": self.seed ^ seed})
 
 
 def _seeded[T](value: T, seed: int) -> T:

@@ -4,7 +4,8 @@ A wave is ``SpawnCount`` tries (``BaseSpawner#serverTick``). Each one takes a po
 difference of two random numbers times ``SpawnRange`` (so near the spawner more often than far from it), on y the
 spawner's own height or one block below or above it, and gives up when the mob's box meets a block there. Over a floor the
 lower third of the tries is therefore always lost, and whatever stands round the spawner costs more. ``first_wave`` adds up
-the rest. The mobs of a wave stand in each other's way too, which it leaves out, so a real wave is a little smaller:
+the rest. A wave also ends as soon as ``MaxNearbyEntities`` of its mobs stand near the spawner, so ``first_wave_of`` never
+counts more than that. The mobs of a wave stand in each other's way too, which it leaves out, so a real wave is a little smaller:
 by a twentieth to a tenth for zombies and skeletons, by up to a fifth for the broad Hewn Sentinel (``RoomKitGameTests``
 measures it).
 """
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any
 
+from realmforge_tools.formats.nbt import NbtList
 from realmforge_tools.project import REPO_ROOT
 from realmforge_tools.rooms.block_states import ALL_OCTANTS, is_fence, is_wall, octants
 from realmforge_tools.rooms.kit.cells import RoomCells
@@ -58,13 +60,15 @@ _STEPS = 4
 
 @dataclass(frozen=True)
 class Spawner:
-    """A spawner of a room as its block entity says it: the mob, the tries of a wave and how far they reach, and
-    whether the mob, and every one it turns to later, comes at any light (``custom_spawn_rules``)."""
+    """A spawner of a room as its block entity says it: the mob, the tries of a wave and how far they reach, how many
+    mobs near it end a wave, and whether the mob, and every one it turns to later, comes at any light
+    (``custom_spawn_rules``)."""
 
     pos: Pos
     mob: str | None
     count: int
     spawn_range: int
+    nearby: int
     any_light: bool
 
 
@@ -84,6 +88,7 @@ def spawners(structure: Structure) -> list[Spawner]:
                 (first.get("entity") or {}).get("id"),
                 _int(data.get("SpawnCount"), 4),
                 _int(data.get("SpawnRange"), 4),
+                _int(data.get("MaxNearbyEntities"), 6),
                 all(_any_light(each) for each in (first, *later)),
             )
         )
@@ -99,12 +104,20 @@ def _any_light(spawn_data: dict[str, Any]) -> bool:
     rules = spawn_data.get("custom_spawn_rules")
     if rules is None:
         return False
-    limits = [rules.get(name) for name in ("block_light_limit", "sky_light_limit")]
-    return all(
-        limit is None
-        or (_int(limit.get("min_inclusive"), 0), _int(limit.get("max_inclusive"), 15)) == (0, 15)
-        for limit in limits
-    )
+    return all(_limit(rules.get(name)) == (0, 15) for name in ("block_light_limit", "sky_light_limit"))
+
+
+def _limit(limit: Any) -> tuple[int, int]:
+    """The lowest and the highest light of a limit, in each form the game reads (``ExtraCodecs.intervalCodec``): with
+    both ends named, as ``Room.spawner`` writes it, or as the game saves it, a list of the two or one number for both."""
+    if limit is None:
+        return 0, 15
+    if isinstance(limit, dict):
+        return _int(limit.get("min_inclusive"), 0), _int(limit.get("max_inclusive"), 15)
+    if isinstance(limit, NbtList):
+        low, high = limit.items
+        return _int(low, 0), _int(high, 15)
+    return _int(limit, 0), _int(limit, 15)
 
 
 @cache
@@ -194,5 +207,7 @@ def spawner_views(structure: Structure) -> list[dict[str, object]]:
 
 
 def first_wave_of(structure: Structure, spawner: Spawner) -> float:
+    """``first_wave`` of a spawner as it stands in the room: for its own mob, and never more than may stand near it."""
     size = PERSON if spawner.mob is None else mob_size(spawner.mob)
-    return first_wave(structure, spawner.pos, spawner.count, spawner.spawn_range, size)
+    wave = first_wave(structure, spawner.pos, spawner.count, spawner.spawn_range, size)
+    return min(wave, float(spawner.nearby))

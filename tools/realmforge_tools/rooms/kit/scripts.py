@@ -259,12 +259,14 @@ def check_retired(script: Path, universe: IdUniverse) -> list[tuple[str, str]]:
     return problems + check_content(structure) if retired_files(script) else problems
 
 
-def _keep_views(file: Path, structure: Structure) -> None:
-    """Brings what a room's .json says about its spawners in step with the template that now counts."""
+def _kept_views(file: Path, structure: Structure) -> bytes | None:
+    """A room's .json with what it says about its spawners in step with the template that now counts, or None when it
+    stays as it is."""
     views = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
     waves = spawner_views(structure)
-    if waves != views.pop("spawners", []):
-        file.write_bytes(dump_json({**views, "spawners": waves} if waves else views))
+    if waves == views.pop("spawners", []):
+        return None
+    return dump_json({**views, "spawners": waves} if waves else views)
 
 
 def _rewound(structure: Structure, before: Path) -> Structure:
@@ -318,8 +320,12 @@ def adopt(script: Path, saved: Path, universe: IdUniverse, note: str) -> list[tu
         raise RoomScriptError(f"{saved}: {e}") from e
     template = script.with_suffix(".nbt")
     structure = _rewound(structure, template)
-    template.write_bytes(write_structure(structure))
-    _keep_views(script.with_suffix(".json"), structure)
+    # Both are worked out before the first file is written: a room that cannot be read leaves everything as it was.
+    data, described = write_structure(structure), script.with_suffix(".json")
+    views = _kept_views(described, structure)
+    template.write_bytes(data)
+    if views is not None:
+        described.write_bytes(views)
     if not retired(script):
         text = script.read_text(encoding="utf-8")
         # Before the first definition, so the imports stay on top.
