@@ -256,9 +256,11 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   `art/rooms/undervault/` for RLM-751 to take them into the game. All our dungeons share room templates (RLM-816, ADR
   0091): a shape in `art/rooms/templates/` built from roles, first judged in quartz, and each dungeon's look (`_look.py`)
   and own things on its spots. The first four (a corridor, a crossing, a hall, a strongroom) exist in quartz, in
-  Prisoner's Kingdom's look and in the catacombs', whose eight rooms are in the game's files but in no dungeon's pool
-  yet: a script's `room.content(...)` puts its room there (RLM-825). Our dungeons' doorways are 5 x 4 (Matěj, RLM-814);
-  which of its three looks Prisoner's Kingdom takes still waits for him there.
+  Prisoner's Kingdom's look ("The Old Gaol", Matěj's choice, RLM-814) and in the catacombs', and ten ways between the
+  fights (two entrances, a passage of cells, a fallen one, a bend, a T, the gate lobby, a dead end, two stairs; RLM-826) in
+  quartz and in Prisoner's Kingdom's. The dungeons' rooms are in the game's files but in no dungeon's pool yet: a
+  script's `room.content(...)` puts its room there (RLM-825). Our dungeons' doorways are 5 x 4 and their corridors 5
+  wide, and no chest, barrel or spawner stands behind bars nobody can cross (Matěj, RLM-814).
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
   three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),

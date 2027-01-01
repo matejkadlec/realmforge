@@ -238,7 +238,7 @@ def aisles(room: Room) -> None:
             else:
                 x0, x1 = (inner, inner + 1) if not east else (inner - 1, inner)
                 sarcophagus(room, (x0, z - 1), (x1, z + 1), [row[:2] for row in LIDS[index]])
-                room.skull((face, FLOOR + 1, z), 4 if not east else 12)
+                room.skull((face, FLOOR + 1, z))
                 room.put((face, FLOOR + 1, z - 1), "minecraft:candle[candles=2,lit=true]")
                 room.put((face, FLOOR + 1, z + 1), "minecraft:candle[candles=3,lit=true]")
         x = 4 if side == "west" else 20

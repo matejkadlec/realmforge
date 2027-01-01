@@ -21,8 +21,8 @@ def build() -> Room:
         THINGS.shard(room, at)
     room.pot(spots["northwest"].pos, "south", "friend", "prize")
     room.pot(spots["southeast"].pos, "north", "miner", "friend")
-    for side, turn in (("northeast", 10), ("southwest", 2)):
+    for side in ("northeast", "southwest"):
         x, y, z = spots[side].pos
-        room.skull((x, y, z), turn)
+        room.skull((x, y, z))
         THINGS.candles(room, (x + (1 if x < 7 else -1), y, z), 4)
     return room

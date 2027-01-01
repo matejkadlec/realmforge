@@ -377,6 +377,18 @@ def test_a_room_that_is_too_large(universe: IdUniverse) -> None:
 # --- copies ---------------------------------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("at", "rotation"),
+    [((1, 1, 1), 6), ((9, 1, 1), 10), ((1, 1, 9), 2), ((9, 1, 9), 14), ((1, 1, 5), 4), ((5, 1, 9), 0)],
+)
+def test_a_skull_looks_into_the_room(at: Pos, rotation: int) -> None:
+    """Matěj, RLM-826: at the middle of the room, not at the wall. It looks north at 0, east at 4."""
+    room = Room("skull", (11, 6, 11))
+    room.carve(box((1, 1, 1), (9, 4, 9)))
+    room.skull(at)
+    assert room[at].get("rotation") == str(rotation)
+
+
 def test_a_mirrored_half_follows_with_its_stairs() -> None:
     room = Room("mirror", (11, 6, 11))
     room.carve(box((1, 1, 1), (9, 4, 9)))

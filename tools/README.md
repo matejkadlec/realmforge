@@ -343,6 +343,7 @@ rock faces their material, and builds the parts in:
 | copies | `room.copy`, `room.mirrored` turn and mirror the blocks' states too |
 | dungeon | `room.doorway(side, y)` (the opening with its jigsaw, 3 x 3 or the look's `door`), `room.marker(name, pos)` (`boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
 | fights, loot | `room.spawner(at, mob, count=4, ...)`, `room.chest(at, facing, trapped)`, `room.barrel(at, facing)`, each at a position or a spot's name |
+| what lies about | `room.pot(pos, facing, *sherds)`, `room.skull(pos)`, which always looks at the middle of the room, never at the wall |
 | look | `room.camera(name, eye, at)`, and `room.cut`, the height above which the view from above leaves the room out |
 
 Everything random is a hash of the cell and a seed, so a second run writes the same bytes.

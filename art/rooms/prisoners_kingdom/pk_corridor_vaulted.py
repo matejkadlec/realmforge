@@ -18,7 +18,7 @@ def build() -> Room:
     spots = room.spots
     room.pot(spots["west_first"].pos, "east", "danger", "skull")
     x, y, z = spots["east_last"].pos
-    room.skull((x, y, z), 11)
+    room.skull((x, y, z))
     hanging_chain(room, (x, y + 1, z))
     room.barrel("east_corner")
     return room

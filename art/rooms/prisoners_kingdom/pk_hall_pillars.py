@@ -22,13 +22,13 @@ def build() -> Room:
     spots = room.spots
     x, y, z = spots["west_respond"].pos
     room.put((x, y, z), THINGS.STRAW)
-    room.skull((x, y, z + 1), 3)
+    room.skull((x, y, z + 1))
     room.put(spots["east_respond"].pos, "minecraft:water_cauldron[level=1]")
     x, y, z = spots["south_respond"].pos
     room.pot((x, y, z), "north", "blade", "danger")
     room.pot((x + 1, y, z), "north")
     hanging_chain(room, (5, 3, 1))
-    room.skull(spots["north_respond"].pos, 8)
+    room.skull(spots["north_respond"].pos)
     room.spawner("bay_northwest", "minecraft:zombie")
     room.spawner("bay_southeast", "minecraft:skeleton")
     room.chest("behind_the_fall")

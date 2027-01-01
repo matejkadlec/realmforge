@@ -25,5 +25,5 @@ def build() -> Room:
     room.put((x, y, z), THINGS.STRAW)
     room.put((x, y, z + 1), "minecraft:dark_oak_slab[type=bottom]")
     room.put(spots["southwest"].pos, "minecraft:water_cauldron[level=2]")
-    room.skull(spots["southeast"].pos, 14)
+    room.skull(spots["southeast"].pos)
     return room

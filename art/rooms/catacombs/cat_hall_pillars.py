@@ -22,7 +22,7 @@ def build() -> Room:
     room.pot((x, y, z), "north", "friend", "brewer")
     THINGS.candles(room, (x + 1, y, z), 2)
     x, y, z = spots["north_respond"].pos
-    room.skull((x, y, z), 9)
+    room.skull((x, y, z))
     THINGS.candles(room, (x + 1, y, z), 4)
     for index, wall, at in ((0, "west", (0, 4, 14)), (3, "east", (20, 4, 6)), (5, "south", (8, 4, 20))):
         if wall != "south":

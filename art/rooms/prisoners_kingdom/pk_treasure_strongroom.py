@@ -22,7 +22,7 @@ def build() -> Room:
     room.put((x, y, z + 1), "minecraft:dark_oak_stairs[facing=south,half=bottom]")
     for at in (10, 11):
         room.put((13, 3, at), "minecraft:tripwire_hook[attached=false,facing=west,powered=false]")
-    room.skull((8, 1, 6), 9)
+    room.skull((8, 1, 6))
     for name in ("niche", "hoard_west", "hoard_east", "guards"):
         room.chest(name)
     room.barrel("guards_barrel")

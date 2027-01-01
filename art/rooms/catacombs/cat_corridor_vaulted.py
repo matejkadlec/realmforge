@@ -18,7 +18,7 @@ def build() -> Room:
     room.pot(spots["west_first"].pos, "east", "friend", "brewer")
     x, y, z = spots["east_last"].pos
     room.put((x, y, z), "minecraft:chiseled_tuff_bricks")
-    room.skull((x, y + 1, z), 12)
+    room.skull((x, y + 1, z))
     THINGS.candles(room, (x, y, z + 1), 3)
     THINGS.crystal(room, (1, 1, 9), 3)
     return room

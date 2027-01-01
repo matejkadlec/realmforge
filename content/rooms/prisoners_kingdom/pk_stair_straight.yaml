@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/prisoners_kingdom/pk_stair_straight.py: edit the script
+pools: []
+tags:
+  - "stairs"
+  - "straight"
+weight: 1
+source:
+  file: "pk_stair_straight.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

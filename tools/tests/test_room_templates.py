@@ -43,17 +43,44 @@ from realmforge_tools.rooms.structure import AIR, JIGSAW, Pos
 from realmforge_tools.validate import universe_with_content
 
 STONE = "minecraft:stone"
-TEMPLATES = ("corridor_vaulted", "crossing_dome", "hall_pillars", "treasure_strongroom")
+TEMPLATES = (
+    "bend_round",
+    "corridor_broken",
+    "corridor_cells",
+    "corridor_vaulted",
+    "crossing_dome",
+    "dead_end_shrine",
+    "entrance_gatehouse",
+    "entrance_stairhead",
+    "hall_pillars",
+    "junction_t",
+    "lobby_gate",
+    "stair_straight",
+    "stair_turning",
+    "treasure_strongroom",
+)
 LOOKS = sorted(
     path.relative_to(REPO_ROOT / scripts.ROOM_SCRIPTS).with_suffix("").as_posix()
     for path in (REPO_ROOT / scripts.ROOM_SCRIPTS).glob("*/_look*.py")
 )
 SPOTS = {
+    "bend_round": {"prop": 1, "barrel": 1},
+    "corridor_broken": {"prop": 3},
+    "corridor_cells": {"prop": 4, "barrel": 1},
     "corridor_vaulted": {"prop": 2, "barrel": 1},
     "crossing_dome": {"prop": 5},
+    "dead_end_shrine": {"chest": 1, "prop": 1},
+    "entrance_gatehouse": {"prop": 2, "barrel": 1},
+    "entrance_stairhead": {"prop": 2},
     "hall_pillars": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
+    "junction_t": {"prop": 2},
+    "lobby_gate": {"prop": 4, "barrel": 1},
+    "stair_straight": {"prop": 2},
+    "stair_turning": {"prop": 1, "chest": 1},
     "treasure_strongroom": {"chest": 7, "barrel": 1, "prop": 3},
 }
+SEEN_THROUGH = ("corridor_cells",)
+"""Templates whose bars must let the light through: the catacombs' stone screens would leave a cell dark."""
 
 
 @pytest.fixture(scope="module")
@@ -248,8 +275,7 @@ def test_a_dungeons_look_is_whole(path: str, universe: IdUniverse) -> None:
 
 def test_every_template_is_tested_here() -> None:
     folder = REPO_ROOT / scripts.ROOM_SCRIPTS / scripts.TEMPLATES
-    variants = {"corridor_vaulted_3x3"}
-    assert {p.stem for p in folder.glob("*.py")} - variants == set(TEMPLATES)
+    assert {p.stem for p in folder.glob("[!_]*.py")} == set(TEMPLATES)
 
 
 @pytest.mark.parametrize("name", TEMPLATES)
@@ -273,6 +299,8 @@ def test_a_template_has_its_spots(name: str) -> None:
 @pytest.mark.parametrize("name", TEMPLATES)
 def test_a_template_keeps_its_shape_in_every_look(name: str, path: str, universe: IdUniverse) -> None:
     look = load(path).LOOK.for_room("a_room")
+    if name in SEEN_THROUGH:
+        look = replace(look, bars="minecraft:iron_bars")
     room = template(name).template(look, "a_room")
     assert room.name == "a_room"
     assert open_cells(room) == open_cells(template(name).template(QUARTZ))
@@ -302,3 +330,67 @@ def test_a_corridor_has_whole_bays() -> None:
 def test_a_hall_with_other_doorways(doors: int, ruin: tuple[int, int] | None, universe: IdUniverse) -> None:
     room = template("hall_pillars").template(QUARTZ, doors=doors, ruin=ruin)
     assert len(connectors(room.structure())) == doors and problems(room, universe) == ""
+
+
+@pytest.mark.parametrize("length", [11, 13, 15, 19, 21])
+def test_a_passage_of_cells_of_another_length(length: int, universe: IdUniverse) -> None:
+    cells = template("corridor_cells")
+    room = cells.template(QUARTZ, length=length)
+    assert room.size == (13, 7, length) and problems(room, universe) == ""
+    assert cells.opened(length) == {"west": 0, "east": cells.count(length) - 1}
+
+
+def test_a_passage_of_cells_has_a_doorway_in_its_middle() -> None:
+    for length in (9, 12):
+        with pytest.raises(ValueError, match=f"blocks long, not {length}"):
+            template("corridor_cells").template(QUARTZ, length=length)
+
+
+@pytest.mark.parametrize("length", [11, 17])
+def test_nothing_worth_having_lies_in_a_shut_cell(length: int, universe: IdUniverse) -> None:
+    """Matěj, RLM-814: no chest or barrel behind bars that cannot be crossed. The check knows a shut cell from an open
+    one: a barrel put into any of them is a problem."""
+    cells = template("corridor_cells")
+    shut = cells.shut(length)
+    assert shut
+    for at in shut:
+        room = cells.template(QUARTZ, length=length)
+        room.barrel(at)
+        assert "no player gets next to it" in problems(room, universe)
+
+
+@pytest.mark.parametrize("name", ["entrance_stairhead", "stair_straight", "stair_turning"])
+def test_a_stair_climbs_six_blocks(name: str) -> None:
+    room = template(name).template(QUARTZ)
+    heights = {door.pos[1] for door in connectors(room.structure())}
+    heights |= {y for marker, (_, y, _) in room.markers if marker == "entrance"}
+    assert max(heights) - min(heights) == 6
+
+
+@pytest.mark.parametrize("name", ["entrance_gatehouse", "entrance_stairhead"])
+def test_a_run_begins_in_an_entrance(name: str) -> None:
+    assert [marker for marker, _ in template(name).template(QUARTZ).markers] == ["entrance"]
+
+
+@pytest.mark.parametrize(
+    ("name", "floors"),
+    [
+        ("entrance_stairhead", {3: (7, 5)}),
+        ("stair_straight", {16: (1, 6), 10: (4, 6), 3: (7, 5)}),
+    ],
+)
+def test_a_stair_leaves_room_over_the_head(name: str, floors: dict[int, tuple[int, int]]) -> None:
+    """Matěj's playtest (RLM-826): the landings felt low. In the middle, each row z has a floor and blocks of room."""
+    room = template(name).template(QUARTZ)
+    middle = room.size[0] // 2
+    for z, (feet, high) in floors.items():
+        assert not room.open((middle - 1, feet - 1, z))
+        assert all(room.open((middle - 1, y, z)) for y in range(feet, feet + high)), (z, high)
+        assert not room.open((middle - 1, feet + high, z))
+
+
+def test_the_turning_stair_opens_upwards_into_the_hall() -> None:
+    room = template("stair_turning").template(QUARTZ)
+    for x in range(1, 5):
+        assert room.open((x, 5, 8))
+        assert (room[(x, 6, 8)].get("facing"), room[(x, 6, 8)].get("half")) == ("south", "top")

@@ -387,8 +387,11 @@ class Room:
         at = tuple(math.floor(c) for c in pos)
         self.entities.append(StructureEntity(pos, (at[0], at[1], at[2]), {"id": id_, **(data or {})}))
 
-    def skull(self, pos: Pos, rotation: int = 0) -> None:
-        """A skull that looks north at ``rotation`` 0, east at 4, south at 8 and west at 12."""
+    def skull(self, pos: Pos) -> None:
+        """A skull that looks at the middle of the room, never at the wall it lies by (Matěj, RLM-826)."""
+        east, south = (self.size[0] - 1) / 2 - pos[0], (self.size[2] - 1) / 2 - pos[2]
+        # A skull looks north at rotation 0, east at 4, south at 8 and west at 12.
+        rotation = round(math.atan2(east, -south) / math.tau * 16) % 16
         self.put(pos, f"minecraft:skeleton_skull[rotation={rotation}]", {"id": "minecraft:skull"})
 
     def pot(self, pos: Pos, facing: str, *sherds: str) -> None:
