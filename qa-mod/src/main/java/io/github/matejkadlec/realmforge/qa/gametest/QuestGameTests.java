@@ -338,7 +338,7 @@ public final class QuestGameTests {
         helper.assertFalse(shop.isOpen("sample_compass_2"), "the paid purchase waits for the free one");
         helper.assertTrue(shop.trade("sample_compass"), "the free purchase without a coin");
         helper.assertValueEqual(count(player, Items.COMPASS), compasses + 1, "the compasses after the free purchase");
-        shop.trade("sample_compass");
+        helper.assertFalse(shop.trade("sample_compass"), "a second free purchase");
         helper.assertValueEqual(count(player, Items.COMPASS), compasses + 1, "the free purchase comes once");
         helper.assertFalse(shop.trade("sample_compass_2"), "a paid purchase without a coin");
         give(player, copper, 30);

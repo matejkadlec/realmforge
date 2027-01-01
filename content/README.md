@@ -674,7 +674,7 @@ Rules:
   `count` of an `item` and `pays` copper, handed out in the largest coins, again and again; it is `optional: true`, has
   no tasks, rewards or `xp` either, and never takes a coin. Validation refuses a `buy` quest whose first price per
   piece is not above what any `sell` quest pays for that item. FTB Quests keeps progress per team, so players who
-  share a team share a purchase's prices and limit. A quest with `repeatable: true` (RLM-712) starts over once its rewards are claimed, without a limit (sell 64
+  share a team share a purchase's prices and limit; the pack turns teams of several players off (RLM-206). A quest with `repeatable: true` (RLM-712) starts over once its rewards are claimed, without a limit (sell 64
   Rotten Flesh for coins): every task is an `item` task with `consume: true`, it has a reward, and it says its `xp`
   itself (0 for none), as it pays it every time. It neither completes its chapter, nor is a final boss quest, nor
   `buy`s or `sell`s, and no quest may depend on it, on a `sell` quest or on a purchase that only repeats: starting over

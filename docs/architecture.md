@@ -5033,7 +5033,8 @@ window; the player picks a place or the nearest of a whole group, and the needle
     (`Quest#isVisible`). Validation refuses an item that costs no more per piece than a sale pays for it
     (`validate._check_shop_prices`; the free purchase does not count), a coin as the item sold, and a dependency on a
     quest that starts over (`QuestDef.starts_over`). **Progress is per FTB Quests team:** players who share a team share
-    a purchase's prices and its limit, while each of them claims the item of a one-time purchase, the free one included.
+    a purchase's prices and its limit, while each of them claims the item of a one-time purchase, the free one included. The pack
+    turns FTB Teams' parties off (RLM-206), so every player is a team of their own.
   - **The signet source check** (RLM-424; [realm portal design](design/realm-portal.md#data-contentrealms)): a
     realm's signet that a quest hands out as a reward, which a player gets once, also needs a renewable source: its
     recipe, a quest that buys it or gives it repeatedly, or the drop at 100 % of a boss's mob. Until a quest gives a signet, it is not in

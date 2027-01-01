@@ -197,20 +197,22 @@ final class QuestBook {
 
         /**
          * Hands in what the quest takes from the player's inventory, if the quest is open, and claims its rewards once
-         * it is completed, as clicks on them do. Returns whether the trade went through.
+         * it is completed, as clicks on them do. Returns whether this completed the quest: a one-time purchase made
+         * before is clicked again all the same, and gives nothing more.
          */
         boolean trade(String id) {
             Quest quest = quest(id);
             if (!isOpen(id)) {
                 return false;
             }
+            boolean boughtBefore = data.isCompleted(quest);
             ServerQuestFile.getInstance().withPlayerContext(player,
                     () -> List.copyOf(quest.getTasks()).forEach(task -> task.submitTask(data, player)));
             if (!data.isCompleted(quest)) {
                 return false;
             }
             List.copyOf(quest.getRewards()).forEach(reward -> data.claimReward(player, reward, false));
-            return true;
+            return !boughtBefore;
         }
 
         private Quest quest(String id) {
