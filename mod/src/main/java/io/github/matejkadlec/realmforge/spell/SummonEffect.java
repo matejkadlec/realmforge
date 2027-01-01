@@ -73,12 +73,14 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
             return;
         }
         List<Vec3> floors = floors(context, target.position());
+        List<Vec3> eyes = StandingSpots.eyes(context.caster());
         for (int n = 0; n < brings; n++) {
-            summon(context, spell, target.position(), floors);
+            summon(context, spell, target.position(), floors, eyes);
         }
     }
 
-    private void summon(EffectContext context, ResourceKey<Spell> spell, Vec3 around, List<Vec3> floors) {
+    private void summon(EffectContext context, ResourceKey<Spell> spell, Vec3 around, List<Vec3> floors,
+            List<Vec3> eyes) {
         ServerLevel level = context.level();
         LivingEntity caster = context.caster();
         if (!(entity.create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob)) {
@@ -94,7 +96,7 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
         // What it picked up would be lost with it.
         mob.setCanPickUpLoot(false);
         // Its size is known only now (a slime's, a baby's).
-        spot(level, mob, floors).ifPresent(spot -> {
+        spot(level, mob, floors, eyes).ifPresent(spot -> {
             mob.snapTo(spot.x, spot.y, spot.z, mob.getYRot(), 0);
             level.addFreshEntity(mob);
             if (decoy) {
@@ -126,9 +128,13 @@ public record SummonEffect(EntityType<?> entity, int count, double radius, Optio
         }
     }
 
-    /** The first of {@code floors} with room for {@code mob} and no other creature in it. */
-    private static Optional<Vec3> spot(ServerLevel level, Mob mob, List<Vec3> floors) {
-        return floors.stream().filter(floor -> StandingSpots.hasRoom(level, mob, floor)).findFirst();
+    /**
+     * The first of {@code floors} with room for {@code mob} and no other creature in it. A decoy also needs one in sight
+     * of {@code eyes}: an image behind a wall would fool nobody, and its owner's blink would leave it there (RLM-827).
+     */
+    private Optional<Vec3> spot(ServerLevel level, Mob mob, List<Vec3> floors, List<Vec3> eyes) {
+        return floors.stream().filter(floor -> StandingSpots.hasRoom(level, mob, floor))
+                .filter(floor -> !decoy || StandingSpots.isSeen(level, eyes, mob, floor)).findFirst();
     }
 
     /** The floors within the radius of {@code around} that lie inside the caster's bounds, in random order. */

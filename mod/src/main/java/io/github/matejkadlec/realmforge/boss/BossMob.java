@@ -37,6 +37,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -350,7 +351,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
 
     /**
      * Moves it into phase {@code index} (0 for the first): the cast in progress ends, a later phase casts its
-     * {@code on_enter} spells and starts the phase change, and the bar shows the phase. Tests and {@code /qa boss}
+     * {@code on_enter} spells, sounds its {@code phase_change_sound} and starts the phase change, and the bar shows the phase. Tests and {@code /qa boss}
      * call it too.
      */
     public void enterPhase(int index) {
@@ -364,6 +365,10 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
         getNavigation().stop();
         BossPhase entered = boss.get().value().phases().get(index);
         phaseChangeLeft = index > 0 ? boss.get().value().phaseChangeTicks() : 0;
+        if (index > 0) {
+            boss.get().value().phaseChangeSound().map(BuiltInRegistries.SOUND_EVENT::getValue)
+                    .ifPresent(sound -> playSound(sound, 1.0F, 1.0F));
+        }
         for (ResourceKey<Spell> key : entered.onEnter()) {
             Spells.get(registryAccess(), key).ifPresent(spell -> SpellCaster.castProc(this, spell, 1,
                     aim(spell.value().targeting(), getTarget()), PHASE_SPELLS));
@@ -506,7 +511,9 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
      * Whether {@code spell} is worth casting at {@code target} now: an area round the boss itself (a quake) only while
      * the target stands inside it, measured as the area measures ({@link SpellArea#reaches}: within its radius and its
      * height, so a target on a ledge or in a pit is outside, RLM-506); an
-     * area that helps its kin only while one near it lacks the help (RLM-754); every other spell whenever the engine allows it.
+     * area that helps its kin only while one near it lacks the help (RLM-754); an area for its allies (a Rallying Call)
+     * only while one that is neither itself nor its own summon stands inside, wherever its target is (RLM-827); every
+     * other spell whenever the engine allows it.
      */
     private boolean worthCasting(Spell spell, LivingEntity target) {
         if (!(spell.targeting() instanceof SelfTargeting)) {
@@ -515,7 +522,9 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
         if (SpellArea.helpsKin(spell)) {
             return SpellArea.hasKinToHelp(this, spell);
         }
-        return landingArea(spell).map(area -> SpellArea.reaches(position(), area.radius(), target)).orElse(true);
+        return landingArea(spell).map(area -> area.affects() == AreaEffect.Affects.ALLIES
+                ? SpellArea.hasAllyInside(this, area)
+                : SpellArea.reaches(position(), area.radius(), target)).orElse(true);
     }
 
     /** What a cast aims at: its target, unless the spell picks its own target or acts on the caster. */

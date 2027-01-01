@@ -10,6 +10,7 @@
     "HolderSetNamedMixin",
     "InventorySortingStacksMixin",
     "LivingEntityDeathSoundInvoker",
+    "MeleeAttackGoalMixin",
     "MerchantProgressBarMixin",
     "MobStunMixin",
     "NetherPortalBlockMixin",
@@ -17,6 +18,7 @@
     "PlayerExhaustionMixin",
     "PlayerSprintMixin",
     "RangedAttributeAccessor",
+    "RangedCrossbowAttackGoalMixin",
     "VillagerSpecialPricesMixin"
   ],
   "injectors": {
