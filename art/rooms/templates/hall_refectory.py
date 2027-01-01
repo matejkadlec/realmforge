@@ -48,7 +48,8 @@ def template(look: Look, name: str = NAME) -> Room:
         table(room, look, columns)
     WAYS.doorways(room, look, {"south": FLOOR, "west": FLOOR, "east": FLOOR})
     for z in (*BEAMS, 24):
-        for x in (TABLES[0][0], TABLES[1][1]):
+        out = 1 if z == 13 else 0  # the two between the side doorways hang closer to them
+        for x in (TABLES[0][0] - out, TABLES[1][1] + out):
             hanging_lantern(room, (x, 4, z), look.lantern, look.chain)
     spots(room)
     cameras(room)
@@ -87,8 +88,12 @@ def hatch(room: Room, look: Look) -> None:
     room.fill(box((low, FLOOR, 1), (high, FLOOR, 2)), look.trim.full)
     for x, side in ((low, "west"), (high, "east")):
         room.put((x, TOP + 2, 2), look.trim.stair(side, "top"))
-        room.fill(box((x + (-1 if side == "west" else 1), FLOOR, 2), (x + (-1 if side == "west" else 1), TOP + 3, 2)),
-                  look.pillar.full)
+        room.fill(
+            box(
+                (x + (-1 if side == "west" else 1), FLOOR, 2), (x + (-1 if side == "west" else 1), TOP + 3, 2)
+            ),
+            look.pillar.full,
+        )
     room.fill(box((low, TOP + 3, 2), (high, TOP + 3, 2)), look.wall_trim)
     room.put((MIDDLE, TOP + 3, 2), look.accent)
     for x in (low, low + 1, high - 1, high):

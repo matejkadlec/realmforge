@@ -13,7 +13,7 @@ import pytest
 from realmforge_tools.content import load_content
 from realmforge_tools.id_universe import IdUniverse, load_vanilla
 from realmforge_tools.project import REPO_ROOT, RepoPaths
-from realmforge_tools.rooms.check import BLOCK_REGISTRY, STRUCTURE_BLOCK
+from realmforge_tools.rooms.check import BLOCK_REGISTRY, STRUCTURE_BLOCK, fluid_edges
 from realmforge_tools.rooms.connectors import (
     COMMON_DOOR,
     DOOR,
@@ -37,9 +37,12 @@ from realmforge_tools.rooms.kit import (
     preview,
     scripts,
 )
+from realmforge_tools.rooms.kit.cells import RoomCells
 from realmforge_tools.rooms.kit.checks import SPOT_MARKERS, check_room
 from realmforge_tools.rooms.kit.materials import block
+from realmforge_tools.rooms.set_pieces import NAMED_MASKS, ReportRoom, mask_report
 from realmforge_tools.rooms.structure import AIR, JIGSAW, Pos
+from realmforge_tools.rooms.walk import reach, walkable
 from realmforge_tools.validate import universe_with_content
 
 STONE = "minecraft:stone"
@@ -52,7 +55,12 @@ TEMPLATES = (
     "dead_end_shrine",
     "entrance_gatehouse",
     "entrance_stairhead",
+    "hall_bridge",
+    "hall_cellblock",
+    "hall_guardroom",
     "hall_pillars",
+    "hall_pit",
+    "hall_refectory",
     "junction_t",
     "lobby_gate",
     "stair_straight",
@@ -72,14 +80,20 @@ SPOTS = {
     "dead_end_shrine": {"chest": 1, "prop": 1},
     "entrance_gatehouse": {"prop": 2, "barrel": 1},
     "entrance_stairhead": {"prop": 2},
+    "hall_bridge": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 3},
+    "hall_cellblock": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
+    "hall_guardroom": {"spawner": 2, "chest": 2, "barrel": 2, "prop": 3},
     "hall_pillars": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
+    "hall_pit": {"spawner": 3, "chest": 2, "barrel": 2, "prop": 5},
+    "hall_refectory": {"spawner": 3, "chest": 2, "barrel": 2, "prop": 5},
     "junction_t": {"prop": 2},
     "lobby_gate": {"prop": 4, "barrel": 1},
     "stair_straight": {"prop": 2},
     "stair_turning": {"prop": 1, "chest": 1},
     "treasure_strongroom": {"chest": 7, "barrel": 1, "prop": 3},
 }
-SEEN_THROUGH = ("corridor_cells",)
+FIGHTS = ("hall_bridge", "hall_cellblock", "hall_guardroom", "hall_pit", "hall_refectory")
+SEEN_THROUGH = ("corridor_cells", "hall_cellblock", "hall_pit")
 """Templates whose bars must let the light through: the catacombs' stone screens would leave a cell dark."""
 
 
@@ -243,7 +257,8 @@ def test_two_rooms_from_one_template_wear_down_in_other_places(name: str) -> Non
 
     def floor(room: str) -> dict[Pos, str]:
         built = template(name).template(look.for_room(room), room)
-        return {b.pos: b.state.name for b in built.structure().blocks if b.pos[1] == 0}
+        walked = {0, *(door.pos[1] - 1 for door in connectors(built.structure()))}
+        return {b.pos: b.state.name for b in built.structure().blocks if b.pos[1] in walked}
 
     def worn(cells: dict[Pos, str]) -> set[Pos]:
         return {pos for pos, name in cells.items() if name in names(look.floor_worn)}
@@ -357,6 +372,58 @@ def test_nothing_worth_having_lies_in_a_shut_cell(length: int, universe: IdUnive
         room = cells.template(QUARTZ, length=length)
         room.barrel(at)
         assert "no player gets next to it" in problems(room, universe)
+
+
+def test_a_cell_block_has_shut_cells_and_ways_into_the_others(universe: IdUniverse) -> None:
+    """Every cell somebody gets into takes a barrel, by an open door, a front that came down or a hole in the wall; in a
+    shut one it is a problem (Matěj, RLM-814)."""
+    hall_cellblock = template("hall_cellblock")
+    assert len(hall_cellblock.cells()) == 16 and len(hall_cellblock.shut()) == 8
+    for cell in hall_cellblock.cells():
+        at = hall_cellblock.middle(cell)
+        room = hall_cellblock.template(QUARTZ)
+        room.barrel(at)
+        said = f"barrel at {' '.join(map(str, at))}: no player gets next to it"
+        assert (said in problems(room, universe)) == (cell in hall_cellblock.shut()), cell
+
+
+def test_a_cell_block_has_two_ways_up() -> None:
+    """Each walkway keeps its own flight when the other one and the footbridge are gone."""
+    hall_cellblock = template("hall_cellblock")
+    for side, other in (("west", "east"), ("east", "west")):
+        room = hall_cellblock.template(QUARTZ)
+        low, high = hall_cellblock.WALKWAYS[other]
+        room.carve(box((low, 1, 1), (high, 9, 27)) | box((6, 5, 13), (10, 5, 15)))
+        cells = RoomCells.of(room.structure())
+        reached = reach(cells, (8, 1, 0), walkable(cells))
+        assert {(x, 6, 14) for x in hall_cellblock.WALKWAYS[side]} <= reached
+
+
+def test_a_guardroom_has_two_doorways_or_three(universe: IdUniverse) -> None:
+    guardroom = template("hall_guardroom")
+    for doors in (2, 3):
+        room = guardroom.template(QUARTZ, doors=doors)
+        assert len(connectors(room.structure())) == doors and problems(room, universe) == ""
+    with pytest.raises(ValueError, match="2 or 3 doorways, not 4"):
+        guardroom.template(QUARTZ, doors=4)
+
+
+def test_the_water_under_the_bridge_stays_in_its_basin() -> None:
+    """Two deep, four blocks under the bridge, and nowhere to flow: a run's rooms stand in the void."""
+    hall_bridge = template("hall_bridge")
+    structure = hall_bridge.template(QUARTZ).structure()
+    water = {b.pos for b in structure.blocks if b.state.name == QUARTZ.water}
+    assert {y for _, y, _ in water} == {1, 2} and len(water) > 100
+    assert hall_bridge.DECK - (max(y for _, y, _ in water) + 1) == 4
+    assert fluid_edges(structure) == []
+
+
+@pytest.mark.parametrize("name", FIGHTS)
+def test_a_hall_keeps_walls_for_set_pieces(name: str) -> None:
+    """Two stretches of plain wall or more, three blocks wide with free floor before them (docs/design/set-pieces.md)."""
+    room = ReportRoom(name, "all", template(name).template(QUARTZ).structure())
+    (row,) = mask_report([room], [NAMED_MASKS["wall_3x1"]])
+    assert row.total[1] >= 2
 
 
 @pytest.mark.parametrize("name", ["entrance_stairhead", "stair_straight", "stair_turning"])

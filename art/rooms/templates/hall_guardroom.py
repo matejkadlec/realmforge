@@ -51,8 +51,9 @@ def template(look: Look, name: str = NAME, doors: int = 3) -> Room:
         rack(room, look, near, far)
     table(room, look)
     WAYS.doorways(room, look, dict.fromkeys(SIDES[:doors], FLOOR))
-    for x, z in ((2, 2), (12, 2), (2, 12), (12, 12), (MIDDLE, MIDDLE)):
-        hanging_lantern(room, (x, 4, z), look.lantern, look.chain)
+    for x, z in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        hanging_lantern(room, (x, 3, z), look.lantern, look.chain)
+    hanging_lantern(room, (MIDDLE, 4, MIDDLE), look.lantern, look.chain)
     spots(room)
     cameras(room)
     room.cut = 4

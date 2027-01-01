@@ -25,6 +25,12 @@ ZOMBIE = "minecraft:zombie"
 MIDDLE = (10, 1, 7)
 FURNISHED = {
     "prisoners_kingdom/pk_hall_pillars": {"spawner": 2, "chest": 1, "barrel": 1},
+    "prisoners_kingdom/pk_hall_bridge": {"spawner": 2, "chest": 1, "barrel": 1},
+    "prisoners_kingdom/pk_hall_cellblock": {"spawner": 3, "chest": 1, "barrel": 2},
+    "prisoners_kingdom/pk_hall_guardroom": {"spawner": 1, "chest": 1, "barrel": 1},
+    "prisoners_kingdom/pk_hall_guardroom_through": {"spawner": 1, "chest": 1, "barrel": 1},
+    "prisoners_kingdom/pk_hall_pit": {"spawner": 2, "chest": 1, "barrel": 1},
+    "prisoners_kingdom/pk_hall_refectory": {"spawner": 2, "chest": 1, "barrel": 2},
     "prisoners_kingdom/pk_treasure_strongroom": {"chest": 4, "barrel": 1},
     "prisoners_kingdom/pk_corridor_vaulted": {"barrel": 1},
     "catacombs/cat_hall_pillars": {"spawner": 2},

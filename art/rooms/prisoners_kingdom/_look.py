@@ -46,6 +46,7 @@ LOOK = Look(
     ),
     bars="minecraft:iron_bars",
     lantern="minecraft:lantern",
+    rail="minecraft:waxed_exposed_copper_trapdoor",
     rubble=Mix(BRICKS, ("minecraft:coarse_dirt", always(0.4)), seed=2, grain=1),
     accent="minecraft:chiseled_tuff_bricks",
     door=(5, 4),

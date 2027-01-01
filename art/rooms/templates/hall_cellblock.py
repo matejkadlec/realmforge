@@ -85,7 +85,7 @@ def template(look: Look, name: str = NAME) -> Room:
     for side in SIDES:
         walkway(room, look, side)
         z, towards = FLIGHTS[side]
-        WAYS.flight(room, look, (0, LOW, z), towards, 5, range(WALKWAYS[side][0], WALKWAYS[side][1] + 1))
+        climb(room, look, side, z, towards)
     bridge(room, look)
     for cell in cells():
         front(room, look, cell)
@@ -136,6 +136,17 @@ def walkway(room: Room, look: Look, side: str) -> None:
     WAYS.railing(room, look, [(over, HIGH, z) for z in whole], side)
 
 
+def climb(room: Room, look: Look, side: str, start: int, towards: str) -> None:
+    """A flight up to a walkway: stone steps on a wall like the hall's own."""
+    columns = WALKWAYS[side]
+    WAYS.flight(room, look, (0, LOW, start), towards, 5, range(columns[0], columns[1] + 1))
+    step = 1 if towards == "south" else -1
+    for i in range(2, 5):
+        for x in columns:
+            room.put((x, LOW, start + step * i), look.wall_base)
+            room.fill([(x, y, start + step * i) for y in range(LOW + 1, LOW + i - 1)], look.wall)
+
+
 def bridge(room: Room, look: Look) -> None:
     """The footbridge between the walkways, two blocks of floor between its railings and a beam under each edge."""
     low, high = WALKWAYS["west"][1] + 1, WALKWAYS["east"][0] - 1
@@ -172,12 +183,14 @@ def hole(room: Room, look: Look, side: str, tier: int, z: int) -> None:
 
 
 def lights(room: Room, look: Look) -> None:
-    """Under the walkways one before every cell, and over the hall a row that lights both upper tiers."""
+    """Under the walkways one before every cell, and over the hall a row that lights both upper tiers; its first and its
+    last hang low, for the doorways and the feet of the flights."""
     for z in PIERS[:-1]:
         for x in (WALKWAYS["west"][1], WALKWAYS["east"][0]):
             if room.open((x, SLAB - 1, z + 2)) and not room.open((x, SLAB, z + 2)):
                 hanging_lantern(room, (x, SLAB - 1, z + 2), look.lantern, look.chain)
-        hanging_lantern(room, (MIDDLE, HIGH + 1 if z + 2 != 14 else HIGH + 2, z + 2), look.lantern, look.chain)
+        over = {4: (SLAB, 2), 24: (SLAB, 26)}.get(z + 2, (HIGH + 1, z + 2))
+        hanging_lantern(room, (MIDDLE, *over), look.lantern, look.chain)
 
 
 def spots(room: Room) -> None:

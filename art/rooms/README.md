@@ -10,7 +10,7 @@ two by hand ([tools/README](../../tools/README.md#the-room-kit),
 [ADR 0082](../../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md)). A script marked `RETIRED` no
 longer builds its room: Matěj changed it in the game, and the `.nbt` counts. A script that calls `room.content(...)`
 puts its room into the game: the build then writes it and its sidecar into `content/rooms/<dungeon>/` too (RLM-825).
-Sixteen rooms of Prisoner's Kingdom and four of the catacombs are there, in no dungeon's pool yet.
+Twenty-two rooms of Prisoner's Kingdom and four of the catacombs are there, in no dungeon's pool yet.
 
 `templates/` holds the shapes all dungeons share, shown in quartz with a stand-in on every spot. A dungeon's `_look.py`
 says what the shapes are made of there, and its rooms add things of their own
@@ -22,6 +22,11 @@ says what the shapes are made of there, and its rooms add things of their own
 | `corridor_vaulted` | 7 x 7 x 13, `length` 9, 13, 17, ... | 2 | a barrel vault on ribs, with a shallow bay between two of them |
 | `crossing_dome` | 15 x 10 x 15 | 4 | a dome over a round kerb with a stone in its middle, niches in the corners |
 | `hall_pillars` | 21 x 10 x 21 | `doors` 2, 3 or 4 | nine piers under groin vaults, one of them fallen (`ruin`) |
+| `hall_cellblock` | 17 x 11 x 29 | 2 | two tiers of cells behind bars, the upper ones on walkways with a flight up each, a footbridge between them; `entered()` and `shut()` name the cells, and its `bars` must let light through |
+| `hall_pit` | 23 x 11 x 23 | 2, adjacent | a walk round a yard sunk three blocks, two flights down; its `bars` must let light through |
+| `hall_bridge` | 15 x 13 x 27 | 2 | a bridge with gaps in its parapets over an undercroft flooded two deep, a flight out of the water on each side |
+| `hall_refectory` | 19 x 9 x 27 | 3 | two long tables with benches, one of them broken, and a serving hatch at the end |
+| `hall_guardroom` | 15 x 8 x 15 | `doors` 2 or 3 | a small guardroom ringed by weapon racks and a table |
 | `treasure_strongroom` | 15 x 9 x 15 | 1 | a guardroom, a barred screen with an open gate, and the hoard on a step behind it |
 | `entrance_gatehouse` | 13 x 9 x 15 | 1 | a run's start: a hall just inside a shut outer gate |
 | `entrance_stairhead` | 11 x 13 x 19 | 1, 6 below the arrival | a run's start: a landing at the top of a broad stair down |
@@ -34,19 +39,19 @@ says what the shapes are made of there, and its rooms add things of their own
 | `stair_straight` | 9 x 13 x 19 | 2, floors 6 apart | two flights five wide, a landing between them |
 | `stair_turning` | 13 x 13 x 13 | 2, adjacent, floors 6 apart | a stair round a square pier, a balcony over its foot |
 
-`templates/_ways.py` is no template: it holds what the last ten share (wall courses, tunnels, flights, heaps), and a
-template loads it with `load("templates/_ways")`.
+`templates/_ways.py` is no template: it holds what the ways and the five fight halls share (wall courses, tunnels,
+flights, railings, heaps), and a template loads it with `load("templates/_ways")`.
 
 | Room | What |
 | --- | --- |
 | `samples/kit_sample` | a small hall that uses most of the kit; no dungeon has it |
 | `undervault/boss_seal_chamber` | the catacombs' seal chamber, where Astone is called (RLM-750) |
 | `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
-| `prisoners_kingdom/pk_*` | the fourteen templates in Prisoner's Kingdom's look, "The Old Gaol" (`_look.py`; Matěj's choice, RLM-814), a longer `pk_corridor_vaulted_long` and a shorter `pk_corridor_cells_short`; what several of them hold is in `_things.py` |
+| `prisoners_kingdom/pk_*` | the nineteen templates in Prisoner's Kingdom's look, "The Old Gaol" (`_look.py`; Matěj's choice, RLM-814), a longer `pk_corridor_vaulted_long`, a shorter `pk_corridor_cells_short` and a `pk_hall_guardroom_through` with two doorways; what several of them hold is in `_things.py` |
 | `catacombs/cat_*` | the first four templates in the stones of Undervault |
 
 The halls, strongrooms and Prisoner's Kingdom's corridors, bend, lobby, shrine, gatehouse and turning stair (a chest on
-its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826), each dungeon's on spots of its own. None lies
+its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826, RLM-829), each dungeon's on spots of its own. None lies
 behind bars that nobody can cross (Matěj, RLM-814): a shut cell holds only scenery.
 
 `pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads

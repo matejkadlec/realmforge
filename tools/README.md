@@ -402,7 +402,8 @@ def build() -> Room:
 
 - **Roles:** `rock`, `wall`, `wall_base`, `wall_trim`; `floor`, `floor_alt`, `floor_border`, `floor_worn`, `threshold`;
   `ceiling`, and from it `vault`; the families `pillar`, `trim` and `ribs` (a look's `rib`, or its pillars); `bars`,
-  `lantern`, `chain`, `rubble`, `accent`; and `door`, the width and height of every doorway. `look.walked(floor, field)`
+  `rail` (a trapdoor, stood up as a railing), `lantern`, `chain`, `water`, `rubble`, `accent`; and `door`, the width
+  and height of every doorway. `look.walked(floor, field)`
   wears a floor down where people walked, and `family.laid("x")` turns logs and pillars along an axis.
 - **`look.for_room(name)`** gives a room patches of its own from the same mixtures. It reaches a `Mix` in a role, also
   inside a `Family` or another `Mix`, and the worn floor of `look.walked`, but not one inside `tiles`, `checker` or

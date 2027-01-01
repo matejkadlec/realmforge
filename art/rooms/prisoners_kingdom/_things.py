@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from realmforge_tools.rooms.block_states import DIRECTIONS
+from realmforge_tools.rooms.block_states import DIRECTIONS, is_full
 from realmforge_tools.rooms.kit import Room, box, hanging_chain, laid, ring, speck
 from realmforge_tools.rooms.structure import Pos
 
@@ -35,14 +35,18 @@ def timber(room: Room, start: Pos, axis: str, length: int) -> None:
 
 
 def cobwebs(room: Room, count: int, seed: int) -> None:
-    """``count`` webs under the vault, each in a corner at a wall, far over anybody's head and never next to
+    """``count`` webs under the vault, each in a corner at a wall, far over anybody's head, never in a doorway or next to
     a light. ``seed`` picks the corners."""
+    doorways = {
+        cell for cell in room.blocks if cell[0] in (0, room.size[0] - 1) or cell[2] in (0, room.size[2] - 1)
+    }
     corners = [
         (x, y, z)
         for x, y, z in room.blocks
-        if all(room.open((x, y - down, z)) for down in range(4))
+        if (x, y, z) not in doorways
+        and all(room.open((x, y - down, z)) for down in range(4))
         and not room.open((x, y + 1, z))
-        and sum(not room.open((x + dx, y, z + dz)) for dx, dz in DIRECTIONS.values()) >= 2
+        and sum(is_full(room[x + dx, y, z + dz].name) for dx, dz in DIRECTIONS.values()) >= 2
         and any(not room.open((x + dx, y - 2, z + dz)) for dx, dz in DIRECTIONS.values())
         and not any("lantern" in room[near].name for near in _around(room, (x, y, z)))
     ]

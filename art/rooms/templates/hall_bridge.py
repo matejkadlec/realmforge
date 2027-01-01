@@ -33,7 +33,7 @@ ENDS = (5, 21)
 """The bridge's first and last row; the bridgeheads lie beyond."""
 PARAPETS = (4, 10)
 PIER = (12, 14)
-GAPS = {4: (9, 10, 16, 17), 10: (11, 12, 13, 19)}
+GAPS = {4: (8, 9, 12, 13, 14, 18, 19, 20), 10: (7, 8, 11, 12, 13, 16, 17)}
 """Where each parapet is broken."""
 RIBS = (1, 5, 9, 13, 17, 21, 25)
 
@@ -92,14 +92,20 @@ def ledges(room: Room, look: Look) -> None:
 
 def floor(room: Room, look: Look) -> None:
     field = tiles(["fsf", "sfs"], {"f": look.floor, "s": look.floor_alt}, (1, 0))
-    ways = path([(MIDDLE, 0), (MIDDLE, 26)], 2.2) | path([(2, 4), (MIDDLE, 2)], 1.5) | path([(12, 22), (MIDDLE, 24)], 1.5)
+    ways = (
+        path([(MIDDLE, 0), (MIDDLE, 26)], 2.2)
+        | path([(2, 4), (MIDDLE, 2)], 1.5)
+        | path([(12, 22), (MIDDLE, 24)], 1.5)
+    )
     decks = box((1, DECK - 1, 1), (13, DECK - 1, 4)) | box((1, DECK - 1, 22), (13, DECK - 1, 25))
     way = box((5, DECK - 1, ENDS[0]), (9, DECK - 1, ENDS[1]))
     high = box((11, DECK - 1, ENDS[0]), (13, DECK - 1, 9))
     room.fill(decks | way | high, look.walked(field, ways * 0.6))
     for z in (4, 22):
         room.fill(box((1, DECK - 1, z), (13, DECK - 1, z)), look.floor_border)
-    room.fill(box((1, SURFACE, 9), (3, SURFACE, 10)) | box((11, SURFACE, 16), (13, SURFACE, 17)), look.floor_alt)
+    room.fill(
+        box((1, SURFACE, 9), (3, SURFACE, 10)) | box((11, SURFACE, 16), (13, SURFACE, 17)), look.floor_alt
+    )
     bed = {(x, 0, z) for x, y, z in box((1, 0, ENDS[0]), (13, 0, ENDS[1])) if room.open((x, 1, z))}
     room.fill(bed, look.rubble)
 
@@ -116,7 +122,7 @@ def parapets(room: Room, look: Look) -> None:
 
 
 def lights(room: Room, look: Look) -> None:
-    for x, z in itertools.product((2, 12), (3, 8, 18, 23)):
+    for x, z in (*itertools.product((3, 11), (2, 24)), *itertools.product((2, 12), (8, 18))):
         hanging_lantern(room, (x, DECK + 2, z), look.lantern, look.chain)
     for x in (2, 12):
         hanging_lantern(room, (x, 6, 13), look.lantern, look.chain)
@@ -141,8 +147,9 @@ def spots(room: Room) -> None:
 def cameras(room: Room) -> None:
     eye = DECK + WAYS.EYE
     room.camera("bridge", (7.5, eye, 25.4), (7.8, 7.2, 4.0))
-    room.camera("over-the-edge", (5.4, eye, 17.4), (1.5, 2.6, 9.5))
-    room.camera("below", (12.2, LEDGE + WAYS.EYE, 16.6), (4.0, 4.2, 8.0))
+    room.camera("over-the-edge", (4.7, eye, 14.6), (1.5, 2.0, 11.0))
+    room.camera("below", (1.5, LEDGE + WAYS.EYE, 10.6), (12.0, 3.4, 7.4))
+    room.camera("water", (12.4, LEDGE + WAYS.EYE, 17.0), (11.4, 2.6, 8.0))
     room.camera("way-up", (2.4, LEDGE + WAYS.EYE, 11.4), (2.4, 6.0, 4.0))
     room.camera("from-the-ledge", (12.4, eye, 6.4), (6.0, 5.4, 20.0))
 

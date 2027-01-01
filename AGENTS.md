@@ -257,7 +257,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   0091): a shape in `art/rooms/templates/` built from roles, first judged in quartz, and each dungeon's look (`_look.py`)
   and own things on its spots. The first four (a corridor, a crossing, a hall, a strongroom) exist in quartz, in
   Prisoner's Kingdom's look ("The Old Gaol", Matěj's choice, RLM-814) and in the catacombs', and ten ways between the
-  fights (two entrances, a passage of cells, a fallen one, a bend, a T, the gate lobby, a dead end, two stairs; RLM-826) in
+  fights (two entrances, a passage of cells, a fallen one, a bend, a T, the gate lobby, a dead end, two stairs; RLM-826) and
+  five fight halls (a cell block on two tiers, a sunken yard, a bridge over water, a refectory, a guardroom; RLM-829) in
   quartz and in Prisoner's Kingdom's. The dungeons' rooms are in the game's files but in no dungeon's pool yet: a
   script's `room.content(...)` puts its room there (RLM-825). Our dungeons' doorways are 5 x 4 and their corridors 5
   wide, and no chest, barrel or spawner stands behind bars nobody can cross (Matěj, RLM-814).

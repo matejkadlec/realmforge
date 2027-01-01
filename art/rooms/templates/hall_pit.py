@@ -55,6 +55,7 @@ def template(look: Look, name: str = NAME) -> Room:
         room.put((x, WALK, z), look.trim.full)
         room.fill(box((x, WALK + 1, z), (x, CAPITAL - 1, z)), look.pillar.full)
         room.put((x, CAPITAL, z), look.trim.full)
+    responds(room, look)
     floor(room, look)
     edge(room, look)
     WAYS.flight(room, look, (0, YARD, 15), "south", 3, range(7, 10))
@@ -65,7 +66,16 @@ def template(look: Look, name: str = NAME) -> Room:
     WAYS.doorways(room, look, {"south": WALK, "east": WALK})
     for at in itertools.product((3, 19), (7,), (3, 19)):
         hanging_lantern(room, at, look.lantern, look.chain)
-    for x, y, z in ((3, 7, 11), (11, 7, 3), (19, 7, 11), (11, 7, 19), (7, 4, 11), (11, 4, 7), (15, 4, 11), (11, 4, 15)):
+    for x, y, z in (
+        (3, 7, 11),
+        (11, 7, 3),
+        (19, 7, 11),
+        (11, 7, 19),
+        (7, 4, 11),
+        (11, 4, 7),
+        (15, 4, 11),
+        (11, 4, 15),
+    ):
         hanging_lantern(room, (x, y, z), look.lantern, look.chain)
     spots(room)
     cameras(room)
@@ -77,7 +87,9 @@ def yard() -> set[Pos]:
     """A square with its corners cut off."""
     low, high = MIDDLE - HALF, MIDDLE + HALF
     return {
-        c for c in box((low, YARD, low), (high, WALK - 1, high)) if abs(c[0] - MIDDLE) + abs(c[2] - MIDDLE) < 11
+        c
+        for c in box((low, YARD, low), (high, WALK - 1, high))
+        if abs(c[0] - MIDDLE) + abs(c[2] - MIDDLE) < 11
     }
 
 
@@ -106,12 +118,27 @@ def vaults(room: Room, look: Look) -> None:
     room.fill(box((1, 10, 1), (21, 10, 21)), look.ceiling)
 
 
+def responds(room: Room, look: Look) -> None:
+    """Half a pier at the wall across from each pier's two sides, where the arches over the walk land."""
+    for line in CORNERS:
+        for x, z in ((line, 1), (line, 21), (1, line), (21, line)):
+            room.put((x, WALK, z), look.trim.full)
+            room.fill(box((x, WALK + 1, z), (x, CAPITAL - 1, z)), look.pillar.full)
+            room.put((x, CAPITAL, z), look.trim.full)
+
+
 def floor(room: Room, look: Look) -> None:
     """Tiles on the walk, worn between the doorways and the flights; rings in the yard round the post."""
     field = tiles(["ff", "fs"], {"f": look.floor, "s": look.floor_alt}, (1, 1))
-    ways = path([(11, 22), (11, 20), (8, 19), (8, 18)], 2.2) | path([(22, 11), (20, 11), (19, 5), (14, 4)], 2.2)
+    ways = path([(11, 22), (11, 20), (8, 19), (8, 18)], 2.2) | path(
+        [(22, 11), (20, 11), (19, 5), (14, 4)], 2.2
+    )
     ways = ways | path([(11, 20), (20, 20), (20, 11)], 1.8)
-    walk = {c for c in box((1, WALK - 1, 1), (21, WALK - 1, 21)) if room.open((c[0], WALK, c[2])) and not room.open(c)}
+    walk = {
+        c
+        for c in box((1, WALK - 1, 1), (21, WALK - 1, 21))
+        if room.open((c[0], WALK, c[2])) and not room.open(c)
+    }
     room.fill(walk, look.walked(field, ways * 0.6))
     bands = [(1.9, look.floor_border), (3.4, look.floor), (4.4, look.floor_alt), (5.6, look.floor)]
     trodden = path([(8, 15), (8, 8), (14, 7), (14, 14), (8, 15)], 1.9) * 0.75
