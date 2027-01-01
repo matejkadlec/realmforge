@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 public final class MeleeAbilityGameTests {
     private static final int ATTACK_INTERVAL = 30;
     private static final int COOLDOWN = 80;
-    /** Test Hurl's cooldown as the hurler's ability, from one cast's start to the next; the spell's own is over sooner. */
+    /** Test Hurl's cooldown as an ability, from one cast's start to the next; the spell's own is over sooner. */
     private static final int HURL_COOLDOWN = 80;
     /** A target here is in the brawler's melee reach, and 2 blocks from {@link #NEAR_IT}. */
     private static final Vec3 TARGET = new Vec3(4.5, 1, 4.5);
@@ -149,33 +150,45 @@ public final class MeleeAbilityGameTests {
         });
     }
 
-    /** In water one block deep, where it floats, it stands while it casts at a target out of its melee reach (RLM-1009). */
+    /**
+     * In water one block deep, where it floats, it stands while it casts at a target out of its melee reach, and turns
+     * to the spot of its ground spell (RLM-1009).
+     */
     @QaGameTest(template = QaGameTests.PLATFORM_9X9, timeoutTicks = 200)
     public static void aMeleeMobStandsInWaterWhileItCasts(GameTestHelper helper) {
-        ServerPlayer player = player(helper, "qa-hurler-water", new Vec3(6.5, 1, 4.5));
+        Vec3 spot = new Vec3(6.5, 1, 4.5);
+        ServerPlayer player = player(helper, "qa-hurler-water", spot);
         flood(helper);
         MeleeMob hurler = hurler(helper, new Vec3(2.5, 1, 4.5), player);
-        // It floats before it fights, and drifts nowhere until then.
+        // It floats before it fights, drifts nowhere until then and looks aside, so only its cast turns it.
         double speed = hurler.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
         root(hurler);
         hurler.setTarget(null);
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(hurler.isInWater(), "the hurler floats in the water");
             hurler.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
+            hurler.setYRot(hurler.getYRot() + yawAway(helper, hurler, spot) + 180);
             hurler.setTarget(player);
         });
         Fight fight = new Fight(hurler, player, GeneratedSpells.TEST_HURL);
-        helper.onEachTick(fight::follow);
+        int[] facing = {0};
+        helper.onEachTick(() -> {
+            fight.follow();
+            if (fight.held()) {
+                assertFaces(helper, hurler, spot);
+                facing[0]++;
+            }
+        });
         helper.succeedWhen(() -> {
             helper.assertTrue(!fight.casts.isEmpty() && !fight.casting, "a cast is over: " + fight);
             Span cast = fight.casts.getFirst();
-            helper.assertTrue(cast.end - cast.start >= 15, "its cast ran to its end: " + fight);
+            helper.assertTrue(facing[0] >= 10, "it faced the spot for " + facing[0] + " ticks: " + fight);
             helper.assertTrue(cast.moved < 0.1, "the hurler swam " + cast.moved + " blocks as it cast: " + fight);
             logout(player);
         });
     }
 
-    /** It casts nothing at a target nearer than the ability's {@code min_range}, and does once the target is farther. */
+    /** It casts nothing at a target nearer than the ability's {@code min_range}, and does at one farther away. */
     @QaGameTest(template = QaGameTests.PLATFORM_9X9, timeoutTicks = 200)
     public static void aMeleeMobCastsNothingAtATargetNearerThanItsRangeWindow(GameTestHelper helper) {
         ServerPlayer player = player(helper, "qa-hurler-near", new Vec3(3.5, 1, 4.5));
@@ -185,7 +198,7 @@ public final class MeleeAbilityGameTests {
         helper.onEachTick(() -> {
             player.setHealth(player.getMaxHealth());
             if (helper.getTick() < near) {
-                helper.assertFalse(Spells.currentCast(hurler).isPresent(), "the hurler casts at a target 2 blocks away");
+                helper.assertFalse(Spells.currentCast(hurler).isPresent(), "it casts at a target 2 blocks away");
             } else if (helper.getTick() == near) {
                 helper.assertTrue(hurler.getTarget() == player && hurler.hasLineOfSight(player),
                         "the hurler sees its target 2 blocks away");
@@ -229,17 +242,10 @@ public final class MeleeAbilityGameTests {
         int[] facing = {0};
         helper.onEachTick(() -> {
             fight.follow();
-            if (!fight.casting || fight.casts.size() > 1) {
-                return;
-            }
-            long ticks = fight.casts.getFirst().end - fight.casts.getFirst().start;
-            if (ticks == 0) {
+            if (fight.casting && fight.casts.size() == 1 && fight.ticksIntoCast() == 0) {
                 move(helper, player, new Vec3(2.5, 1, 6.5));
-            } else if (ticks >= 3) {
-                // Its hold goal starts within two ticks of the cast.
-                Vec3 spot = helper.absoluteVec(left).subtract(hurler.position()).horizontal().normalize();
-                double ahead = Vec3.directionFromRotation(0, hurler.getYRot()).dot(spot);
-                helper.assertTrue(ahead > 0.99, "the hurler looks away from the spot, by a cosine of " + ahead);
+            } else if (fight.held()) {
+                assertFaces(helper, hurler, left);
                 facing[0]++;
             }
         });
@@ -261,7 +267,7 @@ public final class MeleeAbilityGameTests {
         long[] cancelled = {0};
         helper.onEachTick(() -> {
             fight.follow();
-            if (cancelled[0] == 0 && fight.casting && fight.casts.getFirst().end - fight.casts.getFirst().start >= 5) {
+            if (cancelled[0] == 0 && fight.casting && fight.ticksIntoCast() >= 5) {
                 helper.assertTrue(Spells.cancelCast(hurler), "the cast is cancelled");
                 cancelled[0] = hurler.level().getGameTime();
                 move(helper, player, new Vec3(3, 1, 4.5));
@@ -295,7 +301,18 @@ public final class MeleeAbilityGameTests {
         });
     }
 
-    /** Its first hit came, and no sooner than one attack interval after {@code spellEnd}, the game time its spell ended. */
+    private static void assertFaces(GameTestHelper helper, MeleeMob mob, Vec3 spot) {
+        float away = yawAway(helper, mob, spot);
+        helper.assertTrue(Math.abs(away) < 5, "the mob looks " + away + " degrees away from the spot of its spell");
+    }
+
+    /** How far {@code mob} would have to turn to face {@code spot}, in degrees. */
+    private static float yawAway(GameTestHelper helper, MeleeMob mob, Vec3 spot) {
+        Vec3 way = helper.absoluteVec(spot).subtract(mob.position());
+        return Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - mob.getYRot());
+    }
+
+    /** Its first hit came, and no sooner than one attack interval after {@code spellEnd}, in game time. */
     private static void assertHitsAnIntervalAfter(GameTestHelper helper, Fight fight, long spellEnd, String what) {
         helper.assertTrue(spellEnd > 0 && !fight.hits.isEmpty(), "a hit after " + what + ": " + fight);
         long pause = fight.hits.getFirst() - spellEnd;
@@ -360,6 +377,15 @@ public final class MeleeAbilityGameTests {
                 lastHit = mob.getLastHurtMobTimestamp();
                 hits.add(now);
             }
+        }
+
+        private long ticksIntoCast() {
+            return casts.getLast().end - casts.getLast().start;
+        }
+
+        /** Whether its first cast runs and its hold goal, which starts within two ticks of the cast, has it. */
+        private boolean held() {
+            return casting && casts.size() == 1 && ticksIntoCast() >= 3;
         }
 
         @Override

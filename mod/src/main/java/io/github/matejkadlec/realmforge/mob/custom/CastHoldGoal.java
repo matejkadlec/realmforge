@@ -12,7 +12,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
  * A mob that fights between its casts stands while it casts and faces what the cast aims at: the spot of a ground
  * spell, which never follows its target, or else its target (architecture 14.2). It takes the movement and look from
  * its fighting goal, and never the jump, which {@code FloatGoal} holds in water: a goal that asked for it too could not
- * start there, and the mob would walk through its cast (RLM-1009). A boss holds with its own ({@code boss/BossHoldGoal}).
+ * start there, and the mob would walk through its cast (RLM-1009). A boss holds with its own
+ * ({@code boss/BossHoldGoal}).
  */
 public class CastHoldGoal extends Goal {
     private final CustomMob mob;
