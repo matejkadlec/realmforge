@@ -10,7 +10,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * The spell effect types (architecture 5.3), the first set: {@code damage} and {@code heal} (C3a-1), the status
  * effects, the spell entities, the movements and {@code knockback} (C3a-3), {@code cleanse} (C4), the melee shapes
  * (RLM-399), the {@code cone} (RLM-542), {@code charge} and {@code gain_resource} (RLM-543), {@code summon}
- * (RLM-818) and {@code blink} (RLM-821). The pipeline knows the same ids
+ * (RLM-818), {@code blink} (RLM-821) and {@code lunge} (RLM-932). The pipeline knows the same ids
  * ({@code tools/realmforge_tools/schema/spell.py}).
  */
 public final class SpellEffectTypes {
@@ -68,6 +68,10 @@ public final class SpellEffectTypes {
     /** {@code realmforge:charge}: rushes the caster at its enemy and acts round the landing ({@link ChargeEffect}). */
     public static final DeferredHolder<MapCodec<? extends SpellEffect>, MapCodec<ChargeEffect>> CHARGE =
             TYPES.register("charge", () -> ChargeEffect.MAP_CODEC);
+
+    /** {@code realmforge:lunge}: a mob's rush or leap along a fixed line ({@link LungeEffect}, RLM-932). */
+    public static final DeferredHolder<MapCodec<? extends SpellEffect>, MapCodec<LungeEffect>> LUNGE =
+            TYPES.register("lunge", () -> LungeEffect.MAP_CODEC);
 
     /** {@code realmforge:gain_resource}: gives the caster some of a resource ({@link GainResourceEffect}). */
     public static final DeferredHolder<MapCodec<? extends SpellEffect>, MapCodec<GainResourceEffect>> GAIN_RESOURCE =

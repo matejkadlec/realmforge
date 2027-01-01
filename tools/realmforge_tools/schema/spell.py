@@ -81,6 +81,9 @@ MAX_CONE_RANGE = 16.0
 MAX_WINDOW_SECONDS = 60.0
 # A charge's speed (RLM-543: Charge's 24 blocks a second, about WoW's): at most 3 blocks a tick.
 MAX_CHARGE_SPEED = 60.0
+# A lunge (RLM-932): a mob's rush or leap along a fixed line, as fast as a charge at most; its line is cut at 24 blocks.
+MAX_LUNGE_BLOCKS = 24.0
+MAX_LUNGE_LIFT = 8.0
 # A summon (RLM-818): how many mobs a cast brings, how far from its target they appear, how many one caster may have
 # alive, and how long they stay at most (ten minutes; without a lifetime, as long as their caster is there).
 MAX_SUMMON_COUNT = 8
@@ -112,6 +115,7 @@ TELEPORT = f"{MOD_ID}:teleport"
 DASH = f"{MOD_ID}:dash"
 CONE = f"{MOD_ID}:cone"
 CHARGE = f"{MOD_ID}:charge"
+LUNGE = f"{MOD_ID}:lunge"
 GAIN_RESOURCE = f"{MOD_ID}:gain_resource"
 SUMMON = f"{MOD_ID}:summon"
 BLINK = f"{MOD_ID}:blink"
@@ -714,6 +718,65 @@ class ChargeEffectDef(StrictModel):
     )
 
 
+class LungeReachDef(StrictModel):
+    """Whom a lunge reaches, on its way or round its end, and what it does to them."""
+
+    radius: float = Field(
+        gt=0,
+        le=MAX_AREA_RADIUS,
+        allow_inf_nan=False,
+        description="How near an enemy stands to the caster's middle, in blocks across the ground, at most 16.",
+    )
+    effects: list[EntityEffectDef] = Field(
+        min_length=1, description="What it does to each enemy it reaches, in order."
+    )
+
+
+class LungeEffectDef(StrictModel):
+    """Sends a mob along a fixed line (RLM-932): a rush on the ground, or with ``lift_blocks`` a leap, from where it
+    stands when the cast ends through the ground point it aimed at when the cast began, ``overshoot_blocks`` beyond it
+    and at most 24 blocks. Nothing steers it on the way, and its mob marks the line while it casts, so a player who
+    leaves the line is missed. It never goes through a wall: it stops there. It lasts at most 3 seconds."""
+
+    type: Literal["realmforge:lunge"]
+    speed: float = Field(
+        gt=0,
+        le=MAX_CHARGE_SPEED,
+        allow_inf_nan=False,
+        description=f"How fast the caster goes, in blocks per second, at most {MAX_CHARGE_SPEED:g}.",
+    )
+    overshoot_blocks: float = Field(
+        default=0,
+        ge=0,
+        le=MAX_LUNGE_BLOCKS,
+        allow_inf_nan=False,
+        description="How far beyond the aimed point its line ends, in blocks; 0 by default.",
+    )
+    lift_blocks: float = Field(
+        default=0,
+        ge=0,
+        le=MAX_LUNGE_LIFT,
+        allow_inf_nan=False,
+        description="0, the default, is a rush on the ground; more is a leap whose top is this many blocks above "
+        f"where it began, at most {MAX_LUNGE_LIFT:g}.",
+    )
+    contact: LungeReachDef | None = Field(
+        default=None,
+        description="What it does to each enemy it comes near on the way, once per lunge.",
+    )
+    landing: LungeReachDef | None = Field(
+        default=None, description="What it does to each enemy round where it ends."
+    )
+    end_effects: list[EntityEffectDef] = Field(
+        default_factory=list,
+        description="What it does to the caster itself when it reaches the end of its line, e.g. a stun.",
+    )
+    blocked_effects: list[EntityEffectDef] | None = Field(
+        default=None,
+        description="What it does to the caster itself instead when a wall stopped it short; end_effects by default.",
+    )
+
+
 class GainResourceEffectDef(_LeveledAmount):
     """Gives the caster an amount of a resource, growing per rank (RLM-543: Charge generates 10/20 rage). Players only,
     as only their casts cost anything."""
@@ -826,6 +889,7 @@ SpellEffectDef = Annotated[
     | TeleportEffectDef
     | DashEffectDef
     | ChargeEffectDef
+    | LungeEffectDef
     | GainResourceEffectDef
     | SummonEffectDef
     | BlinkEffectDef,
@@ -1998,8 +2062,28 @@ class SpellDef(StrictModel):
             if effect.type == HEAL and effect.on_caster and path.count(".") > 1:
                 raise ValueError(
                     f"{path}.on_caster: a heal of the caster is one of the spell's own effects, run once; inside "
-                    "a projectile, an area, a melee shape, a cone or a charge it would run for every entity reached"
+                    "a projectile, an area, a melee shape, a cone, a charge or a lunge it would run for every entity reached"
                 )
+        return self
+
+    @model_validator(mode="after")
+    def _lunge(self) -> SpellDef:
+        lunges = [n for n, effect in enumerate(self.effects) if effect.type == LUNGE]
+        if not lunges:
+            return self
+        if len(lunges) > 1:
+            raise ValueError(f"a spell has at most one {LUNGE}: a second one would replace the first")
+        if not self.npc_only:
+            raise ValueError(f"npc_only: {LUNGE} moves a mob on the server, so the spell is npc_only: true")
+        if self.targeting.type != GROUND_POINT:
+            raise ValueError(
+                f"targeting.type: {LUNGE} goes along a fixed line through a spot on the ground, so the targeting is "
+                f"{GROUND_POINT}, not {self.targeting.type}"
+            )
+        if self.cast.type == "channel":
+            raise ValueError(
+                f"cast.type: a channel would start its {LUNGE} again at every tick; the cast is instant or a cast_time"
+            )
         return self
 
     @model_validator(mode="after")
@@ -2044,8 +2128,17 @@ class SpellDef(StrictModel):
             needed = _PLACEHOLDER_EFFECT[name]
             first = self.first_effect(needed)
             if name == "radius" and first is None:
-                needed = f"{AREA}, {CONE} or {CHARGE}"
-                first = self.first_effect(CONE) or self.first_effect(CHARGE)
+                needed = f"{AREA}, {CONE}, {CHARGE} or {LUNGE}"
+                first = self.first_effect(CONE) or self.first_effect(CHARGE) or self.first_effect(LUNGE)
+                if (
+                    first is not None
+                    and first.type == LUNGE
+                    and first.landing is None
+                    and first.contact is None
+                ):
+                    raise ValueError(
+                        f"description: {{radius}} reads the {LUNGE}'s landing or contact, and it has neither"
+                    )
             if first is None:
                 raise ValueError(f"description: {{{name}}} needs a {needed} effect, and the spell has none")
             field = _FIELD_PLACEHOLDERS.get(name)
@@ -2100,13 +2193,31 @@ class SpellDef(StrictModel):
         return next((effect for _, effect in self.all_effects() if effect.type == effect_type), None)
 
     def all_effects(self) -> list[tuple[str, BaseModel]]:
-        """Every effect with its path, those that a projectile or an area runs included."""
+        """Every effect with its path, those that another one runs (a projectile, an area, a lunge) included."""
         found: list[tuple[str, BaseModel]] = []
         for n, effect in enumerate(self.effects):
             found.append((f"effects.{n}", effect))
-            for m, inner in enumerate(getattr(effect, "effects", ())):
-                found.append((f"effects.{n}.effects.{m}", inner))
+            found += [(f"effects.{n}.{path}", inner) for path, inner, _ in inner_effects(effect)]
         return found
+
+
+# Whom the effects an effect runs itself act on: an enemy or ally it reaches, or its caster.
+Reached = Literal["reached", "caster"]
+
+
+def inner_effects(effect: BaseModel) -> list[tuple[str, BaseModel, Reached]]:
+    """The effects that ``effect`` runs itself, in the game's order (``SpellText#allEffects``): each one's path within
+    it, and whether it acts on those it reaches or on its caster, as a lunge's ``end_effects`` do."""
+    if effect.type != LUNGE:
+        return [(f"effects.{m}", inner, "reached") for m, inner in enumerate(getattr(effect, "effects", ()))]
+    found: list[tuple[str, BaseModel, Reached]] = []
+    for name in ("contact", "landing"):
+        reach = getattr(effect, name)
+        if reach is not None:
+            found += [(f"{name}.effects.{m}", inner, "reached") for m, inner in enumerate(reach.effects)]
+    for name in ("end_effects", "blocked_effects"):
+        found += [(f"{name}.{m}", inner, "caster") for m, inner in enumerate(getattr(effect, name) or ())]
+    return found
 
 
 def target_reach(spell: SpellDef) -> float | None:

@@ -238,6 +238,8 @@ public final class SpellText {
         first(effects, AreaEffect.class).map(AreaEffect::radius)
                 .or(() -> first(effects, ConeEffect.class).map(ConeEffect::range))
                 .or(() -> first(effects, ChargeEffect.class).map(ChargeEffect::landingRadius))
+                .or(() -> first(effects, LungeEffect.class).flatMap(lunge -> lunge.landing().or(lunge::contact))
+                        .map(LungeEffect.Reach::radius))
                 .ifPresent(radius -> values.put("radius", decimal(radius)));
         first(effects, DamageOverTimeEffect.class).ifPresent(dot -> {
             double power = dot.effect().value() instanceof StatusEffect status ? status.stacks()
@@ -355,8 +357,8 @@ public final class SpellText {
     }
 
     /**
-     * Every effect in order, each projectile's, area's, melee shape's, cone's and charge's own right after it, as the
-     * pipeline counts them.
+     * Every effect in order, each projectile's, area's, melee shape's, cone's, charge's and lunge's own right after
+     * it, as the pipeline counts them.
      */
     static List<SpellEffect> allEffects(List<SpellEffect> effects) {
         List<SpellEffect> all = new ArrayList<>();
@@ -372,6 +374,11 @@ public final class SpellText {
                 all.addAll(cone.effects());
             } else if (effect instanceof ChargeEffect charge) {
                 all.addAll(charge.effects());
+            } else if (effect instanceof LungeEffect lunge) {
+                lunge.contact().ifPresent(contact -> all.addAll(contact.effects()));
+                lunge.landing().ifPresent(landing -> all.addAll(landing.effects()));
+                all.addAll(lunge.endEffects());
+                lunge.blockedEffects().ifPresent(all::addAll);
             }
         }
         return all;

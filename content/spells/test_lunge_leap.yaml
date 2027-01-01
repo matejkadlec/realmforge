@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# The lunge effect's test (RLM-932): a leap onto the spot its target stood on when the cast began, which hurts whoever
+# still stands there. Not gameplay content; the GameTests in the QA mod cast it.
+id: test_lunge_leap
+name: {en_us: Test Lunge Leap}
+description: {en_us: "Leaps onto a spot, dealing {damage} damage to every enemy within {radius} blocks of it."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:ground_point, range: 16}
+cast: {type: cast_time, duration_seconds: 0.6}
+cooldown_seconds: 4
+npc_only: true
+effects:
+  - type: realmforge:lunge
+    speed: 14
+    lift_blocks: 1
+    landing:
+      radius: 1.25
+      effects:
+        - {type: realmforge:damage, amount: 2, attack_damage_percent: 20}

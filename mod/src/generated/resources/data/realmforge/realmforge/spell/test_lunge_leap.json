@@ -1,0 +1,47 @@
+{
+  "name": "spell.realmforge.test_lunge_leap.name",
+  "description": "spell.realmforge.test_lunge_leap.description",
+  "school": "realmforge:physical",
+  "scales_with": "attack_damage",
+  "targeting": {
+    "type": "realmforge:ground_point",
+    "range": 16.0
+  },
+  "cast": {
+    "castable_while_moving": false,
+    "lock_on": false,
+    "keep_sight": false,
+    "type": "cast_time",
+    "duration_ticks": 12
+  },
+  "cooldown_ticks": 80,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": true,
+  "requires": [],
+  "castable_while_stunned": false,
+  "effects": [
+    {
+      "type": "realmforge:lunge",
+      "speed": 14.0,
+      "overshoot_blocks": 0,
+      "lift_blocks": 1.0,
+      "landing": {
+        "radius": 1.25,
+        "effects": [
+          {
+            "amount": 2.0,
+            "per_level": 0,
+            "attack_damage": 0.2,
+            "type": "realmforge:damage"
+          }
+        ]
+      },
+      "end_effects": []
+    }
+  ]
+}

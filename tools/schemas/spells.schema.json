@@ -1820,6 +1820,224 @@
       "title": "LocalizedText",
       "type": "object"
     },
+    "LungeEffectDef": {
+      "additionalProperties": false,
+      "description": "Sends a mob along a fixed line (RLM-932): a rush on the ground, or with ``lift_blocks`` a leap, from where it\nstands when the cast ends through the ground point it aimed at when the cast began, ``overshoot_blocks`` beyond it\nand at most 24 blocks. Nothing steers it on the way, and its mob marks the line while it casts, so a player who\nleaves the line is missed. It never goes through a wall: it stops there. It lasts at most 3 seconds.",
+      "properties": {
+        "blocked_effects": {
+          "anyOf": [
+            {
+              "items": {
+                "discriminator": {
+                  "mapping": {
+                    "realmforge:apply_effect": "#/$defs/ApplyEffectEffectDef",
+                    "realmforge:cleanse": "#/$defs/CleanseEffectDef",
+                    "realmforge:damage": "#/$defs/DamageEffectDef",
+                    "realmforge:damage_over_time": "#/$defs/DamageOverTimeEffectDef",
+                    "realmforge:heal": "#/$defs/HealEffectDef",
+                    "realmforge:knockback": "#/$defs/KnockbackEffectDef",
+                    "realmforge:remove_effect": "#/$defs/RemoveEffectEffectDef"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/DamageEffectDef"
+                  },
+                  {
+                    "$ref": "#/$defs/HealEffectDef"
+                  },
+                  {
+                    "$ref": "#/$defs/DamageOverTimeEffectDef"
+                  },
+                  {
+                    "$ref": "#/$defs/ApplyEffectEffectDef"
+                  },
+                  {
+                    "$ref": "#/$defs/RemoveEffectEffectDef"
+                  },
+                  {
+                    "$ref": "#/$defs/CleanseEffectDef"
+                  },
+                  {
+                    "$ref": "#/$defs/KnockbackEffectDef"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it does to the caster itself instead when a wall stopped it short; end_effects by default.",
+          "title": "Blocked Effects"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LungeReachDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it does to each enemy it comes near on the way, once per lunge."
+        },
+        "end_effects": {
+          "description": "What it does to the caster itself when it reaches the end of its line, e.g. a stun.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "realmforge:apply_effect": "#/$defs/ApplyEffectEffectDef",
+                "realmforge:cleanse": "#/$defs/CleanseEffectDef",
+                "realmforge:damage": "#/$defs/DamageEffectDef",
+                "realmforge:damage_over_time": "#/$defs/DamageOverTimeEffectDef",
+                "realmforge:heal": "#/$defs/HealEffectDef",
+                "realmforge:knockback": "#/$defs/KnockbackEffectDef",
+                "realmforge:remove_effect": "#/$defs/RemoveEffectEffectDef"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/DamageEffectDef"
+              },
+              {
+                "$ref": "#/$defs/HealEffectDef"
+              },
+              {
+                "$ref": "#/$defs/DamageOverTimeEffectDef"
+              },
+              {
+                "$ref": "#/$defs/ApplyEffectEffectDef"
+              },
+              {
+                "$ref": "#/$defs/RemoveEffectEffectDef"
+              },
+              {
+                "$ref": "#/$defs/CleanseEffectDef"
+              },
+              {
+                "$ref": "#/$defs/KnockbackEffectDef"
+              }
+            ]
+          },
+          "title": "End Effects",
+          "type": "array"
+        },
+        "landing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LungeReachDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it does to each enemy round where it ends."
+        },
+        "lift_blocks": {
+          "default": 0,
+          "description": "0, the default, is a rush on the ground; more is a leap whose top is this many blocks above where it began, at most 8.",
+          "maximum": 8.0,
+          "minimum": 0,
+          "title": "Lift Blocks",
+          "type": "number"
+        },
+        "overshoot_blocks": {
+          "default": 0,
+          "description": "How far beyond the aimed point its line ends, in blocks; 0 by default.",
+          "maximum": 24.0,
+          "minimum": 0,
+          "title": "Overshoot Blocks",
+          "type": "number"
+        },
+        "speed": {
+          "description": "How fast the caster goes, in blocks per second, at most 60.",
+          "exclusiveMinimum": 0,
+          "maximum": 60.0,
+          "title": "Speed",
+          "type": "number"
+        },
+        "type": {
+          "const": "realmforge:lunge",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "speed"
+      ],
+      "title": "LungeEffectDef",
+      "type": "object"
+    },
+    "LungeReachDef": {
+      "additionalProperties": false,
+      "description": "Whom a lunge reaches, on its way or round its end, and what it does to them.",
+      "properties": {
+        "effects": {
+          "description": "What it does to each enemy it reaches, in order.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "realmforge:apply_effect": "#/$defs/ApplyEffectEffectDef",
+                "realmforge:cleanse": "#/$defs/CleanseEffectDef",
+                "realmforge:damage": "#/$defs/DamageEffectDef",
+                "realmforge:damage_over_time": "#/$defs/DamageOverTimeEffectDef",
+                "realmforge:heal": "#/$defs/HealEffectDef",
+                "realmforge:knockback": "#/$defs/KnockbackEffectDef",
+                "realmforge:remove_effect": "#/$defs/RemoveEffectEffectDef"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/DamageEffectDef"
+              },
+              {
+                "$ref": "#/$defs/HealEffectDef"
+              },
+              {
+                "$ref": "#/$defs/DamageOverTimeEffectDef"
+              },
+              {
+                "$ref": "#/$defs/ApplyEffectEffectDef"
+              },
+              {
+                "$ref": "#/$defs/RemoveEffectEffectDef"
+              },
+              {
+                "$ref": "#/$defs/CleanseEffectDef"
+              },
+              {
+                "$ref": "#/$defs/KnockbackEffectDef"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Effects",
+          "type": "array"
+        },
+        "radius": {
+          "description": "How near an enemy stands to the caster's middle, in blocks across the ground, at most 16.",
+          "exclusiveMinimum": 0,
+          "maximum": 16.0,
+          "title": "Radius",
+          "type": "number"
+        }
+      },
+      "required": [
+        "radius",
+        "effects"
+      ],
+      "title": "LungeReachDef",
+      "type": "object"
+    },
     "MeleeEffectDef": {
       "additionalProperties": false,
       "description": "A melee spell's hit shape in front of the caster (RLM-399): every enemy whose hitbox it strikes takes\n``effects``, the same for each, and none behind a wall: an enemy more than half hidden behind blocks from the\ncaster's eyes is spared. The shape is one of Better Combat's sword hitboxes at the caster's melee reach (its entity\ninteraction range: 3, 5 in creative mode), so it grows with the reach (Matěj's playtest of 2026-10-31), and it\nfollows the caster's look (the crosshair), so it tilts with the pitch. swing: Better Combat's sword swing, twice\nthe reach wide, reach / 3 tall, reach deep and 120° wide, the default melee hit shape (Slam, Reckless Strike);\nstab: its sword stab, reach / 2 wide and tall and as deep (Shield Bash).",
@@ -2971,6 +3189,7 @@
             "realmforge:gain_resource": "#/$defs/GainResourceEffectDef",
             "realmforge:heal": "#/$defs/HealEffectDef",
             "realmforge:knockback": "#/$defs/KnockbackEffectDef",
+            "realmforge:lunge": "#/$defs/LungeEffectDef",
             "realmforge:melee": "#/$defs/MeleeEffectDef",
             "realmforge:projectile": "#/$defs/ProjectileEffectDef",
             "realmforge:remove_effect": "#/$defs/RemoveEffectEffectDef",
@@ -3021,6 +3240,9 @@
           },
           {
             "$ref": "#/$defs/ChargeEffectDef"
+          },
+          {
+            "$ref": "#/$defs/LungeEffectDef"
           },
           {
             "$ref": "#/$defs/GainResourceEffectDef"

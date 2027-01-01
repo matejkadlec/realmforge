@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.mob.custom;
 
 import io.github.matejkadlec.realmforge.spell.AreaEffect;
 import io.github.matejkadlec.realmforge.spell.FarthestPlayerTargeting;
+import io.github.matejkadlec.realmforge.spell.LungeEffect;
 import io.github.matejkadlec.realmforge.spell.RandomPlayerTargeting;
 import io.github.matejkadlec.realmforge.spell.SelfTargeting;
 import io.github.matejkadlec.realmforge.spell.Spell;
@@ -73,5 +74,11 @@ public final class MobAbilities {
         }
         SpellEffect first = spell.effects().getFirst();
         return first instanceof AreaEffect area ? Optional.of(area) : Optional.empty();
+    }
+
+    /** The lunge {@code spell} begins with, its first effect, if that is one (RLM-932). */
+    public static Optional<LungeEffect> lunge(Spell spell) {
+        return !spell.effects().isEmpty() && spell.effects().getFirst() instanceof LungeEffect lunge
+                ? Optional.of(lunge) : Optional.empty();
     }
 }

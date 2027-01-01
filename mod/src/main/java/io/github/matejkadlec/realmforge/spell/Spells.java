@@ -120,7 +120,7 @@ public final class Spells {
 
     /**
      * What {@code caster}'s cast in progress acts on: an entity, or the ground point it was aimed at when it began. On
-     * the server only; a boss marks where its area spells land with it (architecture 14.3).
+     * the server only; a custom mob marks where its area spells land and its lunges go with it (architecture 14.2).
      */
     public static Optional<SpellTarget> currentCastTarget(LivingEntity caster) {
         return Casting.currentTarget(caster);

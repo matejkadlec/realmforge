@@ -116,6 +116,7 @@ public final class QaGameTests {
             InstanceRulesGameTests.class,
             LevelingGameTests.class,
             LootrGameTests.class,
+            LungeGameTests.class,
             MagicProtectionGameTests.class,
             MerchantGameTests.class,
             MobLevelGameTests.class,

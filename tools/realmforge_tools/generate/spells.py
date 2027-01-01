@@ -18,7 +18,7 @@ from realmforge_tools.content import Content
 from realmforge_tools.generate.datapack import game_field, seconds_to_ticks, translation_key
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
-from realmforge_tools.schema.spell import DAMAGE, DAMAGE_OVER_TIME, HEAL, SpellDef
+from realmforge_tools.schema.spell import DAMAGE, DAMAGE_OVER_TIME, HEAL, LUNGE, SpellDef, inner_effects
 
 GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
@@ -153,16 +153,22 @@ def _bool(value: bool) -> str:
 
 def _effect(effect: BaseModel, indent: str) -> str:
     """One effect as an ``EffectExpectation``: its numbers and names by their game field names (``duration_ticks``,
-    ``attack_damage`` as a fraction), and the effects it runs itself (a projectile's, an area's)."""
+    ``attack_damage`` as a fraction), and the effects it runs itself (a projectile's, an area's). A lunge runs several lists:
+    the numbers say how near each reaches and how many effects each has, and its own effects follow in order."""
     numbers: dict[str, float] = {}
     names: dict[str, str] = {}
-    inner: list[BaseModel] = []
+    inner = [own for _, own, _ in inner_effects(effect)]
     for name in type(effect).model_fields:
         value = getattr(effect, name)
-        if name == "type":
+        if name in ("type", "effects"):
             continue
-        if name == "effects":
-            inner = value
+        if effect.type == LUNGE and name in ("contact", "landing"):
+            if value is not None:
+                numbers[f"{name}_radius"] = value.radius
+                numbers[name] = len(value.effects)
+        elif effect.type == LUNGE and name in ("end_effects", "blocked_effects"):
+            if value is not None:
+                numbers[name] = len(value)
         elif isinstance(value, list):
             # stronger_at_levels: named only when it has levels, as the game reads an empty list by default.
             if value:

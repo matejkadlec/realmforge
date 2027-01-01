@@ -10,10 +10,9 @@ import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
 import io.github.matejkadlec.realmforge.mob.custom.MobAbilities;
 import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
 import io.github.matejkadlec.realmforge.spell.CasterBounds;
-import io.github.matejkadlec.realmforge.spell.CombatState;
+import io.github.matejkadlec.realmforge.spell.Lunges;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
-import io.github.matejkadlec.realmforge.spell.SpellTarget;
 import io.github.matejkadlec.realmforge.spell.Spells;
 import io.github.matejkadlec.realmforge.spell.Summons;
 import java.util.HashMap;
@@ -28,7 +27,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -38,7 +36,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -71,7 +68,8 @@ import net.minecraft.world.phys.Vec3;
  *   the spell picks its own ({@code random_player}, {@code farthest_player}) or acts on itself; an area round itself
  *   it casts only while its target stands inside it. Between casts it fights in melee or keeps its distance; while a
  *   cast runs it stands and faces its target ({@link BossHoldGoal}), and a ring of particles marks where the cast's
- *   area will land, so a player can step out of it (research BM-2).</li>
+ *   area will land, as for every custom mob ({@link CustomMob#landing}), so a player can step out of it (research
+ *   BM-2).</li>
  *   <li><b>Arena:</b> its home is the spot where it first stood on the ground. It attacks only what stands within the
  *   arena's radius of home ({@link #canAttack}, which vanilla's target goals and {@code Mob#getTarget} ask, so they
  *   let go of a target that leaves it), and takes no hurt from outside it. Pulled out of it, it resets: back home, at full
@@ -99,12 +97,6 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
     private static final Identifier PHASE_SPELLS = Realmforge.id("boss_phase");
     /** How often, in ticks, the particles of a phase change show. */
     private static final int PHASE_CHANGE_PARTICLE_INTERVAL = 4;
-    /** How often, in ticks, the ring that marks where a cast's area lands shows. */
-    private static final int LANDING_RING_INTERVAL = 4;
-    /** The space between two particles of that ring, in blocks. */
-    private static final double LANDING_RING_SPACING = 0.6;
-    /** The ring's particles: dark grey dust (Matěj's playtest of Astone, 2026-10-29: grey, not orange or purple). */
-    private static final DustParticleOptions LANDING_RING = new DustParticleOptions(0x4A4A4A, 1.5F);
 
     private final BossBar bossBar = new BossBar(this, BossEvent.BossBarColor.RED);
     private final BossControl control = new BossControl();
@@ -291,48 +283,10 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
             }
             phaseChangeLeft--;
         }
-        if (tickCount % LANDING_RING_INTERVAL == 0) {
-            markLanding(level);
-        }
-    }
-
-    /** Where the area of a cast lands: the middle and the radius of the ring that marks it. */
-    public record Landing(Vec3 middle, double radius) {
     }
 
     /**
-     * Where the area of its cast in progress will land, when the spell's first effect is an area: round the entity the
-     * cast acts on (itself, or its target where it stands now), or round the ground point the cast was aimed at when
-     * it began. On the server only.
-     */
-    public Optional<Landing> landing() {
-        Optional<CombatState.Cast> cast = Spells.currentCast(this);
-        Optional<SpellTarget> target = Spells.currentCastTarget(this);
-        if (cast.isEmpty() || target.isEmpty()) {
-            return Optional.empty();
-        }
-        Vec3 middle = target.get().entity().map(Entity::position).orElse(target.get().position());
-        return Spells.get(registryAccess(), cast.get().spell())
-                .flatMap(spell -> MobAbilities.landingArea(spell.value()))
-                .map(area -> new Landing(middle, area.radius()));
-    }
-
-    /** While it casts, a ring of particles marks where the cast's area lands ({@link #landing}). */
-    private void markLanding(ServerLevel level) {
-        landing().ifPresent(landing -> {
-            int count = Mth.ceil(2 * Math.PI * landing.radius() / LANDING_RING_SPACING);
-            for (int i = 0; i < count; i++) {
-                double angle = 2 * Math.PI * i / count;
-                // A telegraph: forced, so it shows in full whatever the Particles option says (ADR 0073 decision 4).
-                level.sendParticles(LANDING_RING, true, true, landing.middle().x + Math.cos(angle) * landing.radius(),
-                        landing.middle().y + 0.1, landing.middle().z + Math.sin(angle) * landing.radius(), 1, 0, 0,
-                        0, 0);
-            }
-        });
-    }
-
-    /**
-     * Moves it into phase {@code index} (0 for the first): the cast in progress ends, a later phase casts its
+     * Moves it into phase {@code index} (0 for the first): the cast or lunge in progress ends, a later phase casts its
      * {@code on_enter} spells, sounds its {@code phase_change_sound} and starts the phase change, and the bar shows the phase. Tests and {@code /qa boss}
      * call it too.
      */
@@ -344,6 +298,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
         phase = index;
         phaseTicks = 0;
         Spells.cancelCast(this);
+        Lunges.cancel(this);
         getNavigation().stop();
         BossPhase entered = boss.get().value().phases().get(index);
         phaseChangeLeft = index > 0 ? boss.get().value().phaseChangeTicks() : 0;
@@ -364,6 +319,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
      */
     public void reset() {
         Spells.cancelCast(this);
+        Lunges.cancel(this);
         Spells.resetCooldowns(this);
         abilityReady.clear();
         setTarget(null);

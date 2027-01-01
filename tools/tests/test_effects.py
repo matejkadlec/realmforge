@@ -266,6 +266,7 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
     for file in (repo.content / "effects").glob("*.yaml"):
         file.unlink()
     for name in (
+        "test_lunge_rush",
         "test_ignite",
         "test_kindle",
         "test_ember_field",
