@@ -149,12 +149,16 @@ public final class DecoyGameTests {
         });
     }
 
-    /** A fall, a wall, fire, a mob's hit and a mob's spell neither burst nor hurt a decoy; {@code /kill} ends it. */
+    /**
+     * A fall, a wall, fire, a mob's hit and a mob's spell neither burst nor hurt a decoy; the void and {@code /kill} end
+     * it at once.
+     */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17)
     public static void nothingElseHurtsADecoy(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Husk caster = husk(helper, MIDDLE);
-        Mob decoy = cast(helper, caster, GeneratedSpells.TEST_TITAN_DECOY).getFirst();
+        List<Mob> decoys = cast(helper, caster, GeneratedSpells.TEST_TITAN_DECOY);
+        Mob decoy = decoys.getFirst();
         Husk enemy = husk(helper, PLAYER);
         DamageSources sources = level.damageSources();
         decoy.causeFallDamage(30, 1, sources.fall());
@@ -166,8 +170,13 @@ public final class DecoyGameTests {
                 Realmforge.id("test"));
         helper.assertFalse(decoy.isRemoved(), "the decoy is still there");
         assertImage(helper, decoy, caster);
-        decoy.hurtServer(level, sources.genericKill(), Float.MAX_VALUE);
-        helper.assertTrue(decoy.isDeadOrDying(), "/kill ends it");
+        decoy.kill(level);
+        helper.assertTrue(decoy.isRemoved(), "/kill ends it");
+        // What the void does each tick, far less than its health.
+        helper.assertTrue(decoys.getLast().getHealth() > 4, "a tick of the void is no killing blow");
+        decoys.getLast().hurtServer(level, sources.fellOutOfWorld(), 4);
+        helper.assertTrue(decoys.getLast().isRemoved(), "the void ends it");
+        helper.assertTrue(Summons.of(caster).isEmpty(), "neither counts for the caster's cap");
         helper.succeed();
     }
 

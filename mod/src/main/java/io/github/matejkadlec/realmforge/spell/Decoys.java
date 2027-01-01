@@ -142,11 +142,19 @@ public final class Decoys {
         }
     }
 
-    /** Only what ignores invulnerability (the void, {@code /kill}) hurts a decoy. */
+    /**
+     * No hit hurts a decoy. What ignores invulnerability (the void, {@code /kill}) ends it at once instead: the void's 4
+     * damage a tick would never add up, as its health is its owner's again on the next.
+     */
     private static void onTaking(LivingIncomingDamageEvent event) {
-        if (isDecoy(event.getEntity()) && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            event.setCanceled(true);
-            burst(event.getEntity(), event.getSource().getEntity());
+        if (!(event.getEntity() instanceof Mob decoy) || !isDecoy(decoy)) {
+            return;
+        }
+        event.setCanceled(true);
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            Summons.remove(decoy);
+        } else {
+            burst(decoy, event.getSource().getEntity());
         }
     }
 }

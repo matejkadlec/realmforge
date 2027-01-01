@@ -2014,7 +2014,7 @@ type only for genuinely new behaviour.
     does: gone in its spell's look with its mob's death sound, and the hit, with whatever else that spell does to it, is
     over. A spell's effects ask in `EntityEffect#apply`, so one without damage bursts it too; every other hit asks in
     `LivingIncomingDamageEvent`, after a stunned or disarmed attacker's miss. An area or a splash that also reaches the
-    owner hits the owner as ever. Falls, walls, fire and other mobs' hits do nothing; the void and `/kill` still end it.
+    owner hits the owner as ever. Falls, walls, fire and other mobs' hits do nothing; the void and `/kill` end it at once.
   - **Its damage** is `decoy_damage_percent` of what it would deal, 0 by default, and then its hits are cancelled. What it
     left ticking keeps that share after it is gone (`EffectSource#damage`, and a stack's total).
   - **It is no boss,** whatever its owner is: no boss bar, arena or fixed level, and the pipeline refuses a boss's mob as
