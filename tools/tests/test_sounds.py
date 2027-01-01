@@ -43,7 +43,7 @@ def sounds(repo: RepoPaths, name: str, body: str) -> None:
     write(repo.content / "sounds" / f"{name}.yaml", f"id: {name}\n{body}")
 
 
-def test_repository_sounds_are_the_first_spells_the_hewns_and_astones(repo: RepoPaths) -> None:
+def test_repository_sounds_are_the_first_spells_and_our_mobs(repo: RepoPaths) -> None:
     content, universe = load_and_validate(repo)
     ids = sorted(sound_id(entry.model, name) for entry in content.sounds for name in entry.model.events)
     assert ids == [
@@ -60,6 +60,12 @@ def test_repository_sounds_are_the_first_spells_the_hewns_and_astones(repo: Repo
         "realmforge:entity.hewn_sentinel.death",
         "realmforge:entity.hewn_sentinel.hurt",
         "realmforge:entity.hewn_sentinel.step",
+        "realmforge:entity.rubble_slime.attack",
+        "realmforge:entity.rubble_slime.death",
+        "realmforge:entity.rubble_slime.hurt",
+        "realmforge:entity.rubble_slime.jump",
+        "realmforge:entity.rubble_slime.land",
+        "realmforge:entity.rubble_slime.split",
         "realmforge:spell.arcane_missiles.impact",
         "realmforge:spell.arcane_missiles.launch",
         "realmforge:spell.astone_boulder.form",

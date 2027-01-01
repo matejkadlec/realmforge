@@ -307,7 +307,8 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
     (repo.content / "spells" / "astone_boulder.yaml").unlink()
-    (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
+    for name in ("astone", "rubble_slime"):
+        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
     drop_unused_mob_art(repo)
     files = generate(repo)
     assert "ALL = List.of();" in files[REGISTRATIONS].decode()
