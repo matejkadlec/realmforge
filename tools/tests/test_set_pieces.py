@@ -845,9 +845,14 @@ DESIGN_TOTALS = {"wall_1x1": (112, 1569), "corner_1x1": (73, 332), "free_3x3": (
 
 
 def test_the_mask_report_reproduces_the_designs_counts() -> None:
-    """The design's mask report (docs/design/set-pieces.md, 2026-10-19), within the changes to the rooms since."""
+    """The design's mask report (docs/design/set-pieces.md, 2026-10-19), within the changes to its rooms since. It
+    counted the generated and the imported ones: the rooms we design with the room kit came later."""
     content = load_content(RepoPaths())
-    rooms = [ReportRoom(room.id, "all", room.structure) for room in content.rooms]
+    counted = ("generated/", "third_party/")
+    rooms = [
+        ReportRoom(room.id, "all", room.structure) for room in content.rooms if room.id.startswith(counted)
+    ]
+    assert len(rooms) == 164
     for row in mask_report(rooms, [NAMED_MASKS[name] for name in DESIGN_TOTALS]):
         rooms_then, spots_then = DESIGN_TOTALS[row.name]
         assert abs(row.total[0] - rooms_then) <= 0.15 * rooms_then, row
