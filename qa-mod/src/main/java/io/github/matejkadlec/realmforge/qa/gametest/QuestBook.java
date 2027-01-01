@@ -197,6 +197,13 @@ final class QuestBook {
         quest(id).getRewards().forEach(reward -> data.claimReward(player, reward, false));
     }
 
+    /** Takes the quest's completion and its tasks' progress back: the state of a quest the player has never done. */
+    static void takeBack(ServerPlayer player, String id) {
+        TeamData data = TeamData.get(player);
+        quest(id).getTasks().forEach(task -> data.setProgress(task, 0));
+        data.setCompleted(quest(id).id, null);
+    }
+
     /** The ids of the quests on the page {@code realmforge:<page>}, without our namespace. */
     static List<String> questsOn(String page) {
         return GeneratedQuestBookExpectations.CHAPTERS.stream().filter(chapter -> chapter.id().equals("realmforge:" + page))

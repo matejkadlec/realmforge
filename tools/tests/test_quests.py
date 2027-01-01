@@ -152,9 +152,9 @@ def test_chapter_1_opens_with_marens_letter() -> None:
         quests[id_] for id_ in ("a_letter_from_the_sky", "first_steps", "the_more_you_know")
     )
     assert [quest.dependencies for quest in (steps, talk)] == [[letter.id], [steps.id]]
-        # The letter waits for the guide alone (RLM-768).
-        guide = [entry.model.id for entry in content.quests if entry.model.page == "guide"]
-        assert letter.dependencies == sorted(guide) and len(guide) >= 4
+    # The letter waits for the guide alone (RLM-768).
+    guide = [entry.model.id for entry in content.quests if entry.model.page == "guide"]
+    assert letter.dependencies == sorted(guide) and len(guide) >= 4
     assert [(quest.position.x, quest.position.y) for quest in (letter, steps, talk)] == [
         (0, 0),
         (2, 0),

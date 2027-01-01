@@ -61,17 +61,26 @@ public final class QuestlineGameTests {
     }
 
     /**
-     * A quest added to the guide later locks nobody out (RLM-768): to a player who finished the letter it is a quest
-     * that is not done yet, as the whole guide is here. The letter stays completed with its rewards to claim, and the
-     * quest after it stays open.
+     * A quest added to the guide later locks nobody out who finished the letter (RLM-768). Taking a guide quest's
+     * completion back leaves a player as one added since would: a letter not read yet locks again until the quest is
+     * checked, and a finished one stays completed, with its rewards to claim and the quest after it open.
      */
     @QaGameTest
-    public static void anUnfinishedGuideLeavesAFinishedLetterAlone(GameTestHelper helper) {
+    public static void aLaterGuideQuestLeavesAFinishedLetterAlone(GameTestHelper helper) {
         ServerPlayer player = StatPointsGameTests.loginWithCharacter(helper, "qa-guide-later");
+        List<String> guide = QuestBook.questsOn(GUIDE);
+        String later = guide.getLast();
+        guide.forEach(quest -> QuestBook.submitTasks(player, quest));
+        helper.assertTrue(QuestBook.isOpen(player, LETTER), "the letter is open after the guide");
+        QuestBook.takeBack(player, later);
+        helper.assertFalse(QuestBook.isOpen(player, LETTER), "an unread letter waits for the later guide quest");
+
+        QuestBook.submitTasks(player, later);
         QuestBook.submitTasks(player, LETTER);
-        helper.assertFalse(QuestBook.isCompleted(player, QuestBook.questsOn(GUIDE).getFirst()),
-                "the guide is not done");
-        helper.assertTrue(QuestBook.isOpen(player, FIRST_STEPS), "First Steps is open after the finished letter");
+        helper.assertTrue(QuestBook.isCompleted(player, LETTER), "the letter is read");
+        QuestBook.takeBack(player, later);
+        helper.assertFalse(QuestBook.isCompleted(player, later), "the later guide quest is not done");
+        helper.assertTrue(QuestBook.isOpen(player, FIRST_STEPS), "First Steps stays open after the finished letter");
         assertCompletedOnce(helper, player, LETTER, GeneratedItems.SKYHEARTHS_MIRROR.get());
         CastGameTests.logout(player);
         helper.succeed();
