@@ -513,7 +513,7 @@ Fireball's data is the same with `look: realmforge:fire` and `model: realmforge:
 | Models | Blockbench, GeckoLib's model format; an agent may also write a model's cubes from a script (a teardrop of jagged cubes is geometry, not painting) | `art/models/spell/<id>.geo.json` (a Blockbench export, or a script's output); `rf gen` checks it and maps its faces onto the material | local (Blockbench) or cloud (scripted) |
 | Materials | draw-with-python, tileable 16 x 16, through `rf art draw` ([art pipeline](../../art/README.md#texture-pipeline)) | the script in `art/draw/`, the picture in `art/textures/material/<look>.png` | cloud or local |
 | Particle sprites | pixel rows in the pipeline, greyscale | `tools/realmforge_tools/generate/` | cloud or local |
-| Player animations | Emotecraft keyframes (Blockbench's Emotecraft plugin, or written by hand), checked with the cast screenshots (`REALMFORGE_QA_CAST_SHOTS`) | `mod/src/main/resources/assets/realmforge/player_animations/` | written anywhere; the screenshots need a rendered client, local |
+| Player animations | Emotecraft keyframes (Blockbench's Emotecraft plugin, or written by hand), checked with the cast screenshots (`REALMFORGE_QA_CAST_SHOTS`) | `mod/src/main/resources/assets/realmforge/player_animations/` | cloud or local (the screenshots run headless) |
 | Sounds | ElevenLabs through `rf sound gen` (RLM-126), mono OGG | `art/sounds/`, wired in `content/sounds/` | local only (the API key) |
 
 The engine (RLM-439) needs none of these: it runs on placeholders and is cloud-capable. The per-spell tickets are

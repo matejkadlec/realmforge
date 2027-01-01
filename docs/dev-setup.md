@@ -209,6 +209,11 @@ there while the game runs. The handoff gives the commands
   - `neoforge:pipeline/item_cutout_unlit shader program does not use sampler Sampler2` (and
     `item_translucent_unlit`): NeoForge's render pipelines.
   - `Ignoring chat session from Dev due to missing Services public key`: only in the offline `Dev` profile.
+- **The runs without input below work in a cloud session too** (RLM-992): each starts the client offline
+  (`-PofflineClient`) and headless (`xvfb-run`; cloud sessions have Xvfb and Mesa), and none has a step that needs
+  Matěj's machine. Mesa draws in software there, so they show models, textures, screens and poses, but say nothing about
+  shaders, frame rates or sound. Only a run without `-PofflineClient` stays local, because it waits for his Minecraft
+  login.
 - **Cast screenshots without input.** `REALMFORGE_QA_CAST_SHOTS=<label> ./gradlew runClient` makes the QA mod
   create a superflat world from the title screen, run `/qa cast`, save the cast pose and quit, about 50 seconds
   after the title screen, with the whole pack, so Better Combat is loaded (`-PleanClient` shoots without it, and
@@ -220,6 +225,7 @@ there while the game runs. The handoff gives the commands
   use it to check the framing of cast animations (RLM-89, RLM-108). Agents add `-PofflineClient` (3.1), usually
   with `-PleanClient`: `REALMFORGE_QA_CAST_SHOTS=<label> ./gradlew runClient -PofflineClient -PleanClient`.
   Without `-PofflineClient` DevLogin runs first, and without a cached login it waits for the console prompt.
+  Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variable set.
 - **Spell screenshots without input.** `REALMFORGE_QA_SPELL_SHOTS=<label> ./gradlew runClient -PofflineClient
   -PleanClient` makes the QA mod create a superflat world from the title screen, build a wall 8 blocks ahead and cast
   a few spells along the player's look: the twin test spells at a villager and at the wall, Arcane Missiles at the
