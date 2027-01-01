@@ -77,7 +77,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   too), and since RLM-350 the Rubble Slime, vanilla's slime as a cube of stone pieces (archetype `slime`), and our own sound events from `content/sounds/`, which since RLM-621
   play our own ElevenLabs sounds (`art/sounds/`, ADR 0079: ambient, hurt, death, step and a melee swing's attack
   sound; agents' provisional picks until Matěj listens, RLM-669); every custom mob follows Matěj's Realmforge Mobs Guideline (Jira copy: RLM-491 comment 23008,
-  [architecture 14.2](docs/architecture.md#142-custom-mobs)). Bosses run on the boss framework (W5a, RLM-490): a
+  [architecture 14.2](docs/architecture.md#142-custom-mobs)). A melee mob may cast
+  up to three abilities between its hits, each within a range window (RLM-931, `melee.abilities`), through the code
+  that bosses cast with (`mob/custom/MobAbilities`); so far only the test brawler does. Bosses run on the boss framework (W5a, RLM-490): a
   boss's body is a custom mob of archetype `boss` and its fight an entry of `content/bosses/` (phases named in the boss
   bar, entered by health or by time, abilities and `on_enter` spells through the spell engine, a short unhurt phase
   change, an arena that resets it, a fixed level, never a despawn, a ring that marks where an area lands, a stun or a

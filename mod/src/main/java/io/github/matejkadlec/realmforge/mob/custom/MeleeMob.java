@@ -101,6 +101,8 @@ public class MeleeMob extends CustomMob {
                     && distance <= ability.maxRange() && MobAbilities.cast(this, ability.spell(), target)) {
                 abilityReady.put(ability.spell(), now + ability.cooldownTicks());
                 getNavigation().stop();
+                // The step its navigation ordered earlier in this tick, which it would still take.
+                getMoveControl().setWait();
                 // An instant spell is over at once, without a CastEndedEvent.
                 holdHits();
                 return;
