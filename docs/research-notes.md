@@ -15,7 +15,7 @@ Later topic research, starting with the reference games Craft to Exile 2, Advent
 | Build ourselves: YDM's MobHealthBar, Toast Remover, No Recipe Book | Neat (over YDM's MobHealthBar) and Toast Control (over Toast Remover) are Matěj's deliberate picks (2026-10-12); No Recipe Book is in the pack since the 26.1.2 port. EMI Trades, Damage Numbers and Lightweight Inventory Sorting need no build of ours any more: JEI / REI Trades, Advanced Loot Info, Just Enough Professions and Inventory Sorting, and the pack already shows damage numbers (2026-10-18 and 19) | [0013](decisions/0013-modpack-composition.md), [0044](decisions/0044-third-party-mods-by-milestone.md) |
 | Pin Iris and Sodium | The pack pins the render stack together: Sodium 0.9.2, Iris 1.11.4 and Distant Horizons 3.3.3 on 26.1.2 (on 1.21.1 it was the stable pair Iris 1.8.12 and Sodium 0.6.13) | [0013](decisions/0013-modpack-composition.md) |
 | Platform: NeoForge 1.21.1, port re-evaluated in 2027 at the earliest | NeoForge 26.1.2, ported on 2026-10-12 before any M1 gameplay code; MineColonies paused, EMI and its addons, TreeChop and Quark gone | [0026](decisions/0026-platform-minecraft-26-1-2-neoforge.md) |
-| ID universe includes a full-pack registry dump | Vanilla reports now; the Registry Dump step is a TODO | [0005](decisions/0005-content-pipeline-yaml-single-source-of-truth.md) |
+| ID universe includes a full-pack registry dump | Vanilla reports, and a snapshot of the pack's pinned jars for other mods' ids (`rf ids pack`); no registry dump | [0005](decisions/0005-content-pipeline-yaml-single-source-of-truth.md), [0088](decisions/0088-other-mods-ids-come-from-a-snapshot-of-the-packs-jars.md) |
 | GameTests (location unspecified) | In the dev-only QA mod `realmforge_qa`; the release jar has no test code | [0010](decisions/0010-testing-strategy.md) |
 | Communicate with the owner in Czech | English | [vision](vision.md#owner) |
 | Lang files in `en_us`, possibly `cs_cz` | English only (decided 2026-10-13); a community translation would ship as a resource pack | [vision](vision.md#owner) |
@@ -227,7 +227,7 @@ Recommendation (accepted, [ADR 0005](decisions/0005-content-pipeline-yaml-single
 **Validation, in this order, locally and in CI:**
 
 1. **Schema:** every YAML file against a pydantic model. The models also produce JSON Schema for editor autocompletion.
-2. **References:** every ID must exist in the "ID universe": vanilla reports (`--reports`), a registry dump of the whole pack (`/dump registry` from the Registry Dump mod; **TODO**, see overrides) and our own IDs.
+2. **References:** every ID must exist in the "ID universe": vanilla reports (`--reports`), a snapshot of the pack's pinned jars (`rf ids pack`; the report had a registry dump of the whole pack, see overrides) and our own IDs.
 3. **Semantic rules** (Otherworld lessons):
    - every item is obtainable (recipe, loot, trade or quest);
    - every reward is usable and repairable in its chapter;
@@ -270,7 +270,7 @@ Recommendation of October 2026 (accepted then, [ADR 0007](decisions/0007-asset-p
 
 ### Models and animations
 
-- The agent writes geometry and keyframe animations, preferably via [Blockbench MCP](https://github.com/jasonjgardner/blockbench-mcp-plugin) (headless mode, GeckoLib validation, rendered previews).
+- The agent writes geometry and keyframe animations. The report preferred [Blockbench MCP](https://github.com/jasonjgardner/blockbench-mcp-plugin) (headless mode, GeckoLib validation, rendered previews) for it; **superseded** by scripts and the game's own screenshots ([ADR 0093](decisions/0093-mob-models-and-animations-are-written-by-scripts-without-blockbench.md)).
 - Weakest link: UV-mapped entity textures. No generator understands UV layouts. Process: model, UV layout, texture per face, manual touch-up.
 - So "Claude can do models and texture mapping" holds for geometry and the technical side of animation. Good-looking entity textures and natural motion need iterations and the owner's eye.
 
