@@ -157,6 +157,9 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         "test_titan_harden",
         # A melee mob's ability (RLM-931).
         "test_stomp",
+        # The lunge effect (RLM-932): a rush and a leap.
+        "test_lunge_rush",
+        "test_lunge_leap",
         # The blink effect (RLM-821).
         "test_oracle_blink",
         # The summon effect (RLM-818): two Hewn Sentinels; and its decoys (RLM-822).
@@ -498,7 +501,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_CLEANSE, "
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
-        "TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, "
+        "TEST_LACERATE, TEST_LUNGE_LEAP, TEST_LUNGE_RUSH, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
         "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
         "TEST_STANCE_A, TEST_STANCE_B, TEST_STOMP, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
@@ -1229,7 +1232,7 @@ def test_a_spell_names_itself_and_says_what_it_does() -> None:
         ("Burns for {periodic_total}.", "{periodic_total} needs a realmforge:apply_effect effect"),
         (
             "A ring of {radius} blocks.",
-            "{radius} needs a realmforge:area, realmforge:cone or realmforge:charge effect",
+            "{radius} needs a realmforge:area, realmforge:cone, realmforge:charge or realmforge:lunge effect",
         ),
     ],
 )

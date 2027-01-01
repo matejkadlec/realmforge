@@ -24,6 +24,7 @@ import io.github.matejkadlec.realmforge.spell.GainResourceEffect;
 import io.github.matejkadlec.realmforge.spell.GroundPointTargeting;
 import io.github.matejkadlec.realmforge.spell.HealEffect;
 import io.github.matejkadlec.realmforge.spell.KnockbackEffect;
+import io.github.matejkadlec.realmforge.spell.LungeEffect;
 import io.github.matejkadlec.realmforge.spell.MeleeEffect;
 import io.github.matejkadlec.realmforge.spell.ProjectileEffect;
 import io.github.matejkadlec.realmforge.spell.RandomPlayerTargeting;
@@ -38,6 +39,7 @@ import io.github.matejkadlec.realmforge.spell.SpellTargeting;
 import io.github.matejkadlec.realmforge.spell.SummonEffect;
 import io.github.matejkadlec.realmforge.spell.Visuals;
 import io.github.matejkadlec.realmforge.stats.ClassRole;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -200,6 +202,7 @@ public final class ContentSpellGameTests {
             case ChargeEffect charge -> new EffectExpectation(type, Map.of("speed", charge.speed(), "landing_radius",
                     charge.landingRadius()), Map.of(),
                     charge.effects().stream().map(ContentSpellGameTests::effect).toList());
+            case LungeEffect lunge -> lunge(type, lunge);
             case GainResourceEffect gain -> new EffectExpectation(type, Map.of("amount", gain.amount(), "per_level",
                     gain.perLevel()), Map.of("resource", gain.resource().getRegisteredName()), List.of());
             case ProjectileEffect projectile -> new EffectExpectation(type, projectileNumbers(projectile),
@@ -221,6 +224,31 @@ public final class ContentSpellGameTests {
                     blink.minDistance()), Map.of(), List.of());
             default -> new EffectExpectation(type, Map.of(), Map.of(), List.of());
         };
+    }
+
+    /** A lunge (RLM-932): how near each of its parts reaches and how many effects it has, and those effects in order. */
+    private static EffectExpectation lunge(String type, LungeEffect lunge) {
+        Map<String, Double> numbers = new HashMap<>(Map.of("speed", lunge.speed(), "overshoot_blocks",
+                lunge.overshootBlocks(), "lift_blocks", lunge.liftBlocks(), "end_effects",
+                (double) lunge.endEffects().size()));
+        List<SpellEffect> own = new ArrayList<>();
+        lunge.contact().ifPresent(contact -> {
+            numbers.put("contact_radius", contact.radius());
+            numbers.put("contact", (double) contact.effects().size());
+            own.addAll(contact.effects());
+        });
+        lunge.landing().ifPresent(landing -> {
+            numbers.put("landing_radius", landing.radius());
+            numbers.put("landing", (double) landing.effects().size());
+            own.addAll(landing.effects());
+        });
+        own.addAll(lunge.endEffects());
+        lunge.blockedEffects().ifPresent(blocked -> {
+            numbers.put("blocked_effects", (double) blocked.size());
+            own.addAll(blocked);
+        });
+        return new EffectExpectation(type, Map.copyOf(numbers), Map.of(),
+                own.stream().map(ContentSpellGameTests::effect).toList());
     }
 
     /** A projectile's names: the tag it spares and its model, each only when it has one, and its trajectory. */

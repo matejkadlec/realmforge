@@ -11,8 +11,14 @@ import com.geckolib.util.GeckoLibUtil;
 import io.github.matejkadlec.realmforge.effect.EffectLooks;
 import io.github.matejkadlec.realmforge.effect.StatusEffect;
 import io.github.matejkadlec.realmforge.mob.ai.Wandering;
+import io.github.matejkadlec.realmforge.spell.CombatState;
 import io.github.matejkadlec.realmforge.spell.Lookalike;
+import io.github.matejkadlec.realmforge.spell.LungeEffect;
+import io.github.matejkadlec.realmforge.spell.LungeLine;
+import io.github.matejkadlec.realmforge.spell.Lunges;
+import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellCast;
+import io.github.matejkadlec.realmforge.spell.SpellTarget;
 import io.github.matejkadlec.realmforge.spell.SpellVisuals;
 import io.github.matejkadlec.realmforge.spell.Spells;
 import java.util.Arrays;
@@ -23,6 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -35,6 +42,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -46,6 +54,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -54,6 +63,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -71,6 +82,10 @@ import net.minecraft.world.phys.Vec3;
  * which plays the model's animation the spell names for as long as the cast runs, whichever archetype casts: its arms
  * raised ({@code attack.cast}), or its fists slamming up and down ({@code attack.slam}). A projectile its spell forms
  * grows in its raised hands, where its spec says they are ({@link SpellVisuals.Hands}).
+ *
+ * <p>What a cast will do to the ground is marked while it runs, in dark grey dust, so a player can step out of it: the
+ * ring of an area ({@link #landing}), or the line a lunge goes along ({@link #lungePath}). During the lunge itself its AI
+ * step waits, and clients know of it through another synced value ({@link #isLunging}).
  *
  * <ul>
  *   <li><b>Variants:</b> a mob with variants rolls one by weight when it is created on the server, saves it and
@@ -95,6 +110,22 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     /** The cast in progress's animation, by its ordinal plus 1; 0 while it casts nothing. */
     private static final EntityDataAccessor<Byte> CAST_ANIMATION =
             SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.BYTE);
+    /** Whether it lunges ({@link Lunges}). */
+    private static final EntityDataAccessor<Boolean> LUNGING =
+            SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.BOOLEAN);
+    /** How often, in ticks, the ring that marks where a cast's area lands shows. */
+    private static final int LANDING_RING_INTERVAL = 4;
+    /** How often, in ticks, the line that marks where a cast's lunge goes shows. */
+    private static final int LUNGE_PATH_INTERVAL = 5;
+    /** The space between two particles of a ring, in blocks. */
+    private static final double LANDING_RING_SPACING = 0.6;
+    /** How far above the ground a marker's particles show, in blocks. */
+    private static final double MARKER_HEIGHT = 0.1;
+    /** How far above and below the straight way a lunge's line looks for the ground, in blocks. */
+    private static final double GROUND_ABOVE = 1;
+    private static final double GROUND_BELOW = 4;
+    /** The markers' particles: dark grey dust (Matěj's playtest of Astone, 2026-10-29: grey, not orange or purple). */
+    private static final DustParticleOptions MARKER = new DustParticleOptions(0x4A4A4A, 1.5F);
     private static final SpellCast.Animation[] ANIMATIONS = SpellCast.Animation.values();
     private static final Map<SpellCast.Animation, RawAnimation> CAST_LOOPS = Arrays.stream(ANIMATIONS).collect(
             Collectors.toUnmodifiableMap(Function.identity(),
@@ -188,6 +219,98 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     }
 
     /**
+     * Whether it rushes or leaps along the line of a {@code realmforge:lunge} now (RLM-932), on the server and, a tick
+     * later, on clients.
+     */
+    public boolean isLunging() {
+        return level().isClientSide() ? entityData.get(LUNGING) : Lunges.isLunging(this);
+    }
+
+    /** While it lunges it does nothing else: its whole AI step waits, as vanilla's for a stunned ravager. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || isLunging();
+    }
+
+    /** Where the area of a cast lands: the middle and the radius of the ring that marks it. */
+    public record Landing(Vec3 middle, double radius) {
+    }
+
+    /**
+     * Where the area of its cast in progress will land, when the spell's first effect is an area: round the entity the
+     * cast acts on (itself, or its target where it stands now), or round the ground point the cast was aimed at when
+     * it began. On the server only.
+     */
+    public Optional<Landing> landing() {
+        return castTarget().flatMap(target -> castSpell().flatMap(MobAbilities::landingArea)
+                .map(area -> new Landing(target.entity().map(Entity::position).orElse(target.position()),
+                        area.radius())));
+    }
+
+    /**
+     * The way a cast's lunge will go: the points on the ground that mark it, from the mob to its end, and the landing
+     * round that end, if the lunge has one.
+     */
+    public record LungePath(List<Vec3> points, Optional<Landing> landing) {
+    }
+
+    /**
+     * Where its cast in progress will lunge, when the spell's first effect is one: from where it stands through the
+     * ground point the cast was aimed at when it began ({@link LungeLine}). On the server only.
+     */
+    public Optional<LungePath> lungePath() {
+        return castTarget().flatMap(target -> castSpell().flatMap(MobAbilities::lunge).map(lunge -> {
+            List<Vec3> points = Lunges.line(this, target.position(), lunge).points().stream().map(this::toGround)
+                    .toList();
+            return new LungePath(points, lunge.landing().map(LungeEffect.Reach::radius)
+                    .map(radius -> new Landing(points.getLast(), radius)));
+        }));
+    }
+
+    private Optional<SpellTarget> castTarget() {
+        return Spells.currentCastTarget(this);
+    }
+
+    private Optional<Spell> castSpell() {
+        return Spells.currentCast(this).map(CombatState.Cast::spell)
+                .flatMap(key -> Spells.get(registryAccess(), key)).map(spell -> spell.value());
+    }
+
+    /** {@code point} moved up or down onto the ground near it, or as it is where there is none or it lies in a block. */
+    private Vec3 toGround(Vec3 point) {
+        BlockHitResult ground = level().clip(new ClipContext(point.add(0, GROUND_ABOVE, 0),
+                point.add(0, -GROUND_BELOW, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        return ground.getType() == HitResult.Type.MISS || ground.isInside() ? point : ground.getLocation();
+    }
+
+    /** While it casts, particles mark where the cast's area lands ({@link #landing}) or its lunge goes. */
+    private void markCast(ServerLevel level) {
+        if (tickCount % LANDING_RING_INTERVAL == 0) {
+            landing().ifPresent(landing -> markRing(level, landing));
+        }
+        if (tickCount % LUNGE_PATH_INTERVAL == 0) {
+            lungePath().ifPresent(path -> {
+                path.points().forEach(point -> mark(level, point.x, point.y, point.z));
+                path.landing().ifPresent(landing -> markRing(level, landing));
+            });
+        }
+    }
+
+    private static void markRing(ServerLevel level, Landing landing) {
+        int count = Mth.ceil(2 * Math.PI * landing.radius() / LANDING_RING_SPACING);
+        for (int i = 0; i < count; i++) {
+            double angle = 2 * Math.PI * i / count;
+            mark(level, landing.middle().x + Math.cos(angle) * landing.radius(), landing.middle().y,
+                    landing.middle().z + Math.sin(angle) * landing.radius());
+        }
+    }
+
+    private static void mark(ServerLevel level, double x, double y, double z) {
+        // A telegraph: forced, so it shows in full whatever the Particles option says (ADR 0073 decision 4).
+        level.sendParticles(MARKER, true, true, x, y + MARKER_HEIGHT, z, 1, 0, 0, 0, 0);
+    }
+
+    /**
      * On a client, a mob drawn in ice (Frozen, RLM-539) is fully frozen, so GeckoLib's renderer shakes it as vanilla
      * shakes a mob in powder snow; the server keeps vanilla's answer, so the ice never hurts it as freezing does.
      */
@@ -206,6 +329,7 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         super.defineSynchedData(entityData);
         entityData.define(DATA_VARIANT, 0);
         entityData.define(CAST_ANIMATION, (byte) 0);
+        entityData.define(LUNGING, false);
     }
 
     @Override
@@ -247,17 +371,21 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
 
     /**
      * After the AI step, which a stun skips (RLM-532), so the cast animation also ends with a cast the stun
-     * interrupted, and a stunned mob enrages too.
+     * interrupted, and a stunned mob enrages too. It marks what its cast will do as well.
      */
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide()) {
+        if (level() instanceof ServerLevel level) {
             enrage();
+            entityData.set(LUNGING, isLunging());
             entityData.set(CAST_ANIMATION, (byte) Spells.currentCast(this)
                     .flatMap(cast -> Spells.get(registryAccess(), cast.spell()))
                     .map(spell -> spell.value().cast().animation().ordinal() + 1)
                     .orElse(0).intValue());
+            if (isAlive()) {
+                markCast(level);
+            }
         }
     }
 

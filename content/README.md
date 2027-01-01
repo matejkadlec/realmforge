@@ -766,7 +766,7 @@ Rules:
   `{max_health_heal}` (the first heal's share of max health), `{resource_gain}` (the first `gain_resource`'s amount),
   `{min_range}` and `{range}` (the `target_distance`, or a targeted spell's range), `{window}` (its seconds),
   `{health_below}`, `{extra_cost}` and `{extra_damage}`, and `{refund}` and `{refund_rank}`, and `{radius}` reads a
-  charge's landing radius too; RLM-572 adds `{ticks}`, how often a channel runs its effects for the player's Cast Time
+  charge's landing radius too, and a lunge's `landing` radius, or its `contact`'s without one; RLM-572 adds `{ticks}`, how often a channel runs its effects for the player's Cast Time
   Reduction (Blizzard's waves); each at the player's rank, and in the tooltip at the next rank too, below the player's
   (RLM-542);
   validation checks that each has its effect, [architecture 11.6](../docs/architecture.md#116-client-side); a damage
@@ -896,6 +896,13 @@ Rules:
   enemy: the caster rushes at it at `speed` blocks a second, at most 60, until it stands against the side of it the
   charge came from, never through it, then hops a block back; at the closest point its own
   `effects` run on every enemy within `landing_radius` of where it lands: Charge's stun);
+  `realmforge:lunge` (RLM-932, `npc_only` spells at a `realmforge:ground_point` alone, at most one per spell and never in a
+  channel: the mob rushes at `speed` blocks a second, at most 60, along a fixed line from where it stands to the aimed
+  point and `overshoot_blocks` beyond it, 0 by default, at most 24 blocks and 3 seconds in all and never through a wall;
+  with `lift_blocks`, at most 8, it leaps, that high at the top; `contact: {radius, effects}` acts once on every enemy it comes
+  near on the way, `landing: {radius, effects}` on every enemy round where it ends, `end_effects` on the mob itself at the end of
+  its line and `blocked_effects`, `end_effects` by default, instead when a wall stopped it short; the line is marked while
+  the mob casts);
   `realmforge:gain_resource` (RLM-543: `resource`, `amount` and `per_level` the caster gains, whatever the spell targets;
   players only; a class's spell gains the class's resource); `realmforge:summon` (RLM-818: `count` mobs, 1 to 8, of
   the entity type `entity`, ours or vanilla's, on free spots within `radius` blocks, 1 to 16, of the caster's feet, an

@@ -179,6 +179,7 @@ from realmforge_tools.schema.spell import (
     HEAL,
     INSTANT_ANIMATION_TICKS,
     KNOCKBACK,
+    LUNGE,
     MELEE,
     PERIODIC_PLACEHOLDERS,
     PROJECTILE,
@@ -189,6 +190,7 @@ from realmforge_tools.schema.spell import (
     SUMMON,
     TELEPORT,
     SpellDef,
+    inner_effects,
     target_reach,
 )
 from realmforge_tools.schema.spell_school import MAGIC_TAG, PHYSICAL_TAG, SpellSchoolDef
@@ -1288,7 +1290,7 @@ def _check_spell_schools(content: Content, universe: IdUniverse) -> list[Problem
 # the caster or its allies, status effects go on anyone; a melee shape and a cone lie in front of the caster itself; a
 # projectile flies at an enemy, a ground point or along a direction, an area lies at the
 # caster's feet, an enemy's or a ground point, and so do the spots of a summon, a teleport needs a point to go to, and a dash rushes at an enemy, a
-# point or along a direction. The NPC targeting types choose an enemy, so they go wherever enemy does.
+# point or along a direction, and a mob's lunge goes along a line through a ground point. The NPC targeting types choose an enemy, so they go wherever enemy does.
 _NPC = (CURRENT_TARGET, RANDOM_PLAYER, FARTHEST_PLAYER)
 _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
     DAMAGE: (ENEMY, *_NPC),
@@ -1306,6 +1308,7 @@ _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
     TELEPORT: (GROUND_POINT, DIRECTION),
     DASH: (ENEMY, GROUND_POINT, DIRECTION, *_NPC),
     CHARGE: (ENEMY, *_NPC),
+    LUNGE: (GROUND_POINT,),
     # These act on the caster, whatever the spell targets.
     GAIN_RESOURCE: (SELF, ENEMY, ALLY, GROUND_POINT, DIRECTION, *_NPC),
     BLINK: (SELF, ENEMY, ALLY, GROUND_POINT, DIRECTION, *_NPC),
@@ -2476,8 +2479,8 @@ def _check_inner_effects(
     universe: IdUniverse,
     effects: dict[str, PeriodicDef],
 ) -> list[Problem]:
-    """The effects a projectile runs on the enemy it hits, or an area on the enemies or allies inside it, fit them as
-    the spell's targeting would."""
+    """The effects a projectile runs on the enemy it hits, an area on the enemies or allies inside it, or a lunge on
+    those it reaches and on its caster, fit them as the spell's targeting would."""
     if effect.type == PROJECTILE:
         reached, what = ENEMY, "the enemy a projectile hits"
     elif effect.type == AREA:
@@ -2490,14 +2493,17 @@ def _check_inner_effects(
         reached, what = ENEMY, "the enemies in a cone"
     elif effect.type == CHARGE:
         reached, what = ENEMY, "the enemies round a charge's landing"
+    elif effect.type == LUNGE:
+        reached, what = ENEMY, "the enemies a lunge reaches"
     else:
         return []
     problems: list[Problem] = []
-    for m, inner in enumerate(effect.effects):
-        inner_path = f"{path}.effects.{m}"
+    for within, inner, whom in inner_effects(effect):
+        inner_path = f"{path}.{within}"
         problems += _check_effect(source, inner_path, inner, spell, universe, effects)
-        if reached not in _EFFECT_TARGETING[inner.type]:
-            problems.append(Problem(source, f"{inner_path}.type", f"{inner.type} cannot act on {what}"))
+        target, described = (SELF, "the caster itself") if whom == "caster" else (reached, what)
+        if target not in _EFFECT_TARGETING[inner.type]:
+            problems.append(Problem(source, f"{inner_path}.type", f"{inner.type} cannot act on {described}"))
     return problems
 
 

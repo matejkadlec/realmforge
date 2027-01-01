@@ -295,12 +295,13 @@ def test_no_magic_school_writes_no_armor_tag(repo: RepoPaths) -> None:
     for file in (repo.content / "spells").glob("astone_*.yaml"):
         file.unlink()
     drop_mob_ranks(repo)
-    # The Warrior's Battle Shout, Shield Bash and Charge apply effects of no school, which went, and the class kits name
+    # Battle Shout, Shield Bash, Charge and the lunge test apply effects of no school, which went, and the class kits name
     # the spells that went; the summon tests bring mobs that went.
     for name in (
         "battle_shout",
         "shield_bash",
         "charge",
+        "test_lunge_rush",
         "test_titan_summon",
         "test_sentinel_decoy",
         "test_titan_decoy",

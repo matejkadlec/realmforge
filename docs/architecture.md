@@ -355,7 +355,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 
 | Registry | Types (first set) | Used by |
 | --- | --- | --- |
-| `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); melee, cone, charge, gain_resource (M1's class kits); summon (RLM-818); blink (RLM-821) | spells, so also boss abilities and procs |
+| `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); melee, cone, charge, gain_resource (M1's class kits); summon (RLM-818); blink (RLM-821); lunge (RLM-932) | spells, so also boss abilities and procs |
 | `realmforge:targeting_type` | self, enemy, ally (C3a-1, `spell/TargetingTypes`); ground point, direction (C3a-3); for NPCs current target, random player, farthest player (C3a-4); arena point with the first boss that needs it | spells, boss abilities |
 | `realmforge:talent_effect_type` | attribute_modifier, spell_modifier, grant_spell, proc | talents (not planned: no talents as of v1.0.0, [12](#12-talents)); glyphs and set bonuses if they come |
 | `realmforge:resource_type` | mana, rage (`spell/ResourceTypes`; C1 gave them ids and names, C3a-1 their pools, C3a-4 rage's gain and decay) | classes, spell costs |
@@ -1622,6 +1622,20 @@ during the cast and an impact sound of its own, from the parts of the spell visu
   trace measures a real one ([dev setup, 3.3](dev-setup.md#33-in-wsl-quick-checks)). `realmforge:gain_resource` gives a player caster some of a resource (Charge's rage).
   A heal may add a share of the healed entity's max health and heal the caster instead of the target (`on_caster`,
   Victory Rush).
+- **A mob's lunge** (RLM-932): `realmforge:lunge` (`spell/LungeEffect`) sends a mob along a fixed line (`spell/LungeLine`),
+  where a charge follows its target: from where the mob stands when the cast ends, straight across the ground at the
+  ground point the cast was aimed at when it began, `overshoot_blocks` beyond it and at most 24 blocks. Nothing steers it
+  on the way, so a player who leaves the line, marked while the cast runs ([14.2](#142-custom-mobs)), is missed. `spell/Lunges`
+  runs it on the server as `Charges` runs a mob's charge, with `spell/LungeMotion` setting the velocity before each of the
+  mob's ticks: a rush leaves the fall to gravity, and with `lift_blocks` it is a leap along a parabola whose top is that
+  high above its start, which falls on over lower ground until it touches down. `contact` acts once per lunge on every
+  enemy within its radius of the way the mob went, `landing` on those round where it ends, both measured as an area
+  measures (`SpellArea#reaches`). Then the caster itself takes `end_effects` at the end of its line, or `blocked_effects`
+  (`end_effects` without them) where a block stopped it short: one it
+  meets at an angle stops it too, so it never slides along a wall off its line. After 3 seconds it ends where it is, with the landing
+  alone; a stun, a boss's phase change or its reset stops it, and neither part runs. Only `npc_only` spells aimed at a `ground_point`
+  may lunge, once and never in a channel (the pipeline checks it). A boss's line is not cut at its arena's edge, and a
+  boss that leaves its arena resets: keep a boss's overshoot short. `LungeGameTests` cover it with the test brawler.
 
 A player knows a spell through their specialization's tree (C5), race or items (an item
 component lists spells granted while equipped or on use): the vision's "some from the race or class, some from items".
@@ -3413,6 +3427,16 @@ holds the same text. New feedback on a mob goes into both in the same run.
   names `max_range`. What a melee mob and a boss share lives once in `mob/custom`: `MobAbilities` (the aim, when a spell
   is worth casting, the cast) and `CastHoldGoal`, which `boss/BossHoldGoal` extends; a boss keeps its own ability
   list (its phase's) and its own pace of hits. `MeleeAbilityGameTests` cover it with the test brawler.
+- **Marked casts** (RLM-932; a boss's alone before): while any custom mob casts a spell whose first effect is an area, a
+  ring of dark grey dust marks that area's edge where it will land, every 4 ticks (`CustomMob#landing`): round itself,
+  round its target where the target stands now, or round the ground point the cast was aimed at when it began. While it
+  casts one whose first effect is a lunge, the same dust marks the lunge's line on the ground every 5 ticks, one particle
+  each half block from the mob to its end, with a ring round the end when the lunge has a `landing`
+  (`CustomMob#lungePath`). The particles are forced, so they show whatever the Particles option says
+  ([ADR 0073](decisions/0073-spell-visuals-are-reusable-parts-in-data.md)).
+- **Lunging** (RLM-932, [11](#11-spells-and-status-effects)): while a custom mob lunges its whole AI step waits
+  (`CustomMob#isImmobile`), so it neither hits, casts nor turns, and a melee mob with abilities hits again one attack
+  interval after the lunge at the earliest. `CustomMob#isLunging` says so on the server and, synced, on clients.
 - **Enraging** (RLM-754): `enrage` (`effect`, `level`, `below_health_percent`; `CustomMobSpec.Enrage`) gives a mob an effect
   without end once in its life, when its health falls below that share (the Hewn Sentinel's Enraged II below 30 %; saved
   as `realmforge:enraged`). A boss has phases instead.
@@ -3553,11 +3577,10 @@ phases:
   its arena's edge: a path is cut before its first spot outside. What moves it away from its enemies is a spell,
   `realmforge:blink` ([11.3](#113-spell-entities)).
 - **Telegraphs** (research BM-2: heavy area attacks are telegraphed): every ability with a cast time is told by the
-  cast (its sound, its animation, a projectile forming in its hands). While a boss casts a spell whose
-  first effect is an area, a ring of dark grey dust marks that area's edge where it will land, every 4 ticks
-  (`BossMob#landing`): round itself, round its target where the target stands now, or round the ground point the cast
-  was aimed at when it began (`Spells#currentCastTarget`; a ground point never follows its target,
-  [11.2](#112-casting-server-authoritative)), so a player who steps out of the ring dodges it. The spell engine's own
+  cast (its sound, its animation, a projectile forming in its hands). A ring of dark grey dust marks where the area it
+  casts will land, and a line where its lunge will go, as for every custom mob ([14.2](#142-custom-mobs), marked casts;
+  `Spells#currentCastTarget`; a ground point never follows its target, [11.2](#112-casting-server-authoritative)), so a
+  player who steps out of the ring dodges it. The spell engine's own
   spell visuals are C6 (RLM-29).
 - **Immunities** (RLM-539): a boss's `immune_to` lists the status effects it never takes (`MobEffectEvent.Applicable`
   refuses them, `boss/BossFeature`), boss by boss, as ordinary mobs have no stun or root immunity (Matěj, 2026-10-24).

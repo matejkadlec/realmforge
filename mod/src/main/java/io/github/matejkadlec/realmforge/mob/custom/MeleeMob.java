@@ -33,8 +33,8 @@ import net.minecraft.world.phys.Vec3;
  * ticks, with a target it sees, it casts the first one that is off its cooldowns and whose range window its target
  * stands in, measured across the ground ({@link MobAbilities}). While a cast runs it stands, faces what it aims at
  * ({@link CastHoldGoal}) and hits nothing, and its next hit comes one attack interval after the cast's end at the
- * earliest. A stun ends the cast, and a stunned mob's AI does not run, so it casts nothing. A boss ({@code
- * boss/BossMob}) is a melee mob without these: its abilities are its phases'.
+ * earliest; a lunge the cast began (RLM-932) counts as part of it. A stun ends the cast, and a stunned mob's AI does not
+ * run, so it casts nothing. A boss ({@code boss/BossMob}) is a melee mob without these: its abilities are its phases'.
  */
 public class MeleeMob extends CustomMob {
     private static final String ATTACK_CONTROLLER = "Attack";
@@ -72,6 +72,15 @@ public class MeleeMob extends CustomMob {
         if (event.getCaster() instanceof MeleeMob mob && mob.hasAbilities()) {
             mob.holdHits();
         }
+    }
+
+    /** A lunge its cast began holds its hits as the cast does, until it ends. */
+    @Override
+    public void aiStep() {
+        if (!level().isClientSide() && hasAbilities() && isLunging()) {
+            holdHits();
+        }
+        super.aiStep();
     }
 
     /** Its next hit comes one attack interval from now at the earliest. */

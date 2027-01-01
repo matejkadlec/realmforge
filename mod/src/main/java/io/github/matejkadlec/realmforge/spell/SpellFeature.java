@@ -37,6 +37,7 @@ public final class SpellFeature {
         WeaponBlocks.cooldownReductionBy(Passives::blockCooldownReductionTicks);
         Casting.register();
         Charges.register();
+        Lunges.register();
         AimAssist.register();
         TargetHighlight.register();
         Summons.register();
