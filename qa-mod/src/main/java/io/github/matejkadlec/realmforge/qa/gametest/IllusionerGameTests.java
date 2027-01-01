@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.boss.BossMob;
+import io.github.matejkadlec.realmforge.character.Characters;
 import io.github.matejkadlec.realmforge.effect.AttackPace;
 import io.github.matejkadlec.realmforge.generated.GeneratedEffects;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
@@ -10,12 +11,15 @@ import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellAim;
+import io.github.matejkadlec.realmforge.spell.SpellAttachments;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
 import io.github.matejkadlec.realmforge.spell.Spells;
 import io.github.matejkadlec.realmforge.spell.Summons;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -37,6 +41,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -57,6 +62,29 @@ public final class IllusionerGameTests {
     private static final int TICKS = 20;
     /** A blink always takes him farther than this in a tick, and a step never. */
     private static final double JUMP = 1.5;
+    private static final String ARMOR_III = "[enchantments={\"minecraft:protection\":3}]";
+    /**
+     * The playtest's setup line for a Warrior (gear.md's expected gear for the Illusioner): every stat back to its
+     * default, a new Human Warrior of level 8, his 7 points spent as the tree allows (Slam 5 and Victory Rush 1 open the
+     * row of Charge and Rend), full diamond armor with Protection III and a diamond sword with Sharpness III. Like the
+     * lines against Astone it leaves the character without a specialization. The handoff gives it to Matěj as
+     * {@code execute as @p at @p run} and this line.
+     */
+    private static final String WARRIOR_SETUP = "qa run qa stats reset; qa character reset; "
+            + "qa character create realmforge:human realmforge:warrior; qa level 8; "
+            + "qa spell learn realmforge:slam 5; qa spell learn realmforge:victory_rush 1; "
+            + "qa spell learn realmforge:charge 1; qa spell learn realmforge:rend 1; "
+            + "give @s minecraft:diamond_helmet" + ARMOR_III + "; give @s minecraft:diamond_chestplate" + ARMOR_III
+            + "; give @s minecraft:diamond_leggings" + ARMOR_III + "; give @s minecraft:diamond_boots" + ARMOR_III
+            + "; give @s minecraft:diamond_sword[enchantments={\"minecraft:sharpness\":3}]";
+    /** The same for a Mage: Frostbolt 5 and Cone of Cold 1, then Frost Nova and Ice Barrier; the Arcane Silk set. */
+    private static final String MAGE_SETUP = "qa run qa stats reset; qa character reset; "
+            + "qa character create realmforge:human realmforge:mage; qa level 8; "
+            + "qa spell learn realmforge:frostbolt 5; qa spell learn realmforge:cone_of_cold 1; "
+            + "qa spell learn realmforge:frost_nova 1; qa spell learn realmforge:ice_barrier 1; "
+            + "give @s realmforge:arcane_silk_cap" + ARMOR_III + "; give @s realmforge:arcane_silk_robes" + ARMOR_III
+            + "; give @s realmforge:arcane_silk_pants" + ARMOR_III + "; give @s realmforge:arcane_silk_sandals"
+            + ARMOR_III + "; give @s realmforge:diamond_wand";
 
     private IllusionerGameTests() {
     }
@@ -451,6 +479,40 @@ public final class IllusionerGameTests {
         assertPhase(helper, boss, 0, "The Ominous Chief");
         helper.assertTrue(Summons.of(boss).isEmpty(), "the reset took his images");
         helper.succeed();
+    }
+
+    /** {@link #WARRIOR_SETUP} and {@link #MAGE_SETUP} reach their states: level 8, 8 ranks, the gear. */
+    @QaGameTest
+    public static void thePlaytestSetupLinesReachTheirStates(GameTestHelper helper) {
+        assertSetup(helper, "qa-illusioner-arms", WARRIOR_SETUP, "warrior",
+                Map.of(GeneratedSpells.SLAM, 5, GeneratedSpells.VICTORY_RUSH, 1, GeneratedSpells.CHARGE, 1,
+                        GeneratedSpells.REND, 1),
+                List.of(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
+                        Items.DIAMOND_SWORD));
+        assertSetup(helper, "qa-illusioner-frost", MAGE_SETUP, "mage",
+                Map.of(GeneratedSpells.FROSTBOLT, 5, GeneratedSpells.CONE_OF_COLD, 1, GeneratedSpells.FROST_NOVA, 1,
+                        GeneratedSpells.ICE_BARRIER, 1),
+                List.of(GeneratedItems.ARCANE_SILK_CAP.get(), GeneratedItems.ARCANE_SILK_ROBES.get(),
+                        GeneratedItems.ARCANE_SILK_PANTS.get(), GeneratedItems.ARCANE_SILK_SANDALS.get(),
+                        GeneratedItems.DIAMOND_WAND.get()));
+        helper.succeed();
+    }
+
+    private static void assertSetup(GameTestHelper helper, String name, String line, String playerClass,
+            Map<ResourceKey<Spell>, Integer> ranks, List<Item> gear) {
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, name);
+        player.connection.markClientLoaded();
+        run(helper.getLevel(), player.createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS), line);
+        helper.assertValueEqual(Characters.mainClass(player).map(entry -> entry.key().identifier().getPath()),
+                Optional.of(playerClass), "the class");
+        helper.assertValueEqual(Characters.level(player), 8, "the level");
+        ranks.forEach((spell, rank) -> helper.assertValueEqual(
+                player.getData(SpellAttachments.SPELLBOOK).level(spell), Optional.of(rank),
+                spell.identifier() + "'s rank"));
+        for (Item item : gear) {
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(item)), "holds " + item);
+        }
+        logout(player);
     }
 
     private static void run(ServerLevel level, CommandSourceStack source, String command) {

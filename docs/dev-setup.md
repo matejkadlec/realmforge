@@ -272,7 +272,8 @@ there while the game runs. The handoff gives the commands
   -PleanClient` makes the QA mod create a superflat world, put every custom mob in front of the player in turn, each of
   its variants, and save it to `run/client/screenshots/<label>-mob-<mob>[-<variant>]-<view>.png` without the HUD
   (`front`, `half` turned, `left`, `right`, `back`), then the first variant walking past, swinging for a hit and casting
-  (Stoneform, Hurled Boulder, Quake) at a quarter of the game's speed (`-walk-t<tick>`, `-swing-t<tick>`,
+  (Stoneform, Hurled Boulder, Quake, the Illusioner's bolt, silence and images) at a quarter of the game's speed
+  (`-walk-t<tick>`, `-swing-t<tick>`,
   `-<spell>-t<tick>`), and quit (RLM-743). A slime is shot in its three sizes (`-size4-front`), then jumping and
   splitting (`-jump-t<tick>`, `-split-t<tick>`). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
   ids match. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set. The last scene,
