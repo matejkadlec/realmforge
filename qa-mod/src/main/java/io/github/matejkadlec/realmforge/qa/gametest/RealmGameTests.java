@@ -70,7 +70,7 @@ import org.slf4j.Logger;
 public final class RealmGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Somewhere above the realm's floor near its origin; the trips here need no safe spot. */
-    private static final Vec3 IN_REALM = new Vec3(8.5, 64, 8.5);
+    static final Vec3 IN_REALM = new Vec3(8.5, 64, 8.5);
     /** A height in the open cave everywhere but in a wall: above the highest floor, below the lowest ceiling. */
     static final int OPEN_Y = 70;
     /** The heights the walkable floor keeps in generated chunks (about y 52, RLM-893). */
@@ -714,7 +714,7 @@ public final class RealmGameTests {
     }
 
     /** A teleport as {@code /tp} and waystone warps make one; true when it happened. */
-    private static boolean teleport(ServerPlayer player, ServerLevel level, Vec3 to) {
+    static boolean teleport(ServerPlayer player, ServerLevel level, Vec3 to) {
         return player.teleportTo(level, to.x, to.y, to.z, Set.of(), 0.0F, 0.0F, true);
     }
 

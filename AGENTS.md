@@ -173,7 +173,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   builder's way to place one is `loot/LootContainers` (Lootr's chest or barrel with the loot table). What a container
   holds is drawn by loot points (RLM-289): the tables `normal` and `treasure` of `content/container_loot/`, a budget
   per roll that the opener's world tier (Apotheosis's) and luck raise, spent on weighted options until none is
-  affordable (our loot entry `realmforge:budget`), worth about 2, 4 and 10 mob kills for a normal container and 5, 10
+  affordable (our loot entry `realmforge:budget`; the realms raise the tier, RLM-1011: Haven on the first join, Frontier
+  on the first visit to Undervault, a realm's `world_tier`, never down), worth about 2, 4 and 10 mob kills
+  for a normal container and 5, 10
   and 20 for a treasure chest. A dungeon type names its rooms' table by room role (`container_loot`: the test dungeon's
   treasure rooms the treasure table, every other room and its set pieces the normal one), and every chest, trapped
   chest and barrel a run builds becomes Lootr's container with it (RLM-290), as does the chest a run puts at a room's

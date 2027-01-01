@@ -625,6 +625,7 @@ subtitle: {en_us: Stone Realm}       # shown with the name in the guide and the 
 description: {en_us: stone realm}    # in running text: "a portal to the stone realm" (Matěj, 2026-10-20)
 locked_hint: {en_us: "Unlocked by completing The Ominous Chief quest."}   # the quest's name is a placeholder
 flavour: {en_us: "Cold air rises from below, smelling of dust and old stone."}
+world_tier: frontier                 # what a visit raises the player's world tier to (RLM-1011)
 # W2b adds the portal's fields:
 signet: realmforge:undervault_signet        # an item from content/items/, stack size 1
 colour: "#7A8FB0"

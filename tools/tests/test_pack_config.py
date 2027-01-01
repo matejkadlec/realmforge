@@ -222,3 +222,11 @@ def test_apotheosis_keys_leave_ctrl_free_for_sprinting() -> None:
     keys = default_keys()
     assert keys["key.apotheosis.open_world_tier_select"] == "key.keyboard.t:ALT"
     assert keys["key.apotheosis.toggle_attribute_bonuses"] == "key.keyboard.k:ALT"
+
+
+def test_players_cannot_change_their_world_tier_by_hand() -> None:
+    """The realms raise the tier and nothing lowers it (docs/design/apotheosis.md, "World tiers", RLM-1011)."""
+    config = (REPO_ROOT / "pack" / "config" / "apotheosis" / "apotheosis.cfg").read_text(encoding="utf-8")
+    assert [line.strip() for line in config.splitlines() if "Enable Manual World Tier Changes" in line] == [
+        'B:"Enable Manual World Tier Changes"=false'
+    ]

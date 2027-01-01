@@ -5,12 +5,15 @@ portal spec, "Data")."""
 from __future__ import annotations
 
 import json
+from typing import get_args
 
 import pytest
 
 from realmforge_tools.generate import generate_all
 from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
+from realmforge_tools.schema.container_loot import TIERS
+from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.validate import load_and_validate
 from tests.conftest import write
 
@@ -61,6 +64,7 @@ def test_a_realm_becomes_its_entry_unlock_and_texts(repo: RepoPaths) -> None:
         "description": "realm.realmforge.stone.description",
         "locked_hint": "realm.realmforge.stone.locked_hint",
         "levels": [6, 18],
+        "world_tier": "frontier",
         "flavour": "realm.realmforge.stone.flavour",
         "icon": "realmforge:vaultstone",
         "signet": "realmforge:undervault_signet",
@@ -87,7 +91,7 @@ def test_a_realm_becomes_its_entry_unlock_and_texts(repo: RepoPaths) -> None:
     assert lang["advancement.realmforge.realm_unlocked"] == "Realm unlocked: %1$s"
     expectations = files[EXPECTATIONS].decode()
     assert (
-        '"realmforge:realm/stone",\n                    "realmforge:undervault_signet",\n                    0x7A8FB0,\n'
+        '"realmforge:realm/stone",\n                    "realmforge:undervault_signet",\n                    "frontier",\n                    0x7A8FB0,\n'
         '                    "stream", true, "stone")' in (expectations)
     )
 
@@ -245,6 +249,30 @@ def test_a_realms_levels_start_at_its_entry_level(repo: RepoPaths) -> None:
     )
     stone.write_text(stone.read_text(encoding="utf-8").replace("levels: [5, 61]", "levels: [18, 6]"))
     assert any("levels is [lowest, highest]" in p for p in problems_for(repo))
+
+
+@pytest.mark.parametrize("tier", ["nether", "haven", "Frontier"])
+def test_a_realms_world_tier_is_one_a_visit_can_raise_to(repo: RepoPaths, tier: str) -> None:
+    """RLM-1011: Apotheosis's tiers by name, above Haven, which every player has from their first join."""
+    stone = repo.content / "realms" / "stone.yaml"
+    text = stone.read_text(encoding="utf-8")
+    stone.write_text(text.replace("world_tier: frontier", f"world_tier: {tier}"), encoding="utf-8")
+    problems = problems_for(repo)
+    assert any("realms/stone.yaml" in p and "world_tier" in p for p in problems), problems
+
+
+def test_the_world_tiers_are_container_loots_above_the_first() -> None:
+    """One list of names: what a realm may unlock is what container loot knows, without the first tier."""
+    annotation = RealmDef.model_fields["world_tier"].annotation
+    names = next(get_args(part) for part in get_args(annotation) if get_args(part))
+    assert names == TIERS[1:]
+
+
+def test_overworld_raises_no_world_tier(repo: RepoPaths) -> None:
+    overworld = repo.content / "realms" / "overworld.yaml"
+    overworld.write_text(overworld.read_text(encoding="utf-8") + "world_tier: frontier\n", encoding="utf-8")
+    problems = problems_for(repo)
+    assert any("realms/overworld.yaml" in p and "so it has no world_tier" in p for p in problems), problems
 
 
 def test_a_signet_is_one_of_our_items_that_stacks_to_one(repo: RepoPaths) -> None:

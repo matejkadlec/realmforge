@@ -18,6 +18,8 @@ locked_hint:
   en_us: Unlocked by completing The Ominous Chief quest.
 # Its level band, chapter 2's (RLM-188), which the arrival title shows; its dimension rules floor mobs at 6 too.
 levels: [6, 18]
+# The first visit raises the player's world tier to Frontier (docs/design/apotheosis.md, "World tiers", RLM-1011).
+world_tier: frontier
 flavour:
   en_us: Cold air rises from below, smelling of dust and old stone.
 icon: realmforge:vaultstone

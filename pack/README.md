@@ -142,6 +142,11 @@ stay the only ones:
 Its crit and dodge are switched off in code, not here
 ([architecture 19.4](../docs/architecture.md#194-optional-integrations)).
 
+**Apotheosis** (`config/apotheosis/apotheosis.cfg`, Apotheosis 9.1.0, RLM-1011): `world_tiers."Enable Manual World
+Tier Changes" = false`. Our realms raise a player's world tier and nothing lowers it
+([Apotheosis design](../docs/design/apotheosis.md#world-tiers)), so its World Tier screen only shows the tiers.
+Everything else keeps the defaults. `tools/tests/test_pack_config.py` checks the value.
+
 **Apothic Enchanting** (`config/apotheosis/apothic_enchanting.cfg`, Apothic
 Enchanting 2.1.0, RLM-271): `client."Enable Inlined Enchantment Descriptions" =
 true`. Apothic Enchanting writes the enchantment lines of a tooltip itself and
