@@ -26,20 +26,33 @@ NEOFORGE_ATTRIBUTES: tuple[str, ...] = (
 )
 
 BLOCK_REGISTRY = "minecraft:block"
+# Structure templates (data/<ns>/structure/) and structures (data/<ns>/worldgen/structure/).
+TEMPLATE_REGISTRY = "minecraft:structure"
+WORLDGEN_STRUCTURE_REGISTRY = "minecraft:worldgen/structure"
 
 
 @dataclass
 class IdUniverse:
-    """Known ids per registry (``minecraft:item`` -> {``minecraft:stick``, ...}) and known tags per registry."""
+    """Known ids per registry (``minecraft:item`` -> {``minecraft:stick``, ...}) and known tags per registry, and for each
+    structure of the pack's other mods the templates of the mod that brings it (``templates_near``)."""
 
     registries: dict[str, set[str]] = field(default_factory=dict)
     tags: dict[str, set[str]] = field(default_factory=dict)
+    mod_templates: dict[str, set[str]] = field(default_factory=dict)
 
     def contains(self, registry: str, id_: str) -> bool:
         return id_ in self.registries.get(registry, set())
 
     def contains_tag(self, registry: str, tag: str) -> bool:
         return tag in self.tags.get(registry, set())
+
+    def templates_near(self, structure: str) -> set[str]:
+        """The templates a structure's pieces may be built from: those of the pack mod that brings it, which may use
+        several namespaces, or else those of its own namespace. Empty when none are known."""
+        if structure in self.mod_templates:
+            return self.mod_templates[structure]
+        namespace = structure.split(":", 1)[0] + ":"
+        return {id_ for id_ in self.registries.get(TEMPLATE_REGISTRY, set()) if id_.startswith(namespace)}
 
     def add(self, registry: str, id_: str) -> None:
         self.registries.setdefault(registry, set()).add(id_)
@@ -52,6 +65,7 @@ class IdUniverse:
                 self.registries.setdefault(registry, set()).update(ids)
         for registry, tags in pack.tags.items():
             self.tags.setdefault(registry, set()).update(tags)
+        self.mod_templates.update(pack.mod_templates)
 
 
 def vanilla_snapshot_path(paths: RepoPaths, version: str = MINECRAFT_VERSION) -> Path:
@@ -83,4 +97,7 @@ def load_pack(paths: RepoPaths) -> IdUniverse:
         for known, found in ((pack.registries, mod["registries"]), (pack.tags, mod["tags"])):
             for registry, ids in found.items():
                 known.setdefault(registry, set()).update(ids)
+        templates = set(mod["registries"].get(TEMPLATE_REGISTRY, ()))
+        for structure in mod["registries"].get(WORLDGEN_STRUCTURE_REGISTRY, ()):
+            pack.mod_templates[structure] = templates
     return pack

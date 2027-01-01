@@ -15,6 +15,7 @@ from realmforge_tools.generate import (
     enchantments,
     instance_biomes,
     mobs,
+    quests,
     sounds,
     spell_schools,
     stats,
@@ -51,6 +52,7 @@ def collect(content: Content) -> dict[str, dict[str, str]]:
         | enchantments.translations(content)
         | apotheosis.translations(content)
         | mobs.translations(content)
+        | quests.translations(content)
         | sounds.translations(content)
         | spell_schools.translations(content)
         | texts.translations(content)

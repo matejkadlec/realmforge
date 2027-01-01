@@ -1,0 +1,8 @@
+{
+  "statistic": "realmforge_qa:quest_sample_village_undead",
+  "event": "kill",
+  "entity": "#minecraft:undead",
+  "structures": [
+    "#minecraft:village"
+  ]
+}

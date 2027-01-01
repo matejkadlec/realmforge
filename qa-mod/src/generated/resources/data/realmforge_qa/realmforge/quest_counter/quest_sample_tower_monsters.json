@@ -1,0 +1,10 @@
+{
+  "statistic": "realmforge_qa:quest_sample_tower_monsters",
+  "event": "kill",
+  "category": "monster",
+  "structures": [
+    "#minecraft:village",
+    "minecraft:pillager_outpost"
+  ],
+  "piece": "watchtower"
+}

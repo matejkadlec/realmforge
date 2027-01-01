@@ -3,8 +3,14 @@ package io.github.matejkadlec.realmforge.progression;
 import com.mojang.serialization.MapCodec;
 import io.github.matejkadlec.realmforge.core.Requirement;
 import io.github.matejkadlec.realmforge.core.RequirementTypes;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -28,5 +34,11 @@ public final class ProgressionFeature {
         ProgressionStats.register(modBus);
         modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(ProgressionStats::createStats));
         REQUIREMENT_TYPES.register(modBus);
+        // Last, so a death or a break that any other listener cancels is not counted.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LivingDeathEvent.class, QuestCounters::onDeath);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BreakBlockEvent.class, QuestCounters::onBlockBroken);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, QuestCounters::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, RaidWaves::onServerTick);
+        NeoForge.EVENT_BUS.addListener(MobEffectEvent.Added.class, ProgressionStats::onEffectAdded);
     }
 }

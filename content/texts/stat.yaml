@@ -5,3 +5,6 @@ texts:
   # Runs a player was in the party of when the dungeon's goal was done, for repeatable quests.
   dungeons_completed:
     en_us: Dungeons Completed
+  # How often a player got Bad Omen while not having it (RLM-717).
+  bad_omens_received:
+    en_us: Bad Omens Received

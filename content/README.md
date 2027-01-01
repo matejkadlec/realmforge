@@ -614,7 +614,7 @@ Rules:
   `icon` item, its `position` on its page (`x` right, `y` down, in FTB Quests' grid units), the
   `dependencies` that open it, `optional`, its `tasks` (at least one, all needed) and its `rewards`. Tasks:
   `item` (`item`, `count`; kept unless `consume: true`), `advancement` (and an optional `criterion`), `stat` (a
-  custom statistic and its `value`, ours included: `realmforge:dungeons_completed`), `kill` (`entity`, or
+  custom statistic and its `value`, ours included: `realmforge:dungeons_completed`, `realmforge:bad_omens_received`), `kill` (`entity`, or
   `entity_tag` for any type in an entity type tag, `minecraft:undead`, which needs a `title`, and `count`; counts only
   after the quest opens, so prefer an advancement or a statistic where one exists), `structure` (stand inside a piece of
   the `structure`: an id, a tag, `"#realmforge:ancient_city"` (of `structures/`) or `"#minecraft:village"`, or a list of
@@ -624,11 +624,21 @@ Rules:
   of any dungeon without one), `spell` (cast the `spell`, or any spell: an instant one when cast, a cast time or
   channel when it completes; never an `npc_only` or a passive spell),
   `boss` (defeat the `boss` of `bosses/`: damage it, or stand in its arena when it dies), `frame` (no fields: place the
-  block that completes a realm portal's frame, or light a portal) and `dungeon_room` (as a party member, stand in a room
-  of the `role`, one of the six room roles, in a run of the `dungeon` type, whose pool needs such a room). FTB Quests has no task type of ours, so each of
+  block that completes a realm portal's frame, or light a portal), `dungeon_room` (as a party member, stand in a room
+  of the `role`, one of the six room roles, in a run of the `dungeon` type, whose pool needs such a room) and `raid_wave` (RLM-717: help defeat the `wave` of a raid, 1 to 8, or a later one, as one of its heroes or near it).
+  FTB Quests has no task type of ours, so each of
   these becomes an advancement without a display, `realmforge:quest/<quest>/<key with : as />`, that one of our
   triggers completes and FTB Quests' advancement task reads; it is titled from data ("Reach level 5", "Complete Prisoner's Kingdom", "Cast a
-  Spell", "Defeat Astone, the Unbroken", "Raise a Gatewright frame", "Reach the treasury of Prisoner's Kingdom"). Any task may give a `title` instead of FTB Quests' own or ours. A quest's data also
+  Spell", "Defeat Astone, the Unbroken", "Raise a Gatewright frame", "Reach the treasury of Prisoner's Kingdom", "Defeat raid wave 3").
+  Three tasks are counted by our mod in a statistic of their own (RLM-716), for each player and retroactively, and need a
+  `title`, which also names the statistic in the Statistics screen: `structure_kill` (kill `count` mobs, an `entity`, an
+  `entity_tag` or `category: monster`, where they or you stand inside a piece of the `structure`), `block_break` (break
+  `count` of a `block` or a `block_tag` in Survival or Adventure mode, anywhere or inside a `structure`) and
+  `structure_reach` (stand inside the `structure`, in a `piece` or at least `height` blocks above its lowest block). Their
+  `structure` is an id, a tag after `#` or a list, as for `structure`. A `piece` is a part of a template's id,
+  `illager_hideout_heart`: only the jigsaw pieces built from such a template count, for a kill too; validation checks it
+  against the templates of the mod that brings the structure. Changing a `count` or `height` keeps the count players have;
+  another target or `piece` starts a new one unless the task's `key` stays. Any task may give a `title` instead of FTB Quests' own or ours. A quest's data also
   names its `realm` (of `realms/`, `overworld` for the Overworld), optionally its `place` (a `structure`:
   an entry of `structures/`, `"#realmforge:<id>"`, which brings its name, or an id or tag of
   `minecraft:worldgen/structure` with the `name` a structure task's title calls it, as a structure has no name in the
