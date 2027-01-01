@@ -22,6 +22,11 @@ import io.github.matejkadlec.realmforge.spell.net.HighlightTargetPayload;
 import io.github.matejkadlec.realmforge.spell.net.HighlightedTargetPayload;
 import io.github.matejkadlec.realmforge.spell.net.SetSpellBarSlotPayload;
 import io.github.matejkadlec.realmforge.world.NightVision;
+import io.github.matejkadlec.realmforge.world.compass.WayfarersCompass;
+import io.github.matejkadlec.realmforge.world.compass.net.ClearCompassPayload;
+import io.github.matejkadlec.realmforge.world.compass.net.CompassSearchingPayload;
+import io.github.matejkadlec.realmforge.world.compass.net.OpenCompassPayload;
+import io.github.matejkadlec.realmforge.world.compass.net.SearchPlacePayload;
 import io.github.matejkadlec.realmforge.world.net.RealmRefusedPayload;
 import io.github.matejkadlec.realmforge.world.net.ToggleNightVisionPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -102,6 +107,18 @@ public final class RealmforgeNetwork {
                         TargetHighlight.setOn(player, payload.on());
                     }
                 });
+        registrar.playToServer(SearchPlacePayload.TYPE, SearchPlacePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        WayfarersCompass.search(player, payload.goal(), payload.another());
+                    }
+                });
+        registrar.playToServer(ClearCompassPayload.TYPE, ClearCompassPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        WayfarersCompass.clear(player);
+                    }
+                });
         registrar.playToClient(CombatTextPayload.TYPE, CombatTextPayload.STREAM_CODEC);
         registrar.playToClient(HitDirectionPayload.TYPE, HitDirectionPayload.STREAM_CODEC);
         registrar.playToClient(CastStartedPayload.TYPE, CastStartedPayload.STREAM_CODEC);
@@ -111,5 +128,7 @@ public final class RealmforgeNetwork {
         registrar.playToClient(CastTargetPayload.TYPE, CastTargetPayload.STREAM_CODEC);
         registrar.playToClient(HighlightedTargetPayload.TYPE, HighlightedTargetPayload.STREAM_CODEC);
         registrar.playToClient(RealmRefusedPayload.TYPE, RealmRefusedPayload.STREAM_CODEC);
+        registrar.playToClient(OpenCompassPayload.TYPE, OpenCompassPayload.STREAM_CODEC);
+        registrar.playToClient(CompassSearchingPayload.TYPE, CompassSearchingPayload.STREAM_CODEC);
     }
 }

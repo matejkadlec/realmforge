@@ -7,6 +7,7 @@ import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
 import io.github.matejkadlec.realmforge.loot.BudgetEntry;
+import io.github.matejkadlec.realmforge.loot.LootAttachments;
 import io.github.matejkadlec.realmforge.loot.LootContainers;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedContainerLootExpectations;
@@ -377,13 +378,15 @@ public final class ContainerLootGameTests {
     }
 
     /**
-     * Logs a player in on the test's platform, runs {@code test} with it and, whatever happens, puts it back at Haven
+     * Logs a player in on the test's platform, who has opened a container before (the first holds the Wayfarer's Compass
+     * too, {@code CompassGameTests}), runs {@code test} with it and, whatever happens, puts it back at Haven
      * without luck and logs it out: Apotheosis augments every mob that spawns by the world tier of the level's nearest
      * player, however far away ({@code ApothMobEvents#finalizeMobSpawns}), so a player left at a later tier would
      * change the mobs of every other test.
      */
     private static void withPlayer(GameTestHelper helper, String name, Vec3 at, Consumer<ServerPlayer> test) {
         ServerPlayer player = QaPlayers.loginOnPlatform(helper, name, at);
+        player.setData(LootAttachments.FIRST_CONTAINER_ITEMS, List.of(GeneratedItems.WAYFARERS_COMPASS.getId()));
         try {
             test.accept(player);
         } finally {

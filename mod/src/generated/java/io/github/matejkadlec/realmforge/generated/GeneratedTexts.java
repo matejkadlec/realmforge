@@ -137,6 +137,51 @@ public final class GeneratedTexts {
     /** {@code gui.realmforge.class_resource} from {@code content/texts/gui.yaml}: "Resource: %1$s" */
     public static final String GUI_CLASS_RESOURCE = "gui.realmforge.class_resource";
 
+    /** {@code gui.realmforge.compass} from {@code content/texts/gui.yaml}: "Wayfarer's Compass" */
+    public static final String GUI_COMPASS = "gui.realmforge.compass";
+
+    /** {@code gui.realmforge.compass_all} from {@code content/texts/gui.yaml}: "All Places" */
+    public static final String GUI_COMPASS_ALL = "gui.realmforge.compass_all";
+
+    /** {@code gui.realmforge.compass_clear} from {@code content/texts/gui.yaml}: "Clear" */
+    public static final String GUI_COMPASS_CLEAR = "gui.realmforge.compass_clear";
+
+    /** {@code gui.realmforge.compass_coordinates} from {@code content/texts/gui.yaml}: "X %1$s, Z %2$s" */
+    public static final String GUI_COMPASS_COORDINATES = "gui.realmforge.compass_coordinates";
+
+    /** {@code gui.realmforge.compass_distance} from {@code content/texts/gui.yaml}: "%1$s blocks" */
+    public static final String GUI_COMPASS_DISTANCE = "gui.realmforge.compass_distance";
+
+    /** {@code gui.realmforge.compass_distance_above} from {@code content/texts/gui.yaml}: "%1$s blocks, %2$s up" */
+    public static final String GUI_COMPASS_DISTANCE_ABOVE = "gui.realmforge.compass_distance_above";
+
+    /** {@code gui.realmforge.compass_distance_below} from {@code content/texts/gui.yaml}: "%1$s blocks, %2$s down" */
+    public static final String GUI_COMPASS_DISTANCE_BELOW = "gui.realmforge.compass_distance_below";
+
+    /** {@code gui.realmforge.compass_find} from {@code content/texts/gui.yaml}: "Find" */
+    public static final String GUI_COMPASS_FIND = "gui.realmforge.compass_find";
+
+    /** {@code gui.realmforge.compass_find_another} from {@code content/texts/gui.yaml}: "Find Another" */
+    public static final String GUI_COMPASS_FIND_ANOTHER = "gui.realmforge.compass_find_another";
+
+    /** {@code gui.realmforge.compass_nearest} from {@code content/texts/gui.yaml}: "Nearest of All %1$s" */
+    public static final String GUI_COMPASS_NEAREST = "gui.realmforge.compass_nearest";
+
+    /** {@code gui.realmforge.compass_no_match} from {@code content/texts/gui.yaml}: "Nothing here goes by that name." */
+    public static final String GUI_COMPASS_NO_MATCH = "gui.realmforge.compass_no_match";
+
+    /** {@code gui.realmforge.compass_other_dimension} from {@code content/texts/gui.yaml}: "In another dimension" */
+    public static final String GUI_COMPASS_OTHER_DIMENSION = "gui.realmforge.compass_other_dimension";
+
+    /** {@code gui.realmforge.compass_points_at} from {@code content/texts/gui.yaml}: "Points at: %1$s" */
+    public static final String GUI_COMPASS_POINTS_AT = "gui.realmforge.compass_points_at";
+
+    /** {@code gui.realmforge.compass_search} from {@code content/texts/gui.yaml}: "Search..." */
+    public static final String GUI_COMPASS_SEARCH = "gui.realmforge.compass_search";
+
+    /** {@code gui.realmforge.compass_searching} from {@code content/texts/gui.yaml}: "Searching: %1$s" */
+    public static final String GUI_COMPASS_SEARCHING = "gui.realmforge.compass_searching";
+
     /** {@code gui.realmforge.config_search} from {@code content/texts/gui.yaml}: "Search..." */
     public static final String GUI_CONFIG_SEARCH = "gui.realmforge.config_search";
 
@@ -496,6 +541,15 @@ public final class GeneratedTexts {
 
     /** {@code message.realmforge.coin_merge_too_few} from {@code content/texts/message.yaml}: "You need %1$s %2$s to make 1 %3$s." */
     public static final String MESSAGE_COIN_MERGE_TOO_FEW = "message.realmforge.coin_merge_too_few";
+
+    /** {@code message.realmforge.compass_no_other} from {@code content/texts/message.yaml}: "%1$s: no others within %2$s blocks." */
+    public static final String MESSAGE_COMPASS_NO_OTHER = "message.realmforge.compass_no_other";
+
+    /** {@code message.realmforge.compass_not_found} from {@code content/texts/message.yaml}: "%1$s: none within %2$s blocks." */
+    public static final String MESSAGE_COMPASS_NOT_FOUND = "message.realmforge.compass_not_found";
+
+    /** {@code message.realmforge.compass_nothing_here} from {@code content/texts/message.yaml}: "There is nothing here for the compass to find." */
+    public static final String MESSAGE_COMPASS_NOTHING_HERE = "message.realmforge.compass_nothing_here";
 
     /** {@code message.realmforge.dungeon_completed} from {@code content/texts/message.yaml}: "You completed the instance and will be automatically teleported out in 10 minutes. Use '/instance leave' to exit immediately." */
     public static final String MESSAGE_DUNGEON_COMPLETED = "message.realmforge.dungeon_completed";

@@ -258,3 +258,39 @@ texts:
   # The arrival title's subtitle in a dungeon run, under the dungeon's name (RLM-409; client/hud/InstanceArrivalTitle).
   instance_subtitle:
     en_us: Realmforge Instance
+  # The Wayfarer's Compass's window (RLM-319, client/screen/CompassScreen): its title, the search box's hint, the
+  # filter that shows every group, and the first line of a group, which finds the nearest of them (%1$s the group).
+  compass:
+    en_us: Wayfarer's Compass
+  compass_search:
+    en_us: Search...
+  compass_all:
+    en_us: All Places
+  compass_nearest:
+    en_us: "Nearest of All %1$s"
+  compass_no_match:
+    en_us: Nothing here goes by that name.
+  # Its buttons.
+  compass_find:
+    en_us: Find
+  compass_find_another:
+    en_us: Find Another
+  compass_clear:
+    en_us: Clear
+  # The line under the crosshair while the compass is in a hand: a running search (%1$s what it looks for), then how far
+  # the place is (%1$s blocks), and with a large step up or down also how far that is (%2$s blocks).
+  compass_searching:
+    en_us: "Searching: %1$s"
+  compass_distance:
+    en_us: "%1$s blocks"
+  compass_distance_above:
+    en_us: "%1$s blocks, %2$s up"
+  compass_distance_below:
+    en_us: "%1$s blocks, %2$s down"
+  compass_other_dimension:
+    en_us: In another dimension
+  # Its tooltip: the place the needle points at, and its coordinates.
+  compass_points_at:
+    en_us: "Points at: %1$s"
+  compass_coordinates:
+    en_us: "X %1$s, Z %2$s"

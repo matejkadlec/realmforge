@@ -9,6 +9,7 @@ import io.github.matejkadlec.realmforge.client.compat.inventorysorter.BackpacksS
 import io.github.matejkadlec.realmforge.client.compat.pickupnotifier.PickUpListPosition;
 import io.github.matejkadlec.realmforge.client.hud.CastBarHud;
 import io.github.matejkadlec.realmforge.client.hud.CombatTextHud;
+import io.github.matejkadlec.realmforge.client.hud.CompassHud;
 import io.github.matejkadlec.realmforge.client.hud.HitDirectionHud;
 import io.github.matejkadlec.realmforge.client.hud.InstanceArrivalTitle;
 import io.github.matejkadlec.realmforge.client.hud.MagicShieldHud;
@@ -36,6 +37,7 @@ import io.github.matejkadlec.realmforge.client.spell.ClientCharges;
 import io.github.matejkadlec.realmforge.client.spell.SpellBarInput;
 import io.github.matejkadlec.realmforge.client.spell.TargetCircle;
 import io.github.matejkadlec.realmforge.client.spell.WandCasting;
+import io.github.matejkadlec.realmforge.client.tooltip.CompassTooltip;
 import io.github.matejkadlec.realmforge.client.tooltip.NetheriteUpgradeTooltip;
 import io.github.matejkadlec.realmforge.client.tooltip.RacialPassiveTooltip;
 import io.github.matejkadlec.realmforge.client.tooltip.RightAlignedLines;
@@ -62,6 +64,7 @@ public final class RealmforgeClient {
         CombatTextHud.register(modBus);
         HitDirectionHud.register(modBus);
         RealmRefusalHud.register(modBus);
+        CompassHud.register(modBus);
         MagicShieldHud.register(modBus);
         XpBarHud.register(modBus);
         SpellBarHud.register(modBus);
@@ -69,6 +72,7 @@ public final class RealmforgeClient {
         RightAlignedLines.register(modBus);
         RacialPassiveTooltip.register();
         NetheriteUpgradeTooltip.register();
+        CompassTooltip.register();
         // Optional integrations (architecture 19.4); Jade finds its plugin itself (compat/jade/JadeCompat).
         NeatCompat.register(modBus);
         TwoHandedWeaponsClient.register();

@@ -2,9 +2,11 @@ package io.github.matejkadlec.realmforge.client.network;
 
 import io.github.matejkadlec.realmforge.client.hud.CastBarHud;
 import io.github.matejkadlec.realmforge.client.hud.CombatTextHud;
+import io.github.matejkadlec.realmforge.client.hud.CompassHud;
 import io.github.matejkadlec.realmforge.client.hud.HitDirectionHud;
 import io.github.matejkadlec.realmforge.client.hud.RealmRefusalHud;
 import io.github.matejkadlec.realmforge.client.render.SpellForming;
+import io.github.matejkadlec.realmforge.client.screen.CompassScreen;
 import io.github.matejkadlec.realmforge.client.spell.ClientCasts;
 import io.github.matejkadlec.realmforge.client.spell.ClientCharges;
 import io.github.matejkadlec.realmforge.client.spell.TargetCircle;
@@ -17,6 +19,8 @@ import io.github.matejkadlec.realmforge.spell.net.CastStartedPayload;
 import io.github.matejkadlec.realmforge.spell.net.CastTargetPayload;
 import io.github.matejkadlec.realmforge.spell.net.ChargePayload;
 import io.github.matejkadlec.realmforge.spell.net.HighlightedTargetPayload;
+import io.github.matejkadlec.realmforge.world.compass.net.CompassSearchingPayload;
+import io.github.matejkadlec.realmforge.world.compass.net.OpenCompassPayload;
 import io.github.matejkadlec.realmforge.world.net.RealmRefusedPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
@@ -57,5 +61,7 @@ public final class ClientPayloadHandlers {
         event.register(CastTargetPayload.TYPE, (payload, context) -> TargetCircle.set(payload));
         event.register(HighlightedTargetPayload.TYPE, (payload, context) -> TargetCircle.highlighted(payload));
         event.register(RealmRefusedPayload.TYPE, (payload, context) -> RealmRefusalHud.show(payload));
+        event.register(OpenCompassPayload.TYPE, (payload, context) -> CompassScreen.open(payload));
+        event.register(CompassSearchingPayload.TYPE, (payload, context) -> CompassHud.searching(payload));
     }
 }
