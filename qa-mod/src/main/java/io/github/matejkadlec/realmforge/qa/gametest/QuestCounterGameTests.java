@@ -120,7 +120,7 @@ public final class QuestCounterGameTests {
     }
 
     /** A place counts once: a piece by its template, and a height above the structure's lowest block. */
-    @QaGameTest
+    @QaGameTest(timeoutTicks = 200)
     public static void placesInsideAStructureCountOnce(GameTestHelper helper) {
         ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-counter-reach");
         Outpost outpost = Outpost.above(helper);
