@@ -1,0 +1,8 @@
+{
+  "statistic": "realmforge_qa:quest_sample_husks",
+  "event": "kill",
+  "entity": "minecraft:husk",
+  "structures": [
+    "minecraft:pillager_outpost"
+  ]
+}

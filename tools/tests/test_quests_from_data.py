@@ -1,7 +1,7 @@
 """content/quests/: our own quest tasks (Q1-2) and what a quest's data says about it (Q1-3), architecture 16.
 
-Our tasks (a level, a dungeon, a spell, a boss, a frame, a dungeon room) become advancements without a display in the core mod's data, completed by our
-triggers, which FTB Quests' advancement task reads (ADR 0006). Every quest names its realm, an errand its recommended
+Our tasks (a level, a dungeon, a spell, a boss, a frame, a dungeon room, a raid's wave) become advancements without a
+display in the core mod's data, completed by our triggers, which FTB Quests' advancement task reads (ADR 0006). Every quest names its realm, an errand its recommended
 level within the realm's band; the book shows a level only for a boss quest, with its equipment (ADR 0090). A realm's
 final boss quest waits for every mandatory quest of its realm in its chapter (RLM-367).
 """
@@ -22,6 +22,7 @@ from realmforge_tools.schema.quest import (
     DungeonTaskDef,
     FrameTaskDef,
     LevelTaskDef,
+    RaidWaveTaskDef,
     SpellTaskDef,
     code_string,
     object_id,
@@ -321,6 +322,10 @@ def test_our_tasks_are_titled_from_data(repo: RepoPaths) -> None:
         {"translate": "entity.realmforge.astone"}
     ]
     assert task_title(FrameTaskDef(type="frame"), names) == {"translate": "quest.realmforge.task_frame"}
+    assert task_title(RaidWaveTaskDef(type="raid_wave", wave=3), names) == {
+        "translate": "quest.realmforge.task_raid_wave",
+        "with": [3],
+    }
     room = DungeonRoomTaskDef(type="dungeon_room", dungeon="realmforge:test_dungeon", role="boss")
     assert task_title(room, names)["with"][0] == {"translate": "quest.realmforge.room_boss"}
 
@@ -337,12 +342,14 @@ def test_every_text_our_titles_use_exists(repo: RepoPaths) -> None:
         "task_boss",
         "task_frame",
         "task_dungeon_room",
+        "task_raid_wave",
         *(f"room_{role}" for role in ROOM_ROLES),
         "level",
         "equipment",
     ):
         assert f"quest.realmforge.{name}" in lang
     assert lang["stat.realmforge.dungeons_completed"] == "Dungeons Completed"
+    assert lang["stat.realmforge.bad_omens_received"] == "Bad Omens Received"
 
 
 @pytest.mark.parametrize(
@@ -392,7 +399,8 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
     root = f"{QA}/resources/data/realmforge_qa/advancement/quest_task"
     # The test repository has no dungeon type (tests/conftest.py), so the samples that name one are left out.
     assert sorted(samples) == [
-        f"{root}/{name}.json" for name in ("any_dungeon", "any_spell", "boss", "frame", "level", "spell")
+        f"{root}/{name}.json"
+        for name in ("any_dungeon", "any_spell", "boss", "frame", "level", "raid_wave", "spell")
     ]
     assert samples[f"{root}/spell.json"]["criteria"]["done"]["conditions"] == {
         "spell": "realmforge:battle_shout"
@@ -400,7 +408,11 @@ def test_the_qa_mod_gets_sample_task_advancements_and_the_expected_book(repo: Re
     expectations = files[EXPECTATIONS].decode()
     assert "public static final List<ChapterExpectation> CHAPTERS = List.of();" in expectations
     assert 'new TaskSample("realmforge_qa:quest_task/level", "level", "5")' in expectations
-    assert 'List.of("realmforge:dungeons_completed")' in expectations
+    assert samples[f"{root}/raid_wave.json"]["criteria"]["done"] == {
+        "trigger": "realmforge:raid_wave_defeated",
+        "conditions": {"wave": {"min": 2}},
+    }
+    assert 'List.of("realmforge:dungeons_completed", "realmforge:bad_omens_received")' in expectations
 
     add_quests(repo, FIRST, SECOND, LAST)
     expectations = generate(repo)[EXPECTATIONS].decode()

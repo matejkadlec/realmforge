@@ -1,5 +1,13 @@
 {
   "entity.realmforge_qa.test_boss": "Test Boss",
   "entity.realmforge_qa.training_dummy": "Training Dummy",
-  "item.realmforge_qa.test_greatsword": "Test Greatsword"
+  "item.realmforge_qa.test_greatsword": "Test Greatsword",
+  "stat.realmforge_qa.quest_sample_husks": "Sample: Husks in an Outpost",
+  "stat.realmforge_qa.quest_sample_outpost_logs": "Sample: Logs Broken in an Outpost",
+  "stat.realmforge_qa.quest_sample_outpost_undead": "Sample: Undead in an Outpost",
+  "stat.realmforge_qa.quest_sample_stone": "Sample: Stone Broken",
+  "stat.realmforge_qa.quest_sample_tower": "Sample: Watchtower Reached",
+  "stat.realmforge_qa.quest_sample_tower_monsters": "Sample: Monsters in the Watchtower",
+  "stat.realmforge_qa.quest_sample_tower_top": "Sample: Top of an Outpost Reached",
+  "stat.realmforge_qa.quest_sample_village_undead": "Sample: Undead in a Village"
 }

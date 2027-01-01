@@ -266,8 +266,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
   three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
-  stable ids, tasks of our own (a level, a dungeon, a spell and, since RLM-713, a boss, a portal frame, a dungeon room)
-  through our criteria triggers, the quest texts' colours and capitals by kind of word (`content/quest_words/`, ADR 0090; only a boss quest shows a recommended level, with its
+  stable ids, tasks of our own
+  (a level, a dungeon, a spell and, since RLM-713, a boss, a portal frame, a dungeon room, since RLM-717 a raid's wave)
+  through our criteria triggers, tasks our mod counts in statistics of their own (RLM-716: kills inside a structure,
+  blocks broken, a place inside a structure reached), the quest texts' colours and capitals by kind of word (`content/quest_words/`, ADR 0090; only a boss quest shows a recommended level, with its
   equipment), a quest's character XP computed from its level and type and paid through
   `/realmforge xp quest`, which gives less to a player 5 or more levels above the quest (RLM-189), and buy quests for
   the quest shop: coins for an item, up to a limit, as one quest per purchase (RLM-424); quests may also stand on pages

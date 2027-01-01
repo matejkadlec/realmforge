@@ -30,6 +30,9 @@ public final class ProgressionTriggers {
     /** {@code realmforge:dungeon_room_reached}: the player stands in a room of their dungeon run. */
     public static final DeferredHolder<CriterionTrigger<?>, DungeonRoomReachedTrigger> DUNGEON_ROOM_REACHED =
             TRIGGERS.register("dungeon_room_reached", DungeonRoomReachedTrigger::new);
+    /** {@code realmforge:raid_wave_defeated}: a wave of a raid the player fought in, or stood near, was defeated. */
+    public static final DeferredHolder<CriterionTrigger<?>, RaidWaveDefeatedTrigger> RAID_WAVE_DEFEATED =
+            TRIGGERS.register("raid_wave_defeated", RaidWaveDefeatedTrigger::new);
 
     private ProgressionTriggers() {
     }

@@ -41,9 +41,9 @@ public final class GeneratedQuestBookExpectations {
 
     /**
      * A sample of one of our own quest tasks: the QA mod's advancement the pipeline wrote for it, its kind
-     * ({@code level}, {@code dungeon}, {@code spell}, {@code boss}, {@code frame}, {@code dungeon_room}) and its
-     * target: the level, or the dungeon type's, spell's or boss's id, empty for any and for a frame; a dungeon
-     * room's is the dungeon type's id, a space and the room's role.
+     * ({@code level}, {@code dungeon}, {@code spell}, {@code boss}, {@code frame}, {@code dungeon_room},
+     * {@code raid_wave}) and its target: the level, the wave, or the dungeon type's, spell's or boss's id, empty
+     * for any and for a frame; a dungeon room's is the dungeon type's id, a space and the room's role.
      */
     public record TaskSample(String advancement, String kind, String target) {
     }
@@ -123,13 +123,14 @@ public final class GeneratedQuestBookExpectations {
             new TaskSample("realmforge_qa:quest_task/any_dungeon", "dungeon", ""),
             new TaskSample("realmforge_qa:quest_task/any_spell", "spell", ""),
             new TaskSample("realmforge_qa:quest_task/frame", "frame", ""),
+            new TaskSample("realmforge_qa:quest_task/raid_wave", "raid_wave", "2"),
             new TaskSample("realmforge_qa:quest_task/dungeon", "dungeon", "realmforge:test_dungeon"),
             new TaskSample("realmforge_qa:quest_task/dungeon_room", "dungeon_room", "realmforge:test_dungeon treasure"),
             new TaskSample("realmforge_qa:quest_task/boss", "boss", "realmforge:test_titan"),
             new TaskSample("realmforge_qa:quest_task/spell", "spell", "realmforge:battle_shout"));
 
-    /** Our custom statistics, which a stat task may name. */
-    public static final List<String> CUSTOM_STATS = List.of("realmforge:dungeons_completed");
+    /** Our custom statistics: those a stat task may name, and those of the quests' counted tasks. */
+    public static final List<String> CUSTOM_STATS = List.of("realmforge:dungeons_completed", "realmforge:bad_omens_received");
 
     private GeneratedQuestBookExpectations() {
     }

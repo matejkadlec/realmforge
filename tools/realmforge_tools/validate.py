@@ -106,6 +106,7 @@ from realmforge_tools.schema.leveling import LEVELING_CURVES
 from realmforge_tools.schema.merchant import MAX_COST_SLOTS
 from realmforge_tools.schema.mob import BOSS, SLIME, TRASH_LOOT, MobDef, melee_of, mob_description_id, mob_id
 from realmforge_tools.schema.quest import (
+    COUNTER_TASKS,
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
     KEY_TEXT_GROUP,
@@ -113,7 +114,9 @@ from realmforge_tools.schema.quest import (
     PURCHASE_SPACING,
     AdvancementRewardDef,
     AdvancementTaskDef,
+    BlockBreakTaskDef,
     BossTaskDef,
+    CounterTaskDef,
     DimensionTaskDef,
     DungeonRoomTaskDef,
     DungeonTaskDef,
@@ -124,6 +127,7 @@ from realmforge_tools.schema.quest import (
     RewardDef,
     SpellTaskDef,
     StatTaskDef,
+    StructureKillTaskDef,
     StructureTaskDef,
     TaskDef,
     chapter_key,
@@ -134,6 +138,7 @@ from realmforge_tools.schema.quest import (
     purchase_ids,
     quest_dependencies,
     quest_object_keys,
+    quest_stat,
 )
 from realmforge_tools.schema.realm import FRAME_HEIGHT, PORTAL_PARTICLES, unlock_advancement
 from realmforge_tools.schema.recipe import is_tag
@@ -187,6 +192,7 @@ from realmforge_tools.schema.spell_school import MAGIC_TAG, PHYSICAL_TAG, SpellS
 from realmforge_tools.schema.spell_visuals import MAX_SWING_ALIVE, MAX_SWIRL_ALIVE
 from realmforge_tools.schema.stat import StatDef
 from realmforge_tools.schema.text import TOOLTIP_TEXT_GROUP, text_constant
+from realmforge_tools.schema.world_structure import world_structure_tag
 from realmforge_tools.schema.worldgen import WORLDGEN_REGISTRIES, data_path
 from realmforge_tools.sound import art as sound_art
 
@@ -3859,6 +3865,7 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
         for entry in content.dungeons
     }
     quest_ids = set(quests)
+    stat_owners: dict[str, str] = {}
     key_texts = {
         name for entry in content.texts if entry.model.id == KEY_TEXT_GROUP for name in entry.model.texts
     }
@@ -3908,6 +3915,19 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
             problems.append(Problem(entry.source, "icon", _unknown(quest.icon, ITEM_REGISTRY, universe)))
         for i, task in enumerate(quest.tasks):
             problems += _quest_task_problems(entry.source, f"tasks.{i}", task, universe)
+            if isinstance(task, COUNTER_TASKS):
+                problems += _quest_piece_problems(entry.source, f"tasks.{i}", task, content, universe)
+                stat = quest_stat(quest.id, task)
+                if stat in stat_owners:
+                    problems.append(
+                        Problem(
+                            entry.source,
+                            f"tasks.{i}",
+                            f"shares the statistic {MOD_ID}:{stat} with {stat_owners[stat]}, so each would count the "
+                            "other's progress: give it its own key",
+                        )
+                    )
+                stat_owners.setdefault(stat, f"{entry.source} tasks.{i}")
             if isinstance(task, SpellTaskDef) and task.spell is not None and task.spell in npc_spells:
                 problems.append(
                     Problem(entry.source, f"tasks.{i}.spell", f"{task.spell} is npc_only: no player casts it")
@@ -4183,17 +4203,55 @@ def _quest_place_level_and_equipment(
     return problems
 
 
+def _quest_piece_problems(
+    source: str, path: str, task: CounterTaskDef, content: Content, universe: IdUniverse
+) -> list[Problem]:
+    """A counted task's ``piece`` is part of the id of a template its structures can be built from (RLM-716): of one of
+    the pack mod that brings the structure, or of the structure's namespace. It stays unchecked where the ids say
+    nothing: a tag of another mod or of vanilla names no structures here, and a structure may bring no template."""
+    if isinstance(task, BlockBreakTaskDef) or task.piece is None:
+        return []
+    places = {world_structure_tag(entry.model.id): entry.model.structures for entry in content.structures}
+    templates: set[str] = set()
+    for reference in task.structure if isinstance(task.structure, list) else [task.structure]:
+        if reference.startswith("#") and reference not in places:
+            return []
+        for structure in places.get(reference, [reference]):
+            known = universe.templates_near(structure)
+            if not known:
+                return []
+            templates |= known
+    if any(task.piece in template for template in templates):
+        return []
+    message = f"no structure template's id contains {task.piece!r}"
+    close = difflib.get_close_matches(task.piece, {template.split(":", 1)[1] for template in templates}, n=3)
+    if close:
+        message += f" (did you mean: {', '.join(close)}?)"
+    return [Problem(source, f"{path}.piece", message)]
+
+
 def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniverse) -> list[Problem]:
-    if isinstance(task, StructureTaskDef):
+    if isinstance(task, (StructureTaskDef, *COUNTER_TASKS)):
         listed = isinstance(task.structure, list)
-        return [
+        structures = task.structure if isinstance(task.structure, list) else [task.structure]
+        problems = [
             Problem(source, f"{path}.structure" + (f".{i}" if listed else ""), message)
-            for i, structure in enumerate(task.structure if listed else [task.structure])
-            if (message := _unknown_structure(structure, universe)) is not None
+            for i, structure in enumerate(structures)
+            if structure is not None and (message := _unknown_structure(structure, universe)) is not None
         ]
-    if isinstance(task, KillTaskDef) and task.entity_tag is not None:
-        message = _unknown_tag(task.entity_tag, ENTITY_TYPE_REGISTRY, universe)
-        return [] if message is None else [Problem(source, f"{path}.entity_tag", message)]
+    else:
+        problems = []
+    tags: list[tuple[str, str, str]] = []  # field, tag, registry
+    match task:
+        case KillTaskDef() | StructureKillTaskDef() if task.entity_tag is not None:
+            tags.append(("entity_tag", task.entity_tag, ENTITY_TYPE_REGISTRY))
+        case BlockBreakTaskDef() if task.block_tag is not None:
+            tags.append(("block_tag", task.block_tag, BLOCK_REGISTRY))
+    problems += [
+        Problem(source, f"{path}.{field}", message)
+        for field, tag, registry in tags
+        if (message := _unknown_tag(tag, registry, universe)) is not None
+    ]
     references: list[tuple[str, str, str]] = []  # field, id, registry
     match task:
         case ItemTaskDef():
@@ -4202,8 +4260,10 @@ def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniv
             references.append(("advancement", task.advancement, ADVANCEMENT_REGISTRY))
         case StatTaskDef():
             references.append(("stat", task.stat, CUSTOM_STAT_REGISTRY))
-        case KillTaskDef() if task.entity is not None:
+        case KillTaskDef() | StructureKillTaskDef() if task.entity is not None:
             references.append(("entity", task.entity, ENTITY_TYPE_REGISTRY))
+        case BlockBreakTaskDef() if task.block is not None:
+            references.append(("block", task.block, BLOCK_REGISTRY))
         case DimensionTaskDef():
             references.append(("dimension", task.dimension, DIMENSION_REGISTRY))
         case DungeonTaskDef() if task.dungeon is not None:
@@ -4214,7 +4274,7 @@ def _quest_task_problems(source: str, path: str, task: TaskDef, universe: IdUniv
             references.append(("boss", task.boss, BOSS_REGISTRY))
         case SpellTaskDef() if task.spell is not None:
             references.append(("spell", task.spell, SPELL_REGISTRY))
-    return [
+    return problems + [
         Problem(source, f"{path}.{field}", _unknown(id_, registry, universe))
         for field, id_, registry in references
         if not universe.contains(registry, id_)

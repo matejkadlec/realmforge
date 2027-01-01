@@ -1,0 +1,8 @@
+{
+  "statistic": "realmforge_qa:quest_sample_outpost_undead",
+  "event": "kill",
+  "entity": "#minecraft:undead",
+  "structures": [
+    "minecraft:pillager_outpost"
+  ]
+}

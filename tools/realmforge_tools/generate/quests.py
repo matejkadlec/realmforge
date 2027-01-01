@@ -41,12 +41,19 @@ level, and a quest that buys something (Q1-4) becomes one quest per allowed purc
 (item tasks that consume) and hidden until the one before it is bought, since FTB Quests has no repeat limit. A
 repeatable quest is FTB Quests' own (``can_repeat``).
 
+A task our mod counts (RLM-716: kills inside a structure, blocks broken, a place inside a structure reached) becomes FTB
+Quests' stat task on a custom statistic of its own, ``realmforge:quest_<quest>_<key>`` (``schema/quest.quest_stat``),
+which ``GeneratedQuestStats`` lists for ``ProgressionStats`` to register and the lang file names with the task's title, and
+an entry of the datapack registry ``realmforge:quest_counter`` under the same name, from which ``progression/QuestCounters``
+knows what raises it.
+
 A structure task that lists structures gets a structure tag in the core mod's data, ``realmforge:quest/<quest>``, which
 FTB Quests' structure task names (``world_structures.structure_tag``).
 
 For the QA mod it writes ``GeneratedQuestBookExpectations`` (every chapter, quest, task and reward, which a GameTest
 compares with the book FTB Quests loaded) and, from sample tasks, advancements in the QA mod's own data that a
-GameTest completes through the triggers. A small sample book (``sample_book``), written by the same code into the QA
+GameTest completes through the triggers. Sample counters (``sample_counters``) get statistics and registry entries of the
+QA mod's own, so the released jar holds none of them. A small sample book (``sample_book``), written by the same code into the QA
 mod's data, shows that FTB Quests reads what our quests do not use yet: pages in groups, repeatable quests, structures
 and kills by tag.
 """
@@ -66,11 +73,13 @@ from realmforge_tools.generate.datapack import data_dir, translation_key
 from realmforge_tools.generate.javagen import header, java_file_path, string_literal
 from realmforge_tools.generate.world_structures import structure_tag
 from realmforge_tools.id_universe import load_pack, load_vanilla
-from realmforge_tools.project import MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
+from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
 from realmforge_tools.quest_words import Part, QuestWords
 from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
+from realmforge_tools.schema.common import LocalizedText
 from realmforge_tools.schema.mob import mob_description_id
 from realmforge_tools.schema.quest import (
+    COUNTER_TASKS,
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
     KEY_TEXT_GROUP,
@@ -79,8 +88,10 @@ from realmforge_tools.schema.quest import (
     PACK_KEYS,
     AdvancementRewardDef,
     AdvancementTaskDef,
+    BlockBreakTaskDef,
     BossTaskDef,
     CheckmarkTaskDef,
+    CounterTaskDef,
     DimensionTaskDef,
     DungeonRoomTaskDef,
     DungeonTaskDef,
@@ -93,9 +104,12 @@ from realmforge_tools.schema.quest import (
     ParagraphDef,
     PlaceDef,
     QuestDef,
+    RaidWaveTaskDef,
     RewardDef,
     SpellTaskDef,
     StatTaskDef,
+    StructureKillTaskDef,
+    StructureReachTaskDef,
     StructureTaskDef,
     TaskDef,
     XpRewardDef,
@@ -107,6 +121,8 @@ from realmforge_tools.schema.quest import (
     quest_dependencies,
     quest_key,
     quest_rewards,
+    quest_stat,
+    quest_stats,
     reward_key,
     structure_reference,
     structure_tag_path,
@@ -133,7 +149,12 @@ FILE_VERSION = 13
 COMMAND_PERMISSION_LEVEL = 2
 # FTB Quests' translation key of its own XP reward's name (assets/ftbquests/lang/en_us.json: "XP").
 XP_NAME_KEY = "ftbquests.reward.ftbquests.xp"
+GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
+# The datapack registry that says what raises a counted task's statistic (progression/ProgressionRegistries).
+QUEST_COUNTER_REGISTRY = "quest_counter"
+# The quest the QA mod's sample counters belong to, which no book holds.
+SAMPLE_COUNTER_QUEST = "sample"
 # Our criteria triggers (progression/ProgressionTriggers in the core mod, architecture 16).
 LEVEL_REACHED = f"{MOD_ID}:level_reached"
 DUNGEON_COMPLETED = f"{MOD_ID}:dungeon_completed"
@@ -141,6 +162,7 @@ SPELL_CAST = f"{MOD_ID}:spell_cast"
 BOSS_DEFEATED = f"{MOD_ID}:boss_defeated"
 PORTAL_FRAME_BUILT = f"{MOD_ID}:portal_frame_built"
 DUNGEON_ROOM_REACHED = f"{MOD_ID}:dungeon_room_reached"
+RAID_WAVE_DEFEATED = f"{MOD_ID}:raid_wave_defeated"
 # The boss of the sample boss task: the boss framework's test boss, which a GameTest can kill anywhere.
 SAMPLE_BOSS = "test_titan"
 # The look of a note in a description, gray and italic, as FTB Quests draws a quest's subtitle.
@@ -196,16 +218,68 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         java_file_path(paths.qa_generated / "java", QA_GENERATED_PACKAGE, "GeneratedQuestBookExpectations"): (
             _expectations(content, pages, every_quest, sample_pages, sample_quests)
         ),
+        java_file_path(paths.qa_generated / "java", QA_GENERATED_PACKAGE, "GeneratedQuestCounterSamples"): (
+            _counter_samples(sample_counters())
+        ),
+        java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedQuestStats"): (
+            _stats_class(list(quest_stats(every_quest)))
+        ),
     }
     qa_data = paths.qa_generated / "resources" / "data"
     for path, task in sample_tasks(content):
         files[qa_data / QA_MOD_ID / "advancement" / f"{path}.json"] = dump_json(task_advancement(task))
+    files |= _counters(qa_data, QA_MOD_ID, sample_counters())
     files |= _book(qa_data / QA_MOD_ID / SAMPLE_BOOK_DIR, SAMPLE_SOURCES, sample_pages, sample_quests, names)
     files |= _quest_data(qa_data / MOD_ID, sample_quests)
     if every_quest:
         files |= _book(paths.pack_quests, SOURCES, pages, every_quest, names)
         files |= _quest_data(data_dir(paths), every_quest)
+        files |= _counters(data_dir(paths).parent, MOD_ID, quest_stats(every_quest))
     return files
+
+
+def translations(content: Content) -> dict[str, LocalizedText]:
+    """The names of the counted tasks' statistics in the Statistics screen: the tasks' titles (RLM-716)."""
+    names: dict[str, LocalizedText] = {}
+    for stat, task in quest_stats(entry.model for entry in content.quests).items():
+        assert task.title is not None  # the schema wants one
+        names[f"stat.{MOD_ID}.{stat}"] = task.title
+    return names
+
+
+def _counters(data: Path, namespace: str, counters: dict[str, CounterTaskDef]) -> dict[Path, bytes]:
+    """The ``realmforge:quest_counter`` entry of every counted task, by its statistic's name; ``data`` is a ``data``
+    folder."""
+    return {
+        data / namespace / MOD_ID / QUEST_COUNTER_REGISTRY / f"{stat}.json": dump_json(
+            counter_entry(f"{namespace}:{stat}", task)
+        )
+        for stat, task in counters.items()
+    }
+
+
+def counter_entry(stat: str, task: CounterTaskDef) -> dict[str, Any]:
+    """What raises the statistic ``stat`` (``progression/QuestCounter``): an event and its filters."""
+    entry: dict[str, Any] = {"statistic": stat}
+    match task:
+        case StructureKillTaskDef():
+            entry["event"] = "kill"
+            if task.category is not None:
+                entry["category"] = task.category
+            else:
+                entry["entity"] = task.entity if task.entity is not None else f"#{task.entity_tag}"
+        case BlockBreakTaskDef():
+            entry["event"] = "block_break"
+            entry["block"] = task.block if task.block is not None else f"#{task.block_tag}"
+        case StructureReachTaskDef():
+            entry["event"] = "reach"
+            if task.height is not None:
+                entry["height"] = task.height
+    if task.structure is not None:
+        entry["structures"] = task.structure if isinstance(task.structure, list) else [task.structure]
+    if not isinstance(task, BlockBreakTaskDef) and task.piece is not None:
+        entry["piece"] = task.piece
+    return entry
 
 
 def _book(
@@ -351,20 +425,23 @@ def task_advancement(task: OwnTaskDef) -> dict[str, Any]:
                 "trigger": DUNGEON_ROOM_REACHED,
                 "conditions": {"dungeon": task.dungeon, "role": task.role},
             }
+        case RaidWaveTaskDef():
+            criterion = {"trigger": RAID_WAVE_DEFEATED, "conditions": {"wave": {"min": task.wave}}}
     return {"criteria": {CRITERION: criterion}, "requirements": [[CRITERION]]}
 
 
 def sample_tasks(content: Content) -> list[tuple[str, OwnTaskDef]]:
     """One task of each of our kinds, for the QA mod's advancements (``realmforge_qa:quest_task/<name>``) that a
     GameTest completes: a level, any dungeon and the first dungeon type, any spell and the first spell a player casts on
-    themselves at once (``castable_sample``), which a test casts without a target, the test boss, a frame and the room
-    that ends a run of the first dungeon type. Without a dungeon type, such a spell or the test boss, its sample is left
+    themselves at once (``castable_sample``), which a test casts without a target, the test boss, a frame, a raid's
+    second wave and the room that ends a run of the first dungeon type. Without a dungeon type, such a spell or the test boss, its sample is left
     out."""
     samples: list[tuple[str, OwnTaskDef]] = [
         ("quest_task/level", LevelTaskDef(type="level", level=5)),
         ("quest_task/any_dungeon", DungeonTaskDef(type="dungeon")),
         ("quest_task/any_spell", SpellTaskDef(type="spell")),
         ("quest_task/frame", FrameTaskDef(type="frame")),
+        ("quest_task/raid_wave", RaidWaveTaskDef(type="raid_wave", wave=2)),
     ]
     if content.dungeons:
         dungeon = f"{MOD_ID}:{content.dungeons[0].model.id}"
@@ -378,6 +455,73 @@ def sample_tasks(content: Content) -> list[tuple[str, OwnTaskDef]]:
     if castable:
         samples.append(("quest_task/spell", SpellTaskDef(type="spell", spell=f"{MOD_ID}:{castable[0]}")))
     return samples
+
+
+def sample_counters() -> dict[str, CounterTaskDef]:
+    """Counted tasks of every kind and filter, by their statistics' names, for the QA mod's own statistics and registry
+    entries, which ``QuestCounterGameTests`` raises in a pillager outpost, vanilla's jigsaw structure whose tower is a
+    list element. Their titles are the QA mod's hand-written lang file's."""
+    outpost = "minecraft:pillager_outpost"
+    tasks: list[CounterTaskDef] = [
+        StructureKillTaskDef(
+            type="structure_kill",
+            key="husks",
+            title=LocalizedText(en_us="Sample: Husks in an Outpost"),
+            structure=outpost,
+            entity="minecraft:husk",
+            count=2,
+        ),
+        StructureKillTaskDef(
+            type="structure_kill",
+            key="tower_monsters",
+            title=LocalizedText(en_us="Sample: Monsters in the Watchtower"),
+            structure=["#minecraft:village", outpost],
+            category="monster",
+            piece="watchtower",
+        ),
+        StructureKillTaskDef(
+            type="structure_kill",
+            key="village_undead",
+            title=LocalizedText(en_us="Sample: Undead in a Village"),
+            structure="#minecraft:village",
+            entity_tag="minecraft:undead",
+        ),
+        StructureKillTaskDef(
+            type="structure_kill",
+            key="outpost_undead",
+            title=LocalizedText(en_us="Sample: Undead in an Outpost"),
+            structure=outpost,
+            entity_tag="minecraft:undead",
+        ),
+        BlockBreakTaskDef(
+            type="block_break",
+            key="stone",
+            title=LocalizedText(en_us="Sample: Stone Broken"),
+            block="minecraft:stone",
+        ),
+        BlockBreakTaskDef(
+            type="block_break",
+            key="outpost_logs",
+            title=LocalizedText(en_us="Sample: Logs Broken in an Outpost"),
+            block_tag="minecraft:logs",
+            structure=outpost,
+        ),
+        StructureReachTaskDef(
+            type="structure_reach",
+            key="tower",
+            title=LocalizedText(en_us="Sample: Watchtower Reached"),
+            structure=outpost,
+            piece="watchtower",
+        ),
+        StructureReachTaskDef(
+            type="structure_reach",
+            key="tower_top",
+            title=LocalizedText(en_us="Sample: Top of an Outpost Reached"),
+            structure=outpost,
+            height=12,
+        ),
+    ]
+    return {quest_stat(SAMPLE_COUNTER_QUEST, task): task for task in tasks}
 
 
 def sample_book(content: Content) -> tuple[list[QuestDef], list[QuestPageDef]]:
@@ -586,6 +730,8 @@ def task_title(task: OwnTaskDef, names: _Names) -> dict[str, Any]:
                 _text(f"room_{task.role}"),
                 _translate(_registry_name("dungeon_type", task.dungeon)),
             )
+        case RaidWaveTaskDef():
+            return _text("task_raid_wave", task.wave)
 
 
 def _registry_name(registry: str, entry: str) -> str:
@@ -718,12 +864,15 @@ def _task(quest: QuestDef, task: TaskDef) -> dict[str, Any]:
             | BossTaskDef()
             | FrameTaskDef()
             | DungeonRoomTaskDef()
+            | RaidWaveTaskDef()
         ):
             data |= {
                 "type": "advancement",
                 "advancement": f"{MOD_ID}:{task_advancement_path(quest.id, task)}",
                 "criterion": "",
             }
+        case StructureKillTaskDef() | BlockBreakTaskDef() | StructureReachTaskDef():
+            data |= {"type": "stat", "stat": f"{MOD_ID}:{quest_stat(quest.id, task)}", "value": task.goal}
     return data
 
 
@@ -826,6 +975,8 @@ def _reward_titles(quest: QuestDef) -> dict[str, Any]:
 
 def _ftb_type(task: TaskDef) -> str:
     """The FTB Quests type a task becomes (``RegisteredQuestObjectType#getTypeForSerialization``)."""
+    if isinstance(task, COUNTER_TASKS):
+        return "stat"
     return "advancement" if isinstance(task, OWN_TASKS) else task.type
 
 
@@ -911,7 +1062,7 @@ def _expectations(
         f"{_target(task)})"
         for path, task in sample_tasks(content)
     ]
-    stats = [f'"{MOD_ID}:{stat}"' for stat in CUSTOM_STATS]
+    stats = [f'"{MOD_ID}:{stat}"' for stat in (*CUSTOM_STATS, *quest_stats(every_quest))]
     source = (
         header(
             Path(__file__),
@@ -958,9 +1109,9 @@ def _expectations(
         "\n"
         "    /**\n"
         "     * A sample of one of our own quest tasks: the QA mod's advancement the pipeline wrote for it, its kind\n"
-        "     * ({@code level}, {@code dungeon}, {@code spell}, {@code boss}, {@code frame}, {@code dungeon_room}) and its\n"
-        "     * target: the level, or the dungeon type's, spell's or boss's id, empty for any and for a frame; a dungeon\n"
-        "     * room's is the dungeon type's id, a space and the room's role.\n"
+        "     * ({@code level}, {@code dungeon}, {@code spell}, {@code boss}, {@code frame}, {@code dungeon_room},\n"
+        "     * {@code raid_wave}) and its target: the level, the wave, or the dungeon type's, spell's or boss's id, empty\n"
+        "     * for any and for a frame; a dungeon room's is the dungeon type's id, a space and the room's role.\n"
         "     */\n"
         "    public record TaskSample(String advancement, String kind, String target) {\n"
         "    }\n"
@@ -987,7 +1138,7 @@ def _expectations(
         "\n"
         f"    public static final List<TaskSample> TASK_SAMPLES = {_rows(samples)};\n"
         "\n"
-        "    /** Our custom statistics, which a stat task may name. */\n"
+        "    /** Our custom statistics: those a stat task may name, and those of the quests' counted tasks. */\n"
         f"    public static final List<String> CUSTOM_STATS = List.of({', '.join(stats)});\n"
         "\n"
         "    private GeneratedQuestBookExpectations() {\n"
@@ -997,8 +1148,62 @@ def _expectations(
     return source.encode("utf-8")
 
 
+def _stats_class(stats: list[str]) -> bytes:
+    """The core mod's list of the counted tasks' statistics, which ``ProgressionStats`` registers (RLM-716)."""
+    names = ["            " + string_literal(stat) for stat in stats]
+    source = (
+        header(Path(__file__), "content/quests/") + f"package {GENERATED_PACKAGE};\n"
+        "\n"
+        "import java.util.List;\n"
+        "\n"
+        "/**\n"
+        " * The custom statistics of the quests' tasks that our mod counts (kills and places inside structures, broken\n"
+        " * blocks): {@code ProgressionStats} registers them, and the entry of the same name in the registry\n"
+        " * {@code realmforge:quest_counter} says what raises each.\n"
+        " */\n"
+        "public final class GeneratedQuestStats {\n"
+        "    /** Their paths in our namespace. */\n"
+        f"    public static final List<String> NAMES = {_rows(names)};\n"
+        "\n"
+        "    private GeneratedQuestStats() {\n"
+        "    }\n"
+        "}\n"
+    )
+    return source.encode("utf-8")
+
+
+def _counter_samples(counters: dict[str, CounterTaskDef]) -> bytes:
+    """The QA mod's sample counters, which it registers like the core mod's."""
+    rows = []
+    for stat, task in counters.items():
+        assert task.title is not None
+        rows.append(
+            f"            new CounterSample({string_literal(stat)}, {string_literal(task.title.en_us)})"
+        )
+    source = (
+        header(Path(__file__), "its sample counters (sample_counters)") + f"package {QA_GENERATED_PACKAGE};\n"
+        "\n"
+        "import java.util.List;\n"
+        "\n"
+        "/** Sample tasks that our mod counts (architecture 16), with statistics in the QA mod's namespace. */\n"
+        "public final class GeneratedQuestCounterSamples {\n"
+        "    /** A statistic's path in the QA mod's namespace and its name in the Statistics screen. */\n"
+        "    public record CounterSample(String stat, String title) {\n"
+        "    }\n"
+        "\n"
+        f"    public static final List<CounterSample> SAMPLES = {_rows(rows)};\n"
+        "\n"
+        "    private GeneratedQuestCounterSamples() {\n"
+        "    }\n"
+        "}\n"
+    )
+    return source.encode("utf-8")
+
+
 def _target(task: OwnTaskDef) -> str:
     match task:
+        case RaidWaveTaskDef():
+            return string_literal(str(task.wave))
         case LevelTaskDef():
             return string_literal(str(task.level))
         case DungeonTaskDef():

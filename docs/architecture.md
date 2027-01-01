@@ -331,6 +331,7 @@ How features cooperate without breaking the direction:
 | `realmforge:stat_rule` | `content/stat_rules/` | what a primary stat gives: per-point modifiers, milestone bonuses, each for every player or some class roles | yes | M1 |
 | `realmforge:curve` | `content/curves/` | named table of points (level → value), linearly interpolated: XP per level, mob scaling, item budgets | yes | M1 |
 | `realmforge:chapter` | `content/chapters/` | story chapter (owned by `progression`, C2): order, the level cap while it is the player's current chapter and the one once it is completed; its advancement `realmforge:chapter/<id>` marks it completed (what a chapter unlocks names the chapter through `chapter_completed`) | yes | M1 |
+| `realmforge:quest_counter` | the counted tasks of `content/quests/` | what raises the custom statistic of a quest's counted task (owned by `progression`, RLM-716, [16](#16-progression-and-quests)): an event (`kill`, `block_break`, `reach`) and its filters, which name structures, entity types and blocks by id, looked up only when the event happens | no | M2 |
 | `realmforge:kill_xp_multiplier` | `content/kill_xp_multipliers/` | how much kill XP the mobs of one entity type give (owned by `character`, C2), named in an `entity` field, by size for slimes and magma cubes; the XP model calls it the mob's rank. Validation allows one entry per entity type | no | M1 |
 | `realmforge:dimension_rules` | `content/dimensions/` | gameplay rules of one dimension, named in a `dimension` field (for example `minecraft:overworld`): mob levels and the access requirements ([15.1](#151-dimensions)); flags later. Validation allows one entry per dimension; the server indexes the entries by dimension | no | M1 |
 | `realmforge:realm` | `content/realms/` | a realm (owned by `world`, W2a): its dimension, name, the name as a sentence refers to it (`in_sentence`: "the Undervault", RLM-337, ADR 0045, which holds the name), subtitle, plain description ("stone realm"), locked hint, level band, flavour line and the icon of its unlock advancement `realmforge:realm/<id>`, and the realm portal's fields (W2b): its signet, colour, particle, sound pitch and arrival (where a trip may build a portal). Overworld has an entry too, which is no realm: no unlock, signet, description, hint or flavour, its colour the return portals', its in-sentence form "the Overworld". Validation allows one entry per dimension and one realm per signet; `world/realm/Realms` indexes them by dimension and by signet, and `Realms#of` never returns Overworld's | yes | M2 |
@@ -409,7 +410,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `spell_schools/` (also) | `data/realmforge/damage_type/<school>.json` (death messages `death.attack.realmforge.<school>`), the tag entries in `#minecraft:bypasses_cooldown` and, for magic schools, `#minecraft:bypasses_armor` and `#realmforge:is_magic`, for physical ones `#neoforge:is_physical` ([9.1](#91-damage-pipeline)); the school's power and resistance are stats in `content/stats/` that it names | vanilla damage types, tags |
 | `dungeons/` (also) | the entry carries its pool's rooms resolved (template, size, role, weight, and the connectors read from the templates' jigsaw blocks; `generate/dungeons.py`), so the planner needs no template, each room's container loot table and its set-piece spots, and the type's set pieces ([15.4](#154-rooms)); a biome per type, `worldgen/biome/dungeon_<id>.json`, named like it (`generate/instance_biomes.py`, [15.5](#155-instances)) | the planner ([15.3](#153-generation-pure-first-then-minecraft)); the builder's loot containers and set pieces |
 | `loot/`, tags; the `recipe` of an item or block (exists, W4d); an item's `dropped_by` (RLM-172) | `data/realmforge/loot_table/`, `recipe/<id>.json` (vanilla's `crafting_shaped`, `crafting_shapeless` or `smithing_transform`, with item or tag ingredients, the result the entry itself), `tags/`; per `dropped_by` mob a loot table `loot_table/item_drops/<item>/<ns>/<entity>.json` and a NeoForge `neoforge:add_table` loot modifier `loot_modifiers/item_drops/<item>/<ns>/<entity>.json` that adds it to the mob's own table ([13](#13-items-gear-and-loot)) | reloadable vanilla data; global loot modifiers |
-| `chapters/`, `realms/`, `quests/` | `data/realmforge/advancement/` (a chapter's `chapter/<id>`, a realm's unlock `realm/<id>`, a quest task of ours `quest/<quest>/<key>`); `pack/config/ftbquests/quests/` (FTB Quests' JSON5, stable ids per ADR 0006; exists, Q1-1, [16](#16-progression-and-quests)) | advancements; the FTB Quests book |
+| `chapters/`, `realms/`, `quests/` | `data/realmforge/advancement/` (a chapter's `chapter/<id>`, a realm's unlock `realm/<id>`, a quest task of ours `quest/<quest>/<key>`); a quest's counted task: `data/realmforge/realmforge/quest_counter/<statistic>.json`, its statistic in `GeneratedQuestStats` and its name in the lang file (RLM-716); `pack/config/ftbquests/quests/` (FTB Quests' JSON5, stable ids per ADR 0006; exists, Q1-1, [16](#16-progression-and-quests)) | advancements; the FTB Quests book |
 | `worldgen/<registry>/<id>.json` (JSON, [ADR 0012](decisions/0012-procedural-dungeons-and-dimensions.md)) | validated and copied unchanged to `data/realmforge/dimension/`, `dimension_type/`, `worldgen/<registry>/` | vanilla worldgen registries |
 | `structures/` (exists, RLM-858; [15.6](#156-world-structures-m2)), `structure_groups/` (exists, RLM-319) | the structure tag `data/realmforge/tags/worldgen/structure/<id>.json`, and `data/realmforge/realmforge/world_structure/<id>.json` and `structure_group/<id>.json` with their lang (`world_structure.realmforge.<id>.name` and `.title`) | a vanilla structure tag; datapack registries |
 | an item's `needle`, its `first_container` (exist, RLM-319) | an item model that picks one of 32 pictures by the lodestone the item points at; `data/realmforge/loot_modifiers/first_container/<id>.json` ([13](#13-items-gear-and-loot)) | an item model definition; a loot modifier |
@@ -4874,15 +4875,40 @@ window; the player picks a place or the nearest of a whole group, and the needle
     - `realmforge:dungeon_room_reached` (RLM-713, `DungeonRoomReachedTrigger`): fired once a second by
       `InstanceManager#tick` for every party member who stands in a room of their run, with the run's dungeon type and
       the room's role; a criterion names `"dungeon"` and `"role"`, any when left out;
+    - `realmforge:raid_wave_defeated` (RLM-717, `RaidWaveDefeatedTrigger`): fired when a wave of a raid is defeated, for
+      the raid's heroes online (who killed a raider), wherever they are, and every player within the raid's radius (96
+      blocks), spectators aside; a criterion names `"wave": {"min": 3}`, the third wave or a later one. No event tells
+      of a wave, so `RaidWaves` looks at every active raid once a second, and `RaidWaveTracker`, one per raid, says
+      when one is over: its raiders are gone, or the raid is won, and once per raid and wave. A raid that was just
+      loaded has no raiders until their chunks load, so a wave counts only once the tracker saw it spawn or saw a
+      raider of it alive. Raiders whose chunks unload leave the raid's list too, undefeated: their wave waits for them,
+      and does not count when the raid moves on without them, except the last one at the victory;
     - `talent_learned` only if talents come (none as of v1.0.0, [12](#12-talents)).
 
     Custom statistics (`Registries.CUSTOM_STAT`, `progression/ProgressionStats`) count repeatable things:
-    `realmforge:dungeons_completed` (Q1-2), awarded with `dungeon_completed`. `Stats.CUSTOM` keeps a statistic by
+    `realmforge:dungeons_completed` (Q1-2), awarded with `dungeon_completed`, and `realmforge:bad_omens_received`
+    (RLM-717), awarded when a player gets Bad Omen while not having it. `Stats.CUSTOM` keeps a statistic by
     the identity of its registered `Identifier`, so the registry holds the instance `ProgressionStats` names, and
     common setup makes its `Stat` on both sides (vanilla's `Stats#makeCustomStat`), so the Statistics screen lists it
     under `stat.realmforge.<name>` (`content/texts/stat.yaml`). The pipeline names the same statistics
     (`schema/quest.CUSTOM_STATS`), so a stat task may name them. FTB Quests' `AdvancementTask` and `StatTask` read
     them and are retroactive.
+
+    **Counted tasks** (RLM-716, `progression/QuestCounters`): what FTB Quests' tasks cannot count, kills inside a
+    structure, broken blocks and a place inside a structure reached, each has a statistic of its own,
+    `realmforge:quest_<quest>_<task key>` (every other character of the key than a-z, 0-9 and _ as _), which the
+    pipeline lists in `GeneratedQuestStats` for `ProgressionStats`, and names in the lang file with the task's title. An
+    entry of `realmforge:quest_counter` of the same name says what raises it:
+    - `kill`: a mob of a type, a tag or the monster category dies (`LivingDeathEvent`), and it or the player who gets the
+      credit (`getLastHurtByPlayer`) stands in a piece of one of the structures;
+    - `block_break`: a player in Survival or Adventure mode breaks a block, or one of a tag (`BreakBlockEvent`), inside a
+      piece of one of the structures, or anywhere when the counter names none;
+    - `reach`: a player stands in a piece of one of the structures, `height` blocks or more above the structure's lowest
+      block if it names a height; checked once a second while a quest has such a task, and counted once.
+
+    A `piece` narrows a kill or a reach to the jigsaw pieces whose template's id contains the text. It works for jigsaw
+    structures only, other mods' jigsaws that place vanilla's pool elements included. A place is "in the structure" when
+    it lies in a piece's box, as for FTB Quests' structure task.
 - **Pipeline** (exists since Q1-1, `generate/quests.py`): `content/chapters/` and `content/quests/` → advancements in
   the jar (a chapter's, a realm's unlock, one per task of ours) and the quest book in `pack/config/ftbquests/quests/`.
   Quest texts come from the same data (Q1-3, below; boss levels once W5 exists).
@@ -4916,12 +4942,16 @@ window; the player picks a place or the nearest of a whole group, and the needle
   - **Tasks:** item (detected, or consumed with `consume`), advancement (or one criterion), custom statistic, kill (an
     entity type, or an entity type tag, which `KillTask` reads as `entityTypeTag`), structure (RLM-712: a player stands
     inside a piece of it, checked every second), dimension and checkmark, as FTB Quests' own task types, and our own (Q1-2): a character level, a dungeon (a type,
-    or any) and a spell (one, or any). FTB Quests has no task type of ours (ADR 0006), so each becomes an advancement
+    or any), a spell (one, or any), a boss, a portal frame, a dungeon room (RLM-713) and a raid's wave (RLM-717). FTB Quests has no task type of ours (ADR 0006), so each becomes an advancement
     in the core mod's data, `realmforge:quest/<quest>/<key>` (the task's key with its colons as slashes, so it keeps
     its id as long as the task keeps its key), without a display (no toast, no advancement screen entry), with one
     criterion of the triggers above, and the quest's task is FTB Quests' advancement task on it. Its title comes from
     data: a text component (FTB Quests reads a title or description line that is JSON as one,
-    `TextUtils#parseRawText`) of our `quest.realmforge.task_*` texts with the dungeon's or spell's name key. **Rewards:** items, our own advancements (`team_reward: false`, `auto: "enabled"`) and character XP, which is
+    `TextUtils#parseRawText`) of our `quest.realmforge.task_*` texts with the dungeon's or spell's name key. The counted
+    tasks above (`structure_kill`, `block_break`, `structure_reach`) become FTB Quests' stat task on their statistic and
+    need a `title`. Validation checks that no two share a statistic and that a `piece` is part of the id of a template
+    of the mod that brings the structure, as far as the ID universe knows its templates. The QA mod has sample counters
+    with statistics of its own (`generate/quests.sample_counters`), so the released jar holds none. **Rewards:** items, our own advancements (`team_reward: false`, `auto: "enabled"`) and character XP, which is
     never written in a quest's `rewards` (validation refuses it): the pipeline adds it after them (the `CommandReward`
     above, run quietly, titled like FTB Quests' own XP reward through its translation of "XP").
   - **Structure tasks and kills by tag** (RLM-712): FTB Quests' structure task names one structure or one tag, so for a
@@ -5379,7 +5409,8 @@ Minecraft jar a project compiles against (its default location), and which `neof
 jar lacks the core mod's transforms), on the GameTest server and in the pack. The core mod's one opens
 `LivingEntity#lastHurt` for the hurt cooldown ([9.1](#91-damage-pipeline)), `ServerPlayer#setShoulderEntityLeft`
 and `Right` for the shoulder entities a realm trip leaves behind ([15.1](#151-dimensions)), `Holder.Reference#bindTags`
-for the tag of raisable weapons ([9.3](#93-blocking-with-two-handed-weapons)) and the client's
+for the tag of raisable weapons ([9.3](#93-blocking-with-two-handed-weapons)), `Raids#raidMap` and `Raid#heroesOfTheVillage` for the raid waves
+([16](#16-progression-and-quests), RLM-717; `RaidWaveGameTests`) and the client's
 `LocalPlayer#sprintTriggerTime`, the double tap of forward that a cast which slows its caster clears
 ([11.2](#112-casting-server-authoritative); no GameTest reaches the client, so the playtest covers it, and
 `CastGameTests` the server's half); the QA mod's opens `lastHurt` for `CombatGameTests` and `CombatStatGameTests`,

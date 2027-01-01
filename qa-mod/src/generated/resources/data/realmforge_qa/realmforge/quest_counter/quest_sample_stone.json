@@ -1,0 +1,5 @@
+{
+  "statistic": "realmforge_qa:quest_sample_stone",
+  "event": "block_break",
+  "block": "minecraft:stone"
+}

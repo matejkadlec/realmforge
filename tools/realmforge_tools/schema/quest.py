@@ -4,10 +4,12 @@ A quest belongs to a chapter of ``content/chapters/``, stands at a position on t
 of its own choice (``page``, ``content/quest_pages/``, RLM-712), waits for the quests it depends on, and is completed
 by its tasks: items to bring (detected or consumed), an advancement, a statistic, kills (of an entity type or of a tag
 of them), a structure to visit, a dimension to enter, a checkmark the player clicks, or one of our own (Q1-2, RLM-713):
-a character level to reach, a dungeon to complete, a spell to cast, a boss to defeat, a realm portal's frame to raise or
-a room of a dungeon to reach. FTB Quests has no task type of ours (ADR 0006), so
+a character level to reach, a dungeon to complete, a spell to cast, a boss to defeat, a realm portal's frame to raise, a
+room of a dungeon to reach or a raid's wave to defeat (RLM-717). FTB Quests has no task type of ours (ADR 0006), so
 each of our tasks becomes an advancement without a display, completed by one of our criteria triggers, that FTB Quests'
-advancement task reads. Its rewards are items and our own advancements, such as a realm's unlock
+advancement task reads. What FTB Quests cannot count, kills inside a structure, blocks broken and a place inside a
+structure reached, is counted by our mod in a custom statistic of the task's own, which FTB Quests' stat task reads
+(``COUNTER_TASKS``, RLM-716). Its rewards are items and our own advancements, such as a realm's unlock
 ``realmforge:realm/<id>``, and its character XP, which nobody writes: the pipeline computes it from the quest's
 ``level`` and ``type`` (``quest_xp``, RLM-189; ``xp`` replaces it) and adds it as a ``CommandReward`` that runs our
 operator command ``/realmforge xp quest``. A quest with ``buy`` is a purchase in the quest shop (Q1-4, RLM-424): the
@@ -125,8 +127,12 @@ def reward_key(quest_id: str, key: str) -> str:
 
 
 # Our custom statistics, ``realmforge:<name>`` (progression/ProgressionStats in the core mod, Q1-2), which a stat task
-# may name: dungeons completed, for repeatable quests.
-CUSTOM_STATS = ("dungeons_completed",)
+# may name: dungeons completed, for repeatable quests, and how often the player received Bad Omen (RLM-717).
+CUSTOM_STATS = ("dungeons_completed", "bad_omens_received")
+# The most waves a raid has: seven on Hard and the bonus wave of a Raid Omen above level 1 (Raid#getNumGroups).
+MAX_RAID_WAVE = 8
+# The tallest a dimension can be (DimensionType.Y_SIZE), so the most blocks a place lies above a structure's bottom.
+_MAX_HEIGHT = 4064
 
 # The key of a quest's character XP reward, which the pipeline adds: no reward a quest writes may take it.
 XP_REWARD_KEY = "xp"
@@ -344,6 +350,25 @@ class FrameTaskDef(_TaskDef):
         return "frame"
 
 
+class RaidWaveTaskDef(_TaskDef):
+    """Defeat a wave of a raid, or a later one: be one of its heroes of the village (who killed a raider) or stand near
+    its center when the wave's last raider falls (``realmforge:raid_wave_defeated``, RLM-717). A wave defeated before the
+    quest opened counts, as for every advancement."""
+
+    type: Literal["raid_wave"]
+    wave: int = Field(
+        ge=1,
+        le=MAX_RAID_WAVE,
+        description=(
+            "The wave, from 1; a later one counts too. A raid has 3 waves on Easy, 5 on Normal and 7 on Hard, and one "
+            "more for a Raid Omen above level 1."
+        ),
+    )
+
+    def default_key(self) -> str:
+        return f"raid_wave:{self.wave}"
+
+
 class DungeonRoomTaskDef(_TaskDef):
     """Stand in a room of a role in a run of a dungeon type, as a member of its party
     (``realmforge:dungeon_room_reached``, checked once a second). A room reached before the quest opened counts, as for
@@ -359,6 +384,152 @@ class DungeonRoomTaskDef(_TaskDef):
         return f"dungeon_room:{self.dungeon}:{self.role}"
 
 
+# A part of a template's id, e.g. illager_hideout_heart.
+PieceFilter = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_./:-]+$", max_length=128)]
+StructureChoice = StructureRef | Annotated[UniqueStructureRefs, Field(min_length=1)]
+
+
+class _CounterTaskDef(_TaskDef):
+    """A task our mod counts in a custom statistic of its own (``progression/QuestCounters``, RLM-716), which FTB Quests'
+    stat task reads: retroactive, and every player counts for themselves."""
+
+    @model_validator(mode="after")
+    def _has_a_title(self) -> _CounterTaskDef:
+        if self.title is None:
+            raise ValueError(
+                f"a {self.type} task needs a title ('Slay 20 monsters in the maze'): a structure or a tag has no name "
+                "in the game, and the title also names the task's statistic in the Statistics screen"
+            )
+        return self
+
+    @property
+    def goal(self) -> int:
+        """The value of the statistic that completes the task."""
+        raise NotImplementedError
+
+
+def _structures_key(structure: str | list[str] | None) -> str:
+    # As for a structure task, a list's key names none of its structures.
+    return "structures" if isinstance(structure, list) else structure or "anywhere"
+
+
+class StructureKillTaskDef(_CounterTaskDef):
+    """Kill mobs inside a structure: the victim or its killer stands in one of its pieces."""
+
+    type: Literal["structure_kill"]
+    structure: StructureChoice = Field(
+        description="The structure, a structure tag after #, or a list of them of which any one counts."
+    )
+    entity: ResourceId | None = Field(
+        default=None,
+        description="The entity type, e.g. minecraft:zombie. Give this, entity_tag or category.",
+    )
+    entity_tag: ResourceId | None = Field(
+        default=None, description="An entity type tag, without its #, e.g. minecraft:undead."
+    )
+    category: Literal["monster"] | None = Field(
+        default=None, description="monster: every mob of the game's monster category."
+    )
+    piece: PieceFilter | None = Field(
+        default=None,
+        description=(
+            "Only inside the jigsaw pieces whose template's id contains this text, e.g. illager_hideout_heart: the "
+            "structure's important room."
+        ),
+    )
+    count: int = Field(default=1, ge=1, le=_INT_MAX)
+
+    @model_validator(mode="after")
+    def _one_target(self) -> StructureKillTaskDef:
+        if sum(target is not None for target in (self.entity, self.entity_tag, self.category)) != 1:
+            raise ValueError("a structure_kill task names exactly one of entity, entity_tag and category")
+        return self
+
+    @property
+    def goal(self) -> int:
+        return self.count
+
+    def default_key(self) -> str:
+        target = self.entity or (f"tag/{self.entity_tag}" if self.entity_tag else self.category)
+        key = f"structure_kill:{_structures_key(self.structure)}:{target}".replace("#", "tag/")
+        return key if self.piece is None else f"{key}:{self.piece}"
+
+
+class BlockBreakTaskDef(_CounterTaskDef):
+    """Break blocks in Survival or Adventure mode, anywhere or inside a structure."""
+
+    type: Literal["block_break"]
+    block: ResourceId | None = Field(
+        default=None, description="The block, e.g. minecraft:spawner. Give this or block_tag."
+    )
+    block_tag: ResourceId | None = Field(
+        default=None, description="A block tag, without its #, e.g. minecraft:logs."
+    )
+    structure: StructureChoice | None = Field(
+        default=None,
+        description=(
+            "Only blocks inside a piece of this structure: one, a structure tag after #, or a list of them of which "
+            "any one counts. Anywhere without it."
+        ),
+    )
+    count: int = Field(default=1, ge=1, le=_INT_MAX)
+
+    @model_validator(mode="after")
+    def _one_target(self) -> BlockBreakTaskDef:
+        if (self.block is None) == (self.block_tag is None):
+            raise ValueError("a block_break task names either a block or a block_tag")
+        return self
+
+    @property
+    def goal(self) -> int:
+        return self.count
+
+    def default_key(self) -> str:
+        target = self.block or f"tag/{self.block_tag}"
+        return f"block_break:{_structures_key(self.structure)}:{target}".replace("#", "tag/")
+
+
+class StructureReachTaskDef(_CounterTaskDef):
+    """Reach a place inside a structure: one of its jigsaw pieces, or a height above its bottom (checked once a
+    second)."""
+
+    type: Literal["structure_reach"]
+    structure: StructureChoice = Field(
+        description="The structure, a structure tag after #, or a list of them of which any one counts."
+    )
+    piece: PieceFilter | None = Field(
+        default=None,
+        description=(
+            "Stand in a jigsaw piece whose template's id contains this text, e.g. monster_maze/boss. Give this or "
+            "height."
+        ),
+    )
+    height: int | None = Field(
+        default=None,
+        ge=1,
+        le=_MAX_HEIGHT,
+        description=(
+            "Stand in any piece, at least this many blocks above the lowest block of the whole structure: the top of "
+            "a tower."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_place(self) -> StructureReachTaskDef:
+        if (self.piece is None) == (self.height is None):
+            raise ValueError("a structure_reach task names either a piece or a height")
+        return self
+
+    @property
+    def goal(self) -> int:
+        return 1
+
+    def default_key(self) -> str:
+        # Without the height, which is tuning: changing it keeps the task's id and the players' progress.
+        place = "height" if self.piece is None else self.piece
+        return f"structure_reach:{_structures_key(self.structure)}:{place}".replace("#", "tag/")
+
+
 TaskDef = Annotated[
     ItemTaskDef
     | AdvancementTaskDef
@@ -372,12 +543,36 @@ TaskDef = Annotated[
     | SpellTaskDef
     | BossTaskDef
     | FrameTaskDef
-    | DungeonRoomTaskDef,
+    | DungeonRoomTaskDef
+    | RaidWaveTaskDef
+    | StructureKillTaskDef
+    | BlockBreakTaskDef
+    | StructureReachTaskDef,
     Field(discriminator="type"),
 ]
 # Our own tasks: FTB Quests has no task type for them, so each becomes an advancement its advancement task reads.
-OwnTaskDef = LevelTaskDef | DungeonTaskDef | SpellTaskDef | BossTaskDef | FrameTaskDef | DungeonRoomTaskDef
-OWN_TASKS = (LevelTaskDef, DungeonTaskDef, SpellTaskDef, BossTaskDef, FrameTaskDef, DungeonRoomTaskDef)
+OwnTaskDef = (
+    LevelTaskDef
+    | DungeonTaskDef
+    | SpellTaskDef
+    | BossTaskDef
+    | FrameTaskDef
+    | DungeonRoomTaskDef
+    | RaidWaveTaskDef
+)
+OWN_TASKS = (
+    LevelTaskDef,
+    DungeonTaskDef,
+    SpellTaskDef,
+    BossTaskDef,
+    FrameTaskDef,
+    DungeonRoomTaskDef,
+    RaidWaveTaskDef,
+)
+# The tasks our mod counts: each becomes a custom statistic, an entry of the registry realmforge:quest_counter that says
+# what raises it, and FTB Quests' stat task (RLM-716).
+CounterTaskDef = StructureKillTaskDef | BlockBreakTaskDef | StructureReachTaskDef
+COUNTER_TASKS = (StructureKillTaskDef, BlockBreakTaskDef, StructureReachTaskDef)
 # Tasks that send the player somewhere or after something; a quest with one needs its recommended level. A checkmark,
 # a level and a spell are done anywhere.
 ERRAND_TASKS = (
@@ -391,7 +586,25 @@ ERRAND_TASKS = (
     BossTaskDef,
     FrameTaskDef,
     DungeonRoomTaskDef,
+    RaidWaveTaskDef,
+    *COUNTER_TASKS,
 )
+
+
+def quest_stat(quest_id: str, task: CounterTaskDef) -> str:
+    """The name of the custom statistic that counts a task, ``quest_<quest>_<key>``, every character of the key but
+    a-z, 0-9 and _ as _: it keeps its count as long as the task keeps its key."""
+    return f"quest_{quest_id}_{re.sub('[^a-z0-9_]', '_', task.effective_key())}"
+
+
+def quest_stats(quests: Iterable[QuestDef]) -> dict[str, CounterTaskDef]:
+    """The statistics of the quests' counted tasks by name, in the quests' order."""
+    return {
+        quest_stat(quest.id, task): task
+        for quest in quests
+        for task in quest.tasks
+        if isinstance(task, COUNTER_TASKS)
+    }
 
 
 def task_advancement_path(quest_id: str, task: OwnTaskDef) -> str:

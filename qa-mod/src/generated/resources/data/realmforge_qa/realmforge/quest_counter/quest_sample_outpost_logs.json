@@ -1,0 +1,8 @@
+{
+  "statistic": "realmforge_qa:quest_sample_outpost_logs",
+  "event": "block_break",
+  "block": "#minecraft:logs",
+  "structures": [
+    "minecraft:pillager_outpost"
+  ]
+}

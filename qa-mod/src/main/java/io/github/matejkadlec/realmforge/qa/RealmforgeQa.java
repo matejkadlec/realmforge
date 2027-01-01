@@ -14,6 +14,7 @@ import io.github.matejkadlec.realmforge.qa.command.ResourceCommands;
 import io.github.matejkadlec.realmforge.qa.gametest.QaGameTests;
 import io.github.matejkadlec.realmforge.qa.instance.GameTestChunkLoads;
 import io.github.matejkadlec.realmforge.qa.instance.InstanceBench;
+import io.github.matejkadlec.realmforge.qa.quest.QaQuestStats;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -35,6 +36,7 @@ public final class RealmforgeQa {
         TrainingDummy.register(modEventBus);
         QaItems.register(modEventBus);
         QaBosses.register(modEventBus);
+        QaQuestStats.register(modEventBus);
         ResourceCommands.register(modEventBus);
         CombatLog.register();
         CastLog.register();

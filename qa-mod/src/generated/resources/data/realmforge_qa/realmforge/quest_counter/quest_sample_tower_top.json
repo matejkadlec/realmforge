@@ -1,0 +1,8 @@
+{
+  "statistic": "realmforge_qa:quest_sample_tower_top",
+  "event": "reach",
+  "height": 12,
+  "structures": [
+    "minecraft:pillager_outpost"
+  ]
+}

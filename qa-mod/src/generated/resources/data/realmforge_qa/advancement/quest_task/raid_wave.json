@@ -1,0 +1,17 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "realmforge:raid_wave_defeated",
+      "conditions": {
+        "wave": {
+          "min": 2
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

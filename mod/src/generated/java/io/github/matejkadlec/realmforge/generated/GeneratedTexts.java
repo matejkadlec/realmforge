@@ -758,6 +758,9 @@ public final class GeneratedTexts {
     /** {@code quest.realmforge.task_level} from {@code content/texts/quest.yaml}: "Reach level %1$s" */
     public static final String QUEST_TASK_LEVEL = "quest.realmforge.task_level";
 
+    /** {@code quest.realmforge.task_raid_wave} from {@code content/texts/quest.yaml}: "Defeat raid wave %1$s" */
+    public static final String QUEST_TASK_RAID_WAVE = "quest.realmforge.task_raid_wave";
+
     /** {@code quest.realmforge.task_spell} from {@code content/texts/quest.yaml}: "Cast %1$s" */
     public static final String QUEST_TASK_SPELL = "quest.realmforge.task_spell";
 
@@ -817,6 +820,9 @@ public final class GeneratedTexts {
 
     /** {@code spell.tooltip.realmforge.rank} from {@code content/texts/spell.tooltip.yaml}: "Rank %1$s of %2$s" */
     public static final String SPELL_TOOLTIP_RANK = "spell.tooltip.realmforge.rank";
+
+    /** {@code stat.realmforge.bad_omens_received} from {@code content/texts/stat.yaml}: "Bad Omens Received" */
+    public static final String STAT_BAD_OMENS_RECEIVED = "stat.realmforge.bad_omens_received";
 
     /** {@code stat.realmforge.dungeons_completed} from {@code content/texts/stat.yaml}: "Dungeons Completed" */
     public static final String STAT_DUNGEONS_COMPLETED = "stat.realmforge.dungeons_completed";

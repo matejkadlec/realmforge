@@ -95,6 +95,111 @@
       "title": "AdvancementTaskDef",
       "type": "object"
     },
+    "BlockBreakTaskDef": {
+      "additionalProperties": false,
+      "description": "Break blocks in Survival or Adventure mode, anywhere or inside a structure.",
+      "properties": {
+        "block": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The block, e.g. minecraft:spawner. Give this or block_tag.",
+          "title": "Block"
+        },
+        "block_tag": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A block tag, without its #, e.g. minecraft:logs.",
+          "title": "Block Tag"
+        },
+        "count": {
+          "default": 1,
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+              "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "items": {
+                "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+                "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only blocks inside a piece of this structure: one, a structure tag after #, or a list of them of which any one counts. Anywhere without it.",
+          "title": "Structure"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "block_break",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "BlockBreakTaskDef",
+      "type": "object"
+    },
     "BossTaskDef": {
       "additionalProperties": false,
       "description": "Defeat a boss: damage it, or stand in its arena when it dies (``realmforge:boss_defeated``). A boss defeated\nbefore the quest opened counts, as for every advancement.",
@@ -782,6 +887,57 @@
       "title": "PositionDef",
       "type": "object"
     },
+    "RaidWaveTaskDef": {
+      "additionalProperties": false,
+      "description": "Defeat a wave of a raid, or a later one: be one of its heroes of the village (who killed a raider) or stand near\nits center when the wave's last raider falls (``realmforge:raid_wave_defeated``, RLM-717). A wave defeated before the\nquest opened counts, as for every advancement.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "raid_wave",
+          "title": "Type",
+          "type": "string"
+        },
+        "wave": {
+          "description": "The wave, from 1; a later one counts too. A raid has 3 waves on Easy, 5 on Normal and 7 on Hard, and one more for a Raid Omen above level 1.",
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Wave",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "wave"
+      ],
+      "title": "RaidWaveTaskDef",
+      "type": "object"
+    },
     "SpellTaskDef": {
       "additionalProperties": false,
       "description": "Cast a spell, or any spell: an instant spell when it is cast, a cast time or a channel when it completes\n(``realmforge:spell_cast``). A cast before the quest opened counts, as for every advancement.",
@@ -895,6 +1051,232 @@
         "value"
       ],
       "title": "StatTaskDef",
+      "type": "object"
+    },
+    "StructureKillTaskDef": {
+      "additionalProperties": false,
+      "description": "Kill mobs inside a structure: the victim or its killer stands in one of its pieces.",
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "const": "monster",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "monster: every mob of the game's monster category.",
+          "title": "Category"
+        },
+        "count": {
+          "default": 1,
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "entity": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entity type, e.g. minecraft:zombie. Give this, entity_tag or category.",
+          "title": "Entity"
+        },
+        "entity_tag": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An entity type tag, without its #, e.g. minecraft:undead.",
+          "title": "Entity Tag"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "piece": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_./:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only inside the jigsaw pieces whose template's id contains this text, e.g. illager_hideout_heart: the structure's important room.",
+          "title": "Piece"
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+              "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "items": {
+                "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+                "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          ],
+          "description": "The structure, a structure tag after #, or a list of them of which any one counts.",
+          "title": "Structure"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "structure_kill",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "structure"
+      ],
+      "title": "StructureKillTaskDef",
+      "type": "object"
+    },
+    "StructureReachTaskDef": {
+      "additionalProperties": false,
+      "description": "Reach a place inside a structure: one of its jigsaw pieces, or a height above its bottom (checked once a\nsecond).",
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "maximum": 4064,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stand in any piece, at least this many blocks above the lowest block of the whole structure: the top of a tower.",
+          "title": "Height"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "piece": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_./:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stand in a jigsaw piece whose template's id contains this text, e.g. monster_maze/boss. Give this or height.",
+          "title": "Piece"
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+              "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "items": {
+                "description": "A structure, e.g. minecraft:ancient_city, or a structure tag after #, e.g. #minecraft:village. Our own names for places are the tags of content/structures/, e.g. #realmforge:ancient_city. Validated against the ID universe.",
+                "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          ],
+          "description": "The structure, a structure tag after #, or a list of them of which any one counts.",
+          "title": "Structure"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces FTB Quests' own title for the task (e.g. 'Kill 10 Zombie')."
+        },
+        "type": {
+          "const": "structure_reach",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "structure"
+      ],
+      "title": "StructureReachTaskDef",
       "type": "object"
     },
     "StructureTaskDef": {
@@ -1228,6 +1610,7 @@
         "discriminator": {
           "mapping": {
             "advancement": "#/$defs/AdvancementTaskDef",
+            "block_break": "#/$defs/BlockBreakTaskDef",
             "boss": "#/$defs/BossTaskDef",
             "checkmark": "#/$defs/CheckmarkTaskDef",
             "dimension": "#/$defs/DimensionTaskDef",
@@ -1237,9 +1620,12 @@
             "item": "#/$defs/ItemTaskDef",
             "kill": "#/$defs/KillTaskDef",
             "level": "#/$defs/LevelTaskDef",
+            "raid_wave": "#/$defs/RaidWaveTaskDef",
             "spell": "#/$defs/SpellTaskDef",
             "stat": "#/$defs/StatTaskDef",
-            "structure": "#/$defs/StructureTaskDef"
+            "structure": "#/$defs/StructureTaskDef",
+            "structure_kill": "#/$defs/StructureKillTaskDef",
+            "structure_reach": "#/$defs/StructureReachTaskDef"
           },
           "propertyName": "type"
         },
@@ -1282,6 +1668,18 @@
           },
           {
             "$ref": "#/$defs/DungeonRoomTaskDef"
+          },
+          {
+            "$ref": "#/$defs/RaidWaveTaskDef"
+          },
+          {
+            "$ref": "#/$defs/StructureKillTaskDef"
+          },
+          {
+            "$ref": "#/$defs/BlockBreakTaskDef"
+          },
+          {
+            "$ref": "#/$defs/StructureReachTaskDef"
           }
         ]
       },
