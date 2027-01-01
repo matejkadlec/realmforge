@@ -189,8 +189,9 @@ public final class LungeGameTests {
         int stun = 10;
         Lunge lunge = new Lunge(helper, idleBrawler(helper, START), GeneratedSpells.TEST_LUNGE_RUSH);
         lunge.castAt(SpellAim.at(helper.absoluteVec(AIM)));
+        // Not "on tick 5": a test's callbacks run in no fixed order within a tick, so this one may see 4 and then 6.
         helper.onEachTick(() -> {
-            if (lunge.ticks == 5 && !lunge.caster.hasEffect(GeneratedEffects.STUNNED)) {
+            if (lunge.ticks >= 5 && lunge.caster.isLunging() && !lunge.caster.hasEffect(GeneratedEffects.STUNNED)) {
                 lunge.caster.addEffect(new MobEffectInstance(GeneratedEffects.STUNNED, stun));
             }
         });
