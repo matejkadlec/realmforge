@@ -9,6 +9,7 @@
     6,
     18
   ],
+  "world_tier": "frontier",
   "flavour": "realm.realmforge.stone.flavour",
   "icon": "realmforge:vaultstone",
   "signet": "realmforge:undervault_signet",

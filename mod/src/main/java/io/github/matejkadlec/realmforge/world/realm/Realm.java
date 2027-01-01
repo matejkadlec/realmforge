@@ -28,6 +28,8 @@ import net.minecraft.world.level.Level;
  * @param description the realm in running text, lowercase and without an article ("stone realm"); empty for Overworld
  * @param lockedHint how to unlock it, the subtitle of a refusal; empty for Overworld
  * @param levels the realm's level band, which the arrival title shows; empty for Overworld
+ * @param worldTier the world tier a first visit raises a player to, by its name in the data ({@code frontier}), which
+ *     {@code compat/apotheosis} reads (RLM-1011); empty when a visit raises none, as Overworld's
  * @param flavour a flavour line; empty for Overworld
  * @param icon the item its unlock advancement shows
  * @param signet the item that opens the realm portal onto the realm, an id in the static item registry
@@ -38,9 +40,9 @@ import net.minecraft.world.level.Level;
  * @param arrival where a trip may build a portal in the dimension
  */
 public record Realm(ResourceKey<Level> dimension, String name, String inSentence, String subtitle, String description,
-        String lockedHint, Optional<Levels> levels, String flavour, Optional<Identifier> icon,
-        Optional<Identifier> signet, int colour, Optional<Identifier> particle, float soundPitch, Portal portal,
-        Arrival arrival) {
+        String lockedHint, Optional<Levels> levels, Optional<String> worldTier, String flavour,
+        Optional<Identifier> icon, Optional<Identifier> signet, int colour, Optional<Identifier> particle,
+        float soundPitch, Portal portal, Arrival arrival) {
     public static final Codec<Realm> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Realm::dimension),
                     Codec.STRING.fieldOf("name").forGetter(Realm::name),
@@ -49,6 +51,7 @@ public record Realm(ResourceKey<Level> dimension, String name, String inSentence
                     Codec.STRING.optionalFieldOf("description", "").forGetter(Realm::description),
                     Codec.STRING.optionalFieldOf("locked_hint", "").forGetter(Realm::lockedHint),
                     Levels.CODEC.optionalFieldOf("levels").forGetter(Realm::levels),
+                    Codec.STRING.optionalFieldOf("world_tier").forGetter(Realm::worldTier),
                     Codec.STRING.optionalFieldOf("flavour", "").forGetter(Realm::flavour),
                     Identifier.CODEC.optionalFieldOf("icon").forGetter(Realm::icon),
                     Identifier.CODEC.optionalFieldOf("signet").forGetter(Realm::signet),

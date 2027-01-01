@@ -245,6 +245,25 @@
       ],
       "default": null,
       "description": "Its element, shown with the name where a player first meets it: Stone Realm (RLM-139). Every realm has one; Overworld none."
+    },
+    "world_tier": {
+      "anyOf": [
+        {
+          "enum": [
+            "frontier",
+            "ascent",
+            "summit",
+            "pinnacle"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The world tier (Apotheosis's) a player's first visit raises them to, never down (RLM-1011): frontier, ascent, summit or pinnacle; haven is every player's from their first join. Without it a visit changes no tier. Overworld has none.",
+      "title": "World Tier"
     }
   },
   "required": [

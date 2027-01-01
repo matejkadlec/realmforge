@@ -44,6 +44,7 @@ public final class QaGameTests {
             ApotheosisGameTests.class,
             ApotheosisGemGameTests.class,
             ApotheosisLootGameTests.class,
+            ApotheosisTierGameTests.class,
             ApothicAttributesGameTests.class,
             AreaMiningGameTests.class,
             ArenaFlightGameTests.class,

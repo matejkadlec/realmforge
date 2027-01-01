@@ -1,7 +1,6 @@
 # yaml-language-server: $schema=../../tools/schemas/quests.schema.json
 # The guide (RLM-768): the world tier (docs/design/apotheosis.md, "World tiers"). The gem is Uncommon, which for
 # Apotheosis's gems is the green purity, chipped; Splendor fits every class: luck on any armor, XP on any weapon.
-# The game raises the tier with RLM-1011, which must land before the first published version.
 id: guide_loot
 chapter: chapter_1
 page: guide

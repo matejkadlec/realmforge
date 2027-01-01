@@ -65,6 +65,7 @@ public final class ContentRealmGameTests {
                     expected.id() + " frame look");
             helper.assertValueEqual(realm.signet().map(Identifier::toString).orElse(""), expected.signet(),
                     expected.id() + " signet");
+            helper.assertValueEqual(realm.worldTier().orElse(""), expected.worldTier(), expected.id() + " world tier");
             if (dimension.equals(Level.OVERWORLD)) {
                 helper.assertTrue(expected.unlockAdvancement().isEmpty(), "Overworld needs no unlock");
                 helper.assertTrue(Realms.overworld(helper.getLevel().registryAccess()).isPresent()

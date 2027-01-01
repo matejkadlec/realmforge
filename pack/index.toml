@@ -1,6 +1,10 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/apotheosis/apotheosis.cfg"
+hash = "f659d6074d04178f6da131d256f14a7441d504ad0ec828d8942657b042aa89bd"
+
+[[files]]
 file = "config/apotheosis/apothic_attributes.cfg"
 hash = "e6d1a1399f1fd62250aafb16cfd78812e1a18028ce700f0a54bf2d02ca6a76ed"
 

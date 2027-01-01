@@ -170,6 +170,14 @@ class RealmDef(StrictModel):
             "Overworld none."
         ),
     )
+    world_tier: Literal["frontier", "ascent", "summit", "pinnacle"] | None = Field(
+        default=None,
+        description=(
+            "The world tier (Apotheosis's) a player's first visit raises them to, never down (RLM-1011): frontier, "
+            "ascent, summit or pinnacle; haven is every player's from their first join. Without it a visit changes no "
+            "tier. Overworld has none."
+        ),
+    )
     flavour: LocalizedText | None = Field(
         default=None,
         description=(
@@ -246,6 +254,8 @@ class RealmDef(StrictModel):
         }
         if self.is_overworld:
             present = [name for name, value in realm_only.items() if value is not None]
+            if self.world_tier is not None:
+                present.append("world_tier")
             if present:
                 raise ValueError(f"Overworld is always open and no realm, so it has no {', '.join(present)}")
         else:

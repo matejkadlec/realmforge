@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.qa.gametest;
 
+import dev.shadowsoffire.apotheosis.AdventureConfig;
 import dev.shadowsoffire.apotheosis.Apoth;
 import dev.shadowsoffire.apotheosis.affix.Affix;
 import dev.shadowsoffire.apotheosis.affix.AffixHelper;
@@ -34,6 +35,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -214,6 +216,16 @@ final class ApotheosisLoot {
             }
         }
         helper.succeed();
+    }
+
+    /** The player's world tier by its name in the data. */
+    static String tier(Player player) {
+        return WorldTier.getTier(player).getSerializedName();
+    }
+
+    /** Whether Apotheosis lets a player change their tier in its World Tier screen. */
+    static boolean manualTierChanges() {
+        return AdventureConfig.enableManualWorldTierChanges;
     }
 
     /** RLM-232: the world tiers no longer cap Apothic Enchanting's max Eterna; their other player augments stay. */

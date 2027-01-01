@@ -532,7 +532,9 @@ Rules:
   `description` in running text (lowercase, without an article: `stone realm`, which the refusal at the sealstone reads
   as "a portal to the stone realm"), the `locked_hint` a refused player reads (one sentence naming the unlock quest), its
   `levels: [lowest, highest]` (the band the arrival title shows; the lowest is its dimension rules' `entry_level`, the
-  highest at most their `max_level`), a `flavour` line and the `icon` item of its unlock. The unlock is the advancement `realmforge:realm/<id>` (criterion
+  highest at most their `max_level`), optionally the `world_tier` a visit raises the player to, never down (Apotheosis's
+  `frontier`, `ascent`, `summit` or `pinnacle`, RLM-1011), a `flavour` line and the
+  `icon` item of its unlock. The unlock is the advancement `realmforge:realm/<id>` (criterion
   `minecraft:impossible`: only the realm's quest or a command grants it), which the dimension's rules in `dimensions/`
   must name in their `access`, followed by the realm's entry level (above). The realm's dimension type must link by
   a `coordinate_scale` above 1 and have a

@@ -51,6 +51,9 @@ meets Pinnacle mobs.
 
 ### Rules
 
+In the game since RLM-1011 ([architecture 13](../architecture.md#13-items-gear-and-loot)): a realm names the tier it
+unlocks as `world_tier` in `content/realms/`, so far Undervault (Frontier); each later realm brings its own.
+
 - **The tier rises on the first visit** to the realm that unlocks it. Our mod sets it (`WorldTier.setTier`), so
   Apotheosis's own unlock advancements (five slots of rarer gear, plus the Wither and the Ender Dragon) play no
   part; without the End, Pinnacle could not be reached through them anyway.

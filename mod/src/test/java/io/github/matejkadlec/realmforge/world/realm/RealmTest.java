@@ -24,13 +24,14 @@ class RealmTest {
     private static final Realm STONE = new Realm(ResourceKey.create(Registries.DIMENSION, Realmforge.id("stone")),
             "realm.realmforge.stone.name", "realm.realmforge.stone.in_sentence", "realm.realmforge.stone.subtitle",
             "realm.realmforge.stone.description", "realm.realmforge.stone.locked_hint",
-            Optional.of(new Realm.Levels(6, 18)),
+            Optional.of(new Realm.Levels(6, 18)), Optional.of("frontier"),
             "realm.realmforge.stone.flavour", Optional.of(Realmforge.id("vaultstone")),
             Optional.of(Realmforge.id("undervault_signet")), 0xFF7A8FB0, Optional.of(Identifier.withDefaultNamespace("ash")),
             0.8F, new Realm.Portal(PortalAnimation.STREAM, true, FrameLook.STONE),
             new Realm.Arrival(46, 90, Realmforge.id("vaultstone"), 3));
     private static final Realm OVERWORLD = new Realm(Level.OVERWORLD, "realm.realmforge.overworld.name",
-            "realm.realmforge.overworld.in_sentence", "", "", "", Optional.empty(), "", Optional.empty(), Optional.empty(), 0xFF5DBB63, Optional.empty(), 1.0F,
+            "realm.realmforge.overworld.in_sentence", "", "", "", Optional.empty(), Optional.empty(), "",
+            Optional.empty(), Optional.empty(), 0xFF5DBB63, Optional.empty(), 1.0F,
             Realm.Portal.DEFAULT, new Realm.Arrival(63, 310, Identifier.withDefaultNamespace("stone_bricks"), 3));
 
     @Test
