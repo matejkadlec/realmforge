@@ -76,8 +76,13 @@ public final class QaRooms {
         OPEN
     }
 
-    /** The room a server shows, and how. */
-    public record Shown(QaRoom room, Mode mode) {
+    /**
+     * The room a server shows, and how.
+     *
+     * @param rebuilt whether {@code room} is not the one that was placed: after a restart it is read from its file, which
+     *                was built anew since. Its markers and its size say nothing about what stands there then.
+     */
+    public record Shown(QaRoom room, Mode mode, boolean rebuilt) {
     }
 
     /** Where a player was before they looked at rooms. */
@@ -110,7 +115,7 @@ public final class QaRooms {
         // Nobody steps out of a doorway into the void.
         room.doors().forEach(door -> door.cells().forEach(pos ->
                 level.setBlock(ORIGIN.offset(pos).relative(door.side()), Blocks.BARRIER.defaultBlockState(), QUIET)));
-        level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode)));
+        level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode, false)));
     }
 
     /** Places a room's template as it is, its markers and jigsaws included. */
@@ -176,7 +181,8 @@ public final class QaRooms {
     /**
      * Saves the shown room as it stands to {@code <world>/generated/realmforge_qa/structure/room/<name>.nbt}, where
      * {@code rf rooms adopt} takes it from. A room shown with stand-ins gets its markers and its jigsaw back for the
-     * save, each in the cell the script gave it.
+     * save, each in the cell the script gave it; so a room whose file was built anew since ({@link Shown#rebuilt}) must
+     * not be saved.
      */
     public static boolean save(ServerLevel level, Shown shown) {
         QaRoom room = shown.room();

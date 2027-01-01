@@ -5,10 +5,13 @@ Two things live here: the rooms we design, and the import rules of the third-par
 ## Designed rooms
 
 `<dungeon>/<room>.py` builds a room of one of our own dungeons with the room kit, and `uv run rf rooms build` writes
-`<room>.nbt` (the template) and `<room>.json` (its cameras and its spawners' first waves) beside it: never edit those
-two by hand ([tools/README](../../tools/README.md#the-room-kit),
+`<room>.nbt` (the template) and `<room>.json` (what the template cannot say: its cameras, the cut of the view from above,
+where players are not meant to walk, its spawners' first waves) beside it: never edit those two by hand, but for one
+entry of a retired room's `.json`, below ([tools/README](../../tools/README.md#the-room-kit),
 [ADR 0082](../../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md)). A script marked `RETIRED` no
-longer builds its room: Matěj changed it in the game, and the `.nbt` counts. A script that calls `room.content(...)`
+longer builds its room: Matěj changed it in the game, and the `.nbt` counts. Where players are not meant to walk in it is
+then edited by hand, in `out_of_reach` of its `.json`
+([its shape](../../tools/README.md#the-room-kit)). A script that calls `room.content(...)`
 puts its room into the game: the build then writes it and its sidecar into `content/rooms/<dungeon>/` too (RLM-825).
 Sixteen rooms of Prisoner's Kingdom and four of the catacombs are there, in no dungeon's pool yet.
 

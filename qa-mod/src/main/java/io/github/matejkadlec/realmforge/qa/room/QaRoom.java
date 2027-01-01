@@ -4,13 +4,17 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,9 +50,10 @@ import net.minecraft.world.phys.Vec3;
  * @param doors    its doorways, in the order of their cells
  * @param views    the cameras the room's script names
  * @param cut      the height from which on the view from above leaves the room out, when the script names one
+ * @param digest   the SHA-256 of its template's file, which tells whether the file was built anew since
  */
 public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<BlockPos, BlockState> blocks,
-        List<Door> doors, List<View> views, OptionalInt cut) {
+        List<Door> doors, List<View> views, OptionalInt cut, String digest) {
     /** The repository's {@code art/rooms}, which {@code qa-mod/build.gradle} hands to every dev run. */
     public static final String FOLDER_PROPERTY = "realmforge_qa.rooms";
     /** A standing player's eyes above their feet. */
@@ -114,10 +119,16 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
         return file.substring(0, file.length() - ".nbt".length());
     }
 
+    /** What a room's template cannot say, its cameras and its cut among it: the {@code .json} beside it. */
+    public static Path viewsOf(Path file) {
+        return file.resolveSibling(nameOf(file) + ".json");
+    }
+
     /** Reads a room; an unreadable file is an error, as the pipeline wrote it. */
     public static QaRoom read(Path file) {
         try {
-            CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            byte[] bytes = Files.readAllBytes(file);
+            CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtAccounter.unlimitedHeap());
             StructureTemplate template = new StructureTemplate();
             template.load(BuiltInRegistries.BLOCK, tag);
             // The kit writes one palette, no variants.
@@ -138,7 +149,7 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
             doors.sort(Comparator.comparing(Door::pos));
             List<View> views = new ArrayList<>();
             OptionalInt cut = OptionalInt.empty();
-            Path json = file.resolveSibling(nameOf(file) + ".json");
+            Path json = viewsOf(file);
             if (Files.isRegularFile(json)) {
                 JsonObject data = JsonParser.parseString(Files.readString(json)).getAsJsonObject();
                 for (JsonElement element : data.getAsJsonArray("cameras")) {
@@ -150,9 +161,17 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
                     cut = OptionalInt.of(data.get("cut").getAsInt());
                 }
             }
-            return new QaRoom(nameOf(file), template.getSize(), template, blocks, doors, views, cut);
+            return new QaRoom(nameOf(file), template.getSize(), template, blocks, doors, views, cut, sha256(bytes));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("every Java has SHA-256", e);
         }
     }
 

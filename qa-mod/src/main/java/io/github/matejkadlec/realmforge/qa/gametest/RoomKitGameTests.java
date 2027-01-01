@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.qa.room.QaRoom;
@@ -20,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -31,8 +34,10 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -47,6 +52,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
@@ -59,6 +66,8 @@ import net.minecraft.world.phys.Vec3;
 public final class RoomKitGameTests {
     /** Where the rooms are placed, one after another: beside the ones {@code /qa room} shows. */
     private static final BlockPos ORIGIN = QaRooms.ORIGIN.west(256);
+    /** What joins its neighbours beside data markers ({@code generate/gametest.py}). */
+    private static final String BESIDE_MARKERS = "kit/beside_markers";
     /** Mistakes one failure names. */
     private static final int SHOWN = 5;
 
@@ -85,7 +94,7 @@ public final class RoomKitGameTests {
 
     /**
      * Every state of every room is the one the game gives the block among its neighbours: a stair's corner, a wall's
-     * arms and post, a lantern that hangs from something. And the game knows every property the kit wrote.
+     * arms and post, a lantern that hangs from something. The markers and the jigsaws are gone by then, as in a run. And the game knows every property the kit wrote.
      */
     @QaGameTest(timeoutTicks = 400)
     public static void kitStatesMatchTheGame(GameTestHelper helper) {
@@ -97,12 +106,13 @@ public final class RoomKitGameTests {
             unknownProperties(file).forEach(state -> wrong.add(name + ": the game reads " + state));
             QaRoom room = QaRoom.read(file);
             QaRooms.place(level, room, ORIGIN);
+            takePlaceholders(level, room.size());
             for (Map.Entry<BlockPos, BlockState> cell : room.blocks().entrySet()) {
-                BlockPos pos = ORIGIN.offset(cell.getKey());
-                BlockState placed = level.getBlockState(pos);
-                if (placed.is(Blocks.JIGSAW) || placed.is(Blocks.STRUCTURE_BLOCK)) {
+                if (isPlaceholder(cell.getValue())) {
                     continue;
                 }
+                BlockPos pos = ORIGIN.offset(cell.getKey());
+                BlockState placed = level.getBlockState(pos);
                 BlockState joined = Block.updateFromNeighbourShapes(placed, level, pos);
                 if (placed != cell.getValue() || joined != placed) {
                     wrong.add(name + " at " + cell.getKey().toShortString() + ": the kit wrote " + cell.getValue()
@@ -114,6 +124,45 @@ public final class RoomKitGameTests {
         helper.assertTrue(wrong.isEmpty(), wrong.size() + " wrong state(s): "
                 + String.join("; ", wrong.subList(0, Math.min(SHOWN, wrong.size()))));
         helper.succeed();
+    }
+
+    /** Nothing of the kit reaches into a data marker's cell, which a run leaves empty: no room has a wall there yet. */
+    @QaGameTest
+    public static void nothingJoinsAMarker(GameTestHelper helper) {
+        ServerLevel level = QaRooms.level(helper.getLevel()).orElseThrow();
+        StructureTemplate template = level.getStructureManager()
+                .get(Identifier.fromNamespaceAndPath(RealmforgeQa.MOD_ID, BESIDE_MARKERS)).orElseThrow();
+        QaRooms.clear(level, ORIGIN);
+        template.placeInWorld(level, ORIGIN, ORIGIN, new StructurePlaceSettings().setKnownShape(true),
+                level.getRandom(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        helper.assertValueEqual(takePlaceholders(level, template.getSize()), 2, "markers in the room");
+        List<String> wrong = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(ORIGIN, ORIGIN.offset(template.getSize()).offset(-1, -1, -1))) {
+            BlockState placed = level.getBlockState(pos);
+            BlockState joined = Block.updateFromNeighbourShapes(placed, level, pos);
+            if (joined != placed) {
+                wrong.add("the kit wrote " + placed + ", the game makes it " + joined);
+            }
+        }
+        QaRooms.clear(level, ORIGIN);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static boolean isPlaceholder(BlockState state) {
+        return state.is(Blocks.JIGSAW) || state.is(Blocks.STRUCTURE_BLOCK);
+    }
+
+    /** Empties the markers' and the jigsaws' cells of the room at {@link #ORIGIN}; how many there were. */
+    private static int takePlaceholders(ServerLevel level, Vec3i size) {
+        int taken = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(ORIGIN, ORIGIN.offset(size).offset(-1, -1, -1))) {
+            if (isPlaceholder(level.getBlockState(pos))) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                taken++;
+            }
+        }
+        return taken;
     }
 
     /** What the game reads for each palette entry whose name or properties it does not know. */
@@ -200,7 +249,8 @@ public final class RoomKitGameTests {
     /**
      * A room shown for a look and saved keeps its markers and its doorway, and what was changed; shown for a look, it
      * holds none of them. A decoration is saved too when nobody stands in the room, as after a restart, and a room
-     * shown in its place does not get it: the level loads its entities later than its blocks.
+     * shown in its place does not get it: the level loads its entities later than its blocks. A room whose file was
+     * built anew since is not saved (RLM-785): the new file's markers may lie elsewhere.
      */
     @QaGameTest(timeoutTicks = 1200)
     public static void aShownRoomIsSavedWithItsMarkers(GameTestHelper helper) {
@@ -232,6 +282,8 @@ public final class RoomKitGameTests {
                 kept.get(pos) == (pos.equals(changed) ? Blocks.GOLD_BLOCK.defaultBlockState() : state),
                 "saved " + kept.get(pos) + " at " + pos.toShortString() + ", not " + state));
         helper.assertValueEqual(entities(saved), 1, "decorations saved from inside");
+        helper.assertTrue(!shown.rebuilt(), "the room's own file counts as built anew");
+        refusesARebuiltRoom(helper, level, (CompoundTag) data, saved);
         // The chunk itself, too: right after it loaded, its entities are not there yet either.
         ChunkPos chunk = ChunkPos.containing(QaRooms.ORIGIN.offset(8, 3, 12));
         Runnable unloaded = () -> helper.assertTrue(level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null
@@ -250,6 +302,44 @@ public final class RoomKitGameTests {
                     QaRooms.clear(level, QaRooms.ORIGIN);
                 })
                 .thenSucceed();
+    }
+
+    /** {@code /qa room save} after a restart, with the room's file as it was and with another one in its place. */
+    private static void refusesARebuiltRoom(GameTestHelper helper, ServerLevel level, CompoundTag data, Path saved) {
+        CommandSourceStack source = level.getServer().createCommandSourceStack()
+                .withPermission(PermissionSet.ALL_PERMISSIONS).withSuppressedOutput();
+        CommandDispatcher<CommandSourceStack> commands = level.getServer().getCommands().getDispatcher();
+        CompoundTag other = data.copy();
+        other.putString("digest", "of another file");
+        CompoundTag old = data.copy();
+        old.remove("digest");
+        try {
+            Files.delete(saved);
+            restart(level, other);
+            try {
+                commands.execute("qa room save", source);
+                helper.fail("a room whose file was built anew is saved");
+            } catch (CommandSyntaxException refused) {
+                helper.assertTrue(refused.getMessage().contains("built anew"), refused.getMessage());
+            }
+            helper.assertTrue(!Files.exists(saved), "the refused save wrote a file");
+            restart(level, old);
+            commands.execute("qa room save", source);
+            helper.assertTrue(Files.exists(saved), "a room shown before the digests is not saved");
+            Files.delete(saved);
+            restart(level, data);
+            commands.execute("qa room save", source);
+            helper.assertTrue(Files.exists(saved), "a room with its own file is not saved");
+        } catch (CommandSyntaxException e) {
+            helper.fail("/qa room save: " + e.getMessage());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** What a restart leaves of the shown room: its saved data, without the room that was placed. */
+    private static void restart(ServerLevel level, CompoundTag data) {
+        level.getDataStorage().set(ShownRoom.TYPE, ShownRoom.CODEC.parse(NbtOps.INSTANCE, data).getOrThrow());
     }
 
     /** How many entities a saved room holds. */

@@ -19,7 +19,7 @@ uv run rf art gallery DIR     # review gallery for DIR/<subject>/<candidate>.png
 uv run rf rooms import SRC... --to DIR [--rules FILE]  # .nbt/.schem/.litematic -> rooms with draft sidecars
 uv run rf rooms gallery [DIR]  # render the rooms below DIR (default content/rooms) -> .cache/rooms/gallery/
 uv run rf rooms review DIR     # merge decisions pasted from the gallery (stdin or --from) into DIR/review.yaml
-uv run rf rooms build [ROOM...] [--check]  # art/rooms/<realm>/<room>.py -> its .nbt and cameras, checked (the room kit)
+uv run rf rooms build [ROOM...] [--check]  # art/rooms/<realm>/<room>.py -> its .nbt and .json, checked (the room kit)
 uv run rf rooms adopt ROOM --from-world WORLD  # a room changed in the game replaces what its script builds
 uv run rf set-pieces report [MASK...] [--game]  # spots of the jig's masks in every room (the design's mask report)
 uv run rf set-pieces import FILE --id ID        # a workshop jig save -> content/set_pieces/ID (or --from-world WORLD)
@@ -322,7 +322,7 @@ the gallery.
 The rooms that tell a dungeon's story are designed by agents as code
 ([ADR 0082](../docs/decisions/0082-agents-design-and-build-the-rooms-of-our-dungeons.md), RLM-781):
 `art/rooms/<dungeon>/<room>.py` has a function `build()` that returns a `Room` of the same name. `rf rooms build` runs
-it, checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` (its cameras and its spawners' first waves); without a name it builds
+it, checks the room and writes two files beside it, `<room>.nbt` and `<room>.json` ([below](#a-rooms-json)); without a name it builds
 every room, and with `--check` it writes nothing and fails when a file is out of date, as pytest does. The files are
 written even when a check fails, so an unfinished room can be looked at; the command then exits with 1. A file whose name
 starts with `_` is a part that rooms share, no room (`undervault/_first_forging.py`: four murals); a script gets it with
@@ -354,6 +354,25 @@ walked to from the doorway, unless the script names it with `room.out_of_reach(l
 rules for every room. A doorway is checked at the size its jigsaw's name gives, and nothing may stand in it. A chain
 hangs from a full block, never from a slab or a stair, under which a gap shows; `hanging_chain` and `hanging_lantern` put
 one there. Promises of one room, such as the free circle round a boss, are tests in `tests/test_room_kit.py`.
+
+<a id="a-rooms-json"></a>**A room's `.json`** holds what its template cannot say. The build writes it from the script:
+
+| Key | What | From |
+| --- | --- | --- |
+| `cameras` | the views the screenshots take beside the usual ones | `room.camera` |
+| `cut` | the height from which on the view from above leaves the room out, when the script names one | `room.cut` |
+| `out_of_reach` | the boxes players see but are not meant to walk to, when there are any | `room.out_of_reach` |
+| `spawners` | each spawner's place, mob and first wave, when there are any | the kit |
+
+Nobody edits it by hand while the script builds the room. Once the script is `RETIRED` it no longer says where players are
+not meant to walk, so `out_of_reach` is then edited in the `.json`: a box by its two corners, both included, and the
+reason.
+
+```json
+"out_of_reach": [
+  {"from": [14, 10, 1], "to": [30, 23, 4], "why": "his brows, his beard and the frame of the gate"}
+]
+```
 
 **Spawners, chests and barrels** (RLM-819, `kit/spawners.py`):
 
@@ -443,7 +462,7 @@ room.content(pools=["realmforge:catacombs"], tags=["combat", "straight"], max_pe
 - **Taking a room out or renaming its script:** delete its two files in `content/rooms/`. The build names them.
 
 **Looking at a room** is half of the work: the dev client takes screenshots from inside by itself, and with
-`REALMFORGE_QA_ROOM_SHOTS_WATCH` it takes them again after every build
+`REALMFORGE_QA_ROOM_SHOTS_WATCH` it takes them again after every build, also one that only moved a camera
 ([dev setup 3.3](../docs/dev-setup.md#33-in-wsl-quick-checks)). Go shape first, details last, and look for a flat ceiling,
 bare walls, evenly scattered noise, everything at one depth, decorations of the wrong size, and a room that is the same
 in all four directions.
@@ -454,7 +473,8 @@ jigsaw visible, `show <name> open` takes the ceiling off.
 
 **Changing a room by hand:** change it after `/qa room show <name>`, then `/qa room save` writes it to the world, its
 markers back in place. The world keeps the room as you left it, also after a restart: `/qa room enter` goes back into it,
-while `show` builds it anew without your changes. Then
+while `show` builds it anew without your changes. After a restart `save` refuses a room whose `.nbt` in `art/rooms/` was
+built anew (or taken in) since it was shown, as its markers may lie elsewhere now: bring the old file back to save it. Then
 
 ```bash
 uv run rf rooms adopt <name> --from-world run/client/saves/<world>

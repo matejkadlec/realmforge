@@ -6,6 +6,7 @@ chest and openings that line up when placed in a row along x, and a data marker 
 the entrance where players arrive, a mob spawn in the corridor, the exit in the hall), so the builder's markers are
 tested on rooms whose blocks are known. The spawner rooms (``structure/spawner/*.nbt``) are built with the room kit: a
 small lit room round a spawner as ``Room.spawner`` writes it, and the same without the rules for light (RLM-819).
+The marker room (``structure/kit/beside_markers.nbt``) has what joins its neighbours beside data markers (RLM-785).
 The lair (``structure/lair.nbt``) ends a run at its boss: a ``boss`` and an ``altar`` marker (RLM-741).
 """
 
@@ -228,6 +229,21 @@ def spawner_rooms() -> dict[str, Structure]:
     return {"any_light": room, "no_rules": without_light_rules(room)}
 
 
+def marker_room() -> KitRoom:
+    """A closed room of 5 x 2 x 5 blocks with a wall, a fence, bars and a pane round a marker, and a wall under one: a run
+    takes the markers away, so nothing may join them."""
+    room = KitRoom("beside_markers", (7, 4, 7), rock="minecraft:stone_bricks")
+    room.carve(box((1, 1, 1), (5, 2, 5)))
+    room.put((2, 1, 3), "minecraft:stone_brick_wall")
+    room.put((4, 1, 3), "minecraft:oak_fence")
+    room.put((3, 1, 2), "minecraft:iron_bars")
+    room.put((3, 1, 4), "minecraft:glass_pane")
+    room.marker("mob", (3, 1, 3))
+    room.put((1, 1, 1), "minecraft:stone_brick_wall")
+    room.marker("mob", (1, 2, 1))
+    return room
+
+
 def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     structure_dir = paths.qa_generated / "resources" / "data" / QA_MOD_ID / "structure"
     files = {structure_dir / f"{name}.nbt": platform(*size) for name, size in PLATFORMS.items()}
@@ -235,6 +251,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         {structure_dir / "spike" / f"{name}.nbt": room_structure(room) for name, room in SPIKE_ROOMS.items()}
     )
     files[structure_dir / "lair.nbt"] = room_structure(LAIR)
+    files[structure_dir / "kit" / "beside_markers.nbt"] = write_structure(marker_room().structure())
     files.update(
         {
             structure_dir / "spawner" / f"{name}.nbt": write_structure(room)

@@ -240,7 +240,8 @@ class Room:
     def hang(self, picture: Picture, wall: str, at: Pos) -> set[Pos]:
         """Sets a picture into the wall on the ``wall`` side of the room (``north`` for the one a person sees who
         looks north). ``at`` is the wall block of its top left pixel, as that person sees it. An ink cut into the
-        wall leaves air in front of it; one that stands out has its own block under it. Returns the cells."""
+        wall leaves air in front of it; one that stands out fills every cell from there to the wall. Returns the
+        cells."""
         into = DIRECTIONS[wall]
         right = DIRECTIONS[{"north": "east", "east": "south", "south": "west", "west": "north"}[wall]]
         cells = set()
@@ -250,7 +251,7 @@ class Room:
                     continue
                 ink = picture.inks[char]
                 face = (at[0] + right[0] * column, at[1] - row, at[2] + right[1] * column)
-                for depth in range(min(ink.depth, 0), ink.depth + 1):
+                for depth in range(min(ink.depth, 0), max(ink.depth + 1, 0)):
                     pos = (face[0] + into[0] * depth, face[1], face[2] + into[1] * depth)
                     self.put(pos, _AIR if 0 <= depth < ink.depth else ink.material)
                     cells.add(pos)
