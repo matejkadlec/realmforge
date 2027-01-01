@@ -9,7 +9,8 @@ candidates of an image generator, cleaned with ``uv run rf art clean <candidate>
 ==========  ===================================  =====================================================
 Kind        File                                 Becomes
 ==========  ===================================  =====================================================
-``item``    ``art/textures/item/<item>.png``     the item's texture, 16 x 16
+``item``    ``art/textures/item/<item>.png``     the item's texture, 16 x 16; an item with a needle has 32,
+                                                 ``<item>_00.png`` to ``_31.png`` (RLM-319)
 ``spell``   ``art/textures/spell/<spell>.png``   the spell's icon, the GUI sprite ``spell/<id>``: 22 x 22, which
                                                  fills its slot, or 16 x 16 on the slot's ground (RLM-701)
 ``effect``  ``art/textures/effect/<effect>.png`` the status effect's icon: 18 x 18, or 16 x 16 centred on it
@@ -56,6 +57,7 @@ from realmforge_tools.content import Content
 from realmforge_tools.formats.png import PngError, Rgba, decode_rgba, encode_rgba
 from realmforge_tools.problems import Problem
 from realmforge_tools.project import RepoPaths
+from realmforge_tools.schema.item import needle_frames
 from realmforge_tools.yamlio import YamlLoadError, load_yaml_text
 
 APPROVED_DIR = Path("art") / "textures"
@@ -215,7 +217,11 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
         if entry.model.gear is not None and entry.model.gear.look is not None
     }
     known: dict[str, set[str]] = {
-        ITEM: {entry.model.id for entry in content.items},
+        ITEM: {
+            name
+            for entry in content.items
+            for name in (needle_frames(entry.model.id) if entry.model.needle else (entry.model.id,))
+        },
         SPELL: {entry.model.id for entry in content.spells},
         EFFECT: {entry.model.id for entry in content.effects},
         GUI: set(GUI_SPRITES),

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: miners_outpost
+name: {en_us: "a Miners' Outpost"}
+realm: overworld
+group: mines
+structures:
+  - nova_structures:badlands_miner_outpost

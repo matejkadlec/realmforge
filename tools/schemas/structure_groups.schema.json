@@ -1,0 +1,58 @@
+{
+  "$defs": {
+    "LocalizedText": {
+      "additionalProperties": false,
+      "description": "A player-facing text, keyed by locale. Realmforge ships English only, so en_us is the one locale.",
+      "properties": {
+        "en_us": {
+          "description": "English (US). Required.",
+          "minLength": 1,
+          "title": "En Us",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en_us"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A group of places in the Wayfarer's Compass's window, a filter the player picks: Dungeons, Villages, Ruins.",
+  "properties": {
+    "icon": {
+      "description": "The item shown beside the name, e.g. minecraft:bell.",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+      "title": "Icon",
+      "type": "string"
+    },
+    "id": {
+      "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedText",
+      "description": "The group's name in the window, a plural: Dungeons."
+    },
+    "order": {
+      "description": "Its place in the list of groups; no two share one.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Order",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "order",
+    "icon"
+  ],
+  "title": "StructureGroupDef",
+  "type": "object"
+}

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: trident_monument
+name: {en_us: a Trident Monument}
+realm: overworld
+group: sea
+structures:
+  - nova_structures:trident_trial_monument

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: conduit_ruin
+name: {en_us: a Conduit Ruin}
+realm: overworld
+group: sea
+structures:
+  - nova_structures:conduit_ruin

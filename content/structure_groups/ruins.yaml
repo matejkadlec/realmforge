@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# What is left of older places.
+id: ruins
+name: {en_us: Ruins}
+order: 5
+icon: minecraft:mossy_cobblestone

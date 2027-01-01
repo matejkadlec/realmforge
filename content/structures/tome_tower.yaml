@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Apotheosis's towers with a chest of enchanted books.
+id: tome_tower
+name: {en_us: a Tome Tower}
+realm: overworld
+group: towers
+structures:
+  - apotheosis:tower_leaf
+  - apotheosis:tower_main
+  - apotheosis:tower_sand
+  - apotheosis:tower_spruce

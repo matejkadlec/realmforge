@@ -401,6 +401,7 @@ def validate_content(
     problems += _check_recipes(content, universe)
     problems += _check_gear(content, universe)
     problems += _check_item_drops(content, universe)
+    problems += _check_first_containers(content, universe)
     problems += _check_mob_loot(content, universe)
     problems += _check_coins(content)
     problems += _check_merchants(content, universe)
@@ -2721,15 +2722,43 @@ def _check_worldgen_references(content: Content, universe: IdUniverse) -> list[P
 
 def _check_world_structures(content: Content, universe: IdUniverse) -> list[Problem]:
     """Each world structure (RLM-858) lies in a realm that exists and names structures that exist, and a structure is
-    one place only."""
+    one place only. Its group (RLM-319) exists, no two places of a realm share a title, which would be one line twice
+    in the Wayfarer's Compass, and no two groups share their place in its list; a group's icon is an item."""
     problems: list[Problem] = []
     realms = {entry.model.id for entry in content.realms}
+    groups = {entry.model.id for entry in content.structure_groups}
+    orders: dict[int, str] = {}
+    for group in content.structure_groups:
+        if group.model.order in orders:
+            problems.append(
+                Problem(
+                    group.source, "order", f"{orders[group.model.order]} has order {group.model.order} too"
+                )
+            )
+        orders.setdefault(group.model.order, group.source)
+        if not universe.contains(ITEM_REGISTRY, group.model.icon):
+            problems.append(
+                Problem(group.source, "icon", _unknown(group.model.icon, ITEM_REGISTRY, universe))
+            )
+    titles: dict[tuple[str, str], str] = {}
     owners: dict[str, str] = {}
     for entry in content.structures:
         if entry.model.realm not in realms:
             problems.append(
                 Problem(entry.source, "realm", f"unknown realm {entry.model.realm!r} (content/realms/)")
             )
+        if entry.model.group not in groups:
+            problems.append(
+                Problem(
+                    entry.source, "group", f"unknown group {entry.model.group!r} (content/structure_groups/)"
+                )
+            )
+        title = (entry.model.realm, entry.model.title.en_us.casefold())
+        if title in titles:
+            problems.append(
+                Problem(entry.source, "title", f"{titles[title]} is called {entry.model.title.en_us!r} too")
+            )
+        titles.setdefault(title, entry.source)
         for n, structure in enumerate(entry.model.structures):
             unknown = _unknown_structure(structure, universe)
             if unknown is not None:
@@ -3245,6 +3274,31 @@ def _check_netherite_upgrades(content: Content, universe: IdUniverse) -> list[Pr
                     )
                 else:
                     problems += _check_modifier(entry.source, path, modifier, stats, universe)
+    return problems
+
+
+def _check_first_containers(content: Content, universe: IdUniverse) -> list[Problem]:
+    """What an item's ``first_container`` leaves out exists (RLM-319): each start of a loot table's id begins at least
+    one table's, and each structure or structure tag is known."""
+    problems: list[Problem] = []
+    tables = universe.registries.get(LOOT_TABLE_REGISTRY, set())
+    for entry in content.items:
+        first = entry.model.first_container
+        if first is None:
+            continue
+        for n, start in enumerate(first.except_tables):
+            if not any(table.startswith(start) for table in tables):
+                problems.append(
+                    Problem(
+                        entry.source,
+                        f"first_container.except_tables.{n}",
+                        f"no loot table starts with {start!r}",
+                    )
+                )
+        for n, structure in enumerate(first.except_structures):
+            unknown = _unknown_structure(structure, universe)
+            if unknown is not None:
+                problems.append(Problem(entry.source, f"first_container.except_structures.{n}", unknown))
     return problems
 
 

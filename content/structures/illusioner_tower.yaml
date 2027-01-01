@@ -3,5 +3,6 @@
 id: illusioner_tower
 name: {en_us: the Illusioner's Tower}
 realm: overworld
+group: illagers
 structures:
   - illagerinvasion:illusioner_tower

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:swamp_hut",
+    {
+      "id": "nova_structures:mangrove_witch_hut",
+      "required": false
+    }
+  ]
+}

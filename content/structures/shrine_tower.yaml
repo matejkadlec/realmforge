@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: shrine_tower
+name: {en_us: a Shrine Tower}
+realm: overworld
+group: towers
+structures:
+  - nova_structures:shrine_tower

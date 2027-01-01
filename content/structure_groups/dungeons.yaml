@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Places full of monsters, under the ground or above it.
+id: dungeons
+name: {en_us: Dungeons}
+order: 1
+icon: minecraft:iron_bars

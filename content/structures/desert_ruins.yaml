@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: desert_ruins
+name: {en_us: the Desert Ruins}
+realm: overworld
+group: ruins
+structures:
+  - nova_structures:desert_ruins

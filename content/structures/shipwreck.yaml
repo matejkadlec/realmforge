@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: shipwreck
+name: {en_us: a Shipwreck}
+realm: overworld
+group: sea
+structures:
+  - minecraft:shipwreck
+  - minecraft:shipwreck_beached

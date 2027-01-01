@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: bunker
+name: {en_us: a Bunker}
+realm: overworld
+group: dungeons
+structures:
+  - nova_structures:bunker

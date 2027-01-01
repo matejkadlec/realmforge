@@ -398,6 +398,9 @@ public final class GeneratedTexts {
     /** {@code gui.realmforge.xp_progress} from {@code content/texts/gui.yaml}: "%1$s / %2$s XP" */
     public static final String GUI_XP_PROGRESS = "gui.realmforge.xp_progress";
 
+    /** {@code item_use.realmforge.find_places} from {@code content/texts/item_use.yaml}: "Use: Choose a place for the needle to point at" */
+    public static final String ITEM_USE_FIND_PLACES = "item_use.realmforge.find_places";
+
     /** {@code item_use.realmforge.unlearn_stat_points} from {@code content/texts/item_use.yaml}: "Use: Unlearn every stat point you spent, to spend them again" */
     public static final String ITEM_USE_UNLEARN_STAT_POINTS = "item_use.realmforge.unlearn_stat_points";
 

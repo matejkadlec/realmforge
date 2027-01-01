@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Where people live and trade, taverns included.
+id: villages
+name: {en_us: Villages}
+order: 3
+icon: minecraft:bell

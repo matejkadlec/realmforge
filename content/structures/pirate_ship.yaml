@@ -3,5 +3,6 @@
 id: pirate_ship
 name: {en_us: a Pirate Ship}
 realm: overworld
+group: sea
 structures:
   - dungeons_enhanced:pirate_ship

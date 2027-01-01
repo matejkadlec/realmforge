@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Ships, wrecks and what lies under the sea.
+id: sea
+name: {en_us: Ships and Sea}
+order: 8
+icon: minecraft:oak_boat

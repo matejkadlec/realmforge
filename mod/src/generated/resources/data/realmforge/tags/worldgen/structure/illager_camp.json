@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "dungeons_enhanced:pillager_camp",
+      "required": false
+    },
+    {
+      "id": "nova_structures:illager_camp",
+      "required": false
+    }
+  ]
+}

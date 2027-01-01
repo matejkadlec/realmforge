@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: mushroom_house
+name: {en_us: a Mushroom House}
+realm: overworld
+group: houses
+structures:
+  - dungeons_enhanced:mushroom_house

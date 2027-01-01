@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, NamedTuple, get_args
+from typing import Annotated, Any, Literal, NamedTuple, get_args
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from realmforge_tools.project import MOD_ID
 from realmforge_tools.schema.character import CharacterModifierDef, FiniteNumber
@@ -22,9 +22,24 @@ from realmforge_tools.schema.spell_school import HexColor
 # What right-clicking an item can do (architecture 13). Each use is game code in the feature it belongs to, which finds
 # its items through the item tag realmforge:use/<use> that the pipeline writes; each has its tooltip line, the text
 # <USE_TEXT_GROUP>.realmforge.<use> in content/texts/.
-ItemUse = Literal["unlearn_stat_points"]
+ItemUse = Literal["unlearn_stat_points", "find_places"]
 ITEM_USES: tuple[str, ...] = get_args(ItemUse)
 USE_TEXT_GROUP = "item_use"
+
+# The pictures of an item with a needle (RLM-319): one per step of the needle's full turn, as vanilla's compass has,
+# <item>_00 straight up and then clockwise, so _08 points right.
+NEEDLE_FRAMES = 32
+
+
+def needle_frames(item_id: str) -> tuple[str, ...]:
+    """The texture names of an item with a needle, in clockwise order: ``<item>_00`` to ``<item>_31``."""
+    return tuple(f"{item_id}_{frame:02}" for frame in range(NEEDLE_FRAMES))
+
+
+def first_container_path(item_id: str) -> str:
+    """Where the loot modifier of ``item_id``'s ``first_container`` lives, under ``loot_modifiers/``."""
+    return f"first_container/{item_id}"
+
 
 # What a piece of gear is (architecture 13): a wand, a caster's weapon whose stats count in the main hand; a melee
 # weapon of one of our weapon types (RLM-617), held in the main hand too; or armor worn in one of the four armor slots.
@@ -298,6 +313,29 @@ class ItemDropDef(DropDef):
     entity: ResourceId = Field(description="The mob, e.g. minecraft:witch.")
 
 
+class FirstContainerDef(StrictModel):
+    """The item lies in the first loot container each player opens (RLM-319; Matěj, 2026-10-24): a chest, a barrel or a
+    chest minecart with a loot table, in any structure or dungeon but the ones left out here. Each player gets it once
+    in their life (``loot/FirstContainerModifier``)."""
+
+    except_tables: list[Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.-]+:[a-z0-9_./-]+$")]] = Field(
+        default_factory=list,
+        description=(
+            "Loot tables that never hold it, each by the start of its id: minecraft:chests/village/ leaves out every "
+            "chest of vanilla's villages."
+        ),
+    )
+    except_structures: list[Annotated[str, StringConstraints(pattern=r"^#?[a-z0-9_.-]+:[a-z0-9_./-]+$")]] = (
+        Field(
+            default_factory=list,
+            description=(
+                "Structures, or structure tags after #, whose containers never hold it, whatever their loot table: "
+                "'#realmforge:village'."
+            ),
+        )
+    )
+
+
 class CoinDef(StrictModel):
     """What makes the item a coin (RLM-284; ADR 0040, ADR 0072): its worth in the smallest coin. The coins form one
     chain by value (copper 1, silver 100, gold 10000, platinum 1000000): using a coin merges every full rate of it in
@@ -336,9 +374,22 @@ class ItemDef(StrictModel):
     use: ItemUse | None = Field(
         default=None,
         description=(
-            "What right-clicking the item does; one item is used up each time. unlearn_stat_points: every spent "
-            "stat point is unspent again (RLM-196)."
+            "What right-clicking the item does. unlearn_stat_points: every spent stat point is unspent again, and one "
+            "item is used up (RLM-196). find_places: opens the window that searches for the places of "
+            "content/structures/ and points the item's needle at the one found (RLM-319)."
         ),
+    )
+    needle: bool = Field(
+        default=False,
+        description=(
+            "The item has a needle that turns as vanilla's compass does: towards the place it holds "
+            "(minecraft:lodestone_tracker), and aimlessly without one. It has 32 pictures instead of one, "
+            "art/textures/item/<id>_00.png (the needle up) to _31.png, clockwise."
+        ),
+    )
+    first_container: FirstContainerDef | None = Field(
+        default=None,
+        description="Optional: the first loot container each player opens holds the item, once per player.",
     )
     flavor: LocalizedText | None = Field(
         default=None,
@@ -384,6 +435,12 @@ class ItemDef(StrictModel):
                 raise ValueError("gear has no use: right-clicking armor puts it on")
         if self.coin is not None and (self.gear is not None or self.use is not None):
             raise ValueError("a coin is neither gear nor an item with a use: using a coin converts it")
+        if self.needle and self.gear is not None:
+            raise ValueError("gear has no needle")
+        if self.use == "find_places" and not (self.needle and self.max_stack_size == 1):
+            raise ValueError(
+                "an item that finds places has a needle and stacks to 1: each points at its own place"
+            )
         entities = [drop.entity for drop in self.dropped_by]
         repeated = sorted({entity for entity in entities if entities.count(entity) > 1})
         if repeated:

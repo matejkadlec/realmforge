@@ -3,5 +3,6 @@
 id: stray_fort
 name: {en_us: a Stray Fort}
 realm: overworld
+group: dungeons
 structures:
   - nova_structures:stray_fort

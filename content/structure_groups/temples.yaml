@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Temples, shrines and circles.
+id: temples
+name: {en_us: Temples}
+order: 4
+icon: minecraft:chiseled_sandstone

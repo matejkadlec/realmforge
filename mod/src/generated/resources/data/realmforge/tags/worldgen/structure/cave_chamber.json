@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:cave_chamber",
+      "required": false
+    },
+    {
+      "id": "nova_structures:cave_chamber_archeology_ruins",
+      "required": false
+    },
+    {
+      "id": "nova_structures:cave_chamber_colony",
+      "required": false
+    },
+    {
+      "id": "nova_structures:cave_chamber_dungeon_colony",
+      "required": false
+    }
+  ]
+}

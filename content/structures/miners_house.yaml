@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: miners_house
+name: {en_us: "a Miners' House"}
+realm: overworld
+group: mines
+structures:
+  - dungeons_enhanced:miners_house

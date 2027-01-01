@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# Towers that stand alone.
+id: towers
+name: {en_us: Towers}
+order: 6
+icon: minecraft:spyglass

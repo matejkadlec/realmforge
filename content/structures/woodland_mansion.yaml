@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: woodland_mansion
+name: {en_us: a Woodland Mansion}
+realm: overworld
+group: illagers
+structures:
+  - minecraft:mansion

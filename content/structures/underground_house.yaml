@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: underground_house
+name: {en_us: an Underground House}
+realm: overworld
+group: mines
+structures:
+  - nova_structures:cave_hut
+  - nova_structures:underground_house

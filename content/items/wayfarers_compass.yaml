@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# The Wayfarer's Compass (RLM-319): finds the places of content/structures/ in the dimension the player stands in.
+# Right-clicking opens its window (world/compass/, architecture 15.7): pick a place by name or group, and the needle
+# points at the nearest one. The first loot container a player opens outside a village holds it, in any structure, so
+# every player finds their own; whoever loses it crafts another (Matěj, 2026-10-24).
+id: wayfarers_compass
+name: {en_us: "Wayfarer's Compass"}
+flavor: {en_us: "Its needle never points north, only at old places."}
+max_stack_size: 1
+creative_tabs: [minecraft:tools_and_utilities]
+use: find_places
+needle: true
+recipe:
+  pattern: ["CRC", "BNS", "CEC"]
+  key:
+    C: minecraft:chiseled_stone_bricks
+    R: minecraft:rotten_flesh
+    B: minecraft:bone
+    N: minecraft:compass
+    S: minecraft:spider_eye
+    E: minecraft:ender_pearl
+  category: equipment
+first_container:
+  # A village's chests, vanilla's and the village mods' alike: the village mods' structures are in our entry.
+  except_tables: ["minecraft:chests/village/"]
+  except_structures: ["#realmforge:village", "#minecraft:village"]
+color: "#C9A24B"

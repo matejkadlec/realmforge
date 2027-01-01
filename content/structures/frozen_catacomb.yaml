@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons and Taverns' catacomb under the snow; the Catacombs are YUNG's (catacombs.yaml).
+id: frozen_catacomb
+name: {en_us: a Frozen Catacomb}
+realm: overworld
+group: dungeons
+structures:
+  - nova_structures:catacomb

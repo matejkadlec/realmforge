@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: ocean_ruin
+name: {en_us: an Ocean Ruin}
+realm: overworld
+group: sea
+structures:
+  - minecraft:ocean_ruin_cold
+  - minecraft:ocean_ruin_warm

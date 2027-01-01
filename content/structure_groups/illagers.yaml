@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../tools/schemas/structure_groups.schema.json
+# The illagers' strongholds, camps and huts.
+id: illagers
+name: {en_us: Illagers}
+order: 2
+icon: minecraft:crossbow

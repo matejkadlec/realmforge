@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: trial_chambers
+name: {en_us: the Trial Chambers}
+realm: overworld
+group: dungeons
+structures:
+  - minecraft:trial_chambers

@@ -3,5 +3,6 @@
 id: jungle_monument
 name: {en_us: a Jungle Monument}
 realm: overworld
+group: temples
 structures:
   - dungeons_enhanced:jungle_monument

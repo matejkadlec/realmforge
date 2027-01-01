@@ -1,5 +1,6 @@
 """World structures (RLM-858): ``content/structures/<id>.yaml`` -> the structure tag
-``data/realmforge/tags/worldgen/structure/<id>.json``, by which everything else names the place (architecture 15.6)."""
+``data/realmforge/tags/worldgen/structure/<id>.json``, by which everything else names the place (architecture 15.6). The entry itself, its title and group for the Wayfarer's
+Compass (RLM-319), is a datapack entry of ``datapack.py``."""
 
 from __future__ import annotations
 

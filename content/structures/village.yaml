@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: village
+name: {en_us: a Village}
+realm: overworld
+group: villages
+structures:
+  - minecraft:village_desert
+  - minecraft:village_plains
+  - minecraft:village_savanna
+  - minecraft:village_snowy
+  - minecraft:village_taiga
+  - nova_structures:village_birch
+  - nova_structures:village_jungle
+  - nova_structures:village_swamp

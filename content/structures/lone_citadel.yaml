@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: lone_citadel
+name: {en_us: a Lone Citadel}
+realm: overworld
+group: dungeons
+structures:
+  - nova_structures:lone_citadel

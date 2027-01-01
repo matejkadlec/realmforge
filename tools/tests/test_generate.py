@@ -89,7 +89,8 @@ def test_item_use_and_flavor_become_tooltip_lines_and_a_use_tag(repo: RepoPaths)
 
 def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
     # The Scroll of Oblivion has a use line, a realm's signet its "Does not consume on use" line, the coins their
-    # merge and break lines, and Astone's drops and Skyhearth's Mirror a flavor line each: without them, no item has lore.
+    # merge and break lines, the Wayfarer's Compass a use line, and Astone's
+    # drops and Skyhearth's Mirror a flavor line each: without them, no item has lore.
     for path in (
         "items/oblivion_scroll.yaml",
         "items/undervault_signet.yaml",
@@ -100,6 +101,8 @@ def test_items_without_lore_import_nothing_for_it(repo: RepoPaths) -> None:
         "chapters/chapter_2.yaml",  # its realm is the one below
         "realms/stone.yaml",
         "dimensions/stone.yaml",
+        "structures/fossil.yaml",  # in the realm above
+        "items/wayfarers_compass.yaml",
     ):
         (repo.content / path).unlink()
     for name in ("stone_heart", "sun_signet_shard", "ice_signet_shard", "skyhearths_mirror"):

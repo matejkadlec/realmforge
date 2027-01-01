@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:cave_hut",
+      "required": false
+    },
+    {
+      "id": "nova_structures:underground_house",
+      "required": false
+    }
+  ]
+}

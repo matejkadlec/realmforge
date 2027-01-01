@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: fishing_ship
+name: {en_us: a Fishing Ship}
+realm: overworld
+group: sea
+structures:
+  - dungeons_enhanced:fishing_ship

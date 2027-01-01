@@ -51,7 +51,7 @@ from realmforge_tools.schema.spell_visuals import (
 from realmforge_tools.schema.stat import StatDef
 from realmforge_tools.schema.stat_rule import StatRuleDef
 from realmforge_tools.schema.text import TextGroupDef
-from realmforge_tools.schema.world_structure import WorldStructureDef
+from realmforge_tools.schema.world_structure import StructureGroupDef, WorldStructureDef
 
 # content/<directory> -> model. One YAML file per entry; the file name (without .yaml) must equal the id.
 CONTENT_TYPES: dict[str, type] = {
@@ -85,6 +85,7 @@ CONTENT_TYPES: dict[str, type] = {
     "room_themes": RoomThemeDef,
     "room_specs": RoomSpecDef,
     "realms": RealmDef,
+    "structure_groups": StructureGroupDef,
     "structures": WorldStructureDef,
     "apotheosis_affixes": ApotheosisAffixDef,
     "apotheosis_new_affixes": ApotheosisNewAffixDef,
@@ -130,6 +131,8 @@ DATAPACK_TYPES: tuple[DatapackType, ...] = (
     DatapackType("spell_models", "spell_model"),
     DatapackType("spell_trajectories", "spell_trajectory"),
     DatapackType("realms", "realm"),
+    DatapackType("structure_groups", "structure_group"),
+    DatapackType("structures", "world_structure"),
     DatapackType("bosses", "boss"),
     DatapackType("netherite_upgrades", "netherite_upgrade"),
 )
@@ -181,6 +184,7 @@ __all__ = [
     "SpellTrajectoryDef",
     "StatDef",
     "StatRuleDef",
+    "StructureGroupDef",
     "TextGroupDef",
     "WorldStructureDef",
 ]

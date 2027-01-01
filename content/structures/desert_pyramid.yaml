@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+id: desert_pyramid
+name: {en_us: a Desert Pyramid}
+realm: overworld
+group: temples
+structures:
+  - minecraft:desert_pyramid

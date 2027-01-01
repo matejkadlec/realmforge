@@ -3,5 +3,6 @@
 id: undead_crypt
 name: {en_us: an Undead Crypt}
 realm: overworld
+group: dungeons
 structures:
   - nova_structures:undead_crypt

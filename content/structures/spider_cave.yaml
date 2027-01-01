@@ -3,5 +3,6 @@
 id: spider_cave
 name: {en_us: a Spider Cave}
 realm: overworld
+group: dungeons
 structures:
   - betterdungeons:spider_dungeon
