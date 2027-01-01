@@ -252,7 +252,7 @@
     },
     "BuyDef": {
       "additionalProperties": false,
-      "description": "Makes the quest a purchase in the quest shop (Q1-4, RLM-424; realm portal design, \"Realm signets\"): its task\ntakes coins and its reward is an item. The pipeline writes one quest per allowed purchase, each opening with the\none before it, since FTB Quests has no repeat limit of its own; after the last, the shop is closed for good.",
+      "description": "Makes the quest a purchase in the quest shop (Q1-4, RLM-424; realm portal design, \"Realm signets\"): its task\ntakes coins and its reward is an item. FTB Quests has no repeat limit and no price that changes, so the pipeline\nwrites one quest per purchase, each opening with the one before it; the last of a purchase without a limit starts\nover each time it is bought (RLM-886).",
       "properties": {
         "count": {
           "default": 1,
@@ -262,6 +262,12 @@
           "title": "Count",
           "type": "integer"
         },
+        "first_free": {
+          "default": false,
+          "description": "The first purchase costs nothing, once per player; the ones after it follow price, price_factor and limit as if they were the first.",
+          "title": "First Free",
+          "type": "boolean"
+        },
         "item": {
           "description": "What is bought, e.g. realmforge:undervault_signet.",
           "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
@@ -269,19 +275,49 @@
           "type": "string"
         },
         "limit": {
+          "anyOf": [
+            {
+              "maximum": 9,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "const": "unlimited",
+              "type": "string"
+            }
+          ],
           "default": 1,
-          "description": "How often it can be bought, then never again: 3 for a realm's lost signet.",
-          "maximum": 9,
-          "minimum": 1,
-          "title": "Limit",
-          "type": "integer"
+          "description": "How often it can be bought, then never again: 3 for a realm's lost signet; or unlimited. A free first purchase does not count.",
+          "title": "Limit"
         },
         "price": {
-          "description": "What a purchase costs, in the smallest coin (copper), the same every time: 50 is 50 Copper Coins, 250 is 2 Silver Coins and 50 Copper Coins. The quest takes the coins.",
+          "description": "What the first purchase costs, in the smallest coin (copper), and every other one without a price_factor: 50 is 50 Copper Coins, 250 is 2 Silver Coins and 50 Copper Coins. The quest takes the coins.",
           "maximum": 2147483647,
           "minimum": 1,
           "title": "Price",
           "type": "integer"
+        },
+        "price_cap": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The most a rising price becomes, in copper. Required for a rising price without a limit: the purchase at the cap is the one that repeats.",
+          "title": "Price Cap"
+        },
+        "price_factor": {
+          "default": 1.0,
+          "description": "What each purchase multiplies the price by, rounded to whole copper: 2 doubles it every time. 1, the default, keeps the price.",
+          "minimum": 1,
+          "title": "Price Factor",
+          "type": "number"
         }
       },
       "required": [
@@ -990,6 +1026,39 @@
       "title": "RaidWaveTaskDef",
       "type": "object"
     },
+    "SellDef": {
+      "additionalProperties": false,
+      "description": "Makes the quest a sale in the quest shop (RLM-886): it takes items and pays coins, as often as the player likes.",
+      "properties": {
+        "count": {
+          "default": 1,
+          "description": "How many a sale takes.",
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "item": {
+          "description": "What the player sells, e.g. minecraft:rotten_flesh. Never a coin.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Item",
+          "type": "string"
+        },
+        "pays": {
+          "description": "What a sale pays, in the smallest coin (copper), handed out in the largest coins.",
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Pays",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item",
+        "pays"
+      ],
+      "title": "SellDef",
+      "type": "object"
+    },
     "SpellTaskDef": {
       "additionalProperties": false,
       "description": "Cast a spell, or any spell: an instant spell when it is cast, a cast time or a channel when it completes\n(``realmforge:spell_cast``). A cast before the quest opened counts, as for every advancement.",
@@ -1648,6 +1717,18 @@
       "title": "Rewards",
       "type": "array"
     },
+    "sell": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SellDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Makes the quest a sale in the quest shop: it takes items and pays coins, without a limit. Such a quest has no tasks, rewards or XP of its own, is optional and does not buy anything."
+    },
     "subtitle": {
       "anyOf": [
         {
@@ -1661,7 +1742,7 @@
       "description": "One line under the title."
     },
     "tasks": {
-      "description": "Every task must be done to complete the quest. At least one, unless the quest buys something.",
+      "description": "Every task must be done to complete the quest. At least one, unless the quest buys or sells something.",
       "items": {
         "discriminator": {
           "mapping": {

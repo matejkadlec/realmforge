@@ -62,6 +62,11 @@ final class QuestBook {
      * saves, so the server's book stays as it is.
      */
     static void assertReadsTheSampleBook(GameTestHelper helper) {
+        assertBook(helper, loadSampleBook(helper), GeneratedQuestBookExpectations.SAMPLE_GROUPS,
+                GeneratedQuestBookExpectations.SAMPLE_CHAPTERS);
+    }
+
+    private static ServerQuestFile loadSampleBook(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         try {
             Path folder = Files.createTempDirectory("realmforge-sample-quest-book");
@@ -69,8 +74,7 @@ final class QuestBook {
                 copySampleBook(helper, server, folder);
                 ServerQuestFile file = new ServerQuestFile(server);
                 file.readDataFull(folder, server.registryAccess());
-                assertBook(helper, file, GeneratedQuestBookExpectations.SAMPLE_GROUPS,
-                        GeneratedQuestBookExpectations.SAMPLE_CHAPTERS);
+                return file;
             } finally {
                 FileUtils.deleteDirectory(folder.toFile());
             }
@@ -166,6 +170,54 @@ final class QuestBook {
         };
     }
 
+    /**
+     * The sample book's quest shop (RLM-886) as one player uses it: the sample book in a quest file of its own, with the
+     * progress of the player's team in it, which nothing saves.
+     */
+    static final class SampleShop {
+        private final ServerPlayer player;
+        private final ServerQuestFile file;
+        private final TeamData data;
+
+        SampleShop(GameTestHelper helper, ServerPlayer player) {
+            this.player = player;
+            this.file = loadSampleBook(helper);
+            this.data = file.getTeamData(player).orElseThrow();
+        }
+
+        /** Whether the player sees the quest and may hand in what it takes. */
+        boolean isOpen(String id) {
+            Quest quest = quest(id);
+            return quest.isVisible(data) && data.canStartTasks(quest);
+        }
+
+        boolean isCompleted(String id) {
+            return data.isCompleted(quest(id));
+        }
+
+        /**
+         * Hands in what the quest takes from the player's inventory, if the quest is open, and claims its rewards once
+         * it is completed, as clicks on them do. Returns whether the trade went through.
+         */
+        boolean trade(String id) {
+            Quest quest = quest(id);
+            if (!isOpen(id)) {
+                return false;
+            }
+            ServerQuestFile.getInstance().withPlayerContext(player,
+                    () -> List.copyOf(quest.getTasks()).forEach(task -> task.submitTask(data, player)));
+            if (!data.isCompleted(quest)) {
+                return false;
+            }
+            List.copyOf(quest.getRewards()).forEach(reward -> data.claimReward(player, reward, false));
+            return true;
+        }
+
+        private Quest quest(String id) {
+            return QuestBook.quest(file, GeneratedQuestBookExpectations.SAMPLE_CHAPTERS, id);
+        }
+    }
+
     /** Whether the player may work on the quest {@code realmforge:<id>}: every quest it depends on is completed. */
     static boolean isOpen(ServerPlayer player, String id) {
         return TeamData.get(player).canStartTasks(quest(id));
@@ -219,10 +271,14 @@ final class QuestBook {
     }
 
     private static Quest quest(String id) {
-        String code = GeneratedQuestBookExpectations.CHAPTERS.stream().flatMap(page -> page.quests().stream())
+        return quest(ServerQuestFile.getInstance(), GeneratedQuestBookExpectations.CHAPTERS, id);
+    }
+
+    private static Quest quest(ServerQuestFile file, List<ChapterExpectation> pages, String id) {
+        String code = pages.stream().flatMap(page -> page.quests().stream())
                 .filter(quest -> quest.id().equals("realmforge:" + id)).map(QuestExpectation::code).findFirst()
-                .orElseThrow(() -> new IllegalStateException("content/quests/ has no quest " + id));
-        return ServerQuestFile.getInstance().getQuest(Long.parseLong(code, 16));
+                .orElseThrow(() -> new IllegalStateException("the quest book has no quest " + id));
+        return file.getQuest(Long.parseLong(code, 16));
     }
 
     private static <T extends QuestObjectBase> Map<String, T> byCode(Collection<T> objects) {

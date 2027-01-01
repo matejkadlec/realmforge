@@ -37,9 +37,10 @@ mandatory quests (``schema/quest.quest_dependencies``, RLM-367).
 
 The generator writes the book's quests (``Content.book_quests``), not the files' one to one: a quest's character XP
 is a reward the pipeline computes from its level and type (RLM-189), paid by ``/realmforge xp quest`` with the quest's
-level, and a quest that buys something (Q1-4) becomes one quest per allowed purchase, each taking the price in coins
-(item tasks that consume) and hidden until the one before it is bought, since FTB Quests has no repeat limit. A
-repeatable quest is FTB Quests' own (``can_repeat``).
+level, and a quest that buys something (Q1-4) becomes one quest per purchase, each taking its price in coins (item tasks
+that consume) and hidden until the one before it is bought, since FTB Quests has no repeat limit and no price that
+changes. A repeatable quest, a quest that sells something and the last purchase without a limit are FTB Quests' own
+repeatable quests (``can_repeat``, RLM-886).
 
 A task our mod counts (RLM-716: kills inside a structure, blocks broken, a place inside a structure reached) becomes FTB
 Quests' stat task on a custom statistic of its own, ``realmforge:quest_<quest>_<key>`` (``schema/quest.quest_stat``),
@@ -54,8 +55,8 @@ For the QA mod it writes ``GeneratedQuestBookExpectations`` (every chapter, ques
 compares with the book FTB Quests loaded) and, from sample tasks, advancements in the QA mod's own data that a
 GameTest completes through the triggers. Sample counters (``sample_counters``) get statistics and registry entries of the
 QA mod's own, so the released jar holds none of them. A small sample book (``sample_book``), written by the same code into the QA
-mod's data, shows that FTB Quests reads what our quests do not use yet: pages in groups, repeatable quests, structures
-and kills by tag.
+mod's data, shows that FTB Quests reads what our quests do not use yet: pages in groups, repeatable quests, structures,
+kills by tag and a quest shop, which a GameTest buys from and sells to.
 """
 
 from __future__ import annotations
@@ -76,6 +77,7 @@ from realmforge_tools.id_universe import load_pack, load_vanilla
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, QA_MOD_ID, RepoPaths
 from realmforge_tools.quest_words import Part, QuestWords
 from realmforge_tools.schema.chapter import ChapterDef, title_with_levels
+from realmforge_tools.schema.coin import plural_key
 from realmforge_tools.schema.common import LocalizedText
 from realmforge_tools.schema.mob import mob_description_id
 from realmforge_tools.schema.quest import (
@@ -87,6 +89,7 @@ from realmforge_tools.schema.quest import (
     LEVEL_PLACEHOLDER,
     OWN_TASKS,
     PACK_KEYS,
+    UNLIMITED,
     AdvancementRewardDef,
     AdvancementTaskDef,
     BlockBreakTaskDef,
@@ -115,6 +118,7 @@ from realmforge_tools.schema.quest import (
     StructureTaskDef,
     TaskDef,
     XpRewardDef,
+    book_quests,
     chapter_key,
     code_string,
     object_id,
@@ -543,8 +547,9 @@ def sample_counters() -> dict[str, CounterTaskDef]:
 def sample_book(content: Content) -> tuple[list[QuestDef], list[QuestPageDef]]:
     """The quests and quest pages of the QA mod's sample book, which a GameTest loads with FTB Quests and compares with
     the pipeline's expectations (RLM-712): the first story chapter with a structure task that lists structures, a page
-    without a group with structure tasks on a tag and on one structure, and a page in a group with kills by tag and a
-    repeatable quest. It names vanilla's ids only, so no content change touches it."""
+    without a group with structure tasks on a tag and on one structure, a page in a group with kills by tag and a
+    repeatable quest, and a shop (RLM-886): a purchase without a limit, one whose price doubles up to a cap, one whose
+    first is free and a sale. It names vanilla's ids and our coins only, so no other content change touches it."""
     chapter = min((entry.model for entry in content.chapters), key=lambda chapter: chapter.order)
 
     def quest(id_: str, x: int, title: str, **fields: Any) -> QuestDef:
@@ -578,6 +583,14 @@ def sample_book(content: Content) -> tuple[list[QuestDef], list[QuestPageDef]]:
                 "title": {"en_us": "Sample Basics"},
                 "icon": "minecraft:book",
                 "order": 2,
+            }
+        ),
+        QuestPageDef.model_validate(
+            {
+                "id": "sample_shop",
+                "title": {"en_us": "Sample Shop"},
+                "icon": "minecraft:chest",
+                "order": 3,
             }
         ),
     ]
@@ -633,8 +646,48 @@ def sample_book(content: Content) -> tuple[list[QuestDef], list[QuestPageDef]]:
             tasks=[{"type": "item", "item": "minecraft:rotten_flesh", "count": 64, "consume": True}],
             rewards=[{"type": "item", "item": "minecraft:emerald"}],
         ),
+        quest(
+            "sample_bread",
+            0,
+            "Sample Purchase",
+            page="sample_shop",
+            optional=True,
+            buy={"item": "minecraft:bread", "price": 20, "limit": UNLIMITED},
+        ),
+        # 50, 100, 200, then 300 again and again.
+        quest(
+            "sample_paper",
+            2,
+            "Sample Rising Price",
+            page="sample_shop",
+            optional=True,
+            buy={
+                "item": "minecraft:paper",
+                "price": 50,
+                "price_factor": 2.0,
+                "price_cap": 300,
+                "limit": UNLIMITED,
+            },
+        ),
+        quest(
+            "sample_compass",
+            7,
+            "Sample Free Purchase",
+            page="sample_shop",
+            optional=True,
+            buy={"item": "minecraft:compass", "price": 30, "limit": UNLIMITED, "first_free": True},
+        ),
+        quest(
+            "sample_flesh",
+            10,
+            "Sample Sale",
+            page="sample_shop",
+            optional=True,
+            sell={"item": "minecraft:rotten_flesh", "count": 64, "pays": 110},
+        ),
     ]
-    return quests, pages
+    # Without the curve of a kill's XP, so no sample gives character XP.
+    return book_quests(quests, content.coins(), None), pages
 
 
 def castable_sample(spell: SpellDef) -> bool:
@@ -685,6 +738,10 @@ class _Names:
         """A boss's name: its body's, the entity type of content/mobs/ its fight runs on."""
         return _translate(mob_description_id(self._bosses[boss].split(":", 1)[1]))
 
+    def coin(self, coin: str, count: int) -> dict[str, Any]:
+        """The name of ``count`` of our coins: "Copper Coin", or "Copper Coins" for more than one."""
+        return self.item(coin) if count == 1 else _translate(plural_key(coin.split(":", 1)[1]))
+
     def item(self, item: str) -> dict[str, Any]:
         """An item's name: ours from content, vanilla's under ``block.minecraft.<path>`` for a block item (its id is a
         block's too) and ``item.minecraft.<path>`` for the rest (Item.Properties#useBlockDescriptionPrefix), and
@@ -719,7 +776,7 @@ def _component(component: dict[str, Any]) -> str:
     return json.dumps(component, ensure_ascii=False, separators=(",", ":"))
 
 
-def _listed(components: list[dict[str, Any]]) -> list[Any]:
+def _listed(components: list[Any]) -> list[Any]:
     """Names in a row, separated by commas: one component."""
     joined: list[Any] = [""]
     for i, component in enumerate(components):
@@ -770,11 +827,25 @@ def boss_lines(quest: QuestDef, names: _Names) -> list[dict[str, Any]]:
     ]
 
 
-def purchase_lines(quest: QuestDef) -> list[dict[str, Any]]:
-    """A buy quest's generated line (Q1-4): which purchase of how many it is, when it can be bought more than once. A
-    shop is nowhere in particular, so it gets no "where, with what" block; its price shows as its tasks."""
-    assert quest.buy is not None
-    return [_text("purchase", quest.purchase, quest.buy.limit)] if quest.buy.limit > 1 else []
+def shop_lines(quest: QuestDef, names: _Names) -> list[dict[str, Any]]:
+    """The generated line of a quest in the quest shop; none for any other quest.
+
+    A purchase (Q1-4) says which of how many it is when its limit allows more than one, and nothing without a limit: its
+    price shows as its tasks. A free first purchase says that it is free (RLM-886). A sale says what it takes and what it
+    pays, the rewards the book gives it."""
+    if quest.buy is not None:
+        if quest.free:
+            return [_text("purchase_free")]
+        if quest.buy.limit == UNLIMITED or quest.buy.limit == 1:
+            return []
+        return [_text("purchase", quest.paid_purchase, quest.buy.limit)]
+    if quest.sell is not None:
+        coins: list[Any] = []
+        for reward in quest.rewards:
+            assert isinstance(reward, ItemRewardDef)
+            coins.append([f"{reward.count} ", names.coin(reward.item, reward.count)])
+        return [_text("sale", quest.sell.count, names.item(quest.sell.item), _listed(coins))]
+    return []
 
 
 def _code(key: str) -> str:
@@ -971,7 +1042,7 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
     lines: list[str] = []
     for paragraph in quest.description:
         lines += [*([""] if lines else []), _paragraph(paragraph, quest, names)]
-    generated = purchase_lines(quest) if quest.buy is not None else boss_lines(quest, names)
+    generated = [*shop_lines(quest, names), *boss_lines(quest, names)]
     if generated:
         lines += [*([""] if lines else []), *(_component(line) for line in generated)]
     texts[_translation_key("quest", key, "quest_desc")] = lines

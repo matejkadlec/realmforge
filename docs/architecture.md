@@ -5011,9 +5011,9 @@ window; the player picks a place or the nearest of a whole group, and the needle
     far above the quest's level when it is paid ([10.2](#102-leveling)), or `/realmforge xp add {p} <amount>` for a
     quest without a level; the reward's title names the full amount.
   - **Buy quests** (Q1-4, RLM-424; the quest shop of the [realm portal design](design/realm-portal.md#realm-signets)):
-    a quest with `buy` (`item`, `count`, a `price` in the smallest coin, a `limit` of 1 to 9) has no tasks, rewards
+    a quest with `buy` (`item`, `count`, a `price` in the smallest coin, a `limit` of 1 to 9 or `unlimited`) has no tasks, rewards
     or XP of its own and is optional. FTB Quests has no repeat limit (`Quest#readData` reads only a
-    `repeat_cooldown`), so the book holds one quest per allowed purchase (`schema/quest.book_quests`,
+    `repeat_cooldown`), so the book holds one quest per purchase (`schema/quest.book_quests`,
     `Content.book_quests`): `<id>`, `<id>_2`, `<id>_3`, each with item tasks that consume the price in our coins,
     largest first ([13](#13-items-gear-and-loot)), and the item as its reward. The first keeps the quest's
     dependencies, which lock the shop on another quest (a lost signet's on the realm's final boss quest); each later
@@ -5022,6 +5022,18 @@ window; the player picks a place or the nearest of a whole group, and the needle
     the last purchase nothing is left to buy. A purchase's text says which of how many it is. The generator, the
     place check and the id check all read the book's quests, so a purchase can neither stand on another quest nor
     share an id with one.
+  - **Purchases without a limit, rising prices, a free first one, and sales** (RLM-886): `limit: unlimited` writes the
+    last purchase as FTB Quests' repeatable quest (`can_repeat`), which takes the coins again once the item is claimed.
+    With a `price_factor` every purchase has a price of its own (`schema/quest.BuyDef.prices`:
+    `price × price_factor^(n − 1)`, to the nearest copper, at most `price_cap`), so a rising price without a limit is a
+    chain of one-time quests that ends in the repeatable one at the cap, at most 24 quests (`MAX_PRICE_CHAIN`).
+    `first_free` puts a quest with a checkmark in place of the coins before them. A quest with `sell` (`item`, `count`,
+    `pays`) becomes one repeatable quest with a consuming item task and the coins as item rewards, without XP. Bought
+    purchases stay in their row: FTB Quests can hide a quest until something is done, but not once it is completed
+    (`Quest#isVisible`). Validation refuses an item that costs no more per piece than a sale pays for it
+    (`validate._check_shop_prices`; the free purchase does not count), a coin as the item sold, and a dependency on a
+    quest that starts over (`QuestDef.starts_over`). **Progress is per FTB Quests team:** players who share a team share
+    a purchase's prices and its limit, while each of them claims the item of a one-time purchase, the free one included.
   - **The signet source check** (RLM-424; [realm portal design](design/realm-portal.md#data-contentrealms)): a
     realm's signet that a quest hands out as a reward, which a player gets once, also needs a renewable source: its
     recipe, a quest that buys it or gives it repeatedly, or the drop at 100 % of a boss's mob. Until a quest gives a signet, it is not in
@@ -5063,9 +5075,10 @@ window; the player picks a place or the nearest of a whole group, and the needle
     instant without a swing, on themselves, without a weapon or a window, free or for mana, RLM-472). `QuestGameTests` completes the samples through a level-up, a dungeon run, a
     room of one and casts (`BossGameTests` and `RealmPortalGameTests` complete the boss's and the frame's), counts the statistic, and compares the book FTB Quests loaded in the GameTest server (which gets the pack's
     config, `seedPackConfig`) with the expectations. A small sample
-    book (`generate/quests.sample_book`: a grouped page, a repeatable quest, structure tasks and kills by tag, which no
-    quest of ours uses yet), written by the same code into the QA mod's data, is read into a quest file of its own and
-    compared the same way (RLM-712). `QuestlineGameTests` plays the story's quests through FTB Quests' team data: what
+    book (`generate/quests.sample_book`: a grouped page, a repeatable quest, structure tasks, kills by tag and a quest shop,
+    which no quest of ours uses yet), written by the same code into the QA mod's data, is read into a quest file of its
+    own and compared the same way (RLM-712); `QuestGameTests` also buys from its shop and sells to it
+    (`QuestBook.SampleShop`, RLM-886). `QuestlineGameTests` plays the story's quests through FTB Quests' team data: what
     opens each, what completes it, and that its rewards come once. The
     comparison's FTB Quests types live in `QuestBook`, out of every GameTest class: the QA mod lists those classes'
     methods when it is constructed, which resolves the types in their signatures, and the lean dev client has no FTB

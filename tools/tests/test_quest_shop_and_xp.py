@@ -1,4 +1,4 @@
-"""Buy quests (Q1-4, RLM-424), quest XP by level and type (RLM-189) and the quest pipeline's follow-ups (RLM-472).
+"""Buy quests (Q1-4, RLM-424) and sell quests (RLM-886), quest XP by level and type (RLM-189) and the quest pipeline's follow-ups (RLM-472).
 
 A buy quest takes coins and gives an item, up to its limit: FTB Quests 26.1.2.9 has no repeat limit (``Quest#readData``
 reads only a ``repeat_cooldown``), so the pipeline writes one quest per purchase, each opening with the one before it.
@@ -8,19 +8,23 @@ for a player far above the quest when it pays (``/realmforge xp quest``).
 
 from __future__ import annotations
 
+import itertools
 import json
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from realmforge_tools.generate.quests import castable_sample, sample_tasks
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.leveling import KILL_XP, QUEST_XP_BELOW_PLAYER, quest_xp_paid
 from realmforge_tools.schema.quest import (
     QUEST_TYPE_FACTORS,
+    BuyDef,
     SpellTaskDef,
     code_string,
     object_id,
+    purchase_id,
     purchase_ids,
     quest_xp,
 )
@@ -195,6 +199,280 @@ def test_a_quest_needs_a_task_unless_it_buys(repo: RepoPaths) -> None:
         repo, FIRST.replace("tasks:\n  - type: checkmark\n    title: {en_us: I am ready}\n", ""), SECOND, LAST
     )
     assert any("a quest needs at least one task" in p for p in problems_for(repo))
+
+
+# ---- Purchases without a limit, rising prices, free first purchases and sales (RLM-886) ----
+
+COINS = {"copper_coin": 1, "silver_coin": 100, "gold_coin": 10_000, "platinum_coin": 1_000_000}
+
+SALE = """\
+id: rotten_flesh
+chapter: chapter_1
+realm: overworld
+title: {en_us: Rotten Flesh}
+position: {x: 0, y: 6}
+optional: true
+sell:
+  item: minecraft:rotten_flesh
+  count: 64
+  pays: 110
+"""
+
+
+def shop(buy: str) -> str:
+    """SHOP with the lines ``buy`` in place of its price and limit."""
+    lines = "".join(f"  {line}\n" for line in buy.splitlines())
+    return SHOP.replace("  price: 50\n  limit: 3\n", lines)
+
+
+def purchases(files: dict[str, Any], quest_id: str = "lost_signet") -> list[dict[str, Any]]:
+    """The purchases of a buy quest in the book, in order."""
+    quests, found = chapter_1(files), []
+    while (key := code(f"realmforge:quest/{purchase_id(quest_id, len(found) + 1)}")) in quests:
+        found.append(quests[key])
+    return found
+
+
+def cost(quest: dict[str, Any]) -> int:
+    """What the quest's coin tasks take, in copper."""
+    assert all(task["consume_items"] for task in quest["tasks"])
+    return sum(COINS[task["item"]["id"].split(":")[1]] * task["count"] for task in quest["tasks"])
+
+
+def generated_line(files: dict[str, Any], quest: dict[str, Any]) -> list[Any]:
+    """The generated text components of a quest's description."""
+    lines = files[f"{LANG}/chapters/chapter_1.json5"][f"quest.{quest['id']}.quest_desc"]
+    return [json.loads(line) for line in lines if line.startswith("{")]
+
+
+def test_a_purchase_without_a_limit_is_one_repeatable_quest(repo: RepoPaths) -> None:
+    add_book(repo)
+    add_quests(repo, shop("price: 50\nlimit: unlimited"))
+    files = book(repo)
+    (quest,) = purchases(files)
+    assert quest["can_repeat"] is True
+    assert cost(quest) == 50
+    assert quest["rewards"][0]["item"]["id"] == SIGNET
+    assert quest["dependencies"] == [code("realmforge:quest/into_the_undervault")]
+    # No number: there is no last purchase.
+    assert generated_line(files, quest) == []
+
+
+def test_a_rising_price_ends_in_a_repeatable_purchase_at_its_cap(repo: RepoPaths) -> None:
+    """The ticket's example: 5 silver, doubled 17 times to 6,553 gold 60 silver, then 99 platinum every time."""
+    add_book(repo)
+    add_quests(repo, shop("price: 500\nprice_factor: 2\nprice_cap: 99000000\nlimit: unlimited"))
+    files = book(repo)
+    bought = purchases(files)
+    assert [cost(quest) for quest in bought] == [500 * 2**n for n in range(18)] + [99_000_000]
+    assert cost(bought[17]) == 65_536_000
+    assert [quest.get("can_repeat", False) for quest in bought] == [False] * 18 + [True]
+    for before, quest in itertools.pairwise(bought):
+        assert quest["dependencies"] == [before["id"]]
+        assert quest["hide_until_deps_complete"] is True
+    assert all(generated_line(files, quest) == [] for quest in bought)
+
+
+def test_a_rising_price_with_a_limit(repo: RepoPaths) -> None:
+    add_book(repo)
+    # 102.01 and 103.0301 go to the nearest copper; the factor is the written 1.01, not the float beside it.
+    add_quests(repo, shop("price: 100\nprice_factor: 1.01\nlimit: 4"))
+    files = book(repo)
+    bought = purchases(files)
+    assert [cost(quest) for quest in bought] == [100, 101, 102, 103]
+    assert not any("can_repeat" in quest for quest in bought)
+    assert [line["with"] for quest in bought for line in generated_line(files, quest)] == [
+        [1, 4],
+        [2, 4],
+        [3, 4],
+        [4, 4],
+    ]
+    add_quests(repo, shop("price: 5\nprice_factor: 1.5\nprice_cap: 10\nlimit: 4"))
+    # 7.5 rounds up, 11.25 and 16.875 are capped.
+    assert [cost(quest) for quest in purchases(book(repo))] == [5, 8, 10, 10]
+
+
+def test_a_price_may_take_three_kinds_of_coins(repo: RepoPaths) -> None:
+    add_book(repo)
+    add_quests(repo, shop("price: 1024000"))
+    (quest,) = purchases(book(repo))
+    assert [(task["item"]["id"], task["count"]) for task in quest["tasks"]] == [
+        ("realmforge:platinum_coin", 1),
+        ("realmforge:gold_coin", 2),
+        ("realmforge:silver_coin", 40),
+    ]
+
+
+def test_a_free_first_purchase_comes_before_the_paid_ones(repo: RepoPaths) -> None:
+    add_book(repo)
+    add_quests(repo, shop("price: 50\nprice_factor: 2\nlimit: 2\nfirst_free: true"))
+    files = book(repo)
+    free, *paid = purchases(files)
+    assert [task["type"] for task in free["tasks"]] == ["checkmark"]
+    assert free["rewards"][0]["item"]["id"] == SIGNET
+    assert "can_repeat" not in free
+    assert generated_line(files, free) == [{"translate": "quest.realmforge.purchase_free"}]
+    # It counts neither towards the limit nor for the price.
+    assert [cost(quest) for quest in paid] == [50, 100]
+    assert paid[0]["dependencies"] == [free["id"]]
+    assert [line["with"] for quest in paid for line in generated_line(files, quest)] == [[1, 2], [2, 2]]
+
+    add_quests(repo, shop("price: 50\nlimit: unlimited\nfirst_free: true"))
+    free, paid_again = purchases(book(repo))
+    assert "can_repeat" not in free
+    assert paid_again["can_repeat"] is True
+
+
+def test_a_sale_takes_items_and_pays_coins_every_time(repo: RepoPaths) -> None:
+    add_book(repo)
+    add_quests(repo, SALE)
+    files = book(repo)
+    quest = chapter_1(files)[code("realmforge:quest/rotten_flesh")]
+    assert quest["can_repeat"] is quest["optional"] is True
+    assert [{k: v for k, v in task.items() if k != "id"} for task in quest["tasks"]] == [
+        {
+            "type": "item",
+            "item": {"id": "minecraft:rotten_flesh", "count": 1},
+            "count": 64,
+            "consume_items": True,
+        }
+    ]
+    # The coins, largest first, and no character XP.
+    assert [(reward["item"]["id"], reward["count"]) for reward in quest["rewards"]] == [
+        ("realmforge:silver_coin", 1),
+        ("realmforge:copper_coin", 10),
+    ]
+    assert generated_line(files, quest) == [
+        {
+            "translate": "quest.realmforge.sale",
+            "with": [
+                64,
+                {"translate": "item.minecraft.rotten_flesh"},
+                [
+                    "",
+                    ["1 ", {"translate": "item.realmforge.silver_coin"}],
+                    ", ",
+                    ["10 ", {"translate": "item.realmforge.copper_coin.plural"}],
+                ],
+            ],
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("buy", "expected"),
+    [
+        ("price: 50\nlimit: forever", "buy.limit"),
+        ("price: 50\nprice_factor: 0.5", "greater than or equal to 1"),
+        (
+            "price: 50\nprice_factor: 2\nlimit: unlimited",
+            "a price that rises without a limit needs a price_cap",
+        ),
+        ("price: 50\nprice_cap: 100", "price_cap limits a rising price"),
+        ("price: 50\nprice_factor: 2\nprice_cap: 40", "price_cap 40 is below the price 50"),
+        (
+            "price: 100\nprice_factor: 1.01\nprice_cap: 1000\nlimit: unlimited",
+            "needs more than 24 quests in the book",
+        ),
+        ("price: 2000000000\nprice_factor: 2\nlimit: 2", "the last purchase would cost more than"),
+    ],
+)
+def test_validation_refuses_a_price_that_does_not_add_up(repo: RepoPaths, buy: str, expected: str) -> None:
+    add_book(repo)
+    add_quests(repo, shop(buy))
+    assert any(expected in p for p in problems_for(repo)), problems_for(repo)
+
+
+def test_the_free_purchase_counts_towards_the_longest_chain() -> None:
+    # 1, 2, 4, ... 2^23: 24 prices, as many as the book may hold.
+    chain = {"item": SIGNET, "price": 1, "price_factor": 2.0, "price_cap": 2**23, "limit": "unlimited"}
+    assert BuyDef.model_validate(chain).quest_count() == 24
+    with pytest.raises(ValidationError, match="needs more than 24 quests"):
+        BuyDef.model_validate({**chain, "first_free": True})
+    with pytest.raises(ValidationError, match="needs more than 24 quests"):
+        BuyDef.model_validate({**chain, "price_cap": 2**24})
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (lambda q: q.replace("optional: true\n", ""), "a quest that sells something is optional"),
+        (lambda q: q + "tasks:\n  - type: checkmark\n", "has no tasks, rewards or xp of its own"),
+        (lambda q: q + "xp: 0\n", "has no tasks, rewards or xp of its own"),
+        (lambda q: q + "repeatable: true\n", "a repeatable quest"),
+        (lambda q: q + "buy: {item: minecraft:bread, price: 5}\n", "a quest buys or sells, never both"),
+        (lambda q: q.replace("rotten_flesh\n  count", "rotten_flash\n  count"), "sell.item: unknown id"),
+        (
+            lambda q: q.replace("minecraft:rotten_flesh", "realmforge:copper_coin"),
+            "sell.item: realmforge:copper_coin is a coin",
+        ),
+        (lambda q: q.replace("pays: 110", "pays: 0"), "greater than or equal to 1"),
+    ],
+)
+def test_validation_refuses_a_broken_sell_quest(repo: RepoPaths, change: Any, expected: str) -> None:
+    add_book(repo)
+    add_quests(repo, change(SALE))
+    assert any(expected in p for p in problems_for(repo)), problems_for(repo)
+
+
+def test_a_sale_needs_coins_to_pay_with(repo: RepoPaths) -> None:
+    add_book(repo)
+    add_quests(repo, SALE)
+    for coin in COINS:
+        (repo.content / "items" / f"{coin}.yaml").unlink()
+    assert any("sell.pays: our coins cannot pay 110 exactly" in p for p in problems_for(repo))
+
+
+@pytest.mark.parametrize(
+    ("buy", "allowed"),
+    [
+        # A sale pays 110 for 64, so 32 must cost more than 55.
+        ("count: 32\nprice: 56", True),
+        ("count: 32\nprice: 55", False),
+        ("count: 32\nprice: 54\nlimit: unlimited", False),
+        # The lowest price counts, not the highest, and the free purchase not at all.
+        ("count: 32\nprice: 30\nprice_factor: 9\nlimit: 3", False),
+        ("count: 32\nprice: 56\nfirst_free: true", True),
+    ],
+)
+def test_nothing_is_bought_for_less_than_it_sells_for(repo: RepoPaths, buy: str, allowed: bool) -> None:
+    add_book(repo)
+    add_quests(repo, SALE, shop(buy).replace(SIGNET, "minecraft:rotten_flesh"))
+    if allowed:
+        load_and_validate(repo)
+        return
+    problems = problems_for(repo)
+    assert any(
+        "rotten_flesh.yaml: sell.pays" in p and "'rotten_flesh' pays 110" in p and "'lost_signet' asks" in p
+        for p in problems
+    ), problems
+
+
+@pytest.mark.parametrize(
+    ("target", "allowed"),
+    [
+        (SALE, False),
+        (shop("price: 50\nlimit: unlimited"), False),
+        # Their first purchase is done for good.
+        (shop("price: 50\nlimit: unlimited\nfirst_free: true"), True),
+        (shop("price: 50\nprice_factor: 2\nprice_cap: 100\nlimit: unlimited"), True),
+    ],
+)
+def test_no_quest_waits_for_a_trade_that_starts_over(repo: RepoPaths, target: str, allowed: bool) -> None:
+    add_book(repo)
+    waited_for = target.split("\n", 1)[0].removeprefix("id: ")
+    waiting = FIRST.replace("id: first_steps", "id: after_the_shop").replace("x: 0, y: 0", "x: 0, y: 9")
+    add_quests(repo, target, waiting + f"dependencies: [{waited_for}]\n")
+    if allowed:
+        load_and_validate(repo)
+    else:
+        assert any(f"{waited_for!r} is repeatable" in p for p in problems_for(repo)), problems_for(repo)
+
+
+def test_an_unlimited_purchase_is_a_signets_renewable_source(repo: RepoPaths) -> None:
+    without_signet_recipe(repo)
+    add_quests(repo, FIRST, SECOND, GIVES_SIGNET, shop("price: 50\nlimit: unlimited"))
+    load_and_validate(repo)
 
 
 # ---- The signet source check (RLM-424; realm portal design, "Data") ----

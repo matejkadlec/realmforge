@@ -125,6 +125,50 @@ public final class GeneratedQuestBookExpectations {
                             List.of(new TaskExpectation("4B72B641A79F15CB", "structure", "#minecraft:village"), new TaskExpectation("4151C08D94767A28", "structure", "minecraft:ancient_city")),
                             List.of()))),
             new ChapterExpectation(
+                    "realmforge:sample_shop", "618ECAD3D786EFC0",
+                    "Sample Shop", "", "",
+                    List.of(
+                    new QuestExpectation(
+                            "realmforge:sample_bread", "06CD464828ABC454", true, true,
+                            List.of(),
+                            List.of(new TaskExpectation("64B7C5B73CCB9B40", "item", "")),
+                            List.of(new RewardExpectation("3369566BBE76AE88", "item", false, "disabled", "1 minecraft:bread"))),
+                    new QuestExpectation(
+                            "realmforge:sample_compass", "593C32CFBACCDB90", true, false,
+                            List.of(),
+                            List.of(new TaskExpectation("516EA995820A1884", "checkmark", "")),
+                            List.of(new RewardExpectation("0AFE5C634BD9737A", "item", false, "disabled", "1 minecraft:compass"))),
+                    new QuestExpectation(
+                            "realmforge:sample_compass_2", "207B8A988CD16C39", true, true,
+                            List.of("593C32CFBACCDB90"),
+                            List.of(new TaskExpectation("2197FA5D6A055A61", "item", "")),
+                            List.of(new RewardExpectation("6F0ED86179BDB2AB", "item", false, "disabled", "1 minecraft:compass"))),
+                    new QuestExpectation(
+                            "realmforge:sample_flesh", "7AC17CF09591EA83", true, true,
+                            List.of(),
+                            List.of(new TaskExpectation("6E4DF4F0B7380C2D", "item", "")),
+                            List.of(new RewardExpectation("0B254616E4CA2698", "item", false, "disabled", "1 realmforge:silver_coin"), new RewardExpectation("20F814D3E23B575D", "item", false, "disabled", "10 realmforge:copper_coin"))),
+                    new QuestExpectation(
+                            "realmforge:sample_paper", "02367A1A9B0F17EA", true, false,
+                            List.of(),
+                            List.of(new TaskExpectation("474FA5E1ED0497C6", "item", "")),
+                            List.of(new RewardExpectation("7DDBA847EEA48FC6", "item", false, "disabled", "1 minecraft:paper"))),
+                    new QuestExpectation(
+                            "realmforge:sample_paper_2", "30825A3F01F78D0A", true, false,
+                            List.of("02367A1A9B0F17EA"),
+                            List.of(new TaskExpectation("183D48946286786F", "item", "")),
+                            List.of(new RewardExpectation("4C7FD51F1D5B16B0", "item", false, "disabled", "1 minecraft:paper"))),
+                    new QuestExpectation(
+                            "realmforge:sample_paper_3", "26641D66FC39B4C0", true, false,
+                            List.of("30825A3F01F78D0A"),
+                            List.of(new TaskExpectation("581C469E7FFE93A9", "item", "")),
+                            List.of(new RewardExpectation("2D99C96328BF47F3", "item", false, "disabled", "1 minecraft:paper"))),
+                    new QuestExpectation(
+                            "realmforge:sample_paper_4", "4304AB83E1EC24EE", true, true,
+                            List.of("26641D66FC39B4C0"),
+                            List.of(new TaskExpectation("3195D443CC8F4091", "item", "")),
+                            List.of(new RewardExpectation("4597530447B2A351", "item", false, "disabled", "1 minecraft:paper"))))),
+            new ChapterExpectation(
                     "realmforge:sample_trials", "1E3E430D6CE9A6F9",
                     "Sample Trials", "A page in a group.", "23CB3CF9D4B4C973",
                     List.of(
