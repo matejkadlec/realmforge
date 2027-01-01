@@ -109,8 +109,8 @@ WSL it is good only for "does it load" checks (3.3).
   model library), Player Animation Library (the core mod's cast animation, on the client) and Yeetus Experimentus: it
   starts faster, for quick checks and agents' screenshot runs, and shows our code without the other mods.
   `-PwithBetterCombat` adds Better Combat and Cloth Config to it:
-  `./gradlew runClient -PleanClient -PwithBetterCombat`. Without `-PleanClient` the flag changes nothing, because
-  the whole pack has Better Combat already.
+  `./gradlew runClient -PleanClient -PwithBetterCombat`, and `-PwithControlling` Controlling and Searchables. Without
+  `-PleanClient` these flags change nothing, because the whole pack has those mods already.
 - **WorldEdit on demand, for building** (RLM-393,
   [ADR 0053](decisions/0053-target-dummies-in-the-pack-worldedit-for-building-and-no-ftb-teams-parties.md)):
   `./gradlew runClient -PwithWorldEdit` (`.\gradlew.bat runClient -PwithWorldEdit` on Windows) adds WorldEdit 7.4.3
@@ -244,7 +244,9 @@ there while the game runs. The handoff gives the commands
   makes the QA mod open Key Binds from the title screen (Controlling's screen, as a player sees it), save it page by
   page from the top of its list to the bottom, each page sharing a row with the one before, to
   `run/client/screenshots/<label>-keybinds-<page>.png` in a 1280×960 window, and quit, in about a minute with the whole
-  pack (RLM-382). It needs no world and no mouse, so it runs headless too:
+  pack (RLM-382). `REALMFORGE_QA_KEY_BINDS_SHOTS_SIZE=1920x1080` takes them in a window of that size, and with
+  `-PleanClient` the screen is vanilla's (`-PleanClient -PwithControlling`: Controlling's without the other mods), as
+  for the pictures of Better Key Binds' CurseForge page (RLM-715). It needs no world and no mouse, so it runs headless too:
   `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClient -PofflineClient` with the variable set (cloud sessions
   have Xvfb and Mesa).
 - **Spell tree screenshots without input.** `REALMFORGE_QA_SPELL_TREE_SHOTS=<label> ./gradlew runClient -PofflineClient

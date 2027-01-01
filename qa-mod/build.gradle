@@ -89,6 +89,8 @@ def seedPackConfig = tasks.register('seedPackConfig') {
 //
 // `-PleanClient` starts the client with only the mods in leanClientMods, for quick checks and agents' screenshot
 // runs; `-PwithBetterCombat` adds Better Combat and its config library to it: ./gradlew runClient -PleanClient
+// `-PwithControlling` adds Controlling and its library Searchables to it, for pictures of Better Key Binds alone in
+// Controlling's Key Binds screen (RLM-715).
 //
 // `-PwithWorldEdit` adds WorldEdit to the dev client, full or lean, for Matěj's own building (RLM-393). It is no pack
 // mod, so players never get it; installWorldEditToPrism copies the same jar into his Prism instance.
@@ -150,6 +152,9 @@ def leanClient = providers.gradleProperty('leanClient').isPresent()
 def leanClientMods = ['geckolib', 'player-animation-library', 'yeetus-experimentus']
 if (providers.gradleProperty('withBetterCombat').isPresent()) {
     leanClientMods += ['better-combat', 'cloth-config']
+}
+if (providers.gradleProperty('withControlling').isPresent()) {
+    leanClientMods += ['controlling', 'searchables']
 }
 
 // WorldEdit 7.4.3, the NeoForge 26.1.2 release on Modrinth (version id gjsLvJfW), named and hashed as Modrinth
