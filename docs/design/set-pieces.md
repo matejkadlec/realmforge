@@ -137,7 +137,7 @@ workshop jig builds (RLM-280; [tools/README](../../tools/README.md#set-pieces)).
 - stand on a floor block, with air up to height 3 that no marker or entity needs;
 - have a full block behind it up to height 3 (wall masks), and on its sides too (niches and corners);
 - keep its clearance row (wall masks) or a one-block ring (free-standing) walkable;
-- stay two blocks or more from every connector; and
+- stay two blocks or more from every connector, and out of the whole opening of a wider doorway; and
 - leave every doorway reachable from every other, the clearance included, after it and the room's earlier spots
   are filled.
 

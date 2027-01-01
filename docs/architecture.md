@@ -4247,7 +4247,7 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   the pieces that reach its role: the mask turned four ways and mirrored (`StructureTemplate#transform`), on a floor
   block (no barrier), with air up to the piece's height, wall behind and beside where the mask says (a generated
   room's wall by its theme's roles, an imported room's any full block, never a barrier), clearance a player stands
-  on and no other spot takes, two blocks or more from every connector, clear of the room's entities, one block from
+  on and no other spot takes, two blocks or more from every connector and out of the whole opening of a wider doorway, clear of the room's entities, one block from
   every `mob` marker and off a generated room's paths from its doorways to its middle; with every spot filled, no
   doorway loses a doorway it reached, every clearance cell stays reachable, and no lit cell turns dark (a piece is
   solid up to its height and lights nothing). Spots come in patterns (ADR 0036): four that the room's mirrors map
