@@ -146,6 +146,7 @@ public final class QaGameTests {
             StatsGameTests.class,
             StunGameTests.class,
             SummonGameTests.class,
+            DecoyGameTests.class,
             SwingAndSplashGameTests.class,
             SpellSoundGameTests.class,
             TrainingDummyGameTests.class,

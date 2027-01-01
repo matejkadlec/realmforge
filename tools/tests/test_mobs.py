@@ -84,8 +84,13 @@ def mob_model(**fields: object) -> MobDef:
 
 def test_repository_mobs_are_the_hewn() -> None:
     content, universe = load_and_validate(RepoPaths())
-    # The bosses' bodies, the test titan and Astone, have their own tests (test_bosses.py).
-    mobs = {entry.model.id: entry.model for entry in content.mobs if entry.model.archetype != "boss"}
+    # The bosses' bodies, the test titan and Astone, have their own tests (test_bosses.py), and so has a mob that looks
+    # like another (below).
+    mobs = {
+        entry.model.id: entry.model
+        for entry in content.mobs
+        if entry.model.archetype != "boss" and entry.model.model.like is None
+    }
     assert {mob_id: model.archetype for mob_id, model in mobs.items()} == {
         "hewn_chanter": "caster",
         "hewn_sentinel": "melee",
@@ -608,8 +613,15 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
         file.unlink()
     drop_unused_mob_art(repo)
     # Stoneform and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; the summon
-    # test brings Hewn Sentinels; Astone's kill XP rank names her.
-    for name in ("stoneform", "stone_ward", "astone_boulder", "test_titan_summon"):
+    # tests bring Hewn Sentinels and the titan's image; Astone's kill XP rank names her.
+    for name in (
+        "stoneform",
+        "stone_ward",
+        "astone_boulder",
+        "test_titan_summon",
+        "test_sentinel_decoy",
+        "test_titan_decoy",
+    ):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     (repo.content / "kill_xp_multipliers" / "astone.yaml").unlink()
     files = generate(repo)
@@ -617,6 +629,90 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     assert "ALL =\n            List.of();" in registrations
     assert "MOBS = List.of();" in files[EXPECTATIONS].decode()
     assert not any(path.startswith(LOOT) or path.startswith(TAGS) for path in files)
+
+
+# RLM-822: a mob that looks like another
+
+LIKE = MELEE.replace("{color: '#8C8577'}", "{like: realmforge:%s}")
+
+
+def test_a_mob_like_another_has_its_look_and_no_files_of_its_own(repo: RepoPaths) -> None:
+    mob(repo, "hewn_brute", MELEE)
+    before = generate(repo)
+    mob(repo, "hewn_double", LIKE % "hewn_brute")
+    files = generate(repo)
+    new = {path for path in files if path not in before}
+    assert new == {f"{LOOT}/hewn_double.json"}
+    for look in (
+        "geckolib/models/entity/hewn_brute.geo.json",
+        "geckolib/animations/entity/hewn_brute.animation.json",
+        "textures/entity/hewn_brute.png",
+    ):
+        assert files[f"{ASSETS}/{look}"] == before[f"{ASSETS}/{look}"]
+    registrations = files[REGISTRATIONS].decode()
+    # The client draws it with the other's model, animations and textures, which it finds by this id.
+    assert (
+        'Map.entry(Identifier.parse("realmforge:hewn_double"), Identifier.parse("realmforge:hewn_brute"))'
+        in registrations
+    )
+    hands = [line for line in registrations.splitlines() if "CustomMobSpec.Hands(" in line]
+    brute, double = (
+        registrations.split(f"{name}_SPEC = ")[1].split(";")[0].split("Hands(")[1]
+        for name in ("HEWN_BRUTE", "HEWN_DOUBLE")
+    )
+    assert hands and brute == double
+
+
+def test_a_mob_like_one_with_art_or_variants(repo: RepoPaths) -> None:
+    sentinel = next(e.model for e in load_and_validate(repo)[0].mobs if e.model.id == "hewn_sentinel")
+    size = f"size: {{width: {sentinel.size.width:g}, height: {sentinel.size.height:g}}}"
+    body = (LIKE % "hewn_sentinel").replace("size: {width: 0.9, height: 2.2}", size)
+    mob(repo, "hewn_double", body)
+    assert_problem(repo, "model.like: realmforge:hewn_sentinel has the variants sapphire, ruby, topaz")
+    mob(repo, "hewn_double", body + "variants: [{id: ruby}, {id: topaz}, {id: sapphire}]\n")
+    files = generate(repo)
+    assert f"{LOOT}/hewn_double/ruby.json" in files
+    assert not any(path.startswith(ASSETS) and "hewn_double" in path for path in files)
+
+
+@pytest.mark.parametrize(
+    ("like", "size", "expected"),
+    [
+        ("glass_brute", None, "realmforge:glass_brute is no mob of content/mobs/"),
+        ("hewn_twin", None, "realmforge:hewn_twin looks like realmforge:hewn_brute itself"),
+        ("hewn_double", None, "realmforge:hewn_double looks like realmforge:hewn_double itself"),
+        ("hewn_brute", "size: {width: 0.9, height: 2.3}", "realmforge:hewn_brute is 0.9 x 2.2 blocks"),
+    ],
+)
+def test_whom_a_mob_may_look_like(repo: RepoPaths, like: str, size: str | None, expected: str) -> None:
+    mob(repo, "hewn_brute", MELEE)
+    mob(repo, "hewn_twin", LIKE % "hewn_brute")
+    load_and_validate(repo)
+    body = LIKE % like
+    mob(repo, "hewn_double", body.replace("size: {width: 0.9, height: 2.2}", size) if size else body)
+    assert_problem(repo, f"model.like: {expected}")
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"model": {"like": "realmforge:astone", "color": "#8C8577"}}, "only like in its model, no color"),
+        (
+            {"model": {"like": "realmforge:astone", "art": {"hand_height": 12}}},
+            "only like in its model, no art",
+        ),
+        (
+            {
+                "model": {"like": "realmforge:astone"},
+                "variants": [{"id": "ruby", "accent": "#C42638"}, {"id": "topaz"}],
+            },
+            "variant ruby: accent colours the placeholder's",
+        ),
+    ],
+)
+def test_a_mob_like_another_describes_no_look(fields: dict, expected: str) -> None:
+    with pytest.raises(ValueError, match=expected):
+        mob_model(**fields)
 
 
 def test_a_mobs_attack_sound_must_exist_and_reaches_the_game(repo: RepoPaths) -> None:

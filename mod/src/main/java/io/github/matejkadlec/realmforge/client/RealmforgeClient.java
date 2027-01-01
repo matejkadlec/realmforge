@@ -22,6 +22,7 @@ import io.github.matejkadlec.realmforge.client.input.SpellKeys;
 import io.github.matejkadlec.realmforge.client.network.ClientPayloadHandlers;
 import io.github.matejkadlec.realmforge.client.particle.TintedParticle;
 import io.github.matejkadlec.realmforge.client.render.CustomMobRenderers;
+import io.github.matejkadlec.realmforge.client.render.DecoyNameTags;
 import io.github.matejkadlec.realmforge.client.render.FrozenLook;
 import io.github.matejkadlec.realmforge.client.render.SwingShapes;
 import io.github.matejkadlec.realmforge.client.render.SwingTrails;
@@ -86,6 +87,7 @@ public final class RealmforgeClient {
         SwingTrails.register();
         TintedParticle.register(modBus);
         CustomMobRenderers.register(modBus);
+        DecoyNameTags.register();
         FrozenLook.register(modBus);
         SwingShapes.register(modBus);
         RealmPortalColors.register(modBus);

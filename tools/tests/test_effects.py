@@ -276,6 +276,8 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
         "stoneform",
         "stone_ward",
         "test_titan_summon",
+        "test_sentinel_decoy",
+        "test_titan_decoy",
         "battle_shout",
         "fireball",
         "ice_barrier",

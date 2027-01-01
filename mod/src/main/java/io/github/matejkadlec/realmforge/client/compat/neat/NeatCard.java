@@ -29,7 +29,7 @@ public final class NeatCard {
     /** Lets Neat fill its card in {@code state} for {@code entity}, with the mob's level before its name. */
     public void extract(LivingEntity entity, LivingEntityRenderState state, float partialTick) {
         renderer.extractRenderState(entity, state, partialTick);
-        NeatCompat.showLevel(entity, state);
+        NeatCompat.modify(entity, state);
     }
 
     /** A living renderer that only extracts: its model is empty and it never draws. */

@@ -2673,6 +2673,20 @@
           "title": "Count",
           "type": "integer"
         },
+        "decoy": {
+          "default": false,
+          "description": "true: each is an image of its caster (RLM-822), with the caster's name, level, health bar and armor; its mob gives the look (model.like). Nothing hurts it, and a player's first hit or spell bursts it, in the spell's look and with the mob's death sound. Not a boss's mob: a decoy is no boss.",
+          "title": "Decoy",
+          "type": "boolean"
+        },
+        "decoy_damage_percent": {
+          "default": 0,
+          "description": "The share of their damage a decoy's own hits and spells deal, in percent; 0 by default: none.",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Decoy Damage Percent",
+          "type": "number"
+        },
         "entity": {
           "description": "The entity type of the mob, one of ours or vanilla's, e.g. realmforge:hewn_sentinel.",
           "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",

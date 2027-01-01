@@ -314,7 +314,9 @@ Rules:
   walks. Without `art` it is a placeholder: a `build` (`humanoid`, `slim`, `golem`), a `surface` (`speckled`, `smooth`,
   `mossy_bricks`), `eyes` (`dot`, `tall`, or `gem` in the variants' accents), its `color` (and `moss`), and an optional
   `arm_thickness` in pixels (2 to 12; the build's by default, a golem's 4), its raised hands, where a
-  projectile its spell forms grows, at the end of those arms. A mob's id
+  projectile its spell forms grows, at the end of those arms. With `like`, alone in `model`, it has the model, textures
+  and animations of another custom mob (`model: {like: realmforge:astone}`, RLM-822), which has a look of its own, the
+  same `size` and the same variants (without an `accent`): a boss's mirror image. A mob's id
   must not be one of `texts/entity.yaml`'s names, which name the hand-written entity types with the same keys.
 - `bosses/` holds the bosses' fights ([architecture 14.3](../docs/architecture.md#143-bosses), W5a): the `entity` of its
   body (a mob of archetype `boss` in `mobs/`, one boss per body and a boss for every such mob), its fixed `level` (a
@@ -845,7 +847,10 @@ Rules:
   enemy's or a ground point; `max_alive`, 1 to 16 and `count` by default, is how many of the spell's summons one caster
   may have alive, and the spell is not ready while none more fits; `lifetime_seconds`, at most 600, ends each, which
   otherwise stays until its caster is gone; they have their caster's level, fight for it and pay nothing for their
-  death; at most one per spell); and `realmforge:blink` (RLM-821, whatever the spell targets: the caster jumps to a
+  death; at most one per spell; with `decoy: true` (RLM-822) each is an image of its caster, with its name, level, health
+  and armor, that nothing hurts and a player's first hit or spell bursts, and its hits and spells deal
+  `decoy_damage_percent`, 0 to 100 and 0 by default, of their damage; its `entity` is a mob with `model.like`, never a
+  boss's); and `realmforge:blink` (RLM-821, whatever the spell targets: the caster jumps to a
   random free spot in sight within `radius` blocks, 2 to 32, of itself or, for a boss, of its home and inside its arena;
   `min_distance`, 0 to 16 and 4 by default, is how far from its target and from the players in its arena it lands when
   it can; `with_summons: true` makes its living summons jump too; the spell's look bursts and its `cast.sound` plays at

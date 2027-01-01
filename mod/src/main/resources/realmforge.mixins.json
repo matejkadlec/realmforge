@@ -9,6 +9,7 @@
     "EnchantmentSelectionMixin",
     "HolderSetNamedMixin",
     "InventorySortingStacksMixin",
+    "LivingEntityDeathSoundInvoker",
     "MerchantProgressBarMixin",
     "MobStunMixin",
     "NetherPortalBlockMixin",

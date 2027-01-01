@@ -24,7 +24,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
  *   damage pipeline raises by the caster's school power; the target's resistance lowers it, its kill counts for the
  *   caster and the caster sees its numbers in the school's colour. It never crits ({@link CritRule#NONE}) and never
  *   knocks back (school damage). Once the caster is gone (dead, logged out, in another dimension) the ticks go on
- *   without an attacker, at the bare amount.</li>
+ *   without an attacker, at the bare amount, and a decoy's at its share of it.</li>
  *   <li><b>Healing</b> is the same tick × (1 + the school's power), as a spell's heal
  *   ({@code spell/SpellScaling#heal}); without the caster, the bare amount.</li>
  *   <li>A proc's effect carries its proc origin to its ticks, so they trigger no proc (architecture 12).</li>
@@ -48,8 +48,13 @@ public final class EffectTicks {
         double amount = caster == null ? periodic.amountAt(amplifier)
                 : periodic.amountAt(amplifier, DamagePipeline.stat(caster, GeneratedStats.SPELL_POWER));
         switch (periodic.kind()) {
-            case DAMAGE -> target.hurtServer(level, SpellSchools.damage(level.registryAccess(), periodic.school(),
-                    caster, caster, CritRule.NONE, procOrigin), (float) amount);
+            case DAMAGE -> {
+                double share = caster == null ? source.map(EffectSource::damage).orElse(1.0) : 1;
+                if (share > 0) {
+                    target.hurtServer(level, SpellSchools.damage(level.registryAccess(), periodic.school(),
+                            caster, caster, CritRule.NONE, procOrigin), (float) (amount * share));
+                }
+            }
             case HEAL -> target.heal((float) (amount * (caster == null ? 1
                     : factor(school.get().value(), stat -> DamagePipeline.stat(caster, stat)))));
         }

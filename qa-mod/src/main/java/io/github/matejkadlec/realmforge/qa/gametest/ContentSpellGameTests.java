@@ -313,10 +313,13 @@ public final class ContentSpellGameTests {
         }
     }
 
-    /** A summon's numbers; its cap and its lifetime only when it has them, as the data names them only then. */
+    /**
+     * A summon's numbers, a decoy's damage share (RLM-822) 0 without one; its cap and its lifetime only when it has
+     * them, as the data names them only then.
+     */
     private static Map<String, Double> summonNumbers(SummonEffect summon) {
         Map<String, Double> numbers = new HashMap<>(Map.of("count", (double) summon.count(), "radius",
-                summon.radius()));
+                summon.radius(), "decoy_damage", summon.decoyDamage()));
         summon.maxAlive().ifPresent(cap -> numbers.put("max_alive", (double) cap));
         summon.lifetimeTicks().ifPresent(ticks -> numbers.put("lifetime_ticks", (double) ticks));
         return Map.copyOf(numbers);

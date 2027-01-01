@@ -42,6 +42,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  *   when its owner has been out of its level for {@value #OWNERLESS_TICKS} ticks, and at once when it loads from a save
  *   without its owner. A boss that resets removes its own ({@link #removeAll}).</li>
  * </ul>
+ * A spell may summon decoys, which also look like their owner and burst at a player's first hit ({@link Decoys}).
  */
 public final class Summons {
     /** A summon goes once its owner has been out of its level for this long: 5 seconds. */
@@ -122,6 +123,12 @@ public final class Summons {
                         .equals(second.map(Summoned::owner).orElse(other.getUUID()));
     }
 
+    /** The effect that brought {@code entity}, if it is a summon of a spell that still summons. On both sides. */
+    static Optional<SummonEffect> effect(Entity entity) {
+        return summoned(entity).flatMap(summoned -> Spells.get(entity.level().registryAccess(), summoned.spell()))
+                .flatMap(spell -> effect(spell.value()));
+    }
+
     private static Optional<Summoned> summoned(Entity entity) {
         return entity.getExistingData(SpellAttachments.SUMMONED);
     }
@@ -175,6 +182,7 @@ public final class Summons {
             remove(mob);
             return;
         }
+        owner.filter(living -> Decoys.isDecoy(mob)).ifPresent(living -> Decoys.mirror(mob, living));
         LivingEntity enemy = owner.map(Summons::enemyOf).orElse(null);
         if (enemy != null && mayFight(mob, enemy)) {
             if (mob.getTarget() != enemy) {
@@ -248,7 +256,7 @@ public final class Summons {
     }
 
     /** Removes a summon in a burst of its spell's look where it stood. */
-    private static void remove(Mob mob) {
+    static void remove(Mob mob) {
         if (mob.level() instanceof ServerLevel level) {
             summoned(mob).flatMap(summoned -> Spells.get(level.registryAccess(), summoned.spell()))
                     .flatMap(spell -> spell.value().visuals())

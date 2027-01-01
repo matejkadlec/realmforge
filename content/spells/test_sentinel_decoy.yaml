@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Decoy test (RLM-822): eight Hewn Sentinels as decoys without a damage share, which deal nothing, each of its caster's
+# variant. Not gameplay content; the GameTests in the QA mod cast it as a Hewn Sentinel.
+id: test_sentinel_decoy
+name: {en_us: Test Sentinel Decoy}
+description: {en_us: "Summons images of a Hewn Sentinel."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:self}
+cast: {type: instant}
+visuals: {look: realmforge:stone}
+npc_only: true
+effects:
+  - {type: realmforge:summon, entity: realmforge:hewn_sentinel, count: 8, radius: 5, decoy: true}

@@ -268,7 +268,10 @@ there while the game runs. The handoff gives the commands
   (`front`, `half` turned, `left`, `right`, `back`), then the first variant walking past, swinging for a hit and casting
   (Stoneform, Hurled Boulder, Quake) at a quarter of the game's speed (`-walk-t<tick>`, `-swing-t<tick>`,
   `-<spell>-t<tick>`), and quit (RLM-743). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
-  ids match. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set.
+  ids match. Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set. The last scene,
+  `decoys`, is the test titan among its two mirror images with the HUD on (`<label>-mob-decoys-titan-in-the-middle`,
+  `-decoy-in-the-middle`, `-burst-t<tick>`), to see whether Neat's cards or Jade's tooltip tell them apart (RLM-822): run
+  it without `-PleanClient`, so the pack's mods load, with `REALMFORGE_QA_MOB_SHOTS_MOBS=decoys`.
 - **Realm portal screenshots without input.** `REALMFORGE_QA_PORTAL_SHOTS=<label> ./gradlew runClient -PofflineClient
   -PleanClient` makes the QA mod create a superflat world and a level 1 Mage, build a frame of Gatewright Bricks round
   a Gatewright Sealstone in front of them and save to `run/client/screenshots/<label>-portal-<state>.png`: the frame

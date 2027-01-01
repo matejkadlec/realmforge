@@ -314,7 +314,7 @@
     },
     "MobModelDef": {
       "additionalProperties": false,
-      "description": "The mob's look: its own model and textures (``art``), or a placeholder until it has them: a build that fills\nthe hitbox, a surface, eyes and colours.",
+      "description": "The mob's look: its own model and textures (``art``), another mob's (``like``), or a placeholder until it has\nthem: a build that fills the hitbox, a surface, eyes and colours.",
       "properties": {
         "arm_thickness": {
           "anyOf": [
@@ -379,6 +379,21 @@
           ],
           "title": "Eyes",
           "type": "string"
+        },
+        "like": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Another custom mob, e.g. realmforge:astone, whose model, textures and animations it uses (RLM-822): a boss's mirror image. Alone in model. That mob has a look of its own, the same size and the same variants.",
+          "title": "Like"
         },
         "moss": {
           "default": "#56702F",
@@ -531,7 +546,7 @@
             }
           ],
           "default": null,
-          "description": "Its colour in the placeholder texture: pupils and gems, \"#RRGGBB\". Every variant of a placeholder has one, and none of a mob with model.art, whose variants have textures of their own.",
+          "description": "Its colour in the placeholder texture: pupils and gems, \"#RRGGBB\". Every variant of a placeholder has one, and none of a mob with model.art or model.like, whose variants have textures.",
           "title": "Accent"
         },
         "id": {
@@ -678,7 +693,7 @@
     },
     "model": {
       "$ref": "#/$defs/MobModelDef",
-      "description": "Its model and texture: its own, or a placeholder."
+      "description": "Its model and texture: its own, another mob's, or a placeholder."
     },
     "name": {
       "$ref": "#/$defs/LocalizedText",

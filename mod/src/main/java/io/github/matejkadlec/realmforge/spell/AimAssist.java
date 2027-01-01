@@ -222,10 +222,12 @@ public final class AimAssist {
             if (!direct && (distance > assisted || Double.isInfinite(miss) || !caster.hasLineOfSight(entity))) {
                 continue;
             }
+            // A decoy ranks as its owner does, or assistance would always pick the real one.
+            LivingEntity ranked = Decoys.stoodFor(entity);
             candidates.add(new Candidate<>(entity, along, miss, direct, allies || hostile(caster, entity), false,
-                    entity.is(Tags.EntityTypes.BOSSES), entity.getHealth() / entity.getMaxHealth(),
+                    ranked.is(Tags.EntityTypes.BOSSES), entity.getHealth() / entity.getMaxHealth(),
                     state.isCurrentTarget(entity.getUUID(), now, CombatConfig.inCombatTicks()),
-                    entity instanceof Mob ? MobRanks.of(entity) : MobRanks.NORMAL,
+                    ranked instanceof Mob ? MobRanks.of(ranked) : MobRanks.NORMAL,
                     entity.getExistingData(StatsAttachments.LEVEL).map(EntityLevel::value).orElse(EntityLevel.MIN)));
         }
         return choose(candidates);

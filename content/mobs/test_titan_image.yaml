@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# Decoy test (RLM-822): the test titan's mirror image, which test_titan_decoy summons: the titan's look and size on a
+# mob of its own, no boss, that casts a bolt. Not gameplay content; the GameTests in the QA mod summon it.
+id: test_titan_image
+name: {en_us: Test Titan Image}
+archetype: caster
+size: {width: 1.4, height: 3.2}
+attributes:
+  max_health: 10
+  attack_damage: 6
+  movement_speed: 0.25
+  follow_range: 32
+  knockback_resistance_percent: 100
+caster: {spells: [realmforge:test_npc_bolt]}
+sounds: {death: realmforge:entity.hewn_sentinel.death}
+model: {like: realmforge:test_titan}

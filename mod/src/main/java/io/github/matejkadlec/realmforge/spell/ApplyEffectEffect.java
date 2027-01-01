@@ -73,7 +73,8 @@ public record ApplyEffectEffect(Holder<MobEffect> effect, int durationTicks, int
     @Override
     public void applyTo(EffectContext context, LivingEntity target, SpellTarget spellTarget) {
         EffectSource source = new EffectSource(context.caster().getUUID(),
-                context.spell().unwrapKey().map(ResourceKey::identifier), context.procOrigin());
+                context.spell().unwrapKey().map(ResourceKey::identifier), context.procOrigin(),
+                Decoys.damageShare(context.caster()));
         int level = context.spellLevel();
         Effects.apply(target, new MobEffectInstance(effect, durationAt(level), amplifierAt(level)), context.caster(),
                 source);

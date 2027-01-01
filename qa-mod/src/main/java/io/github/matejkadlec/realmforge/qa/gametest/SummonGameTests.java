@@ -126,7 +126,7 @@ public final class SummonGameTests {
         Chicken chicken = helper.spawn(EntityType.CHICKEN, new Vec3(1.5, 1, 1.5));
         chicken.setNoAi(true);
         SummonEffect zombies = new SummonEffect(EntityType.ZOMBIE, SummonEffect.MAX_COUNT, 2, Optional.empty(),
-                Optional.empty());
+                Optional.empty(), false, 0);
         EffectContext context = EffectContext.of(helper.getLevel(), caster, spell(helper), 1, Optional.empty());
         for (int cast = 0; cast < 375; cast++) {
             zombies.apply(context, SpellTarget.of(caster, caster));

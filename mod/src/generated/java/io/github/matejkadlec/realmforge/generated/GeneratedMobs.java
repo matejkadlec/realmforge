@@ -11,7 +11,9 @@ import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -130,9 +132,33 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(1.4F, 3.2F)
                             .clientTrackingRange(10));
 
+    /** {@code realmforge:test_titan_image} from {@code content/mobs/test_titan_image.yaml}: caster, "Test Titan Image". */
+    private static final CustomMobSpec TEST_TITAN_IMAGE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+            new CustomMobSpec.Sounds(Optional.empty(),
+                    Optional.empty(),
+                    CustomMobSpec.id("realmforge:entity.hewn_sentinel.death"),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(20, 0.0),
+            Optional.empty(),
+            List.of(GeneratedSpells.TEST_NPC_BOLT), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(1.6238, 3.1875));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CasterMob>> TEST_TITAN_IMAGE =
+            ENTITY_TYPES.registerEntityType("test_titan_image",
+                    (type, level) -> new CasterMob(type, level, TEST_TITAN_IMAGE_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(1.4F, 3.2F)
+                            .clientTrackingRange(8));
+
     /** Every mob above, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, TEST_ORACLE, TEST_TITAN);
+            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+
+    /** Each mob that looks like another ({@code model.like}): whose model, animations and textures it uses. */
+    public static final Map<Identifier, Identifier> LOOKS = Map.ofEntries(
+            Map.entry(Identifier.parse("realmforge:test_titan_image"), Identifier.parse("realmforge:test_titan")));
 
     private GeneratedMobs() {
     }
@@ -184,6 +210,14 @@ public final class GeneratedMobs {
                 .add(Attributes.MAX_HEALTH, 200.0)
                 .add(Attributes.ATTACK_DAMAGE, 6.0)
                 .add(Attributes.ARMOR, 4.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 32.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+                .build());
+        event.put(TEST_TITAN_IMAGE.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 10.0)
+                .add(Attributes.ATTACK_DAMAGE, 6.0)
+                .add(Attributes.ARMOR, 0.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
                 .add(Attributes.FOLLOW_RANGE, 32.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)

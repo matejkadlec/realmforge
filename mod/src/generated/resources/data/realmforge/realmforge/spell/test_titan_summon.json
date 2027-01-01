@@ -29,7 +29,9 @@
       "count": 2,
       "radius": 5.0,
       "max_alive": 3,
-      "lifetime_ticks": 200
+      "lifetime_ticks": 200,
+      "decoy": false,
+      "decoy_damage": 0.0
     }
   ]
 }

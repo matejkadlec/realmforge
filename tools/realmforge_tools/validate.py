@@ -102,7 +102,7 @@ from realmforge_tools.schema.item import (
 from realmforge_tools.schema.kill_xp_multiplier import SIZED_ENTITY_TYPES
 from realmforge_tools.schema.leveling import LEVELING_CURVES
 from realmforge_tools.schema.merchant import MAX_COST_SLOTS
-from realmforge_tools.schema.mob import BOSS, TRASH_LOOT, mob_description_id, mob_id
+from realmforge_tools.schema.mob import BOSS, TRASH_LOOT, MobDef, mob_description_id, mob_id
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
@@ -1227,6 +1227,8 @@ _EFFECT_TARGETING: dict[str, tuple[str, ...]] = {
 }
 # Vanilla's mobs without a spawn egg.
 _MOBS_WITHOUT_EGG = frozenset({"minecraft:giant", "minecraft:illusioner"})
+# Vanilla's bosses, which bring a boss bar of their own.
+VANILLA_BOSSES = frozenset({"minecraft:ender_dragon", "minecraft:wither"})
 # Vanilla's instant status effects (InstantenousMobEffect) apply on every tick of their duration, so
 # realmforge:apply_effect with one would heal, hurt or feed every tick (RLM-260): what a spell uses instead.
 INSTANT_MOB_EFFECTS: dict[str, str] = {
@@ -1365,7 +1367,7 @@ def _check_spells(content: Content, universe: IdUniverse) -> list[Problem]:
             if effect.type == AREA and effect.kin is not None:
                 problems += _check_kin(entry.source, path, effect.kin, mob_tags, universe)
             if effect.type == SUMMON:
-                problems += _check_summon(entry.source, path, effect.entity, content, universe)
+                problems += _check_summon(entry.source, path, effect, content, universe)
             if (
                 effect.type == MELEE
                 and effect.sound is not None
@@ -1789,13 +1791,22 @@ def _check_kin(source: str, path: str, kin: str, mob_tags: set[str], universe: I
 
 
 def _check_summon(
-    source: str, path: str, entity: str, content: Content, universe: IdUniverse
+    source: str, path: str, summon: BaseModel, content: Content, universe: IdUniverse
 ) -> list[Problem]:
     """A summon (RLM-818) is an entity type that exists and is a mob: one of ours, or one of vanilla's, whose mobs have
-    a spawn egg, but for two."""
+    a spawn egg, but for two. A decoy (RLM-822) is no boss's mob, which would bring its bar, arena and rules."""
+    entity = summon.entity
     if not universe.contains(ENTITY_TYPE_REGISTRY, entity):
         return [Problem(source, f"{path}.entity", _unknown(entity, ENTITY_TYPE_REGISTRY, universe))]
-    ours = {f"{MOD_ID}:{entry.model.id}" for entry in content.mobs}
+    ours = {mob_id(entry.model.id): entry.model for entry in content.mobs}
+    if summon.decoy and (entity in VANILLA_BOSSES or (entity in ours and ours[entity].archetype == BOSS)):
+        return [
+            Problem(
+                source,
+                f"{path}.entity",
+                f"{entity} is a boss, and a decoy never is: give the decoy a mob of its own with model.like",
+            )
+        ]
     if (
         entity in ours
         or entity in _MOBS_WITHOUT_EGG
@@ -2046,18 +2057,41 @@ def _reach(targeting: object) -> float:
     return DEFAULT_MELEE_REACH if reach is None else reach
 
 
+def _wrong_look(mob: MobDef, like: str, other: MobDef | None) -> str | None:
+    """Why ``mob`` cannot look like the mob ``like``, which is ``other``, or None when it can."""
+    if other is None:
+        return f"{like} is no mob of content/mobs/: a mob looks like another custom mob"
+    if other.model.like is not None:
+        return f"{like} looks like {other.model.like} itself: name a mob with a look of its own"
+    if mob.size != other.size:
+        return (
+            f"{like} is {other.size.width:g} x {other.size.height:g} blocks, and this mob {mob.size.width:g} x "
+            f"{mob.size.height:g}: a mob is as large as the one it looks like"
+        )
+    variants, others = ([variant.id for variant in each.variants] for each in (mob, other))
+    if sorted(variants) != sorted(others):
+        return f"{like} has the variants {', '.join(others) or 'none'}: this mob needs the same, for their textures"
+    return None
+
+
 def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
     """A mob's loot (its own and its variants') names items that exist and are worth having (no trash loot, principle
     10), its sounds and death particles exist, and a caster's spells exist, target an enemy and reach farther than one
-    step of its kiting, or help its kin round it (RLM-754), and the effect it enrages with exists."""
+    step of its kiting, or help its kin round it (RLM-754), and the effect it enrages with exists. A mob looks like
+    another that exists and has a look of its own, of the same size and variants (RLM-822)."""
     problems: list[Problem] = []
     spells = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
     # content/texts/entity.yaml names the hand-written entity types (the spell entities) with the same keys.
     entity_texts = {
         name for entry in content.texts if entry.model.id == ENTITY_TEXT_GROUP for name in entry.model.texts
     }
+    mobs = {mob_id(entry.model.id): entry.model for entry in content.mobs}
     for entry in content.mobs:
         mob = entry.model
+        if mob.model.like is not None:
+            wrong = _wrong_look(mob, mob.model.like, mobs.get(mob.model.like))
+            if wrong is not None:
+                problems.append(Problem(entry.source, "model.like", wrong))
         if mob.id in entity_texts:
             problems.append(
                 Problem(
