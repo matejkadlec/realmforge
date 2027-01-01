@@ -8,7 +8,8 @@
 > this file and names its source. RLM-351's comments are the decision log, and RLM-357 holds the names. The story around
 > it is the [outline](../outline.md), and its texts follow the [style guide](../style.md). Lines changed after the
 > approval, on Matěj's decisions of 2026-12-28 (RLM-763, RLM-767): the shut way down (Part 1), the evoker's pay (Part 2)
-> and the signets' marks (Part 4), and two recipes corrected (Parts 5 and 7).
+> and the signets' marks (Part 4), and two recipes corrected (Parts 5 and 7); and on that of 2027-01-01 (RLM-828): the
+> Illusioner's images without the mirror (Part 6).
 
 **How to read it**
 
@@ -269,8 +270,7 @@ hands. A pattern is whole in every piece of it, though. He kept the largest piec
 of his other towers, in case one of them found the trick he couldn't.
 
 You fight your way up his tower, floor by floor. At the top stands the gate he built, dark, its bricks pried from a
-hundred ruins. He hides among his own mirror images, but Skyhearth's Mirror shows you which one is real. When he falls,
-his last illusion fades with a sneer:
+hundred ruins. He hides among his own mirror images. When he falls, his last illusion fades with a sneer:
 
 > "Then let it crack on its own."
 
@@ -280,7 +280,8 @@ his last illusion fades with a sneer:
   fight at the top (noted on RLM-321). The Illusioner is level 8 with our own AI and phases, and no Blindness. His boss
   bar reads "Illusioner, the Ominous Chief".
 - **Optional extra goal:** Illusionary Dust, Illager Invasion's own item, from the tower's stair chests (RLM-320).
-- **Skyhearth's Mirror** reveals the real Illusioner among his images, a fight mechanic.
+- **Skyhearth's Mirror** has no part in the fight (Matěj, 2027-01-01, RLM-828): a hit bursts an image, and the spells the
+  real Illusioner casts tell him from the rest.
 - **Several towers per world** match the shared pieces: every Illusioner carries one (RLM-395's "always a source").
 
 ## Part 7: The Signet of the Undervault

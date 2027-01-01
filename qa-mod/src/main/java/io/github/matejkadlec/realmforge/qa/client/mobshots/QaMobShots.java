@@ -26,6 +26,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -46,7 +48,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * turned and from the back, then (the first variant alone, as the others share its model) walking past, swinging its
  * arms for a hit, and casting the spells of {@link #SPELLS} with what forms in its hands. Then it quits. The poses play
  * at a quarter of the game's speed, so a slow headless client still draws them. {@code REALMFORGE_QA_MOB_SHOTS_MOBS}, a
- * regular expression, takes only the mobs whose ids match. The last scene, {@code decoys}, is the test titan among its
+ * regular expression, takes only the mobs whose ids match. The scene {@code glow} is the Illusioner with Glowing
+ * (RLM-1008), in the open and behind a wall, and a glowing slime. The last scene, {@code decoys}, is the test titan among its
  * mirror images (RLM-822), with the HUD, so Neat's cards and Jade's tooltip show whether anything tells them apart; run
  * it with the whole pack. It needs no input ({@code docs/dev-setup.md}, 3.3).
  */
@@ -62,6 +65,8 @@ public final class QaMobShots {
     private static final int WRITE_TICKS = 40;
     /** The scene of a boss among its decoys, as {@link #MOBS_VARIABLE} names it. */
     private static final String DECOYS = "decoys";
+    /** The scene of a glowing mob. */
+    private static final String GLOW = "glow";
     private static final int FIELD_OF_VIEW = 70;
     /** How the mob turns to the camera, which looks south: its yaw by the view's name. */
     private static final List<Map.Entry<String, Float>> VIEWS = List.of(Map.entry("front", 180F),
@@ -194,9 +199,39 @@ public final class QaMobShots {
                 tick = slime(minecraft, holder.get(), holder.getId().getPath(), tick);
             }
         }
+        if (GLOW.matches(only)) {
+            tick = glow(minecraft, tick);
+        }
         if (DECOYS.matches(only)) {
             decoys(minecraft, tick);
         }
+    }
+
+    /** The Illusioner glowing in the open, then behind a stone wall, then a glowing slime; returns the tick after it. */
+    private int glow(Minecraft minecraft, int tick) {
+        steps.add(new Step(tick, () -> show(minecraft, GeneratedMobs.ILLUSIONER.get(), "", 0, 4)));
+        steps.add(new Step(tick + 1, () -> {
+            turnShown(minecraft, HALF);
+            server(minecraft, QaMobShots::light);
+        }));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> shoot(minecraft, GLOW + "-open")));
+        String wall = "execute as @e[type=realmforge:illusioner,limit=1,sort=nearest] at @s run fill ~-2 ~ ~-1 ~2 ~1 ~-1 ";
+        steps.add(new Step(tick + 1, () -> minecraft.player.connection.sendCommand(wall + "stone")));
+        tick += 2 * TURN_TICKS;
+        steps.add(new Step(tick, () -> shoot(minecraft, GLOW + "-behind-a-wall")));
+        steps.add(new Step(tick + 1, () -> minecraft.player.connection.sendCommand(wall + "air")));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> show(minecraft, GeneratedMobs.RUBBLE_SLIME.get(), slime -> slime.setSize(2, true),
+                0, 4)));
+        steps.add(new Step(tick + 1, () -> server(minecraft, QaMobShots::light)));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> shoot(minecraft, GLOW + "-slime")));
+        return tick + 2;
+    }
+
+    private static void light(Mob mob) {
+        mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 1200));
     }
 
     /**
