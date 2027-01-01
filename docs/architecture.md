@@ -4452,8 +4452,9 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   air blocks with `GeneratedRoomExpectations`, and checks that every structure block in it is a data marker the
   builder knows.
 - **Designed rooms** (RLM-781): `art/rooms/<dungeon>/<room>.py` builds a room with the room kit
-  (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and a `.json` (its cameras, its
-  spawners' first waves) beside it ([tools/README](../tools/README.md#the-room-kit)). A room whose script calls
+  (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and a `.json` (its cameras, the
+  cut of the view from above, where players are not meant to walk, its spawners' first waves) beside it
+  ([tools/README](../tools/README.md#the-room-kit)). A room whose script calls
   `Room.content` is in the game: the build also writes its template and its sidecar into `content/rooms/<dungeon>/`
   (RLM-825), as for the rooms of Prisoner's Kingdom and the catacombs, which are in no pool yet. The kit checks
   them more strictly than the rooms above: at most 48 blocks per axis, a closed shell but for the doorways, only
@@ -4476,9 +4477,10 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   the 3 x 3 one of every other room. A dungeon type names the one size its pool's doorways have (`layout.door`,
   [15.2](#152-dungeon-types), RLM-823). In a template's preview `spot_chest`, `spot_barrel`, `spot_spawner` and `spot_prop` mark its spots, which
   `QaRooms` shows as a chest, a barrel, an empty spawner and a pot; no other room may hold them.
-  **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder and `rf rooms adopt`
+  **By hand:** Matěj changes a room in the game, `/qa room save` writes it to the world's folder (after a
+  restart only while the room's file is still the one it was shown from, `ShownRoom`'s digest) and `rf rooms adopt`
   takes it in: its file counts from then on, also in `content/rooms/`, whose sidecar is then edited by hand, and the
-  script is marked `RETIRED`.
+  script is marked `RETIRED`. Only `out_of_reach` in its `.json` is edited by hand from then on.
 
 ### 15.5 Instances
 
