@@ -79,7 +79,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   sound; agents' provisional picks until Matěj listens, RLM-669); every custom mob follows Matěj's Realmforge Mobs Guideline (Jira copy: RLM-491 comment 23008,
   [architecture 14.2](docs/architecture.md#142-custom-mobs)). A melee mob may cast
   up to three abilities between its hits, each within a range window (RLM-931, `melee.abilities`), through the code
-  that bosses cast with (`mob/custom/MobAbilities`); so far only the test brawler does. Bosses run on the boss framework (W5a, RLM-490): a
+  that bosses cast with (`mob/custom/MobAbilities`); so far only the test brawler does. A mob may rush or leap along a fixed line (RLM-932, the spell effect
+  `realmforge:lunge`, `spell/Lunges`), which hits whom it touches or lands on and may stun the mob itself at the end or at a wall;
+  forced grey dust marks that line, and the ring of any custom mob's area spell, while it casts. Bosses run on the boss framework (W5a, RLM-490): a
   boss's body is a custom mob of archetype `boss` and its fight an entry of `content/bosses/` (phases named in the boss
   bar, entered by health or by time, abilities and `on_enter` spells through the spell engine, a short unhurt phase
   change, an arena that resets it, a fixed level, never a despawn, a ring that marks where an area lands, a stun or a
