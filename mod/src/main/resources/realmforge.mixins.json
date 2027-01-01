@@ -6,6 +6,7 @@
   "mixins": [
     "ApothicTableSelectionMixin",
     "ArcanaEnchantmentDataAccessor",
+    "CrossbowItemMixin",
     "EnchantmentSelectionMixin",
     "HolderSetNamedMixin",
     "InventorySortingStacksMixin",

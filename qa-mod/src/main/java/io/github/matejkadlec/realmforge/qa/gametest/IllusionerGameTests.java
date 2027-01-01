@@ -45,6 +45,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -337,6 +338,11 @@ public final class IllusionerGameTests {
         quick.addEffect(new MobEffectInstance(GeneratedEffects.RALLIED, 1000, 0));
         helper.assertValueEqual(AttackPace.ticks(quick, 20), 18, "a wait of 20 ticks at level I");
         helper.assertValueEqual(AttackPace.ticks(calm, 20), 20, "a wait without an effect");
+        quickArcher.addEffect(new MobEffectInstance(GeneratedEffects.RALLIED, 1000, 0));
+        helper.assertValueEqual(CrossbowItem.getChargeDuration(quickArcher.getMainHandItem(), quickArcher), 23,
+                "the crossbow's own draw at level I, which loads it");
+        helper.assertValueEqual(CrossbowItem.getChargeDuration(calmArcher.getMainHandItem(), calmArcher), 25,
+                "a draw without an effect");
         quick.addEffect(new MobEffectInstance(GeneratedEffects.RALLIED, 1000, 3));
         quickArcher.addEffect(new MobEffectInstance(GeneratedEffects.RALLIED, 1000, 3));
         List<Mob> mobs = List.of(calm, quick, calmArcher, quickArcher);
@@ -347,7 +353,7 @@ public final class IllusionerGameTests {
         }
         int[] hits = new int[4];
         float[] health = new float[4];
-        boolean[] charging = new boolean[4];
+        boolean[] loaded = new boolean[4];
         helper.startSequence()
                 .thenExecuteFor(400, () -> {
                     for (int n = 0; n < 2; n++) {
@@ -356,15 +362,17 @@ public final class IllusionerGameTests {
                         health[n] = now;
                     }
                     for (int n = 2; n < 4; n++) {
-                        boolean now = ((Pillager) mobs.get(n)).isChargingCrossbow();
-                        hits[n] += now && !charging[n] ? 1 : 0;
-                        charging[n] = now;
+                        // A shot empties a loaded crossbow: a draw that loads nothing is none.
+                        boolean now = CrossbowItem.isCharged(mobs.get(n).getMainHandItem());
+                        hits[n] += !now && loaded[n] ? 1 : 0;
+                        loaded[n] = now;
                     }
                 })
                 .thenExecute(() -> {
                     String counted = "hits " + hits[0] + " and " + hits[1] + ", shots " + hits[2] + " and " + hits[3];
                     helper.assertTrue(hits[0] >= 6 && hits[1] >= hits[0] * 1.4, "vindicators: " + counted);
                     helper.assertTrue(hits[2] >= 4 && hits[3] >= hits[2] + 2, "pillagers: " + counted);
+                    helper.assertTrue(quickMark.getHealth() < quickMark.getMaxHealth(), "the arrows arrive");
                 })
                 .thenSucceed();
     }

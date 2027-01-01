@@ -2225,8 +2225,9 @@ vanilla's multiplying by the level (`per_amplifier`, NeoForge's attribute curve)
 **Attack speed on a mob** (RLM-827): vanilla's attack speed is a player's attribute, and mobs' goals count fixed ticks
 between two attacks, so an effect that gives it would do nothing to a mob. `effect/AttackPace` turns the attack speed of
 our effects on a mob into a shorter wait, never that of the weapon it holds, in our melee goal (`PacedMeleeAttackGoal`),
-in vanilla's (`MeleeAttackGoalMixin`: vindicators, zombies) and in vanilla's crossbow goal
-(`RangedCrossbowAttackGoalMixin`: pillagers). Rallied I makes a vindicator's 20 ticks 18. A bow's and a spell's pace stay.
+in vanilla's (`MeleeAttackGoalMixin`: vindicators, zombies) and for a mob's crossbow (pillagers): its draw time in the
+item itself, which loads the arrow only when that time is over (`CrossbowItemMixin`), and the aim after it in vanilla's
+goal (`RangedCrossbowAttackGoalMixin`). Rallied I makes a vindicator's 20 ticks 18. A bow's and a spell's pace stay.
 `realmforge:cleanse` (`spell/CleanseEffect`, Will To Survive) removes every harmful effect from the caster or an ally,
 a stun included. **Frozen** (`realmforge:frozen`, RLM-541, RLM-539) is a root: -100 % movement speed and jump strength,
 but no `stun`, so its holder still attacks and casts; Shatter's crit chance and Ice Lance's bonus read it, Frostbite's
@@ -5314,8 +5315,8 @@ replace with an identical copy, so an open backpack stays open ([19.4](#194-opti
 `InventorySortingGameTests`). It targets another mod's class by name and is `@Pseudo`, so the core mod loads without
 Inventory Sorting; with it, its injector is required, so a changed target fails at load. `MobStunMixin` skips a
 stunned mob's AI step, as vanilla skips an immobile one's, so goals without control flags and brains wait too
-([11.4](#114-status-effects), RLM-532; `StunGameTests`). `MeleeAttackGoalMixin` and `RangedCrossbowAttackGoalMixin`
-shorten the fixed waits of vanilla's melee and crossbow goals by the attack speed our effects give the mob
+([11.4](#114-status-effects), RLM-532; `StunGameTests`). `MeleeAttackGoalMixin`, `RangedCrossbowAttackGoalMixin`
+and `CrossbowItemMixin` shorten the fixed waits of vanilla's melee and crossbow goals and a mob's crossbow draw by the attack speed our effects give the mob
 ([11.4](#114-status-effects), RLM-827; `IllusionerGameTests`). `NetherPortalBlockMixin` makes a standing Nether portal do
 nothing with what stands in it ([15.1](#151-dimensions), RLM-773; `NetherPortalGameTests`): NeoForge's
 `EntityTravelToDimensionEvent` comes only after vanilla built the exit portal on the other side.
