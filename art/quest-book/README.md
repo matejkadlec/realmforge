@@ -77,8 +77,8 @@ rewards, the search and the settings.
 
 - **As in FTB Quests:** each row is a quest of today's shop, with its limits and what opens it.
 - **Different:** it looks like a shop: one click buys or sells, where FTB Quests needs the quest opened, its coins
-  handed in and the reward claimed. Your money stands at the top, and what you cannot afford or do not have enough of is
-  grey. The arrows lead to the Lodge Builder, whose page looks the same.
+  handed in and the reward claimed. Your money stands at the top. A button is lit only when you hold the exact coins or
+  items it takes (_A purchase_, below). The arrows lead to the Lodge Builder, whose page looks the same.
 
 ### A quest's other states
 
@@ -112,8 +112,11 @@ rewards and the purchases; ours only shows them and sends the same requests as i
 - **Reading:** the client already has the whole book and the player's progress: `client/ClientQuestFile`,
   `quest/TeamData`, `quest/Chapter`, `quest/Quest`, `quest/task/Task`, `quest/reward/Reward`.
 - **Acting:** the records of `net/`: `SubmitTaskMessage`, `ClaimRewardMessage`, `ClaimAllRewardsMessage` and
-  `TogglePinnedMessage`. The server checks each one again, so our window can do nothing that FTB's cannot. A purchase is
-  the coin task's submit followed by the reward's claim.
+  `TogglePinnedMessage`. The server checks each one again, so our window can do nothing that FTB's cannot.
+- **A purchase** is one submit per kind of coin in its price, then the reward's claim. FTB Quests takes exactly these
+  coins: a silver coin does not pay 50 copper. With too few it takes what is there and keeps it as progress, without
+  giving the item. So the window lights "Buy" only when every coin of the price is there, and "Sell" likewise. If the
+  shop should give change, our mod has to change the coins on the server first, which is extra work.
 - **Opening:** the key, the Quest Book item and `/ftbquests open_book` all end in FTB's `QuestScreen`. NeoForge's
   `ScreenEvent.Opening` can put ours in its place, and an option brings FTB's back.
 
@@ -125,11 +128,12 @@ own window when something does not fit. The tracker (RLM-861) reads the same cla
 through standard FTB Quests features. Building this needs an ADR that amends it. FTB Quests stays the quest system
 ([ADR 0006](../../docs/decisions/0006-quests-ftb-quests-generated-from-data.md)).
 
-**Size: L for B**, in several tickets: the window with its tabs and states, the map, the shop, then a map per chapter.
+**Size: L for B**, in several tickets: the window with its tabs and states, the map, the shop (without change),
+then a map per chapter.
 A chapter's map also needs its quests placed (each has an `x` and `y` already) and its places drawn. A and C are M to L:
 the same code without the maps. The quest texts' colours (ADR 0090) are made for a dark window and need darker inks on
 paper.
 
-**A cheaper way, S to M:** FTB Quests reads a theme file, `ftb_quests_theme.txt`, from a resource pack. It can give FTB's own
-window our colours, backgrounds, icons and quest shapes, without any code and without the conflict above. The layout, the
-letters and the way the shop works stay FTB's.
+**A cheaper way, S to M:** FTB Quests reads a theme file, `ftb_quests_theme.txt`, from a resource pack. It can give FTB's
+own window our colours, backgrounds, icons and quest shapes, without any code and without the conflict above. The layout,
+the letters and the way the shop works stay FTB's.

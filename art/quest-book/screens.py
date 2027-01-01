@@ -129,6 +129,15 @@ def coins(copper):
     return out
 
 
+PURSE = 367  # the player's money: 3 Silver and 67 Copper Coins
+
+
+def in_hand(copper):
+    """Whether the purse holds the very coins of a price: FTB Quests takes those and never gives change."""
+    purse = dict(coins(PURSE))
+    return all(purse.get(name, 0) >= count for name, count in coins(copper))
+
+
 COIN = {"gold": GOLD, "silver": STEEL, "copper": COPPER}
 
 
@@ -340,7 +349,7 @@ def map_shop():
     for side in (-1, 1):
         arrow = dwp.sprite(["..#", ".##", "###", ".##", "..#"], {"#": LINE})
         screen.put(arrow if side < 0 else arrow[:, ::-1], middle + side * 98 - 1, 30)
-    start = price(screen, 438, 36, 342)
+    start = price(screen, 438, 36, PURSE)
     screen.text(start - 2, 36, "You have", SMALL, FAINT, "rs")
 
     left, room = 34, 204
@@ -383,7 +392,7 @@ def _shelf(screen, x, y, w, title, rows):
             ends = price_from(screen, x + 28, y + 20, cost)
             if "left" in state:
                 screen.text(ends + 6, y + 20, state, SMALL, FAINT)
-            button(screen, x + w - 41, y + 3, 41, "Buy", "ready" if cost <= 342 else "off", TEXT)
+            button(screen, x + w - 41, y + 3, 41, "Buy", "ready" if in_hand(cost) else "off", TEXT)
         y += 24
     return y + 12
 

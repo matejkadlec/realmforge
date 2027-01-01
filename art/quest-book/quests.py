@@ -81,7 +81,7 @@ LOST = (
 )
 SCROLLS = (
     ("oblivion", "Scroll of Oblivion", 1, 500, ""),
-    ("respec", "Scroll of Respec", 1, 2500, ""),
+    ("respec", "Scroll of Respecialization", 1, 2500, ""),
     ("rebirth", "Scroll of Rebirth", 1, 10000, ""),
 )
 SALES = (
