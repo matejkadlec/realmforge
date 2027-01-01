@@ -10,6 +10,7 @@ from realmforge_tools.generate import generate_all
 from realmforge_tools.problems import ValidationFailed
 from realmforge_tools.project import RepoPaths
 from realmforge_tools.schema.sound import SoundGroupDef, sound_id, subtitle_key
+from realmforge_tools.sound.convert import ogg_info
 from realmforge_tools.validate import load_and_validate
 from tests.conftest import write
 
@@ -88,6 +89,15 @@ def test_repository_sounds_are_the_first_spells_the_hewns_and_astones(repo: Repo
         for ref in e.sounds
     )
     assert all(universe.contains("minecraft:sound_event", sound) for sound in ids)
+
+
+def test_stoneforms_forming_sound_ends_before_its_stone_flies(repo: RepoPaths) -> None:
+    content, _ = load_and_validate(repo)
+    (spell,) = (e.model for e in content.spells if e.model.id == "stoneform")
+    (group,) = (e.model for e in content.sounds if e.model.id == "stoneform")
+    for ref in group.events["form"].sounds:
+        seconds = ogg_info((repo.root / "art" / "sounds" / f"{ref.file}.ogg").read_bytes()).seconds
+        assert 0 < seconds <= spell.cast.duration_seconds, ref.file
 
 
 def test_an_event_becomes_its_registration_its_sounds_json_entry_and_its_subtitle(repo: RepoPaths) -> None:

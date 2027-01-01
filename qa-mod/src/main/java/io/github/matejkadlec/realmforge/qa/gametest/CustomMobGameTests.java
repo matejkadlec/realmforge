@@ -81,7 +81,7 @@ import net.minecraft.world.phys.Vec3;
  * the archetypes do: the Hewn Chanter stands still facing its target while it casts Stoneform, loses the cast with its
  * sight of the target or with its range in the first half of the cast, and steps aside between casts; its stone spares
  * the stone creatures and hurts any other creature in its way. The Hewn Sentinel, of one of three gems it keeps, hits
- * every 1.5 seconds and throws its target up. Without a target, both wander as vanilla's mobs do (Matěj's playtest,
+ * every 1.25 seconds and throws its target up. Without a target, both wander as vanilla's mobs do (Matěj's playtest,
  * 2026-10-24), and a guard walks back to its post. {@link ContentMobGameTests} checks the registrations.
  *
  * <p>Other tests log their own players in, so a mob that must follow a known player spawns where that player stands:
@@ -401,14 +401,16 @@ public final class CustomMobGameTests {
     }
 
     /**
-     * The Hewn Sentinel walks up to its target and hits it every 1.5 seconds (30 ticks, Matěj's playtest: half as fast
-     * as vanilla's monsters), and each hit throws its target half a block up.
+     * The Hewn Sentinel walks up to its target and hits it every 1.25 seconds (25 ticks; Matěj's playtest of
+     * 2026-12-31, RLM-921: 20 % more hits than every 1.5 seconds), exactly that often while its target stays in reach,
+     * and each hit throws its target half a block up.
      */
     @QaGameTest(template = QaGameTests.PLATFORM_9X9, timeoutTicks = 200)
     public static void aHewnSentinelHitsSlowlyAndThrowsItsTargetUp(GameTestHelper helper) {
         ServerPlayer player = player(helper, "qa-sentinel-target", new Vec3(4.5, 1, 4.5));
         MeleeMob sentinel = helper.spawn(GeneratedMobs.HEWN_SENTINEL.get(), new Vec3(2.5, 1, 4.5));
-        int interval = sentinel.spec().melee().attackIntervalTicks();
+        int interval = 25;
+        helper.assertValueEqual(sentinel.spec().melee().attackIntervalTicks(), interval, "the Sentinel's attack interval");
         double throwUp = KnockUp.velocity(sentinel.spec().melee().knockUpBlocks());
         List<Integer> hits = new ArrayList<>();
         List<Double> lifts = new ArrayList<>();
@@ -423,10 +425,10 @@ public final class CustomMobGameTests {
             player.setHealth(player.getMaxHealth());
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(hits.size() >= 3, "the Sentinel hit its target 3 times: " + hits);
+            helper.assertTrue(hits.size() >= 5, "the Sentinel hit its target 5 times: " + hits);
             for (int i = 1; i < hits.size(); i++) {
                 int gap = hits.get(i) - hits.get(i - 1);
-                helper.assertTrue(gap >= interval - 1, "the Sentinel hit again after " + gap + " ticks: " + hits);
+                helper.assertValueEqual(gap, interval, "the ticks between two of the Sentinel's hits, of " + hits);
             }
             for (double thrown : lifts) {
                 helper.assertTrue(Math.abs(thrown - throwUp) < 0.02,
@@ -591,6 +593,58 @@ public final class CustomMobGameTests {
             helper.assertTrue(SoundLog.near(helper.getLevel(), chanter.position(), 1, start).stream()
                     .anyMatch(sound -> sound.getPath().equals("spell.stoneform.form")), "the stone made its sound");
             helper.assertTrue(player.getHealth() < before, "Stoneform hurt the Chanter's target");
+            logout(player);
+        });
+    }
+
+    /** Stoneform's stone flies 0.75 s (15 ticks) after its cast began (Matěj's playtest of 2026-12-31, RLM-921). */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
+    public static void aHewnChantersStoneFliesAfterThreeQuartersOfASecond(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-chanter-pace", new Vec3(12.5, 1, 8.5));
+        CasterMob chanter = helper.spawn(GeneratedMobs.HEWN_CHANTER.get(), new Vec3(6.5, 1, 8.5));
+        AtomicLong began = new AtomicLong(-1);
+        AtomicLong flew = new AtomicLong(-1);
+        helper.onEachTick(() -> {
+            chanter.setTarget(player);
+            player.setHealth(player.getMaxHealth());
+            if (began.get() < 0) {
+                Spells.currentCast(chanter).ifPresent(cast -> began.set(cast.startGameTime()));
+            }
+            // A cast ends after the tests' tick, so the stone is first seen a tick later: its age says when it flew.
+            for (SpellProjectile stone : helper.getLevel().getEntitiesOfClass(SpellProjectile.class,
+                    chanter.getBoundingBox().inflate(16), stone -> stone.getOwner() == chanter)) {
+                flew.compareAndSet(-1, helper.getLevel().getGameTime() - stone.tickCount);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(began.get() >= 0 && flew.get() >= 0, "the Chanter cast and its stone flew");
+            helper.assertValueEqual(flew.get() - began.get(), 15L, "the ticks from the cast's start to the stone");
+            logout(player);
+        });
+    }
+
+    /**
+     * The Chanter casts again 1 s (20 ticks) after a cast ended, a third of its first pause (Matěj's playtest of
+     * 2027-01-01, RLM-921): its step aside is over by then, and it tries its spells every 5 ticks.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 300)
+    public static void aHewnChanterCastsAgainASecondAfterItsCast(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "qa-chanter-pause", new Vec3(11.5, 1, 8.5));
+        CasterMob chanter = helper.spawn(GeneratedMobs.HEWN_CHANTER.get(), new Vec3(6.5, 1, 8.5));
+        List<Long> starts = new ArrayList<>();
+        helper.onEachTick(() -> {
+            chanter.setTarget(player);
+            player.setHealth(player.getMaxHealth());
+            Spells.currentCast(chanter).map(CombatState.Cast::startGameTime).filter(start -> !starts.contains(start))
+                    .ifPresent(starts::add);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(starts.size() >= 4, "the Chanter cast 4 times: " + starts);
+            for (int i = 1; i < starts.size(); i++) {
+                long pause = starts.get(i) - starts.get(i - 1) - 15;
+                helper.assertTrue(pause >= 20 && pause <= 26,
+                        "the Chanter paused " + pause + " ticks between two casts: " + starts);
+            }
             logout(player);
         });
     }

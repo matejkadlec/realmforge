@@ -876,10 +876,16 @@ stoneform/form_1:
     cut_after: 0.0
     gain_db: 15.0
     loudness_lufs: -18.0
-    peak_dbfs: -2.79
+    peak_dbfs: -4.39
     limited_by_peak: false
     encoder: libvorbis q5
     ffmpeg: ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+    shortened:
+      ticket: RLM-921
+      seconds: 0.73
+      fade_out: 0.15
+      gain_db: -0.35
+      why: Stoneform's cast takes 0.75 s; from the committed OGG, which ran 1.47 s
 stoneform/impact_1:
   source: elevenlabs
   license: elevenlabs-paid

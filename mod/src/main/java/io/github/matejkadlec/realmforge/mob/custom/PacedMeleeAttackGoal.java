@@ -1,13 +1,18 @@
 package io.github.matejkadlec.realmforge.mob.custom;
 
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 
 /**
  * Vanilla's melee attack (it walks to its target and hits it once in reach and in sight), at a pace of its own: a hit
  * every {@code intervalTicks} instead of vanilla's 20 ({@code melee.attack_interval_seconds}). Vanilla keeps its
- * cooldown private and clears it whenever the goal starts again, which it does every second while the mob stands at
- * its target (its path is done, so the goal stops), so this goal keeps its own by game time.
+ * cooldown private and clears it whenever the goal starts again, so this goal keeps its own by game time.
+ *
+ * <p>Vanilla's goal also stops as soon as the mob stands at its target (its path is done) and may start again only 20
+ * ticks after its last try, so a mob at a target that stands still could hit only every 20, 40 or 60 ticks: an
+ * interval of 25 or 30 ticks came out as 40 (RLM-921). This goal goes on while its target is in reach and in sight.
  */
 final class PacedMeleeAttackGoal extends MeleeAttackGoal {
     private final int intervalTicks;
@@ -17,6 +22,18 @@ final class PacedMeleeAttackGoal extends MeleeAttackGoal {
     PacedMeleeAttackGoal(PathfinderMob mob, int intervalTicks) {
         super(mob, 1.0, false);
         this.intervalTicks = intervalTicks;
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return super.canContinueToUse() || standsAtItsTarget();
+    }
+
+    /** Whether the target it could go on fighting, never a player in creative or spectator, is in reach and in sight. */
+    private boolean standsAtItsTarget() {
+        LivingEntity target = mob.getTarget();
+        return target != null && target.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(target)
+                && mob.isWithinMeleeAttackRange(target) && mob.getSensing().hasLineOfSight(target);
     }
 
     @Override

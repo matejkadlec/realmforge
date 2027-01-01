@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../../tools/schemas/sounds.schema.json
 # Stoneform's sounds (W3, RLM-33; Matěj's playtest, 2026-10-23; RLM-621): grinding stone while the stone forms during
 # the cast, and the stone shattering where it hits.
+# The forming sound is cut to 0.73 s, so it ends before the stone flies (a cast of 0.75 s, RLM-921): a new pick must be
+# as short. Stone Ward's cast of 1 s plays it too.
 # Our own sounds from ElevenLabs (ADR 0079), an agent's provisional picks until Matěj listens (RLM-669).
 id: stoneform
 category: spell

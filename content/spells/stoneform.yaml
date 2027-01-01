@@ -4,7 +4,9 @@
 # its target in sight the whole cast, and in range for the first half; past that, the stone flies even at a target
 # that stepped out of range. It flies 16 blocks and shatters on the first block or creature it meets, sparing the
 # stone creatures of Undervault. Arcane, so armor does not stop it; the mob's level raises its damage (architecture
-# 14.1). Its hit leaves the target Dampened for 6 s (RLM-754): half the mana regeneration and rage.
+# 14.1). Its hit leaves the target Dampened for 6 s (RLM-754): half the mana regeneration and rage. The cast takes
+# 0.75 s, half of its first 1.5 s (Matěj's playtest, 2026-12-31: "way too slow", RLM-921), and it waits 1 s
+# between casts, a third of its first 3 s (his playtest of 2027-01-01: "a skeleton defeated him in a duel").
 id: stoneform
 name: {en_us: Stoneform}
 description: {en_us: "Forms a stone and hurls it at an enemy for {damage} damage, leaving it Dampened for {duration} sec."}
@@ -13,11 +15,11 @@ scales_with: spell_power
 targeting: {type: realmforge:current_target, range: 8}
 cast:
   type: cast_time
-  duration_seconds: 1.5
+  duration_seconds: 0.75
   keep_sight: true
   keep_range_percent: 50
   sound: realmforge:spell.stoneform.form
-cooldown_seconds: 3
+cooldown_seconds: 1
 npc_only: true
 visuals: {look: realmforge:stone, forming: grow}
 effects:

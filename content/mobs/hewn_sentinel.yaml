@@ -2,7 +2,8 @@
 # W3's melee archetype (RLM-33, D11): a Hewn of Undervault, a Gatewright stone servant of mossy bricks that fights
 # with its long, heavy arms (lore outline, Undervault). It wanders as vanilla's mobs do until a player comes near
 # (Matěj's playtest, 2026-10-24: no more standing guard). Hard to push around; it walks a little faster than it
-# wanders, and its hits are slow, heavy and throw the target up. Matěj's playtests, 2026-10-23 and 2026-10-24. Its look
+# wanders, and its hits are slow, heavy and throw the target up. Matěj's playtests, 2026-10-23 and 2026-10-24; its hits
+# come 20 % more often since his playtest of 2026-12-31 (every 1.25 s instead of 1.5, RLM-921). Its look
 # is his pick of 2026-12-28 (RLM-743), "broken apart, the gem holds it together": mossy bricks with a split chest, and
 # one of Undervault's gems (Sapphire, Ruby or Topaz, which it may drop) in the gap, growing out of it as crystals and
 # cut into its eyes.
@@ -17,7 +18,7 @@ attributes:
   movement_speed: 0.27
   follow_range: 20
   knockback_resistance_percent: 60
-melee: {attack_interval_seconds: 1.5, knock_up_blocks: 0.5}
+melee: {attack_interval_seconds: 1.25, knock_up_blocks: 0.5}
 # Once in its life, on its last strength (RLM-754): Enraged II, 25 % more damage and 15 % faster until it dies.
 enrage: {effect: realmforge:enraged, level: 2, below_health_percent: 30}
 sounds:
