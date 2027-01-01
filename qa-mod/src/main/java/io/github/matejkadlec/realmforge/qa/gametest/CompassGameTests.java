@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.generated.GeneratedItems;
+import io.github.matejkadlec.realmforge.loot.LootContainers;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.world.WorldRegistries;
 import io.github.matejkadlec.realmforge.world.compass.CompassComponents;
@@ -18,8 +19,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -28,6 +31,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -43,6 +47,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -58,6 +63,9 @@ public final class CompassGameTests {
     private static final int SEARCH_TICKS = 2000;
     private static final ResourceKey<LootTable> THREE_DIAMONDS =
             ResourceKey.create(Registries.LOOT_TABLE, RealmforgeQa.id("test/three_diamonds"));
+    /** 27 stacks of one diamond. */
+    private static final ResourceKey<LootTable> FULL_CHEST =
+            ResourceKey.create(Registries.LOOT_TABLE, RealmforgeQa.id("test/full_chest"));
 
     private CompassGameTests() {
     }
@@ -217,6 +225,27 @@ public final class CompassGameTests {
                 "compasses in another player's first container");
         leave(first);
         leave(second);
+        helper.succeed();
+    }
+
+    /** A container that its own loot fills leaves the compass to the next: a chest with 27 stacks, a pot with one. */
+    @QaGameTest
+    public static void aFullContainerLeavesTheCompassToTheNext(GameTestHelper helper) {
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-compass-f");
+        helper.assertValueEqual(compassesIn(helper, FULL_CHEST, player), 0, "compasses in a chest that is full");
+        // Lootr's pot, which every loot pot of the world becomes: a right-click throws out what it rolled for the player.
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, BuiltInRegistries.BLOCK.getValue(
+                Identifier.fromNamespaceAndPath(LootContainers.LOOTR, "decorated_pot")));
+        BlockPos pot = helper.absolutePos(at);
+        helper.assertTrue(helper.getLevel().getBlockEntity(pot) instanceof RandomizableContainer, "Lootr has a pot");
+        ((RandomizableContainer) helper.getLevel().getBlockEntity(pot)).setLootTable(THREE_DIAMONDS);
+        player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pot), Direction.UP, pot, false));
+        helper.assertItemEntityCountIs(Items.DIAMOND, at, 3.0, 3);
+        helper.assertItemEntityCountIs(GeneratedItems.WAYFARERS_COMPASS.get(), at, 3.0, 0);
+        helper.assertValueEqual(compassesIn(helper, THREE_DIAMONDS, player), 1, "compasses in the chest after them");
+        leave(player);
         helper.succeed();
     }
 

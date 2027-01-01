@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -44,8 +45,8 @@ public final class FirstContainerModifier extends LootModifier {
                             ExtraCodecs.TAG_OR_ELEMENT_ID.listOf().fieldOf("except_structures")
                                     .forGetter(modifier -> modifier.exceptStructures)))
                     .apply(instance, FirstContainerModifier::new));
-    /** A chest's slots: loot that fills them all has no room left, and the next container is the first instead. */
-    private static final int SLOTS = 27;
+    /** A chest's slots, which a chest minecart has too. */
+    private static final int CHEST_SLOTS = 27;
 
     private final Item item;
     private final List<String> exceptTables;
@@ -62,7 +63,7 @@ public final class FirstContainerModifier extends LootModifier {
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         if (!(context.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof ServerPlayer player)
-                || player instanceof FakePlayer || loot.size() >= SLOTS || !isContainer(context)
+                || player instanceof FakePlayer || !isContainer(context) || loot.size() >= slots(context)
                 || isExcepted(context)) {
             return loot;
         }
@@ -82,6 +83,21 @@ public final class FirstContainerModifier extends LootModifier {
         return context.getLevel().getServer().reloadableRegistries()
                 .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, context.getQueriedLootTableId()))
                 .getParamSet() == LootContextParamSets.CHEST;
+    }
+
+    /**
+     * How many stacks the container holds: loot that fills it has no room left for the item, and the next container is the
+     * first instead. So is the one after a decorated pot, whose only slot its own loot takes.
+     */
+    private static int slots(LootContext context) {
+        Vec3 origin = context.getOptionalParameter(LootContextParams.ORIGIN);
+        if (origin != null) {
+            BlockPos pos = BlockPos.containing(origin);
+            if (context.getLevel().isLoaded(pos) && context.getLevel().getBlockEntity(pos) instanceof Container container) {
+                return container.getContainerSize();
+            }
+        }
+        return CHEST_SLOTS;
     }
 
     private boolean isExcepted(LootContext context) {

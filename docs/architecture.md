@@ -3129,7 +3129,8 @@ proc engine at its end exists since C3a and serves passive spells.
   records it as the loot is made, whether they take the item or not. Two kinds of containers never count:
   `except_tables` (loot tables by the start of their id, a village's) and `except_structures` (containers inside these
   structures or structure tags, which covers the village mods' tables). Loot nobody opens (a hopper, a broken chest)
-  never holds it, and a roll that fills all 27 slots leaves it to the next container. `CompassGameTests` checks each.
+  never holds it, and a container whose own loot fills it leaves it to the next one: a chest with 27 stacks, or a
+  decorated pot, which has one slot. `CompassGameTests` checks each.
 - **Container loot by loot points** (RLM-289, [ADR 0041](decisions/0041-dungeon-containers-hold-loot-through-lootr.md),
   [container loot design](design/container-loot.md)): what a dungeon's chest or barrel holds comes from
   `content/container_loot/` (`normal`, `treasure`, and Undervault's own two, `undervault_normal` and
