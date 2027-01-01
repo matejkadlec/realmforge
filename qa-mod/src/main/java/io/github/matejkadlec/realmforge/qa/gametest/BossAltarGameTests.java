@@ -204,6 +204,8 @@ public final class BossAltarGameTests {
                     player.hurtServer(run.level, run.level.damageSources().mobAttack(called.get()), Float.MAX_VALUE);
                     helper.assertTrue(player.isDeadOrDying(), "the player survived the boss");
                     back.set(server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED));
+                    // As the game's respawn packet does: a teleport moves the connection's player.
+                    player.connection.player = back.get();
                     Vec3 entrance = Vec3.atBottomCenterOf(run.plot.origin().offset(SpikeLayouts.ENTRANCE));
                     helper.assertTrue(back.get().level() == run.level
                                     && back.get().position().closerThan(entrance, 0.01),
@@ -326,6 +328,7 @@ public final class BossAltarGameTests {
             player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), -90.0F, 0.0F, true);
             player.connection.markClientLoaded();
             player.hasChangedDimension();
+            helper.assertTrue(player.position().closerThan(spot, 0.01), "the player stands at " + player.position());
         }
 
         void assertState(PlotState state) {
