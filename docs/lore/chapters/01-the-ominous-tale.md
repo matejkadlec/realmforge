@@ -194,8 +194,9 @@ and doorway, iron golems back at the gates.
 **In the game**
 
 1.  **The illager quests**, main path in this order:
-    1.  **a pillager outpost** (vanilla), before the raids: visit it and get an Ominous Bottle, which only a pillager
-        captain drops; about 1 in 17 pillagers there is a captain, and every patrol has one;
+    1.  **a pillager outpost** (vanilla), before the raids: visit it and get an Ominous Bottle, which only a captain
+        drops; about 1 in 17 pillagers there is a captain, and every patrol has one, who may be a Marauder of Illager
+        Invasion instead of a pillager and drops the bottle too;
     2.  **the raid quests:** first wave to Nth wave, then "Defend a Village"; Bad Omen repeats up to about 3 times
         (RLM-320). Raids stay vanilla, by day or by night;
     3.  Illager Invasion's **Illager Fort**: visit it and defeat 15 illagers inside;

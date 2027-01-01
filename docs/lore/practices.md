@@ -37,8 +37,9 @@ broke them. Each rule names the chapter 1 case that taught it, so the next chapt
    - an evoker was written into the Tower of the Undead, which holds none;
    - the Monster Maze's "boss" room holds no mob;
    - Dungeons Enhanced's Deep Crypt was used in the Overworld, but it belongs to Undervault (RLM-316).
-3. **Check vanilla mechanics in** `build/mc-sources/`. Raids start by day or by night, and only a pillager captain
-   drops an Ominous Bottle.
+3. **Check vanilla mechanics in** `build/mc-sources/`. Raids start by day or by night, and only a captain drops an
+   Ominous Bottle. Then check what the pack's mods change: with Illager Invasion a patrol's captain may be a Marauder
+   instead of a pillager, and it drops the bottle too, so a quest never asks for a pillager captain from a patrol.
 4. **Check the milestone** for every beat, and tag the beat with it:
    - what exists now (v0.1.0 has no custom NPCs and no dialogues, so the quest book speaks);
    - which ticket brings each system a beat needs.
