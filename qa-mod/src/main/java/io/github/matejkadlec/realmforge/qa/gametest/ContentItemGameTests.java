@@ -9,9 +9,12 @@ import io.github.matejkadlec.realmforge.world.compass.WayfarersCompass;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +24,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -32,7 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * Checks that every item defined in {@code content/items/} is in the game exactly as the content says,
  * using expectations generated from the same YAML ({@link GeneratedItemExpectations}), and that a vanilla recipe
- * {@code content/recipes/} replaces makes its item the new way.
+ * {@code content/recipes/} replaces makes its item the new way, and the Signet of the Undervault is crafted.
  *
  * <p>Coordinates are relative to the template's corner: its stone floor is at y = 0.
  */
@@ -117,6 +121,53 @@ public final class ContentItemGameTests {
                 new ItemStack(Items.DIAMOND),
                 new ItemStack(Items.DIAMOND), new ItemStack(middle), new ItemStack(Items.DIAMOND),
                 new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND)));
+    }
+
+    /**
+     * Done when of RLM-824: the Stone Signet Shard in the middle, 4 diamonds on the sides and 4 stone in the corners
+     * make one Signet of the Undervault (Matěj, 2026-10-24, RLM-395). A twin's shard in the middle makes nothing, and
+     * neither do the diamonds and the stone in each other's places.
+     */
+    @QaGameTest
+    public static void theSignetOfTheUndervaultIsCraftedAroundItsShard(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RecipeManager recipes = level.getServer().getRecipeManager();
+        Item shard = GeneratedItems.STONE_SIGNET_SHARD.get();
+        CraftingInput grid = signetGrid(Items.STONE, Items.DIAMOND, shard);
+        Optional<RecipeHolder<CraftingRecipe>> recipe = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level);
+        helper.assertTrue(recipe.isPresent(), "the shard, 4 diamonds and 4 stone make a recipe");
+        ItemStack made = recipe.get().value().assemble(grid);
+        helper.assertTrue(made.is(GeneratedItems.UNDERVAULT_SIGNET.get()) && made.getCount() == 1,
+                "the recipe makes 1 Signet of the Undervault, not " + made);
+        helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING,
+                signetGrid(Items.STONE, Items.DIAMOND, GeneratedItems.SUN_SIGNET_SHARD.get()), level).isEmpty(),
+                "another realm's shard makes nothing");
+        helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING,
+                signetGrid(Items.DIAMOND, Items.STONE, shard), level).isEmpty(),
+                "diamonds in the corners and stone on the sides make nothing");
+        helper.succeed();
+    }
+
+    /** A signet's shape: {@code corner} in the corners, {@code side} on the sides and {@code middle} in the middle. */
+    private static CraftingInput signetGrid(Item corner, Item side, Item middle) {
+        return CraftingInput.of(3, 3, List.of(
+                new ItemStack(corner), new ItemStack(side), new ItemStack(corner),
+                new ItemStack(side), new ItemStack(middle), new ItemStack(side),
+                new ItemStack(corner), new ItemStack(side), new ItemStack(corner)));
+    }
+
+    /** Done when of RLM-824: the Stone Signet Shard has its name, its flavor line, and lava does not take it. */
+    @QaGameTest
+    public static void theStoneSignetShardHasItsNameAndFlavorLine(GameTestHelper helper) {
+        ItemStack shard = GeneratedItems.STONE_SIGNET_SHARD.toStack();
+        helper.assertValueEqual(shard.getHoverName().getString(), "Stone Signet Shard", "the shard's name");
+        String flavor = "item.realmforge.stone_signet_shard.flavor";
+        helper.assertTrue(Language.getInstance().has(flavor), "the flavor line has an en_us text");
+        List<String> lines = shard.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().stream()
+                .map(Component::getString).toList();
+        helper.assertValueEqual(lines, List.of(Language.getInstance().getOrDefault(flavor)), "the shard's tooltip lines");
+        helper.assertTrue(shard.has(DataComponents.DAMAGE_RESISTANT), "fire and lava do not take the shard");
+        helper.succeed();
     }
 
     /** The test item behaves like a normal item in the world: a hopper picks it up and moves it into a chest. */

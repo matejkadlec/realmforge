@@ -220,6 +220,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   entered through the
   realm portal (W2b): a frame of Gatewright Bricks around a Gatewright Sealstone (RLM-394: eight Overworld bricks
   round an ender pearl make 8 bricks, no Realmforge Stone), which the Signet of the Undervault
+  (crafted from the Stone Signet Shard, 4 diamonds and 4 stone, RLM-824; the Illusioner will drop the shard, RLM-827)
   opens onto Undervault for a player with the unlock at the realm's entry level, 6 (RLM-306, ADR 0076: a refusal says
   which they lack), and a frame inside Undervault back onto Overworld; every entity
   travels through it at once, portals link like the Nether's at 1:8, a trip builds one set into the floor where none

@@ -693,6 +693,14 @@ public final class GeneratedItemExpectations {
                                     new GearModifier("realmforge:gear/mainhand/0", "realmforge:armor_shred", "add_value", 0.1)))),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:stone_signet_shard",
+                    "item.realmforge.stone_signet_shard",
+                    64,
+                    List.of("minecraft:ingredients"),
+                    "",
+                    Optional.empty(),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:stone_wand",
                     "item.realmforge.stone_wand",
                     1,

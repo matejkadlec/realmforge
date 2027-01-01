@@ -95,3 +95,11 @@ def drop_unused_mob_art(repo: RepoPaths) -> None:
         if not (repo.content / "mobs" / f"{mob}.yaml").exists():
             for file in [model, *model.parent.glob(f"{mob}*.png")]:
                 file.unlink()
+
+
+def without_signet_recipe(repo: RepoPaths) -> None:
+    """Takes the Signet of the Undervault's own recipe away, its renewable source in our content (RLM-824)."""
+    signet = repo.content / "items" / "undervault_signet.yaml"
+    text, recipe, _ = signet.read_text(encoding="utf-8").partition("\nrecipe:\n")
+    assert recipe
+    signet.write_text(text + "\n", encoding="utf-8")

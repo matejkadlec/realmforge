@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": "minecraft:diamond",
+    "S": "minecraft:stone",
+    "X": "realmforge:stone_signet_shard"
+  },
+  "pattern": [
+    "SDS",
+    "DXD",
+    "SDS"
+  ],
+  "result": {
+    "id": "realmforge:undervault_signet"
+  }
+}

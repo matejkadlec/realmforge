@@ -82,6 +82,7 @@ def test_repository_content_is_valid() -> None:
         "stone_heart",
         "stone_katana",
         "stone_rapier",
+        "stone_signet_shard",
         "stone_wand",
         "sun_signet_shard",
         "test_dungeon_key",
