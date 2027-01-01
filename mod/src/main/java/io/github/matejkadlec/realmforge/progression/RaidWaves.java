@@ -1,11 +1,17 @@
 package io.github.matejkadlec.realmforge.progression;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.entity.raid.Raider;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -17,7 +23,7 @@ public final class RaidWaves {
     private static final int INTERVAL = 20;
 
     /** What was seen of each raid, until the game drops the raid; {@code Raid} compares by identity. */
-    private static final Map<Raid, RaidWaveTracker> TRACKERS = new WeakHashMap<>();
+    private static final Map<Raid, Watch> WATCHES = new HashMap<>();
 
     private RaidWaves() {
     }
@@ -27,9 +33,18 @@ public final class RaidWaves {
         if (server.getTickCount() % INTERVAL != 0) {
             return;
         }
+        Set<Raid> raids = new HashSet<>();
         for (ServerLevel level : server.getAllLevels()) {
-            level.getRaids().raidMap.values().forEach(raid -> observe(level, raid));
+            for (Raid raid : level.getRaids().raidMap.values()) {
+                raids.add(raid);
+                observe(level, raid);
+            }
         }
+        WATCHES.keySet().retainAll(raids);
+    }
+
+    static void onServerStopped(ServerStoppedEvent event) {
+        WATCHES.clear();
     }
 
     /**
@@ -40,8 +55,7 @@ public final class RaidWaves {
         if (!raid.isActive()) {
             return;
         }
-        int wave = TRACKERS.computeIfAbsent(raid, key -> new RaidWaveTracker())
-                .observe(raid.getGroupsSpawned(), raid.getTotalRaidersAlive(), status(raid));
+        int wave = WATCHES.computeIfAbsent(raid, key -> new Watch()).look(level, raid);
         if (wave == 0) {
             return;
         }
@@ -51,6 +65,36 @@ public final class RaidWaves {
             if (near || raid.heroesOfTheVillage.contains(player.getUUID())) {
                 ProgressionTriggers.RAID_WAVE_DEFEATED.get().trigger(player, wave);
             }
+        }
+    }
+
+    /** One raid's tracker, and its raiders as the last look saw them. */
+    private static final class Watch {
+        private final RaidWaveTracker tracker = new RaidWaveTracker();
+        private final Set<UUID> unloaded = new HashSet<>();
+        private Set<Raider> raiders = Set.of();
+        private int spawned;
+
+        int look(ServerLevel level, Raid raid) {
+            if (raid.getGroupsSpawned() > spawned) {
+                spawned = raid.getGroupsSpawned();
+                unloaded.clear();
+                raiders = Set.of();
+            }
+            Set<Raider> known = raid.getAllRaiders();
+            known.addAll(raiders);
+            known.stream().filter(raider -> isUnloaded(level, raider)).forEach(raider -> unloaded.add(raider.getUUID()));
+            // The raid itself drops removed raiders only once a second.
+            raiders = raid.getAllRaiders();
+            raiders.removeIf(raider -> raider.isRemoved() || isUnloaded(level, raider));
+            raiders.forEach(raider -> unloaded.remove(raider.getUUID()));
+            return tracker.observe(spawned, raiders.size(), !unloaded.isEmpty(), status(raid));
+        }
+
+        /** Whether the level no longer holds {@code raider} although nothing killed or discarded them. */
+        private static boolean isUnloaded(ServerLevel level, Raider raider) {
+            Entity.RemovalReason reason = raider.getRemovalReason();
+            return reason == null ? level.getEntity(raider.getUUID()) == null : !reason.shouldDestroy();
         }
     }
 

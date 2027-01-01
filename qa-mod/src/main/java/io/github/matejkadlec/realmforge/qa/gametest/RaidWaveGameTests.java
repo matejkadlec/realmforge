@@ -20,12 +20,16 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.phys.Vec3;
 
 /** RLM-717: a raid's defeated waves complete raid wave tasks, and the Bad Omens a player receives are counted. */
 public final class RaidWaveGameTests {
+    private static final UUID RAIDER = UUID.randomUUID();
+
     private RaidWaveGameTests() {
     }
 
@@ -49,7 +53,10 @@ public final class RaidWaveGameTests {
 
         defeat(helper, raid(level, center, wave - 1, hero), wave - 1);
         helper.assertFalse(QuestGameTests.isDone(near, task), "an earlier wave is not enough");
-        defeat(helper, raid(level, center, wave, hero), wave);
+        Raid raid = raid(level, center, wave, hero);
+        fight(helper, raid, wave, Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        helper.assertFalse(QuestGameTests.isDone(hero, task), "raiders whose chunk unloaded are not defeated");
+        defeat(helper, raid, wave);
         helper.assertTrue(QuestGameTests.isDone(near, task), "a player near the raid");
         helper.assertTrue(QuestGameTests.isDone(hero, task), "a hero of the raid, far away");
         helper.assertFalse(QuestGameTests.isDone(stranger, task), "a stranger, far away");
@@ -58,16 +65,25 @@ public final class RaidWaveGameTests {
         helper.succeed();
     }
 
-    /** Looks at the raid with one raider, and again without them. */
     private static void defeat(GameTestHelper helper, Raid raid, int wave) {
+        fight(helper, raid, wave, Entity.RemovalReason.KILLED);
+    }
+
+    /** Looks at the raid with one raider, always the same one by their id, and again once they left the level. */
+    private static void fight(GameTestHelper helper, Raid raid, int wave, Entity.RemovalReason reason) {
         ServerLevel level = helper.getLevel();
-        Pillager raider = helper.spawnWithNoFreeWill(EntityType.PILLAGER, new BlockPos(1, 1, 1));
+        Pillager raider = EntityType.PILLAGER.create(level, EntitySpawnReason.LOAD);
+        helper.assertTrue(raider != null, "a raider was made");
+        raider.setUUID(RAIDER);
+        raider.setNoAi(true);
+        raider.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
+        helper.assertTrue(level.addFreshEntity(raider), "the raider joined the level");
         raider.setWave(wave);
         raid.addWaveMob(level, wave, raider, false);
         helper.assertValueEqual(raid.getTotalRaidersAlive(), 1, "raiders alive");
         RaidWaves.observe(level, raid);
+        raider.setRemoved(reason);
         raid.removeFromRaid(level, raider, true);
-        raider.discard();
         helper.assertValueEqual(raid.getTotalRaidersAlive(), 0, "raiders left");
         RaidWaves.observe(level, raid);
     }

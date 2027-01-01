@@ -10,6 +10,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -39,6 +40,7 @@ public final class ProgressionFeature {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BreakBlockEvent.class, QuestCounters::onBlockBroken);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, QuestCounters::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, RaidWaves::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, RaidWaves::onServerStopped);
         NeoForge.EVENT_BUS.addListener(MobEffectEvent.Added.class, ProgressionStats::onEffectAdded);
     }
 }

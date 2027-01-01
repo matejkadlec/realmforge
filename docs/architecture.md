@@ -4881,7 +4881,8 @@ window; the player picks a place or the nearest of a whole group, and the needle
       of a wave, so `RaidWaves` looks at every active raid once a second, and `RaidWaveTracker`, one per raid, says
       when one is over: its raiders are gone, or the raid is won, and once per raid and wave. A raid that was just
       loaded has no raiders until their chunks load, so a wave counts only once the tracker saw it spawn or saw a
-      raider of it alive;
+      raider of it alive. Raiders whose chunks unload leave the raid's list too, undefeated: their wave waits for them,
+      and does not count when the raid moves on without them, except the last one at the victory;
     - `talent_learned` only if talents come (none as of v1.0.0, [12](#12-talents)).
 
     Custom statistics (`Registries.CUSTOM_STAT`, `progression/ProgressionStats`) count repeatable things:
