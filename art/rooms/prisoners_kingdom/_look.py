@@ -1,4 +1,4 @@
-"""Prisoner's Kingdom, look A, "The Old Gaol": a prison of brick on granite, held up by dark timber, dry and dusty.
+"""Prisoner's Kingdom, "The Old Gaol": a prison of brick on granite, held up by dark timber, dry and dusty.
 
 Brick is the colour of every wall and vault, mud where the brick was patched and where the damp of the ground got into it.
 Granite is what must not give way: the walls' feet, the door frames, the piers. The beams are oak gone black. The floor

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/prisoners_kingdom/pk_entrance_gatehouse.py: edit the script
+pools: []
+tags:
+  - "entrance"
+  - "dead_end"
+weight: 1
+source:
+  file: "pk_entrance_gatehouse.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

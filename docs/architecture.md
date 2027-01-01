@@ -4439,7 +4439,7 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and a `.json` (its cameras, its
   spawners' first waves) beside it ([tools/README](../tools/README.md#the-room-kit)). A room whose script calls
   `Room.content` is in the game: the build also writes its template and its sidecar into `content/rooms/<dungeon>/`
-  (RLM-825), as for four rooms each of Prisoner's Kingdom and the catacombs, which are in no pool yet. The kit checks
+  (RLM-825), as for the rooms of Prisoner's Kingdom and the catacombs, which are in no pool yet. The kit checks
   them more strictly than the rooms above: at most 48 blocks per axis, a closed shell but for the doorways, only
   vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and every floor reachable from the doorway
   unless the script names it as out of reach, and `rooms/check.py`'s rules. A spawner of the kit (RLM-819) carries
