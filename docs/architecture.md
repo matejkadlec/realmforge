@@ -3418,15 +3418,16 @@ holds the same text. New feedback on a mob goes into both in the same run.
   most important first, each with a range window (`min_range`, `max_range`) and a `cooldown_seconds` of its own beside
   the spell's (`CustomMobSpec.Ability`). Every 5 ticks, with a living target it sees and while it casts nothing,
   `MeleeMob` casts the first one that is off its cooldowns and in whose window its target stands, measured across the
-  ground. While a cast runs the mob stands and faces what the cast aims at, a ground spell's spot or its target
-  (`CastHoldGoal`), and hits nothing; its next hit comes one attack interval after the cast's end at the earliest,
+  ground. While a cast runs the mob stands, in water too, and faces what the cast aims at, a ground spell's spot or its
+  target (`CastHoldGoal`), and hits nothing; its next hit comes one attack interval after the cast's end at the earliest,
   finished or interrupted. A stun ends the cast and stops the AI, so a stunned mob casts nothing. Validation takes only
   `npc_only` spells at its target (`current_target`), at the spot its target stands on (`ground_point`) or on itself
   (`self`), no passive or aura, and a window that is not empty and ends where the spell reaches at the latest: its
   range, or the radius of an area round the mob; a spell on itself without such an area reaches nobody, so its ability
   names `max_range`. What a melee mob and a boss share lives once in `mob/custom`: `MobAbilities` (the aim, when a spell
   is worth casting, the cast) and `CastHoldGoal`, which `boss/BossHoldGoal` extends; a boss keeps its own ability
-  list (its phase's) and its own pace of hits. `MeleeAbilityGameTests` cover it with the test brawler.
+  list (its phase's) and its own pace of hits, and its hold goal also asks for the jump, which `FloatGoal` has in
+  water, so a boss does not stand there. `MeleeAbilityGameTests` cover it with the test brawler and the test hurler.
 - **Marked casts** (RLM-932; a boss's alone before): while any custom mob casts a spell whose first effect is an area, a
   ring of dark grey dust marks that area's edge where it will land, every 4 ticks (`CustomMob#landing`): round itself,
   round its target where the target stands now, or round the ground point the cast was aimed at when it began. While it

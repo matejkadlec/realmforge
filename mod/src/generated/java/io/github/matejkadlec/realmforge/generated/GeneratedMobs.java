@@ -175,6 +175,27 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(1.2F, 2.6F)
                             .clientTrackingRange(8));
 
+    /** {@code realmforge:test_hurler} from {@code content/mobs/test_hurler.yaml}: melee, "Test Hurler". */
+    private static final CustomMobSpec TEST_HURLER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+            new CustomMobSpec.Sounds(Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(30, 0.0,
+                    List.of(new CustomMobSpec.Ability(GeneratedSpells.TEST_HURL, 3.0, 6.0, 80), new CustomMobSpec.Ability(GeneratedSpells.TEST_NPC_TARGET_BOLT, 7.0, 12.0, 80))),
+            Optional.empty(),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(1.299, 2.625));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> TEST_HURLER =
+            ENTITY_TYPES.registerEntityType("test_hurler",
+                    (type, level) -> new MeleeMob(type, level, TEST_HURLER_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(1.2F, 2.6F)
+                            .clientTrackingRange(8));
+
     /** {@code realmforge:test_oracle} from {@code content/mobs/test_oracle.yaml}: boss, "Test Oracle". */
     private static final CustomMobSpec TEST_ORACLE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
             new CustomMobSpec.Sounds(Optional.empty(),
@@ -240,7 +261,7 @@ public final class GeneratedMobs {
 
     /** Every mob above but the slimes, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BRAWLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BRAWLER, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
 
     /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */
     public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =
@@ -314,6 +335,14 @@ public final class GeneratedMobs {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.3)
                 .build());
         event.put(TEST_BRAWLER.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 100.0)
+                .add(Attributes.ATTACK_DAMAGE, 3.0)
+                .add(Attributes.ARMOR, 0.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
+                .build());
+        event.put(TEST_HURLER.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 100.0)
                 .add(Attributes.ATTACK_DAMAGE, 3.0)
                 .add(Attributes.ARMOR, 0.0)

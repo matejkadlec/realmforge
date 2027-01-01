@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Melee abilities test (RLM-1009): the test hurler throws a stone at the spot its target stands on as the 1 s cast
+# begins. Its cooldown is shorter than the ability's own. Not gameplay content; the GameTests in the QA mod check when
+# it casts it and where it looks.
+id: test_hurl
+name: {en_us: Test Hurl}
+description: {en_us: "Hurls a stone at a spot, dealing {damage} damage to every enemy within {radius} blocks of it."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:ground_point, range: 16}
+cast: {type: cast_time, duration_seconds: 1}
+cooldown_seconds: 1
+npc_only: true
+effects:
+  - type: realmforge:area
+    radius: 1.5
+    duration_seconds: 0.5
+    interval_seconds: 0.5
+    effects:
+      - {type: realmforge:damage, amount: 2, attack_damage_percent: 20}

@@ -17,6 +17,8 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
  * <p>An effect that gives attack speed (Rallied) shortens the interval ({@link AttackPace}, RLM-827).
  *
  * <p>A mob with abilities hits nothing while it casts one, nor within an interval after it ({@link MeleeMob#mayHit}).
+ * Its cast begins after the goals ran, so this goal may be ticked once more before {@link CastHoldGoal} takes over; it
+ * does nothing then, or vanilla's could order one more step (RLM-1009).
  */
 final class PacedMeleeAttackGoal extends MeleeAttackGoal {
     private final MeleeMob melee;
@@ -28,6 +30,13 @@ final class PacedMeleeAttackGoal extends MeleeAttackGoal {
         super(mob, 1.0, false);
         melee = mob;
         this.intervalTicks = intervalTicks;
+    }
+
+    @Override
+    public void tick() {
+        if (!melee.castsAbility()) {
+            super.tick();
+        }
     }
 
     @Override

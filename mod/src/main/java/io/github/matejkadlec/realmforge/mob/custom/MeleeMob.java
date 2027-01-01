@@ -43,7 +43,7 @@ public class MeleeMob extends CustomMob {
     /** When each ability may be cast again, in game time; its own cooldown, beside the spell's. */
     private final Map<ResourceKey<Spell>, Long> abilityReady = new HashMap<>();
     private int castDelay;
-    /** The game time of its first hit after its last ability at the earliest. */
+    /** The game time of its first hit after its last ability at the earliest; 0 for a mob without abilities. */
     private long hitsAgain;
 
     public MeleeMob(EntityType<? extends MeleeMob> type, Level level, CustomMobSpec spec) {
@@ -64,7 +64,12 @@ public class MeleeMob extends CustomMob {
 
     /** Whether its abilities let it hit in melee now: none is being cast, and the last one ended an interval ago. */
     boolean mayHit() {
-        return !hasAbilities() || Spells.currentCast(this).isEmpty() && level().getGameTime() >= hitsAgain;
+        return !castsAbility() && level().getGameTime() >= hitsAgain;
+    }
+
+    /** Whether it casts one of its abilities now; never for a boss, whose spells are its phases'. */
+    boolean castsAbility() {
+        return hasAbilities() && Spells.currentCast(this).isPresent();
     }
 
     /** {@code CastEndedEvent}: a melee mob's ability ended, finished or not (registered by {@code MobFeature}). */

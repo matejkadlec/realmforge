@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# Melee abilities test (RLM-1009): a stone golem that hits in melee, casts Test Hurl at the spot its target stands on 3
+# to 6 blocks away, and an instant bolt at a target 7 to 12 blocks away. Both abilities have a cooldown of their own,
+# longer than their spell's. Not gameplay content; the GameTests in the QA mod fight it.
+id: test_hurler
+name: {en_us: Test Hurler}
+archetype: melee
+size: {width: 1.2, height: 2.6}
+attributes:
+  max_health: 100
+  attack_damage: 3
+  movement_speed: 0.25
+melee:
+  attack_interval_seconds: 1.5
+  abilities:
+    - {spell: realmforge:test_hurl, min_range: 3, max_range: 6, cooldown_seconds: 4}
+    - {spell: realmforge:test_npc_target_bolt, min_range: 7, max_range: 12, cooldown_seconds: 4}
+loot:
+  - {item: minecraft:diamond}
+model: {build: golem, surface: speckled, eyes: tall, color: "#86807D"}
