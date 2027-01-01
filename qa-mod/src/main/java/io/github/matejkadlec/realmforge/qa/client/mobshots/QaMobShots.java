@@ -192,12 +192,16 @@ public final class QaMobShots {
 
     /**
      * The test titan, at two thirds of its health, between its two decoys; then one of them in the middle in its place,
-     * under the crosshair as the titan was; then that one, just hit by the player.
+     * under the crosshair as the titan was; then that one, just hit by the player. Near enough for Jade's tooltip.
      */
     private void decoys(Minecraft minecraft, int tick) {
-        double distance = 7;
+        double distance = 5;
         steps.add(new Step(tick, () -> {
+            minecraft.getWindow().setWindowed(1280, 720);
+            minecraft.options.guiScale().set(2);
+            minecraft.resizeGui();
             minecraft.options.hideGui = false;
+            minecraft.player.connection.sendCommand("tick rate 5");
             show(minecraft, GeneratedMobs.TEST_TITAN.get(), "", 0, distance);
             // It takes its home, which its decoys keep to, only with its AI on.
             server(minecraft, mob -> mob.setNoAi(false));
@@ -213,6 +217,7 @@ public final class QaMobShots {
             line(List.of(decoys.getFirst(), mob, decoys.getLast()), mob.position());
         })));
         tick += 2 * TURN_TICKS;
+        steps.add(new Step(tick - TURN_TICKS, () -> minecraft.gui.getChat().clearMessages(false)));
         steps.add(new Step(tick, () -> shoot(minecraft, DECOYS + "-titan-in-the-middle")));
         steps.add(new Step(tick + 1, () -> server(minecraft, mob -> {
             List<Mob> decoys = Summons.of(mob);
@@ -223,10 +228,7 @@ public final class QaMobShots {
         steps.add(new Step(tick, () -> shoot(minecraft, DECOYS + "-decoy-in-the-middle")));
         steps.add(new Step(tick + 1, () -> server(minecraft, mob -> minecraft.getSingleplayerServer().getPlayerList()
                 .getPlayers().getFirst().attack(Summons.of(mob).getFirst()))));
-        for (int after = 3; after <= 9; after += 2) {
-            String frame = DECOYS + "-burst-t" + after;
-            steps.add(new Step(tick + after, () -> shoot(minecraft, frame)));
-        }
+        frames(minecraft, DECOYS + "-burst", tick + 1, 3, 18);
     }
 
     /** Stands {@code mobs} side by side, 3.5 blocks apart round {@code middle}, facing the camera. */
