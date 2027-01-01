@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../tools/schemas/recipe_removals.schema.json
+# Illager Invasion's Imbuing Table is off (RLM-985; Matěj, 2026-12-31): it raised an enchantment by a level, past Apothic
+# Enchanting's maximum for ten of them, and enchanting stays Apotheosis's (ADR 0038). Its recipe is the only way to get
+# one. The Hallowed Gem stays: the Horn of Sight needs it.
+id: imbuing_table
+recipes:
+  - illagerinvasion:imbuing_table
+hide_items: # out of JEI too (Matěj, 2026-12-31)
+  - illagerinvasion:imbuing_table

@@ -906,6 +906,10 @@ def _leftovers(
     return []
 
 
+# NeoForge's common tag of what recipe viewers leave out, which JEI reads.
+HIDDEN_ITEMS_TAG = "c/tags/item/hidden_from_recipe_viewers.json"
+
+
 def recipe_removals(content: Content) -> dict[str, dict[str, Any]]:
     """Each removed recipe's file below ``data/``."""
     return {
@@ -913,10 +917,20 @@ def recipe_removals(content: Content) -> dict[str, dict[str, Any]]:
     }
 
 
+def hidden_items(content: Content) -> dict[str, dict[str, Any]]:
+    """The item tag that keeps the removals' ``hide_items`` out of recipe viewers, below ``data/``. Its entries are
+    optional, so the tag also loads without the mod an item is from."""
+    items = sorted({item for entry in content.recipe_removals for item in entry.model.hide_items})
+    if not items:
+        return {}
+    return {HIDDEN_ITEMS_TAG: {"values": [{"id": item, "required": False} for item in items]}}
+
+
 def generated_files(content: Content, snapshot: Snapshot) -> dict[str, bytes]:
-    """Every Apotheosis entry ``content/`` changes and every recipe it removes, below ``data/``."""
+    """Every Apotheosis entry ``content/`` changes and every recipe it removes, with the items it hides, below ``data/``."""
     files = {path: dump_json(data) for path, data in fit(content, snapshot).files.items()}
     files.update({path: dump_json(data) for path, data in recipe_removals(content).items()})
+    files.update({path: dump_json(data) for path, data in hidden_items(content).items()})
     return files
 
 

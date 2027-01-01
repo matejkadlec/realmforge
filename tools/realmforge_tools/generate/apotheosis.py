@@ -7,7 +7,8 @@ replaces Apotheosis's own file at that path; every affix of ours in ``content/ap
 their gem classes of one category of ours in our lang (several categories: ``content/texts/gem_class.yaml``); every
 recipe
 ``content/recipe_removals/`` names ->
-``data/<namespace>/recipe/<path>.json``, a file NeoForge skips; and, with them, Apotheosis's MIT ``LICENSE`` and our
+``data/<namespace>/recipe/<path>.json``, a file NeoForge skips, and every item it hides ->
+``data/c/tags/item/hidden_from_recipe_viewers.json``; and, with them, Apotheosis's MIT ``LICENSE`` and our
 ``NOTICE`` -> ``META-INF/third_party/apotheosis/`` (``realmforge_tools/apotheosis.py``, architecture 19.4, RLM-524)."""
 
 from __future__ import annotations

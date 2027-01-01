@@ -396,6 +396,7 @@ def validate_content(
     problems += _check_recipes(content, universe)
     problems += _check_gear(content, universe)
     problems += _check_item_drops(content, universe)
+    problems += _check_mob_loot(content, universe)
     problems += _check_coins(content)
     problems += _check_merchants(content, universe)
     problems += _check_container_loot(content, universe)
@@ -3199,6 +3200,39 @@ def _check_item_drops(content: Content, universe: IdUniverse) -> list[Problem]:
     return problems
 
 
+def _check_mob_loot(content: Content, universe: IdUniverse) -> list[Problem]:
+    """``mob_loot/`` replaces the loot of mobs that are not ours and have a loot table, once per mob, with items that
+    exist; our own mobs have their ``loot`` (content/mobs/)."""
+    problems: list[Problem] = []
+    seen: dict[str, str] = {}
+    for entry in content.mob_loot:
+        entity = entry.model.entity
+        namespace, path = entity.split(":", 1)
+        if namespace == MOD_ID:
+            problems.append(
+                Problem(
+                    entry.source, "entity", f"{entity} is ours: change its loot (content/mobs/{path}.yaml)"
+                )
+            )
+        elif not universe.contains(ENTITY_TYPE_REGISTRY, entity):
+            problems.append(Problem(entry.source, "entity", _unknown(entity, ENTITY_TYPE_REGISTRY, universe)))
+        elif not universe.contains(LOOT_TABLE_REGISTRY, entity_loot_table(entity)):
+            problems.append(
+                Problem(entry.source, "entity", f"{entity} has no loot table {entity_loot_table(entity)}")
+            )
+        if entity in seen:
+            problems.append(
+                Problem(entry.source, "entity", f"{seen[entity]} already replaces the loot of {entity}")
+            )
+        seen.setdefault(entity, entry.source)
+        for n, drop in enumerate(entry.model.loot):
+            if not universe.contains(ITEM_REGISTRY, drop.item):
+                problems.append(
+                    Problem(entry.source, f"loot.{n}.item", _unknown(drop.item, ITEM_REGISTRY, universe))
+                )
+    return problems
+
+
 def _check_realms(content: Content, universe: IdUniverse) -> list[Problem]:
     """A realm names a dimension of ours that exists, one realm per dimension; the dimension's rules name the realm's
     unlock advancement in their access requirements, and the realm's level band starts at their entry level and ends
@@ -4076,7 +4110,8 @@ def _check_apotheosis(content: Content, universe: IdUniverse, paths: RepoPaths) 
                     Problem(
                         entry.source,
                         location,
-                        f"neither vanilla nor Apotheosis {snapshot.version} has a recipe {recipe}",
+                        f"neither vanilla, Apotheosis {snapshot.version} nor a mod of the pack snapshot has a "
+                        f"recipe {recipe}",
                     )
                 )
             if recipe in removed:
@@ -4086,6 +4121,15 @@ def _check_apotheosis(content: Content, universe: IdUniverse, paths: RepoPaths) 
             removed.setdefault(recipe, entry.source)
             if recipe in replaced:
                 problems.append(Problem(entry.source, location, f"{replaced[recipe]} replaces {recipe}"))
+        for n, item in enumerate(entry.model.hide_items):
+            if item.startswith(f"{MOD_ID}:"):
+                problems.append(
+                    Problem(entry.source, f"hide_items.{n}", f"{item} is our own: remove it from content/")
+                )
+            elif not universe.contains(ITEM_REGISTRY, item):
+                problems.append(
+                    Problem(entry.source, f"hide_items.{n}", _unknown(item, ITEM_REGISTRY, universe))
+                )
     return problems
 
 
