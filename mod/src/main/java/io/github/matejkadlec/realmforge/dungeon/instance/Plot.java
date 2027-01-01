@@ -39,7 +39,8 @@ public final class Plot {
             PortalLink.CODEC.optionalFieldOf("portal").forGetter(Plot::portal),
             Codec.LONG.optionalFieldOf("closes_at").forGetter(plot -> Optional.ofNullable(plot.closesAt)),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("level").forGetter(plot -> Optional.ofNullable(plot.level)),
-            Identifier.CODEC.optionalFieldOf("dungeon_type").forGetter(Plot::dungeonType)
+            Identifier.CODEC.optionalFieldOf("dungeon_type").forGetter(Plot::dungeonType),
+            UUIDUtil.CODEC.optionalFieldOf("boss").forGetter(Plot::boss)
     ).apply(instance, Plot::new));
 
     private final int id;
@@ -74,6 +75,9 @@ public final class Plot {
     /** The dungeon type the current run was planned from, if any, whose biome its rooms get (RLM-409). */
     @Nullable
     private Identifier dungeonType;
+    /** The boss that came into the current run's lair, dead or alive, if it did (RLM-741). */
+    @Nullable
+    private UUID boss;
     /** Derived from the saved state; rebuilt after a restart. */
     @Nullable
     private List<PlotWork.Unit> units;
@@ -84,13 +88,14 @@ public final class Plot {
 
     Plot(int id) {
         this(id, PlotState.FREE, Optional.empty(), List.of(), List.of(), Optional.empty(), List.of(), 0, List.of(),
-                List.of(), 0L, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+                List.of(), 0L, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty());
     }
 
     private Plot(int id, PlotState state, Optional<InstanceLayout> layout, List<BoundingBox> rooms,
             List<DataMarker> markers, Optional<Vec3> spawn, List<BoundingBox> dirty, int step, List<UUID> party,
             List<Long> chunks, long run, Optional<PortalLink> portal, Optional<Long> closesAt,
-            Optional<Integer> level, Optional<Identifier> dungeonType) {
+            Optional<Integer> level, Optional<Identifier> dungeonType, Optional<UUID> boss) {
         this.id = id;
         this.state = state;
         this.layout = layout.orElse(null);
@@ -106,6 +111,7 @@ public final class Plot {
         this.closesAt = closesAt.orElse(null);
         this.level = level.orElse(null);
         this.dungeonType = dungeonType.orElse(null);
+        this.boss = boss.orElse(null);
     }
 
     public int id() {
@@ -222,6 +228,14 @@ public final class Plot {
         return Optional.ofNullable(dungeonType);
     }
 
+    /**
+     * The boss that came into the lair that ends the current run (RLM-741), dead or alive: its death completes the run,
+     * and a lair that has one calls no other. Empty before it came, and for a run no boss ends.
+     */
+    public Optional<UUID> boss() {
+        return Optional.ofNullable(boss);
+    }
+
     /** The chunks it holds loaded, as {@code ChunkPos#pack} values. */
     public LongSet chunks() {
         return chunks;
@@ -273,6 +287,7 @@ public final class Plot {
         this.rooms = List.copyOf(rooms);
         this.markers = List.copyOf(markers);
         this.spawn = null;
+        this.boss = null;
         this.party.clear();
         this.party.addAll(party);
         enter(PlotState.BUILDING);
@@ -299,6 +314,11 @@ public final class Plot {
 
     void complete() {
         state = PlotState.COMPLETED;
+    }
+
+    /** The boss came into the lair. */
+    void setBoss(UUID boss) {
+        this.boss = boss;
     }
 
     void setClosesAt(long gameTime) {
@@ -339,6 +359,7 @@ public final class Plot {
         closesAt = null;
         level = null;
         dungeonType = null;
+        boss = null;
     }
 
     private void enter(PlotState next) {

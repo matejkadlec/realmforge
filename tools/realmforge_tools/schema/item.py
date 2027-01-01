@@ -18,6 +18,7 @@ from realmforge_tools.schema.common import (
 from realmforge_tools.schema.mob import DropDef
 from realmforge_tools.schema.recipe import Ingredient, RecipeDef
 from realmforge_tools.schema.spell_school import HexColor
+from realmforge_tools.schema.text import TextName
 
 # What right-clicking an item can do (architecture 13). Each use is game code in the feature it belongs to, which finds
 # its items through the item tag realmforge:use/<use> that the pipeline writes; each has its tooltip line, the text
@@ -394,6 +395,13 @@ class ItemDef(StrictModel):
     flavor: LocalizedText | None = Field(
         default=None,
         description="A flavor line in the tooltip: one sentence, no mechanics, at most 12 words (lore style guide).",
+    )
+    tooltip: TextName | None = Field(
+        default=None,
+        description=(
+            "A grey line in the tooltip that says what the item is for: the name of a text in "
+            "content/texts/tooltip.yaml, above the flavor line."
+        ),
     )
     recipe: RecipeDef | None = Field(
         default=None,

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../tools/schemas/items.schema.json
+# The Weighing Stone (RLM-741; chapter 2, Part 10): used on the altar of Astone's lair, it calls her. It is never used up
+# (Matěj, 2026-12-28), so it stacks to 1 and lava does not take it. Where a player gets it comes with the stone arena
+# (RLM-36); until then `/give @s realmforge:weighing_stone`. The generated placeholder until the A* textures.
+id: weighing_stone
+name: {en_us: Weighing Stone}
+max_stack_size: 1
+fire_resistant: true
+tooltip: weighing_stone
+creative_tabs: [minecraft:tools_and_utilities]
+color: "#8C8577"

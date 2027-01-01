@@ -71,7 +71,7 @@ from realmforge_tools.schema.item import (
 )
 from realmforge_tools.schema.realm import RealmDef
 from realmforge_tools.schema.recipe import is_tag
-from realmforge_tools.schema.text import text_key
+from realmforge_tools.schema.text import TOOLTIP_TEXT_GROUP, text_key
 
 GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
@@ -560,14 +560,12 @@ def _weapon_tool(blade: bool) -> tuple[str, set[str]]:
 def _lore(item: ItemDef, realm: RealmDef | None, coins: list[ItemDef]) -> str:
     """The item's tooltip lines as Java: for a realm's signet, that it is not consumed on use (grey, not italic); its
     use in green, as a "Use:" line; a coin's two uses in green, what it merges into and what it breaks into, each
-    only where the chain of ``coins`` has that neighbour; then its flavor line in vanilla's lore style (purple,
+    only where the chain of ``coins`` has that neighbour; its ``tooltip`` text (grey, not italic); then its flavor line in vanilla's lore style (purple,
     italic). Empty when it has none of them."""
     indent = " " * 28
     lines = []
+    plain = f"\n{indent}        .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false))"
     if realm is not None:
-        plain = (
-            f"\n{indent}        .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false))"
-        )
         lines.append(f"Component.translatable({string_literal(text_key(*SIGNET_KEPT_TEXT))}){plain}")
     if item.use is not None:
         key = text_key(USE_TEXT_GROUP, item.use)
@@ -576,6 +574,9 @@ def _lore(item: ItemDef, realm: RealmDef | None, coins: list[ItemDef]) -> str:
             f"{indent}        .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false))"
         )
     lines += _coin_lines(item, coins, indent)
+    if item.tooltip is not None:
+        key = text_key(TOOLTIP_TEXT_GROUP, item.tooltip)
+        lines.append(f"Component.translatable({string_literal(key)}){plain}")
     if item.flavor is not None:
         lines.append(f"Component.translatable({string_literal(flavor_key(item.id))})")
     return ",\n".join(indent + line for line in lines)

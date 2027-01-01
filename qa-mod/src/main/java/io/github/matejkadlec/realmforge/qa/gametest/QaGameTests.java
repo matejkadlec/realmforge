@@ -52,6 +52,7 @@ public final class QaGameTests {
             AuraGameTests.class,
             AutoShootGameTests.class,
             BlinkGameTests.class,
+            BossAltarGameTests.class,
             BossBarGameTests.class,
             BossControlGameTests.class,
             BossGameTests.class,

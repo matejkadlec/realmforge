@@ -37,14 +37,15 @@ public final class GeneratedDungeonTypeExpectations {
     /**
      * One dungeon type: its id, its name's translation key, its pool, its layout rules (a pacing of zeros: none),
      * its key, how many minutes a portal to it stays open, its base level, the set pieces its runs place and the
-     * loot table of their containers (empty: none), its reward chest's loot table (empty: none), and
-     * its rooms, its wall last.
+     * loot table of their containers (empty: none), its reward chest's loot table (empty: none), its
+     * boss and the item that calls it at the altar (empty: none), whether that uses the item up, and its rooms, its
+     * wall last.
      */
     public record DungeonTypeExpectation(String id, String name, String pool, int mainPathMin, int mainPathMax,
             int branchesMin, int branchesMax, int branchRoomsMin, int branchRoomsMax, String ending,
             int corridorsMin, int corridorsMax, int fightsMin, int fightsMax, int repeat, String key,
             int openMinutes, int level, List<String> setPieces, String setPieceLoot, String reward,
-            List<RoomExpectation> rooms) {
+            String boss, String summonItem, boolean summonConsumes, List<RoomExpectation> rooms) {
     }
 
     public static final List<DungeonTypeExpectation> DUNGEON_TYPES = List.of(
@@ -57,6 +58,7 @@ public final class GeneratedDungeonTypeExpectations {
                     "realmforge:test_dungeon_key", 60, 10,
                     List.of("realmforge:test_barrel"), "realmforge:containers/normal",
                     "",
+                    "", "", false,
                     List.of(
                             new RoomExpectation("realmforge:rooms/third_party/stonevaults/dungeon/entrances/entrance_1", 7, 6, 7, "entrance", 1,
                                     List.of(

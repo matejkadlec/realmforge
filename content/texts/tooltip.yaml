@@ -6,6 +6,9 @@ texts:
   # (Matěj's wording, 2026-10-20; the tooltip's only line).
   signet_not_consumed:
     en_us: Does not consume on use
+  # The Weighing Stone (RLM-741): what it is for.
+  weighing_stone:
+    en_us: Use it on a Gatewright Altar to call the trial.
   # A coin's two uses (RLM-284), green lines the pipeline writes where the chain of coins has that neighbour. Merge:
   # %1$s how many of this coin make one of the next, %2$s this coin's plural, %3$s the next larger coin.
   coin_merge:

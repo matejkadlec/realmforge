@@ -879,6 +879,13 @@ public final class GeneratedItems {
                                     .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false)),
                             Component.translatable("item.realmforge.wayfarers_compass.flavor")))));
 
+    /** {@code realmforge:weighing_stone} from {@code content/items/weighing_stone.yaml}. */
+    public static final DeferredItem<Item> WEIGHING_STONE =
+            ITEMS.registerSimpleItem("weighing_stone", properties -> properties.stacksTo(1).fireResistant()
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.translatable("tooltip.realmforge.weighing_stone")
+                                    .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false))))));
+
     /** {@code realmforge:wooden_hammer} from {@code content/items/wooden_hammer.yaml}. */
     public static final DeferredItem<Item> WOODEN_HAMMER =
             ITEMS.registerSimpleItem("wooden_hammer", properties -> properties
@@ -1032,6 +1039,7 @@ public final class GeneratedItems {
                 event.accept(TEST_DUNGEON_KEY);
                 event.accept(UNDERVAULT_SIGNET);
                 event.accept(WAYFARERS_COMPASS);
+                event.accept(WEIGHING_STONE);
             }
             default -> {
             }

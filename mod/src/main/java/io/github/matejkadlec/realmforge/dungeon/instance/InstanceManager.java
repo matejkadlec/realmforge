@@ -53,6 +53,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -420,7 +422,7 @@ public final class InstanceManager extends SavedData {
 
     /**
      * Marks an active run's goal as done: the entry point for the first container opened in the treasury that ends it
-     * ({@link #useContainer}), for its final boss's death and its objectives (W5, W6), and {@code /qa instance
+     * ({@link #useContainer}), for the death of the boss whose lair does ({@link #bossDied}), and {@code /qa instance
      * complete}. Its players stay until they leave or the plot closes, which is now 10 minutes from now, however much
      * time the run had left ({@link PortalTimer#COMPLETED_TICKS}); the party is told so. Each party member online
      * completed it: their {@code realmforge:dungeons_completed} statistic counts it, and {@code
@@ -459,6 +461,54 @@ public final class InstanceManager extends SavedData {
                 && plot.endingRoom().orElseThrow().isInside(pos)
                 && LootContainers.isLootContainer(level().getBlockState(pos))
                 && complete(plot);
+    }
+
+    /**
+     * A player uses the altar at {@code pos} (RLM-741). In an active run of theirs whose boss is called there, with the
+     * dungeon type's item in either hand, the boss comes to its marker and the altar goes dark for the rest of the run,
+     * whatever becomes of the boss (Matěj, 2026-12-28): another fight takes another run. The item is used up only when
+     * the dungeon type says so.
+     */
+    public AltarUse useAltar(ServerPlayer player, BlockPos pos) {
+        ServerLevel level = level();
+        Plot plot = player.level() == level ? plots.get(PlotGrid.plotAt(pos.getX(), pos.getZ())) : null;
+        if (plot == null || !plot.party().contains(player.getUUID())
+                || !BossLair.altar(plot).filter(pos::equals).isPresent()) {
+            return AltarUse.SILENT;
+        }
+        if (plot.boss().isPresent()) {
+            return AltarUse.SPENT;
+        }
+        if (plot.state() != PlotState.ACTIVE) {
+            return AltarUse.SILENT;
+        }
+        LairBoss lair = BossLair.boss(plot).orElseThrow();
+        LairBoss.Summon summon = lair.summon().orElseThrow();
+        Item item = BuiltInRegistries.ITEM.getValue(summon.item());
+        ItemStack held = player.getMainHandItem().is(item) ? player.getMainHandItem() : player.getOffhandItem();
+        if (held.isEmpty() || !held.is(item)) {
+            return AltarUse.needs(new ItemStack(item).getHoverName());
+        }
+        Optional<UUID> boss = BossLair.spawn(level, plot, lair);
+        if (boss.isEmpty()) {
+            return AltarUse.SILENT;
+        }
+        plot.setBoss(boss.get());
+        setDirty();
+        if (summon.consume()) {
+            held.consume(1, player);
+        }
+        BossLair.darken(level, pos);
+        BossLair.burst(level, plot);
+        return AltarUse.CALLED;
+    }
+
+    /** The death of the boss whose lair ends a run completes it (RLM-741); any other death in there does nothing. */
+    public void bossDied(Entity entity) {
+        plots.values().stream()
+                .filter(plot -> plot.boss().filter(entity.getUUID()::equals).isPresent())
+                .findFirst()
+                .ifPresent(this::complete);
     }
 
     /**
@@ -669,9 +719,13 @@ public final class InstanceManager extends SavedData {
         LOGGER.info("Instance {}", report);
         if (plot.state() == PlotState.BUILDING) {
             InstanceBiomes.fillRun(level(), plot);
-            // Before the spot where players arrive is looked for, so none is found in a chest's cell.
+            // Before the spot where players arrive is looked for, so none is found in a chest's or the altar's cell.
             InstanceBuilder.placeChests(level(), plot);
+            InstanceBuilder.placeAltar(level(), plot);
             plot.finishBuilding(findSpawn(plot));
+            // A boss nobody calls waits in its lair.
+            BossLair.boss(plot).filter(lair -> lair.summon().isEmpty())
+                    .flatMap(lair -> BossLair.spawn(level(), plot, lair)).ifPresent(plot::setBoss);
             placeExits(plot);
             Optional<PortalLink> portal = plot.portal();
             if (portal.isPresent()) {

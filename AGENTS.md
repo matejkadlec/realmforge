@@ -84,7 +84,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   freeze at half its length followed by 10 s of its own immunity, shown on the boss bar, RLM-615), tested with the test
   titan. The first real boss is Astone, the Unbroken (W5b, RLM-491), Undervault's guardian: three phases
   (a boulder, then a quake and a rockfall, then cracked stone), and the Stone Heart and the twins' shards on every
-  kill; `/summon realmforge:astone` until W6's altar; buffed for the M1 class checks (RLM-580: 1,500 health, triple
+  kill; `/summon realmforge:astone` until her arena dungeon (RLM-36); buffed for the M1 class checks (RLM-580: 1,500 health, triple
   damage, her hits ignoring 15 % of armor and draining 15 % more of a magic shield, her spells 30 %, half the armor
   wear; 10 % Spell Resistance, RLM-616). Eight status effects of ours change a fight (RLM-754): Weight of Stone from
   Astone's Quake, Dampened from Stoneform, the Hewn Sentinel's Enraged II below 30 % health and the Hewn Chanter's Stone
@@ -172,7 +172,10 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   chest and barrel a run builds becomes Lootr's container with it (RLM-290), as does the chest a run puts at a room's
   `chest` marker, facing the room's middle (RLM-736); `/qa loot chest normal` places one. A run that ends in a treasury
   is completed when a player of its party opens a container there, and the chest at that room's `reward` marker holds
-  the dungeon type's `reward` for every player, every time (RLM-744; `/qa dungeon ending` goes there). A table may be
+  the dungeon type's `reward` for every player, every time (RLM-744; `/qa dungeon ending` goes there). A run that ends in a
+  boss's lair is completed by its `boss`'s death (RLM-741): with a `summon`, a player calls the boss by using its item
+  (the Weighing Stone) on the Gatewright Altar at the lair's `altar` marker, once a run, the item kept and the altar dark
+  from then on; a boss that kills the party waits for it. No dungeon type ends in a lair yet (RLM-36). A table may be
   `like` another and add its options: Undervault's two add the netherite upgrade smithing template (RLM-732). A run
   places set pieces (RLM-282, ADR 0078): a dungeon type's `set_pieces` (tags, a density per room role) and the layout's
   seed pick which spot patterns of a room a piece fills, the piece and its variants, never at a room's opening; a

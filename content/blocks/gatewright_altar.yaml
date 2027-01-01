@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# The altar of a boss's lair (RLM-741): the builder puts it at the lair's altar marker in a dungeon whose boss is called.
+# Its dungeon's item (content/dungeons/, `summon`) calls the boss there, and the altar then stays dark until the run ends
+# (Matěj, 2026-12-28). Nothing breaks it and nobody crafts it; a placeholder look until the A* assets.
+id: gatewright_altar
+name:
+  en_us: Gatewright Altar
+kind: boss_altar
+hardness: -1
+blast_resistance: 3600000
+sound: deepslate
+map_color: deepslate
+creative_tabs: [minecraft:functional_blocks]

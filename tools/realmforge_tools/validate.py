@@ -24,6 +24,8 @@ from realmforge_tools.project import MOD_ID, RepoPaths
 from realmforge_tools.quest_words import QuestWords
 from realmforge_tools.rooms.cache import universe_digest
 from realmforge_tools.rooms.check import (
+    ALTAR_MARKER,
+    BOSS_MARKER,
     ENTRANCE_MARKER,
     TEMPLATE_POOL_REGISTRY,
     check_structure,
@@ -183,7 +185,7 @@ from realmforge_tools.schema.spell import (
 from realmforge_tools.schema.spell_school import MAGIC_TAG, PHYSICAL_TAG, SpellSchoolDef
 from realmforge_tools.schema.spell_visuals import MAX_SWING_ALIVE, MAX_SWIRL_ALIVE
 from realmforge_tools.schema.stat import StatDef
-from realmforge_tools.schema.text import text_constant
+from realmforge_tools.schema.text import TOOLTIP_TEXT_GROUP, text_constant
 from realmforge_tools.schema.worldgen import WORLDGEN_REGISTRIES, data_path
 from realmforge_tools.sound import art as sound_art
 
@@ -192,6 +194,8 @@ ITEM_REGISTRY = "minecraft:item"
 # translate a biome with.
 # The most a vanilla item stacks to; ours say their own (ItemDef.max_stack_size).
 VANILLA_MAX_STACK = 64
+# The fewest blocks between a lair's altar and its boss (RLM-741): a called boss does not appear on top of the player.
+MIN_ALTAR_DISTANCE = 6
 BLOCK_REGISTRY = "minecraft:block"
 ADVANCEMENT_REGISTRY = "minecraft:advancement"
 ENTITY_TYPE_REGISTRY = "minecraft:entity_type"
@@ -765,6 +769,7 @@ def _check_dungeons(content: Content, universe: IdUniverse) -> list[Problem]:
         problems += _check_walls(entry, shapes, universe, full)
         problems += _check_dungeon_dressing(entry, rooms, content)
         problems += _check_dungeon_reward(entry, shapes, universe)
+        problems += _check_dungeon_boss(entry, shapes, universe)
         everything = [connector for _, _, found in shapes for connector in found]
         for room, _, found in shapes:
             for connector in found:
@@ -809,6 +814,63 @@ def _check_dungeon_reward(
                     f"exactly one reward marker, the reward chest's spot, and has {held or 'none'}",
                 )
             )
+    return problems
+
+
+def _check_dungeon_boss(
+    entry: Entry[DungeonTypeDef],
+    shapes: list[tuple[RoomEntry, str | None, list[Connector]]],
+    universe: IdUniverse,
+) -> list[Problem]:
+    """A dungeon type's boss (RLM-741) and the item of ours that calls it exist, and every boss room of its pool has
+    exactly one ``boss`` marker and, where the boss is called, exactly one ``altar`` marker, far enough from it that the
+    boss does not appear on top of the player."""
+    dungeon = entry.model
+    if dungeon.boss is None:
+        return []
+    problems = []
+    if not universe.contains(BOSS_REGISTRY, dungeon.boss):
+        problems.append(Problem(entry.source, "boss", _unknown(dungeon.boss, BOSS_REGISTRY, universe)))
+    if dungeon.summon is not None:
+        item = dungeon.summon.item
+        if not universe.contains(ITEM_REGISTRY, item):
+            problems.append(Problem(entry.source, "summon.item", _unknown(item, ITEM_REGISTRY, universe)))
+        elif not item.startswith(f"{MOD_ID}:"):
+            problems.append(
+                Problem(
+                    entry.source, "summon.item", f"{item} is not ours: a boss is called with an item of ours"
+                )
+            )
+    wanted = {BOSS_MARKER: "where the boss stands"}
+    if dungeon.summon is not None:
+        wanted[ALTAR_MARKER] = "the altar that calls the boss"
+    for room, role, _ in shapes:
+        if role != "boss":
+            continue
+        found = room.derived("markers", markers)
+        spots = {name: [pos for label, pos in found if label == name] for name in wanted}
+        for name, what in wanted.items():
+            held = len(spots[name])
+            if held != 1:
+                problems.append(
+                    Problem(
+                        room.source,
+                        _room_location(room, "pools"),
+                        f"{entry.source} ends at its boss, and this is a boss room of pool {dungeon.pool}: it needs "
+                        f"exactly one {name} marker, {what}, and has {held or 'none'}",
+                    )
+                )
+        if ALTAR_MARKER in wanted and all(len(at) == 1 for at in spots.values()):
+            distance = math.dist(spots[BOSS_MARKER][0], spots[ALTAR_MARKER][0])
+            if distance < MIN_ALTAR_DISTANCE:
+                problems.append(
+                    Problem(
+                        room.source,
+                        _room_location(room, "pools"),
+                        f"its altar marker is {distance:.1f} blocks from its boss marker: {entry.source} calls the "
+                        f"boss there, which needs at least {MIN_ALTAR_DISTANCE}",
+                    )
+                )
     return problems
 
 
@@ -1028,6 +1090,9 @@ def _check_references(content: Content, universe: IdUniverse) -> list[Problem]:
     use_texts = {
         name for entry in content.texts if entry.model.id == USE_TEXT_GROUP for name in entry.model.texts
     }
+    tooltip_texts = {
+        name for entry in content.texts if entry.model.id == TOOLTIP_TEXT_GROUP for name in entry.model.texts
+    }
     for entry in content.items:
         for i, tab in enumerate(entry.model.creative_tabs):
             if not universe.contains(CREATIVE_TAB_REGISTRY, tab):
@@ -1043,6 +1108,15 @@ def _check_references(content: Content, universe: IdUniverse) -> list[Problem]:
                     entry.source,
                     "use",
                     f"{use} needs its tooltip line: {use} in content/texts/{USE_TEXT_GROUP}.yaml",
+                )
+            )
+        tooltip = entry.model.tooltip
+        if tooltip is not None and tooltip not in tooltip_texts:
+            problems.append(
+                Problem(
+                    entry.source,
+                    "tooltip",
+                    f"no text {tooltip!r} in content/texts/{TOOLTIP_TEXT_GROUP}.yaml",
                 )
             )
     return problems

@@ -177,6 +177,15 @@ texts:
     en_us: You left the dungeon.
   not_in_dungeon:
     en_us: You are not in a dungeon.
+  # A boss's altar (RLM-741), in the action bar. Used without the item that calls the boss (%1$s its name).
+  altar_needs_item:
+    en_us: "Use a %1$s on the altar to call the trial."
+  # Used again after it has called the boss: it stays dark until the run ends.
+  altar_spent:
+    en_us: This altar is spent. It calls only one trial.
+  # Used where it calls nothing: outside a dungeon, or by a player of another party.
+  altar_silent:
+    en_us: The altar does not answer you here.
   # Coins (RLM-284), in the action bar. Using a coin with too few of it to merge: %1$s how many it takes, %2$s the
   # coin's plural, %3$s the next larger coin.
   coin_merge_too_few:

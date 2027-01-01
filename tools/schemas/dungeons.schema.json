@@ -275,6 +275,29 @@
       "title": "SetPiecesDef",
       "type": "object"
     },
+    "SummonDef": {
+      "additionalProperties": false,
+      "description": "How the boss of a run is called (RLM-741): with an item, used on the altar of its lair.",
+      "properties": {
+        "consume": {
+          "default": false,
+          "description": "Whether calling the boss uses the item up. By default the player keeps it for the next run.",
+          "title": "Consume",
+          "type": "boolean"
+        },
+        "item": {
+          "description": "The item of ours that calls the boss at the altar, e.g. realmforge:weighing_stone.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "SummonDef",
+      "type": "object"
+    },
     "WallsDef": {
       "additionalProperties": false,
       "description": "A plain wall that closes a doorway nothing else takes, one block behind it: rf gen builds it as a template of\nthe size of the type's doorways with one connector and adds it to the dungeon type's rooms with the role\n``wall``.",
@@ -305,6 +328,21 @@
   "additionalProperties": false,
   "description": "A kind of dungeon: the room pool it is built from, the rules of its layout, the key that opens a portal to it,\nhow long that portal stays open (W4d) and its base level (RLM-459). Encounters, loot and its theme come with the\ntasks that use them.",
   "properties": {
+    "boss": {
+      "anyOf": [
+        {
+          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The boss of content/bosses/ whose death completes its runs (RLM-741), e.g. realmforge:test_titan. A type that ends in a boss's lair names one, no other may. Each boss room of its pool has exactly one `boss` marker, where the boss stands.",
+      "title": "Boss"
+    },
     "container_loot": {
       "additionalProperties": {
         "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
@@ -405,6 +443,18 @@
       ],
       "default": null,
       "description": "If set, its runs place set pieces of these tags in its rooms' spots (RLM-282). Unset: none."
+    },
+    "summon": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SummonDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "If set, the boss is not there until a player calls it with this item at the altar, which stands at the `altar` marker of the boss room and works once a run. Unset: the boss stands there from the start."
     }
   },
   "required": [

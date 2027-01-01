@@ -771,6 +771,14 @@ public final class GeneratedItemExpectations {
                     Optional.empty(),
                     List.of()),
             new ItemExpectation(
+                    "realmforge:weighing_stone",
+                    "item.realmforge.weighing_stone",
+                    1,
+                    List.of("minecraft:tools_and_utilities"),
+                    "",
+                    Optional.empty(),
+                    List.of()),
+            new ItemExpectation(
                     "realmforge:wooden_hammer",
                     "item.realmforge.wooden_hammer",
                     1,

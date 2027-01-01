@@ -442,13 +442,14 @@ and `walls`. Validation refuses a custom stone (a simple block of `minecraft:nat
 without `brick_family`; an ore says `false`.
 
 **Block kinds.** A block in `content/blocks/` is `simple` (a full block) unless its `kind` names behavior that is game
-code: `dungeon_portal` and `dungeon_exit` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
+code: `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
 `gatewright_sealstone` and `realm_portal` ([15.1](#151-dimensions)). `GeneratedBlocks` belongs to `world`, below the
 features that own most kinds, so it creates such a block through `world/BlockKinds`, a provider the owning feature fills
 when the mod is constructed (`dungeon/portal/DungeonBlocks`, `world/realm/RealmPortalBlocks`); the kind also decides the
 blockstate and models (`generate/blocks.py`), and `BlockKinds#blocks(kind)` hands the owner its blocks, for a block
-entity type, a point-of-interest type or for placing one. Kinds the game uses one block of (`dungeon_exit` and the realm
-portal's three) allow one block each. `gatewright_bricks` and `gatewright_sealstone` have the blockstate property
+entity type, a point-of-interest type or for placing one. Kinds the game uses one block of (`dungeon_exit`, `boss_altar` and the realm
+portal's three) allow one block each. A `dungeon_portal` and a `boss_altar` have two looks, a model and a texture each:
+`open`, and `lit`, whose dark one is `<id>_dark`. `gatewright_bricks` and `gatewright_sealstone` have the blockstate property
 `generated`, which a trip sets on the frames it builds, and their loot tables drop the block only without it, and
 `look` (RLM-301), the frame's look, which picks their model: one per look, the sealstone's with the look's bricks on
 its sides and bottom and the signet's socket on its top. The sealstone also has `glow` (0 to 15), its block light,
@@ -3601,7 +3602,7 @@ next signets; a trial, not a villain. Her body is `content/mobs/astone.yaml` (2 
 statue of a woman under a stone ring like a gate, her three drops set into her as an orange, a gold and a light blue
 stone), her fight
 `content/bosses/astone.yaml`, her sounds `content/sounds/astone*.yaml`, and her kill XP rank is a realm guardian's 20
-(RLM-192). Level 18, Undervault's highest, unless a run of the stone arena (W6, RLM-36) gives her its level; an arena
+(RLM-192). Level 18, Undervault's highest, unless a run of the stone arena (RLM-36) gives her its level; an arena
 of radius 20, a white bar, the default 3 s phase change. Matěj's playtest of 2026-10-29 shaped her look (thicker arms,
 the boulder formed in her hands, a Quake that slams, grey rings) and passed her with placeholders: her own particles
 and spell visuals and the stones breaking off her in the fight wait for RLM-502, and her balance against level-18 characters
@@ -3622,7 +3623,8 @@ Matěj, 2026-11-04, RLM-616: a Mage in full netherite needed about 31 Frostbolts
 
 She drops the Stone Heart, the Sun Signet Shard and the Ice Signet Shard at 100 % on every kill (Matěj, 2026-10-25
 and 2026-10-27, RLM-432), fire-resistant materials whose recipes (the twins' signets, the Skyhearth Medallion) come
-with their realms. The altar, her summoning item and the arena dungeon are W6 (RLM-36); until then
+with their realms. The Gatewright Altar and the Weighing Stone that calls her there
+exist since RLM-741 ([15.5](#155-instances)); the arena dungeon that ends in her lair is RLM-36's, and until then
 `/summon realmforge:astone`. `AstoneGameTests` cover each phase change (the bar's title, the shockwave's push, the
 cracks), each ability cast through the spell engine at a husk (the boulder formed in her hands, Quake only with its
 target inside and hitting slam after slam, Rockfall where its target stood, dodged by a husk that left the ring,
@@ -3880,6 +3882,10 @@ set_pieces:                           # the set pieces its runs place (RLM-282);
     combat: {0: 80, 1: 20}
 reward:                               # what the reward chest holds every time (RLM-744); optional, and only with
   - {item: realmforge:arena_key}      #   `ending: treasure` (the test dungeon has none; `count` is 1 by default)
+boss: realmforge:astone               # the boss whose lair ends a run (RLM-741); only and always with `ending: boss`
+summon:                               # how it is called at the lair's altar; without it, it is there from the start
+  item: realmforge:weighing_stone     #   the item a player uses on the altar
+  consume: false                      #   whether calling the boss uses it up (the default: no)
 open_minutes: 60                      # how long that portal stays open (W4d)
 level: 10                             # its base level, its boss's in the campaign; runs raise it to their party
 ```
@@ -3923,7 +3929,11 @@ are tags some piece has. A type with a `reward` (RLM-744) gets the loot table of
 loot table its treasure rooms have; the entry's `reward` is that table's id. Validation allows it only with `ending:
 treasure`, checks its items and wants exactly one `reward` marker in every treasure room of the pool, so a run always
 has its one reward chest. A dungeon's key may be a reward though no container loot table may hold one: a reward is
-never drawn. It also checks that the pool holds an entrance, rooms to pass through (two connectors, a third when
+never drawn. A type with `ending: boss` names its `boss` (RLM-741), an entry of `content/bosses/`, which the entry keeps
+as an id, with the `summon` beside it where the type has one; any other ending refuses both. Validation wants exactly
+one `boss` marker in every boss room of the pool and, with a `summon`, exactly one `altar` marker at least 6 blocks from
+it, so that whoever calls the boss does not stand in it. A generated `arena` has no markers, so it ends no run yet: a
+lair is a room we design. It also checks that the pool holds an entrance, rooms to pass through (two connectors, a third when
 the rules always want a branch), a room for the ending and a dead end, that every room in it has exactly one role tag,
 and that every connector of every room meets some connector of the pool, that its key is an item and no other type's
 key. With a `pacing`, the rooms to pass through and the junctions that take branches must be corridors (`hallway`,
@@ -3941,7 +3951,6 @@ opened with the Prisoner's Kingdom Key, and W6 brings the real types. What later
 # planned fields (names are examples)
 placement: instance                  # world_structure later (v0.2.0, 15.6)
 theme: realmforge:crypt              # block palette: a processor list (see below)
-ending: {type: realmforge:boss_lair, boss: realmforge:hollow_warden}   # or realmforge:treasury, ... (W5, W6)
 encounters: {budget_per_room: [2, 4], mobs: realmforge:crypt}           # W6
 ```
 
@@ -4113,6 +4122,8 @@ data mode whose metadata names the marker (`DataMarker.Kind`):
 | `mob` | a spot the dungeon's encounters put a mob on | W6 |
 | `chest` | a chest spot, which counts like a chest block: a loot container that faces the room's middle, or air where the run drops it ([15.5](#155-instances), [ADR 0036](decisions/0036-room-lights-and-decorations-form-patterns.md)) | RLM-736 |
 | `reward` | the reward chest's spot: in the room that ends the run, the chest that holds the dungeon type's `reward`, which every run keeps; in any other room a `chest` spot like the others ([15.5](#155-instances)) | RLM-744 |
+| `boss` | in a boss's lair, where the boss stands, its feet in this cell; the cell stays air ([15.5](#155-instances)) | RLM-741 |
+| `altar` | in a boss's lair, the altar that calls the boss; air in a dungeon whose boss nobody calls ([15.5](#155-instances)) | RLM-741 |
 
 When a plot opens, the builder reads them from each room's template as vanilla's `SinglePoolElement#getDataMarkers`
 does (`StructureTemplate#filterBlocks` with the room's placement settings, so they turn with the room), and the plot
@@ -4375,9 +4386,7 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   unless the script names it as out of reach, and `rooms/check.py`'s rules. A spawner of the kit (RLM-819) carries
   `custom_spawn_rules` for any light, without which a monster's own rules keep it empty in a lit room, and must bring
   two mobs or more in its first wave on average, a number the kit works out from the room and the mob's size
-  (`kit/spawners.py`) and `RoomKitGameTests` measures; every chest and barrel can be opened from its front. The kit also
-  allows the markers `boss` and `altar`, which the builder does not know yet (RLM-741): such a room stays out of
-  `content/rooms/`. In the QA mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with
+  (`kit/spawners.py`) and `RoomKitGameTests` measures; every chest and barrel can be opened from its front. In the QA mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with
   stand-ins for its markers, and saves it from there. A stand-in chest faces the middle of its room, by the rule of a
   run's chests at markers (`dungeon/instance/ChestFacing`, RLM-789, RLM-736): the open side that leads most towards the
   middle, with its back to the wall behind it. A template is placed without block updates, so the kit works out the
@@ -4576,7 +4585,7 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   waits for those chunks again; it reads the entity manager itself, so a chunk a test holds back
   ([19.3](#193-mixins-and-access-transformers)) still reads as not loaded to the plots.
 - **Completion:** a run whose goal is done is `completed` (`InstanceManager#complete`, the entry point for the treasury
-  below, the final boss's death and the objectives of W5 and W6, and `/qa instance complete`): its players stay until
+  and the boss's lair below and for `/qa instance complete`): its players stay until
   they leave or the plot closes, which is now 10 minutes from then, however much time was left (`PortalTimer
   #COMPLETED_TICKS`), and they read "You completed the instance and will be automatically teleported out in 10 minutes.
   Use '/instance leave' to exit immediately." For each party member online it counts in the statistic
@@ -4587,6 +4596,22 @@ Spike 3 built this and measured it; the numbers and the reasons are in
   NeoForge's `PlayerInteractEvent.RightClickBlock`, which fires before the container opens, and
   `InstanceManager#useContainer` decides; sneaking with something in hand opens nothing and completes nothing.
   `RewardChestGameTests` plays it as two party members and a stranger.
+- **The boss's lair** (RLM-741): a run of a type with `ending: boss` is completed by the death of its boss. The plan
+  hands the type's boss to the layout (`InstanceLayout.Ending#boss`, a `LairBoss`), and `dungeon/instance/BossLair` puts
+  the lair's things in place once the rooms stand. With a `summon`, the Gatewright Altar stands at the `altar` marker
+  (`content/blocks/gatewright_altar.yaml`, kind `boss_altar`: unbreakable, no recipe) and the boss's spot is empty. A
+  party member of the active run who uses the type's item on it, from either hand, calls the boss
+  (`InstanceManager#useAltar`): it appears at the `boss` marker in a burst of the floor's dust, looking at the altar, at
+  the run's level, and never despawns. Without the item, outside a run or for a stranger the altar only says so in the
+  action bar. **The item is kept, the altar is used up** (Matěj, 2026-12-28): the altar goes dark (`lit=false`) once it
+  has called, and stays dark for the rest of the run, after the boss's death too. A boss that kills the whole party
+  stays, resets as every boss does ([14.3](#143-bosses)) and waits for whoever comes back from the entrance; only the end
+  of the run removes it, and another fight takes another run. `consume: true` uses up one item. Without a `summon`, the
+  altar marker stays air and the boss stands in its lair from the start. The plot saves the boss's UUID (`Plot#boss`),
+  which is what makes an altar spent, and `DungeonFeature` hands every death in the instance dimension
+  (`LivingDeathEvent`, last, so a death something prevented does not count) to `InstanceManager#bossDied`, which
+  completes the run of that boss alone. Loot and kill credit stay the boss framework's. On peaceful difficulty no boss
+  comes, and the altar is not used up. `BossAltarGameTests` plays all of it in a QA lair with the test titan.
 - **Rules inside: nobody edits the rooms** but for an allowlist (W4c, `dungeon/instance/InstanceRules`; the allowlist
   below). Survival players are switched to
   Adventure mode when they enter (creative operators keep theirs, and so do players in Adventure or spectator mode);
