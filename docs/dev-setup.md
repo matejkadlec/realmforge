@@ -246,9 +246,9 @@ there while the game runs. The handoff gives the commands
   `run/client/screenshots/<label>-keybinds-<page>.png` in a 1280×960 window, and quit, in about a minute with the whole
   pack (RLM-382). `REALMFORGE_QA_KEY_BINDS_SHOTS_SIZE=1920x1080` takes them in a window of that size, and with
   `-PleanClient` the screen is vanilla's (`-PleanClient -PwithControlling`: Controlling's without the other mods), as
-  for the pictures of Better Key Binds' CurseForge page (RLM-715). It needs no world and no mouse, so it runs headless too:
-  `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClient -PofflineClient` with the variable set (cloud sessions
-  have Xvfb and Mesa).
+  for the pictures of Better Key Binds' CurseForge page (RLM-715). It needs no world and no mouse, so it runs headless
+  too: `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClient -PofflineClient` with the variable set (cloud
+  sessions have Xvfb and Mesa).
 - **Spell tree screenshots without input.** `REALMFORGE_QA_SPELL_TREE_SHOTS=<label> ./gradlew runClient -PofflineClient
   -PleanClient` makes the QA mod create a superflat world and a Mage, so the spellbook opens by itself, click Choose,
   plan points, take some back and Confirm as a player would (real clicks and real payloads, which a GameTest's fake

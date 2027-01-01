@@ -103,6 +103,9 @@ version>`, from 0.1.0. A release is tagged `better-key-binds-v<version>` (for ex
 carries the jar; Realmforge's own releases keep their `v*` tags. The Realmforge modpack ships this jar next to the
 core mod's.
 
+[`curseforge/`](curseforge/page.md) holds what its CurseForge page needs: every field of the create form and the first
+file's (`page.md`), the icon with the script that draws it, and the screenshots. None of it goes into the jar.
+
 ## License
 
 MPL-2.0, see [LICENSE](LICENSE).
