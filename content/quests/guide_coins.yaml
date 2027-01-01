@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# The guide (RLM-768): the four coins (docs/design/coins.md).
+id: guide_coins
+chapter: chapter_1
+page: guide
+realm: overworld
+title: {en_us: Coins}
+description:
+  - kind: hint
+    en_us: >-
+      Mobs you defeat drop coins, and merchants take them. Copper Coins are worth the least, then come Silver Coins, Gold
+      Coins and Platinum Coins.
+  - kind: hint
+    en_us: >-
+      A hundred of one coin make one of the next. Use a coin in your hand, and it merges every full hundred you carry.
+icon: realmforge:copper_coin
+position: {x: 6, y: 0}
+tasks:
+  - type: checkmark
+    title: {en_us: Got it}
+rewards:
+  - type: item
+    item: realmforge:copper_coin
+    count: 10

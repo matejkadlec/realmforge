@@ -22,7 +22,11 @@ hash = "2908e0c404caf5a22f38a7b2d9f49566eca055109d6f2b14404f9a3916cd7821"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.json5"
-hash = "a82c228a144c2e4d5b3db073c1a70c61546a2414fd25d278d9fdbb5fcb0d47d8"
+hash = "9b5ca160d808504c86950eba211c9850b0374cfef62df112ffbc256fce7af05e"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/guide.json5"
+hash = "e49c3c5854c0a3cda24c6355e1ba2d729c84cffdead2fe88b68fcb72fc69550c"
 
 [[files]]
 file = "config/ftbquests/quests/data.json5"
@@ -30,11 +34,15 @@ hash = "de32aabe0371213ecbd84e7e07b16ac4184d9c052a3edad8b77b5e1bb1a6a034"
 
 [[files]]
 file = "config/ftbquests/quests/lang/en_us/chapter.json5"
-hash = "f336ccd8b3cff37216da0cd8c1814dafe273bd468898100992078e67d04e717e"
+hash = "b5cfb2573ca592785f6f089789752d296c9fb8757c301713766accd4d22a1dfb"
 
 [[files]]
 file = "config/ftbquests/quests/lang/en_us/chapters/chapter_1.json5"
 hash = "a36f852b3af32612007052f1f74adc74b81fdffa19528c61c0e13f1766f8c3af"
+
+[[files]]
+file = "config/ftbquests/quests/lang/en_us/chapters/guide.json5"
+hash = "e882e89a567cddb38feb0abd0f10ddd2a61716d3aed73d8d022bac4611b63331"
 
 [[files]]
 file = "config/ftbquests/quests/lang/en_us/reward.json5"

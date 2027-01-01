@@ -4,7 +4,7 @@
 {
   "id": "5CAF44F33D37A4F5",
   "group": "",
-  "order_index": 0,
+  "order_index": 1,
   "filename": "chapter_1",
   "default_quest_shape": "",
   "default_hide_dependency_lines": false,
@@ -17,6 +17,12 @@
         "id": "minecraft:paper",
         "count": 1
       },
+      "dependencies": [
+        "2511BFC0E682E215",
+        "7A628FA3142363C4",
+        "41DD9257E608BF9E",
+        "0A6C7AC29297C5C0"
+      ],
       "tasks": [
         {
           "id": "46D1C3CA46460E8B",

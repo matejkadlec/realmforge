@@ -264,7 +264,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   script's `room.content(...)` puts its room there (RLM-825). Our dungeons' doorways are 5 x 4 and their corridors 5
   wide, and no chest, barrel or spawner stands behind bars nobody can cross (Matěj, RLM-814).
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
-  three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718), with
+  three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718, behind a guide of four short
+  read-and-check quests that the book opens on, RLM-768), with
   chapter titles that carry their realm's level range ("The Ominous Tale (Lv. 1 - 10)", RLM-334),
   stable ids, tasks of our own
   (a level, a dungeon, a spell and, since RLM-713, a boss, a portal frame, a dungeon room, since RLM-717 a raid's wave)

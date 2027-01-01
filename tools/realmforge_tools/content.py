@@ -79,7 +79,7 @@ from realmforge_tools.schema.brick_family import members
 from realmforge_tools.schema.coin import coin_chain
 from realmforge_tools.schema.container_loot import LikeError, resolve
 from realmforge_tools.schema.leveling import KILL_XP
-from realmforge_tools.schema.quest import book_quests
+from realmforge_tools.schema.quest import book_quests, with_guides
 from realmforge_tools.schema.room import (
     GPL_FILE,
     GPL_TITLE,
@@ -264,14 +264,25 @@ class Content:
 
     def book_quests(self) -> list[QuestDef]:
         """The quests as the quest book holds them (``schema.quest.book_quests``): a buy quest as one quest per
-        purchase, paid in our coins, and every other quest with its computed character XP as a reward."""
+        purchase, paid in our coins, and every other quest with its computed character XP as a reward; and a chapter's
+        first quests wait for its guides (``quest_guides``)."""
         coins = [
             (f"{MOD_ID}:{coin.id}", coin.coin.value)
             for coin in coin_chain(entry.model for entry in self.items)
             if coin.coin is not None
         ]
         kill_xp = next((entry.model for entry in self.curves if entry.model.id == KILL_XP), None)
-        return book_quests([entry.model for entry in self.quests], coins, kill_xp)
+        return with_guides(
+            book_quests([entry.model for entry in self.quests], coins, kill_xp), self.quest_guides()
+        )
+
+    def quest_guides(self) -> dict[str, str]:
+        """The quest pages that are guides, each with the chapter it opens (``before_chapter``, RLM-768)."""
+        return {
+            entry.model.id: entry.model.before_chapter
+            for entry in self.quest_pages
+            if entry.model.before_chapter is not None
+        }
 
     def entries(self, type_dir: str) -> tuple[Entry, ...]:
         """The entries of the YAML content type in ``content/<type_dir>/``."""

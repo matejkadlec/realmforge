@@ -651,9 +651,10 @@ Rules:
   `description` paragraph has a `kind`: `story` (the default), `hint` (a tutorial line) or `note` (gray and italic).
   Its words get their colours from `quest_words/`, never from a typed code; `plain_words` lists the words this quest
   means in their everyday sense. A key in a description is written `{key:spellbook}`, a name of `texts/key.yaml` (or `{key:quests}`, the quest book's), and shows the
-  player's own binding (RLM-718); any other brace is refused. A realm's final boss quest says `requires_mandatory: true` (RLM-367): it also waits for every
+  player's own binding (RLM-718); `{level_cap}` is the level cap until the quest's chapter is completed (RLM-768); any other brace is refused. A realm's final boss quest says `requires_mandatory: true` (RLM-367): it also waits for every
   mandatory (non-optional) quest of its realm in its chapter, except the quests after it and other such quests, so
-  killing the boss alone opens nothing (it cannot be optional). Rewards: `item` (`item`, `count` up to 8192) and `advancement` (our own, such as a realm's unlock
+  killing the boss alone opens nothing (it cannot be optional). Rewards: `item` (`item`, `count` up to 8192), `gem` (RLM-768: one of Apotheosis's gems, `apotheosis:core/splendor`, at a
+  `purity` from `cracked` to `perfect`; `chipped` has the green of Uncommon) and `advancement` (our own, such as a realm's unlock
   `realmforge:realm/<id>`; per player and claimed by itself). Character XP is never written as a reward (RLM-189):
   the pipeline computes it from the quest's `level` and `type` (`small` × 0.5, `standard` × 1, the default, `main`
   × 1.5, `dungeon` × 2, `finale` × 4; `(10 + 0.25 × level)` kills of a normal mob of that level, to the nearest 10:
@@ -686,6 +687,10 @@ Rules:
   writers), the content types whose names count by themselves (`names_from`) and further `words`, in the singular and with
   their capitals. `order` decides between two kinds that know the same name. Only colours that read well on the book's
   dark window are allowed.
+  **To add a quest to the guide** before chapter 1 (RLM-768), write a quest with `chapter: chapter_1`, `page: guide` and
+  `realm: overworld`: one `checkmark` task, two to four short sentences (`kind: hint`) in plain words, a small reward that
+  fits the text, no `level` (so it gives no XP) and the next free `position` in the row. Nothing else: the lock on chapter
+  1 takes it in by itself, and a character who finished "A Letter From the Sky" before is not locked out (below).
 - `quest_pages/` holds the quest book's pages beside the story chapters' (RLM-712): a `title`, an optional `subtitle`,
   an `icon` item, an `order` (unique among the pages, gaps are fine) and an optional `group` (`id` and `title`, the same
   title on every page of the group), a heading the pages fold under. A quest stands on one through its `page`; without
@@ -693,7 +698,13 @@ Rules:
   mandatory quests and the one quest that completes the chapter count by the chapter, whatever page shows them, so a
   side quest on a page says `optional: true` unless the realm's final boss quest should wait for it. The book lists the
   story chapters, then the pages without a group by `order`, then the groups, each where its first page's `order` puts
-  it (FTB Quests always shows the ungrouped pages first). A page is written once a quest stands on it, and its id is no
+  it (FTB Quests always shows the ungrouped pages first). A page with `before_chapter: <chapter>` is a **guide**
+  (RLM-768): it stands right before that chapter's page, so a new player's book opens on chapter 1's, and the chapter's
+  first quests (on its own page, without `dependencies`) also wait for every quest on the guide, one added later
+  included. Its quests belong to that chapter and are neither `optional` nor `repeatable`; no final boss quest waits for
+  them. FTB Quests keeps a completed quest completed when it gets a new dependency, so a new guide quest locks only
+  characters who have not finished the chapter's first quest yet. A page that should lock nothing has no
+  `before_chapter`. A page is written once a quest stands on it, and its id is no
   chapter's: both are files in the book's `chapters/`.
 - `kill_xp_multipliers/` gives the mobs of one entity type, named in `entity`, a kill XP `multiplier` (their rank: 1
   is a normal mob, 0 gives nothing, 10 a boss); a hostile mob without an entry gives 1. A slime (ours too) or magma cube may

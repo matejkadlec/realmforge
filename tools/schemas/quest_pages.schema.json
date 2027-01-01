@@ -45,6 +45,22 @@
   "additionalProperties": false,
   "description": "A page of the quest book that is no story chapter: its title, icon and place in the list.",
   "properties": {
+    "before_chapter": {
+      "anyOf": [
+        {
+          "description": "Lowercase snake_case id; becomes realmforge:<id>. Must equal the file name.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Makes the page a guide to this chapter of content/chapters/: it stands right before the chapter's page, and the chapter stays locked until every quest on the guide is completed, one added later included.",
+      "title": "Before Chapter"
+    },
     "group": {
       "anyOf": [
         {
@@ -71,7 +87,7 @@
       "type": "string"
     },
     "order": {
-      "description": "The page's place among the quest pages, lowest first, after every story chapter; gaps are fine. Pages without a group come before every group, and a group stands where its first page does.",
+      "description": "The page's place among the quest pages, lowest first, after every story chapter; gaps are fine. Pages without a group come before every group, and a group stands where its first page does. Guides of one chapter (before_chapter) follow it among themselves.",
       "maximum": 1000,
       "minimum": 1,
       "title": "Order",

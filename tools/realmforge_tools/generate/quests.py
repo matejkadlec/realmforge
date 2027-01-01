@@ -83,6 +83,7 @@ from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
     KEY_TEXT_GROUP,
+    LEVEL_CAP_PLACEHOLDER,
     LEVEL_PLACEHOLDER,
     OWN_TASKS,
     PACK_KEYS,
@@ -96,6 +97,7 @@ from realmforge_tools.schema.quest import (
     DungeonRoomTaskDef,
     DungeonTaskDef,
     FrameTaskDef,
+    GemRewardDef,
     ItemRewardDef,
     ItemTaskDef,
     KillTaskDef,
@@ -177,6 +179,10 @@ VANILLA_ITEMS_NAMED_AS_ITEMS = frozenset(
     {"minecraft:nether_wart", "minecraft:resin_clump", "minecraft:wheat"}
 )
 ITEM_REGISTRY = "minecraft:item"
+# Apotheosis's gem item and the components that make it one gem of one purity (``Apoth.Items``, ``Apoth.Components``).
+GEM_ITEM = "apotheosis:gem"
+GEM_COMPONENT = "apotheosis:gem"
+PURITY_COMPONENT = "apotheosis:purity"
 BLOCK_REGISTRY = "minecraft:block"
 # The objects of the quest book and how FTB Quests resolves their rewards (Reward#isTeamReward, #getAutoClaimType): no
 # reward of ours is a team reward (data.json5's default_reward_team is false), an advancement reward claims itself and
@@ -347,7 +353,8 @@ def book_pages(
     pages: Iterable[QuestPageDef],
     quests: Iterable[QuestDef],
 ) -> list[BookPage]:
-    """The pages with quests, in the order the book shows them: the story chapters in story order, the quest pages
+    """The pages with quests, in the order the book shows them: the story chapters in story order, each after its guides
+    (``before_chapter``), which makes the first chapter's guide the page a new player's book opens on, the quest pages
     without a group by their ``order``, then each group's pages by theirs, the groups by their first page's. FTB Quests
     always lists its default group, the pages without one, first."""
     on_chapter: dict[str, list[QuestDef]] = {}
@@ -357,41 +364,50 @@ def book_pages(
             on_chapter.setdefault(quest.chapter, []).append(quest)
         else:
             on_page.setdefault(quest.page, []).append(quest)
-    ordered = [
-        BookPage(
-            id=chapter.id,
-            key=chapter_key(chapter.id),
-            title=title_with_levels(chapter, realms[chapter.realm]),
-            subtitle=None,
-            icon=None,
-            group=None,
-            index=index,
-            quests=on_chapter[chapter.id],
-        )
-        for index, chapter in enumerate(
-            sorted((c for c in chapters if c.id in on_chapter), key=lambda chapter: chapter.order)
-        )
-    ]
+    shown = sorted((page for page in pages if page.id in on_page), key=lambda page: page.order)
+    ordered: list[BookPage] = []
+    for chapter in sorted(chapters, key=lambda chapter: chapter.order):
+        ordered += [
+            _quest_page(page, len(ordered) + index, on_page[page.id])
+            for index, page in enumerate(page for page in shown if page.before_chapter == chapter.id)
+        ]
+        if chapter.id in on_chapter:
+            ordered.append(
+                BookPage(
+                    id=chapter.id,
+                    key=chapter_key(chapter.id),
+                    title=title_with_levels(chapter, realms[chapter.realm]),
+                    subtitle=None,
+                    icon=None,
+                    group=None,
+                    index=len(ordered),
+                    quests=on_chapter[chapter.id],
+                )
+            )
     # Each group's quest pages, the default group (None) first; a dict keeps the order of the groups' first pages.
     in_group: dict[str | None, list[QuestPageDef]] = {None: []}
-    for page in sorted((p for p in pages if p.id in on_page), key=lambda page: page.order):
-        in_group.setdefault(None if page.group is None else page.group.id, []).append(page)
+    for page in shown:
+        if page.before_chapter is None:
+            in_group.setdefault(None if page.group is None else page.group.id, []).append(page)
     for group_id, group_pages in in_group.items():
         first = len(ordered) if group_id is None else 0
         ordered += [
-            BookPage(
-                id=page.id,
-                key=page_key(page.id),
-                title=page.title.en_us,
-                subtitle=None if page.subtitle is None else page.subtitle.en_us,
-                icon=page.icon,
-                group=page.group,
-                index=index,
-                quests=on_page[page.id],
-            )
-            for index, page in enumerate(group_pages, start=first)
+            _quest_page(page, index, on_page[page.id]) for index, page in enumerate(group_pages, start=first)
         ]
     return ordered
+
+
+def _quest_page(page: QuestPageDef, index: int, quests: list[QuestDef]) -> BookPage:
+    return BookPage(
+        id=page.id,
+        key=page_key(page.id),
+        title=page.title.en_us,
+        subtitle=None if page.subtitle is None else page.subtitle.en_us,
+        icon=page.icon,
+        group=page.group,
+        index=index,
+        quests=quests,
+    )
 
 
 def page_groups(pages: list[BookPage]) -> list[QuestPageGroupDef]:
@@ -647,6 +663,7 @@ class _Names:
 
     def __init__(self, content: Content, paths: RepoPaths) -> None:
         self.words = QuestWords(content)
+        self._level_caps = {entry.model.id: entry.model.level_cap for entry in content.chapters}
         self._items = {entry.model.id for entry in content.items}
         self._blocks = {entry.model.id for entry in content.blocks}
         self._places = {
@@ -655,6 +672,10 @@ class _Names:
         self._bosses = {f"{MOD_ID}:{entry.model.id}": entry.model.entity for entry in content.bosses}
         self._paths = paths
         self._block_items: set[str] | None = None
+
+    def level_cap(self, quest: QuestDef) -> int:
+        """The level cap while the quest's chapter is not completed, which ``{level_cap}`` shows."""
+        return self._level_caps[quest.chapter]
 
     def place(self, place: PlaceDef) -> str:
         """What the text calls a quest's place: its own name, or that of the entry of content/structures/ it names."""
@@ -881,6 +902,10 @@ def _reward(quest: QuestDef, reward: RewardDef) -> dict[str, Any]:
     match reward:
         case ItemRewardDef():
             data |= {"type": "item", "item": _item_stack(reward.item), "count": reward.count}
+        case GemRewardDef():
+            # ItemReward#readData reads the stack with ItemStack.CODEC, so Apotheosis's components come along.
+            components = {GEM_COMPONENT: reward.gem, PURITY_COMPONENT: reward.purity}
+            data |= {"type": "item", "item": _item_stack(GEM_ITEM) | {"components": components}, "count": 1}
         case XpRewardDef():
             data |= {
                 "type": "command",
@@ -908,16 +933,17 @@ def xp_command(reward: XpRewardDef) -> str:
     return f"/realmforge xp quest {{p}} {reward.amount} {reward.level}"
 
 
-def _paragraph(paragraph: ParagraphDef, quest: QuestDef, words: QuestWords) -> str:
-    """A paragraph of a description with its words in their colours (``quest_words.py``) and its level filled in.
+def _paragraph(paragraph: ParagraphDef, quest: QuestDef, names: _Names) -> str:
+    """A paragraph of a description with its words in their colours (``quest_words.py``) and its levels filled in.
 
     Without a key it is plain text with Minecraft's colour codes (``&aMaren Vell&r``), which FTB Quests reads. With a key
     ({key:spellbook}) it is a text component whose keybind parts show the player's own binding
     (``TextUtils#parseRawText`` reads a line that is a JSON array as one). A note is gray and italic as a whole, so its
     words keep that colour."""
     text = paragraph.en_us.replace(LEVEL_PLACEHOLDER, str(quest.level_task_level()))
+    text = text.replace(LEVEL_CAP_PLACEHOLDER, str(names.level_cap(quest)))
     note = paragraph.kind == "note"
-    parts = [Part(text, None)] if note else words.parts(text, quest.plain_words)
+    parts = [Part(text, None)] if note else names.words.parts(text, quest.plain_words)
     if KEY_PLACEHOLDER.search(text) is None:
         coloured = "".join(
             part.text if part.color is None else f"{WORD_COLORS[part.color]}{part.text}&r" for part in parts
@@ -944,7 +970,7 @@ def _quest_texts(quest: QuestDef, names: _Names) -> dict[str, Any]:
     # One line per paragraph, an empty line between two paragraphs, then the generated block.
     lines: list[str] = []
     for paragraph in quest.description:
-        lines += [*([""] if lines else []), _paragraph(paragraph, quest, names.words)]
+        lines += [*([""] if lines else []), _paragraph(paragraph, quest, names)]
     generated = purchase_lines(quest) if quest.buy is not None else boss_lines(quest, names)
     if generated:
         lines += [*([""] if lines else []), *(_component(line) for line in generated)]
@@ -981,12 +1007,24 @@ def _ftb_type(task: TaskDef) -> str:
 
 
 def _ftb_reward_type(reward: RewardDef) -> str:
-    return "command" if isinstance(reward, XpRewardDef) else reward.type
+    match reward:
+        case XpRewardDef():
+            return "command"
+        case GemRewardDef():
+            return "item"
+        case _:
+            return reward.type
 
 
 def _reward_target(reward: RewardDef) -> str:
     """What an item reward gives, ``4 minecraft:bread``, which the GameTest reads back; empty for the rest."""
-    return f"{reward.count} {reward.item}" if isinstance(reward, ItemRewardDef) else ""
+    match reward:
+        case ItemRewardDef():
+            return f"{reward.count} {reward.item}"
+        case GemRewardDef():
+            return f"1 {GEM_ITEM}"
+        case _:
+            return ""
 
 
 def _ftb_target(quest: QuestDef, task: TaskDef) -> str:

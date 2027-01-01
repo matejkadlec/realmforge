@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../tools/schemas/quest_pages.schema.json
+# The guide before chapter 1 (Matěj, 2026-12-28, RLM-768): short quests to read and check, which the quest book opens
+# on. Chapter 1 stays locked until every quest on this page is completed, one added later included. The title is a
+# working title.
+id: guide
+title: {en_us: Guide}
+subtitle: {en_us: "Short reads, then the story begins"}
+icon: minecraft:book
+order: 1
+before_chapter: chapter_1

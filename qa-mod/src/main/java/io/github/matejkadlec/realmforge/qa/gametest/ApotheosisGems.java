@@ -50,6 +50,13 @@ final class ApotheosisGems {
     private ApotheosisGems() {
     }
 
+    /** The stack is Apotheosis's gem {@code apotheosis:<gem>} at the purity, and nothing else (a quest's gem, RLM-768). */
+    static void assertGem(GameTestHelper helper, ItemStack stack, String gem, String purity) {
+        helper.assertTrue(stack.is(Apoth.Items.GEM.value()) && stack.getCount() == 1, "one gem: " + stack);
+        helper.assertValueEqual(stack.get(Apoth.Components.GEM).getId().toString(), "apotheosis:" + gem, "the gem");
+        helper.assertValueEqual(stack.get(Apoth.Components.PURITY).getName(), purity, "its purity");
+    }
+
     /**
      * Done when of RLM-549: {@code realmforge:physical} is in {@code #neoforge:is_physical}, so a Combatant gem in the
      * chestplate lowers a physical school hit (Slam, a mob's physical spell) by its share.

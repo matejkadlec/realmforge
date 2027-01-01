@@ -197,6 +197,27 @@ final class QuestBook {
         quest(id).getRewards().forEach(reward -> data.claimReward(player, reward, false));
     }
 
+    /** Takes the quest's completion and its tasks' progress back: the state of a quest the player has never done. */
+    static void takeBack(ServerPlayer player, String id) {
+        TeamData data = TeamData.get(player);
+        quest(id).getTasks().forEach(task -> data.setProgress(task, 0));
+        data.setCompleted(quest(id).id, null);
+    }
+
+    /** The ids of the quests on the page {@code realmforge:<page>}, without our namespace. */
+    static List<String> questsOn(String page) {
+        return GeneratedQuestBookExpectations.CHAPTERS.stream().filter(chapter -> chapter.id().equals("realmforge:" + page))
+                .flatMap(chapter -> chapter.quests().stream())
+                .map(quest -> quest.id().substring("realmforge:".length())).toList();
+    }
+
+    /** The id of the page a new player's book opens on ({@code QuestScreen}), without our namespace. */
+    static String openingPage(ServerPlayer player) {
+        String code = ServerQuestFile.getInstance().getFirstVisibleChapter(TeamData.get(player)).getCodeString();
+        return GeneratedQuestBookExpectations.CHAPTERS.stream().filter(page -> page.code().equals(code)).findFirst()
+                .orElseThrow().id().substring("realmforge:".length());
+    }
+
     private static Quest quest(String id) {
         String code = GeneratedQuestBookExpectations.CHAPTERS.stream().flatMap(page -> page.quests().stream())
                 .filter(quest -> quest.id().equals("realmforge:" + id)).map(QuestExpectation::code).findFirst()

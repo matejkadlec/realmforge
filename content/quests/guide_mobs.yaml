@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# The guide (RLM-768): mob levels (content/dimensions/) and the colors of the level on a mob's plate (architecture 19.4).
+id: guide_mobs
+chapter: chapter_1
+page: guide
+realm: overworld
+title: {en_us: Mobs}
+description:
+  - kind: hint
+    en_us: >-
+      Mobs grow with you: wherever you go, most of them have about your level.
+  - kind: hint
+    en_us: >-
+      The color of a mob's level tells you how dangerous it is. Gray and green are easy, yellow is a fair fight, orange
+      and red are hard. If you see a skull, run.
+icon: minecraft:iron_sword
+position: {x: 2, y: 0}
+tasks:
+  - type: checkmark
+    title: {en_us: Got it}
+rewards:
+  - type: item
+    item: minecraft:iron_sword
