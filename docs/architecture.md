@@ -2021,7 +2021,9 @@ type only for genuinely new behaviour.
     one. What treats a boss differently in a way a player could see asks `Decoys#stoodFor`, which names the owner: Neat's
     card ([19.4](#194-optional-integrations)) and aim assistance. Its name tag shows only if its owner's would
     (`client/render/DecoyNameTags`).
-  - `DecoyGameTests` cover it with the test spells `test_titan_decoy` and `test_sentinel_decoy`.
+  - `DecoyGameTests` cover it with the test spells `test_titan_decoy` and `test_sentinel_decoy`. How the test titan looks
+    among its decoys, in the whole pack: [picture](pictures/decoys.jpg) (above, the titan stands in the middle; below, a
+    decoy).
 - **`realmforge:blink`** (`spell/BlinkEffect`, RLM-821) moves the caster, a player too, at once to a random free spot,
   whatever the spell targets.
   - **Where:** within `radius` blocks (2 to 32) across the ground of the middle of the caster's bounds
