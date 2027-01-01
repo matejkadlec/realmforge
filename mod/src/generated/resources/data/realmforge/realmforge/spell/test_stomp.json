@@ -1,0 +1,43 @@
+{
+  "name": "spell.realmforge.test_stomp.name",
+  "description": "spell.realmforge.test_stomp.description",
+  "school": "realmforge:physical",
+  "scales_with": "attack_damage",
+  "targeting": {
+    "type": "realmforge:self"
+  },
+  "cast": {
+    "castable_while_moving": false,
+    "lock_on": false,
+    "keep_sight": false,
+    "type": "cast_time",
+    "duration_ticks": 20
+  },
+  "cooldown_ticks": 80,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": true,
+  "requires": [],
+  "castable_while_stunned": false,
+  "effects": [
+    {
+      "type": "realmforge:area",
+      "radius": 3.0,
+      "duration_ticks": 10,
+      "interval_ticks": 10,
+      "affects": "enemies",
+      "effects": [
+        {
+          "amount": 2.0,
+          "per_level": 0,
+          "attack_damage": 0.2,
+          "type": "realmforge:damage"
+        }
+      ]
+    }
+  ]
+}

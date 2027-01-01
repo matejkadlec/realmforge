@@ -8,6 +8,7 @@ import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedMobExpectations;
+import io.github.matejkadlec.realmforge.qa.generated.GeneratedMobExpectations.AbilityExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedMobExpectations.MobExpectation;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedMobExpectations.VariantExpectation;
 import java.util.List;
@@ -31,7 +32,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 /**
  * W3 (RLM-33): every custom mob of {@code content/mobs/} is registered as its YAML says
  * ({@link GeneratedMobExpectations}): a monster of its archetype's class, its size, its attributes at level 1, how it
- * idles and hits, a caster's spells and kiting, its sounds (registered events), its death particles, its entity type
+ * idles and hits, a melee mob's abilities, a caster's spells and kiting, its sounds (registered events), its death particles, its entity type
  * tags, its variants with their loot tables, its loot table and a name in the lang file. {@link CustomMobGameTests}
  * checks what they do.
  */
@@ -79,6 +80,10 @@ public final class ContentMobGameTests {
             helper.assertValueEqual(spec.melee().attackIntervalTicks(), expected.attackIntervalTicks(),
                     id + " attack interval");
             assertClose(helper, spec.melee().knockUpBlocks(), expected.knockUpBlocks(), id + " knock-up");
+            helper.assertValueEqual(spec.melee().abilities().stream().map(ability -> new AbilityExpectation(
+                            ability.spell().identifier().toString(), ability.minRange(), ability.maxRange(),
+                            ability.cooldownTicks())).toList(),
+                    expected.abilities(), id + " abilities");
             assertClose(helper, spec.ranged().map(CustomMobSpec.Ranged::reachBlocks).orElse(0.0),
                     expected.rangedReachBlocks(), id + " ranged reach");
             helper.assertValueEqual(spec.spells().stream().map(spell -> spell.identifier().toString()).toList(),

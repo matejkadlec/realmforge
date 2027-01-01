@@ -104,7 +104,7 @@ from realmforge_tools.schema.item import (
 from realmforge_tools.schema.kill_xp_multiplier import SIZED_ENTITY_TYPES
 from realmforge_tools.schema.leveling import LEVELING_CURVES
 from realmforge_tools.schema.merchant import MAX_COST_SLOTS
-from realmforge_tools.schema.mob import BOSS, SLIME, TRASH_LOOT, MobDef, mob_description_id, mob_id
+from realmforge_tools.schema.mob import BOSS, SLIME, TRASH_LOOT, MobDef, melee_of, mob_description_id, mob_id
 from realmforge_tools.schema.quest import (
     CUSTOM_STATS,
     KEY_PLACEHOLDER,
@@ -181,6 +181,7 @@ from realmforge_tools.schema.spell import (
     SUMMON,
     TELEPORT,
     SpellDef,
+    target_reach,
 )
 from realmforge_tools.schema.spell_school import MAGIC_TAG, PHYSICAL_TAG, SpellSchoolDef
 from realmforge_tools.schema.spell_visuals import MAX_SWING_ALIVE, MAX_SWIRL_ALIVE
@@ -2132,6 +2133,73 @@ def _reach(targeting: object) -> float:
     return DEFAULT_MELEE_REACH if reach is None else reach
 
 
+# The targeting types a melee mob casts its abilities with (RLM-931): at its target, at the spot its target stands on,
+# or on itself.
+ABILITY_TARGETING = (CURRENT_TARGET, GROUND_POINT, SELF)
+
+
+def _unfit_ability(spell_id: str, spell: SpellDef) -> str | None:
+    """Why a melee mob cannot cast ``spell`` as an ability, or None when it can."""
+    if spell.is_passive:
+        return f"{spell_id} is passive: a mob casts it, and a passive is never cast"
+    if spell.is_aura:
+        return f"{spell_id} is an aura: a mob casts it, and only a player turns an aura on (RLM-595)"
+    if not spell.npc_only:
+        return f"{spell_id} is a player's spell: a mob's ability is npc_only: true"
+    if spell.targeting.type not in ABILITY_TARGETING:
+        return f"{spell_id} targets {spell.targeting.type}; a melee mob casts with {', '.join(ABILITY_TARGETING)}"
+    return None
+
+
+def _check_abilities(
+    entry: Entry[MobDef], spells: dict[str, SpellDef], universe: IdUniverse
+) -> list[Problem]:
+    """A melee mob's abilities (RLM-931) are npc_only spells that exist, are cast and that it can aim, each with a
+    range window that is not empty and that ends where the spell's reach does at the latest."""
+    problems: list[Problem] = []
+    for n, ability in enumerate(melee_of(entry.model).abilities):
+        path = f"melee.abilities.{n}"
+        spell = spells.get(ability.spell)
+        if spell is None:
+            unknown = _unknown(ability.spell, SPELL_REGISTRY, universe)
+            problems.append(Problem(entry.source, f"{path}.spell", unknown))
+            continue
+        unfit = _unfit_ability(ability.spell, spell)
+        if unfit is not None:
+            problems.append(Problem(entry.source, f"{path}.spell", unfit))
+            continue
+        reach = target_reach(spell)
+        longest = ability.max_range if ability.max_range is not None else reach
+        if longest is None:
+            problems.append(
+                Problem(
+                    entry.source,
+                    f"{path}.max_range",
+                    f"{ability.spell} acts on the mob itself and reaches no target: name the max_range within which "
+                    "the mob casts it",
+                )
+            )
+            continue
+        if reach is not None and longest > reach:
+            problems.append(
+                Problem(
+                    entry.source,
+                    f"{path}.max_range",
+                    f"max_range {longest:g} is farther than {ability.spell} reaches ({reach:g} blocks)",
+                )
+            )
+        if ability.min_range >= longest:
+            problems.append(
+                Problem(
+                    entry.source,
+                    f"{path}.min_range",
+                    f"min_range {ability.min_range:g} is not below max_range {longest:g}: the mob would never cast "
+                    f"{ability.spell}",
+                )
+            )
+    return problems
+
+
 def _wrong_look(mob: MobDef, like: str, other: MobDef | None) -> str | None:
     """Why ``mob`` cannot look like the mob ``like``, which is ``other``, or None when it can."""
     if other is None:
@@ -2154,7 +2222,8 @@ def _wrong_look(mob: MobDef, like: str, other: MobDef | None) -> str | None:
 def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
     """A mob's loot (its own and its variants') names items that exist and are worth having (no trash loot, principle
     10), its sounds and death particles exist, and a caster's spells exist, target an enemy and reach farther than one
-    step of its kiting, or help its kin round it (RLM-754), and the effect it enrages with exists. A mob looks like
+    step of its kiting, or help its kin round it (RLM-754), a melee mob's abilities are spells it can cast within their
+    range windows (RLM-931), and the effect it enrages with exists. A mob looks like
     another that exists and has a look of its own, of the same size and variants (RLM-822)."""
     problems: list[Problem] = []
     spells = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
@@ -2227,6 +2296,7 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
                     entry.source, "enrage.effect", _unknown(mob.enrage.effect, MOB_EFFECT_REGISTRY, universe)
                 )
             )
+        problems += _check_abilities(entry, spells, universe)
         if mob.caster is None:
             continue
         cast = [spells[spell_id] for spell_id in mob.caster.spells if spell_id in spells]

@@ -54,10 +54,27 @@ public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> death
      *
      * @param attackIntervalTicks the ticks between two of its hits; vanilla's monsters hit every 20
      * @param knockUpBlocks how high each hit throws its target, in blocks; 0 for vanilla's knockback alone
+     * @param abilities what a melee mob casts between its hits, most important first (RLM-931); empty for a boss,
+     *                  whose abilities are its phases'
      */
-    public record Melee(int attackIntervalTicks, double knockUpBlocks) {
-        /** Vanilla's melee monsters: a hit a second, no throw. */
-        public static final Melee VANILLA = new Melee(20, 0);
+    public record Melee(int attackIntervalTicks, double knockUpBlocks, List<Ability> abilities) {
+        /** Vanilla's melee monsters: a hit a second, no throw, no abilities. */
+        public static final Melee VANILLA = new Melee(20, 0, List.of());
+
+        public Melee {
+            abilities = List.copyOf(abilities);
+        }
+    }
+
+    /**
+     * A spell a melee mob casts between its hits (RLM-931).
+     *
+     * @param spell the spell
+     * @param minRange how far away its target is at least, in blocks across the ground
+     * @param maxRange how far away its target is at most, in blocks across the ground
+     * @param cooldownTicks the ability's own pause between two casts, beside the spell's cooldown
+     */
+    public record Ability(ResourceKey<Spell> spell, double minRange, double maxRange, int cooldownTicks) {
     }
 
     /**

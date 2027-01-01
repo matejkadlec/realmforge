@@ -1,7 +1,8 @@
 """Custom mobs: ``content/mobs/<id>.yaml``, our own entity types (architecture 14.2, W3, RLM-33).
 
 Entity types are a static registry, so each mob becomes a generated registration of the archetype it picks, a Java
-class with its AI (``mob/custom/``): ``melee`` fights in melee, ``caster`` casts its spells through the spell engine
+class with its AI (``mob/custom/``): ``melee`` fights in melee and may cast a few abilities between its hits
+(RLM-931), ``caster`` casts its spells through the spell engine
 and steps between its casts, and ``boss`` is the body of a boss (``boss/BossMob``), which fights in melee or keeps
 its distance and casts the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3).
 ``slime`` is vanilla's slime in our own look (``SlimeMob``, RLM-350): it jumps, hurts what it touches and splits into
@@ -45,6 +46,8 @@ MAX_LOOTING_COUNT = 8
 MAX_KNOCK_UP = 3.0
 MIN_ATTACK_INTERVAL = 0.25
 MAX_ATTACK_INTERVAL = 5.0
+MAX_ABILITIES = 3
+MAX_ABILITY_RANGE = 64.0
 MIN_RANGED_REACH = 4.0
 MAX_RANGED_REACH = 32.0
 
@@ -170,8 +173,39 @@ class CasterDef(StrictModel):
     )
 
 
+class MobAbilityDef(StrictModel):
+    """A spell a melee mob casts between its hits (RLM-931), whenever it is ready and its target stands within the
+    ability's range window, measured across the ground."""
+
+    spell: ResourceId = Field(
+        description="The spell, realmforge:<id> (content/spells/): npc_only, at its target (current_target), at the "
+        "spot its target stands on (ground_point) or on itself (self)."
+    )
+    min_range: float = Field(
+        default=0,
+        ge=0,
+        le=MAX_ABILITY_RANGE,
+        allow_inf_nan=False,
+        description="How far away its target is at least, in blocks across the ground; 0 (the default): however near.",
+    )
+    max_range: float | None = Field(
+        default=None,
+        gt=0,
+        le=MAX_ABILITY_RANGE,
+        allow_inf_nan=False,
+        description="How far away its target is at most, in blocks across the ground, no farther than the spell "
+        "reaches: its range, or the radius of an area round the mob itself. The default is that reach; a spell on "
+        "itself without such an area has none, so its ability names it.",
+    )
+    cooldown_seconds: Seconds = Field(
+        default=0,
+        description="The ability's own pause between two casts, on top of the spell's cooldown; 0 (the default): the "
+        "spell's cooldown alone.",
+    )
+
+
 class MeleeDef(StrictModel):
-    """How a melee mob, or a boss, hits."""
+    """How a melee mob, or a boss, hits, and what a melee mob casts between its hits."""
 
     attack_interval_seconds: Seconds = Field(
         default=1.0,
@@ -184,6 +218,13 @@ class MeleeDef(StrictModel):
         allow_inf_nan=False,
         description="How high each hit throws its target, in blocks, on top of vanilla's knockback; 0 for none.",
     )
+    abilities: list[MobAbilityDef] = Field(
+        default_factory=list,
+        max_length=MAX_ABILITIES,
+        description="What a melee mob casts between its hits, most important first, at most 3 (RLM-931). While it "
+        "casts it stands and hits nothing, and its next hit comes one attack interval after the cast at the "
+        "earliest. Not for a boss, whose abilities are its phases' (content/bosses/).",
+    )
 
     @model_validator(mode="after")
     def _interval(self) -> MeleeDef:
@@ -191,6 +232,14 @@ class MeleeDef(StrictModel):
             raise ValueError(
                 f"attack_interval_seconds is {MIN_ATTACK_INTERVAL:g} to {MAX_ATTACK_INTERVAL:g} seconds"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _unique_spells(self) -> MeleeDef:
+        spells = [ability.spell for ability in self.abilities]
+        repeated = sorted({spell for spell in spells if spells.count(spell) > 1})
+        if repeated:
+            raise ValueError(f"one ability per spell: {', '.join(repeated)}")
         return self
 
 
@@ -468,6 +517,13 @@ class MobDef(StrictModel):
             raise ValueError("a caster names its spells: caster: {spells: [...]}")
         if self.archetype != "caster" and self.caster is not None:
             raise ValueError(f"caster is only for archetype caster, not {self.archetype}")
+        if self.archetype in ("caster", BOSS) and self.melee is not None and self.melee.abilities:
+            instead = (
+                "a boss's abilities are its phases' (content/bosses/)"
+                if self.archetype == BOSS
+                else "a caster's are its caster.spells"
+            )
+            raise ValueError(f"melee.abilities is only for archetype melee, not {self.archetype}: {instead}")
         if self.archetype == "caster" and self.melee is not None:
             raise ValueError("melee is only for archetypes melee and boss, not caster")
         if self.archetype == "caster" and self.sounds.attack is not None:

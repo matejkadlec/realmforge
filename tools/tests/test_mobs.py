@@ -96,7 +96,10 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
         "hewn_chanter": "caster",
         "hewn_sentinel": "melee",
         "rubble_slime": "slime",
+        "test_brawler": "melee",
     }
+    # The GameTests' mob with an ability (RLM-931), no creature of Undervault.
+    del mobs["test_brawler"]
     assert all(model.tags == ["realmforge:stone_creatures"] for model in mobs.values())
     # RLM-350: as big as vanilla's slime in every size.
     slime = mobs.pop("rubble_slime")
@@ -332,7 +335,7 @@ def test_generation_writes_registrations_loot_and_assets(repo: RepoPaths) -> Non
     assert "CustomMobSpec.Idle.GUARD" in registrations
     assert 'CustomMobSpec.id("minecraft:block.stone.break")' in registrations
     assert 'CustomMobSpec.id("realmforge:vaultstone")' in registrations
-    assert "new CustomMobSpec.Melee(30, 0.5)" in registrations
+    assert "new CustomMobSpec.Melee(30, 0.5,\n                    List.of())" in registrations
     assert ".add(Attributes.MAX_HEALTH, 30.0)" in registrations
     assert ".add(Attributes.ARMOR, 0.0)" in registrations
 
@@ -652,6 +655,122 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     assert "ALL =\n            List.of();" in registrations
     assert "MOBS = List.of();" in files[EXPECTATIONS].decode()
     assert not any(path.startswith(LOOT) or path.startswith(TAGS) for path in files)
+
+
+# RLM-931: a melee mob's abilities
+
+
+def ability(**fields: object) -> dict[str, object]:
+    return {"abilities": [{"spell": "realmforge:test_stomp", **fields}]}
+
+
+def brawler(repo: RepoPaths, *abilities: str) -> None:
+    listed = "".join(f"\n    - {{{one}}}" for one in abilities)
+    mob(repo, "hewn_brute", f"{MELEE}melee:\n  abilities:{listed}\n")
+
+
+def abilities_in(files: dict[str, bytes]) -> str:
+    registrations = files[REGISTRATIONS].decode()
+    spec = registrations[registrations.index("HEWN_BRUTE_SPEC =") :]
+    return spec[
+        spec.index("new CustomMobSpec.Melee(") : spec.index("Optional.empty(),\n            List.of()")
+    ]
+
+
+def test_a_melee_mobs_abilities_reach_the_game(repo: RepoPaths) -> None:
+    brawler(
+        repo,
+        "spell: realmforge:test_stomp, min_range: 0.5, max_range: 2.5, cooldown_seconds: 6",
+        "spell: realmforge:test_npc_target_bolt, min_range: 4",
+    )
+    files = generate(repo)
+    content, _ = load_and_validate(repo)
+    bolt = next(e.model for e in content.spells if e.model.id == "test_npc_target_bolt")
+    made = abilities_in(files)
+    assert "new CustomMobSpec.Ability(GeneratedSpells.TEST_STOMP, 0.5, 2.5, 120)" in made
+    # Without max_range it casts as far as the spell reaches, and without a cooldown only the spell's own holds.
+    reach = float(bolt.targeting.range)
+    assert f"new CustomMobSpec.Ability(GeneratedSpells.TEST_NPC_TARGET_BOLT, 4.0, {reach}, 0)" in made
+    expectations = files[EXPECTATIONS].decode()
+    assert 'new AbilityExpectation("realmforge:test_stomp", 0.5, 2.5, 120)' in expectations
+
+
+def test_an_area_round_the_mob_reaches_its_radius(repo: RepoPaths) -> None:
+    brawler(repo, "spell: realmforge:test_stomp")
+    assert "GeneratedSpells.TEST_STOMP, 0.0, 3.0, 0)" in abilities_in(generate(repo))
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        (
+            {
+                "archetype": "caster",
+                "caster": {"spells": ["realmforge:stoneform"]},
+                "melee": ability(),
+            },
+            "melee.abilities is only for archetype melee, not caster",
+        ),
+        (
+            {"archetype": "boss", "melee": ability()},
+            "melee.abilities is only for archetype melee, not boss: a boss's abilities are its phases'",
+        ),
+        (
+            {"melee": {"abilities": ability()["abilities"] * 2}},
+            "one ability per spell: realmforge:test_stomp",
+        ),
+        (
+            {"melee": {"abilities": [{"spell": f"realmforge:spell_{n}"} for n in range(4)]}},
+            "melee.abilities\n  List should have at most 3 items",
+        ),
+    ],
+)
+def test_abilities_a_mob_cannot_have(fields: dict, expected: str) -> None:
+    with pytest.raises(ValueError, match=re.escape(expected)):
+        mob_model(**fields)
+
+
+@pytest.mark.parametrize(
+    ("one", "expected"),
+    [
+        ("spell: realmforge:nothing", "melee.abilities.0.spell: "),
+        (
+            "spell: realmforge:frostbolt",
+            "melee.abilities.0.spell: realmforge:frostbolt is a player's spell: a mob's ability is npc_only: true",
+        ),
+        ("spell: realmforge:shatter", "melee.abilities.0.spell: realmforge:shatter is passive"),
+        ("spell: realmforge:battle_stance", "melee.abilities.0.spell: realmforge:battle_stance is an aura"),
+        (
+            "spell: realmforge:test_npc_random_bolt",
+            "melee.abilities.0.spell: realmforge:test_npc_random_bolt targets realmforge:random_player; a melee mob "
+            "casts with realmforge:current_target, realmforge:ground_point, realmforge:self",
+        ),
+        (
+            "spell: realmforge:test_stomp, min_range: 2, max_range: 2",
+            "melee.abilities.0.min_range: min_range 2 is not below max_range 2",
+        ),
+        (
+            "spell: realmforge:test_stomp, min_range: 3",
+            "melee.abilities.0.min_range: min_range 3 is not below max_range 3",
+        ),
+        (
+            "spell: realmforge:test_stomp, max_range: 4",
+            "melee.abilities.0.max_range: max_range 4 is farther than realmforge:test_stomp reaches (3 blocks)",
+        ),
+        (
+            "spell: realmforge:test_titan_harden",
+            "melee.abilities.0.max_range: realmforge:test_titan_harden acts on the mob itself and reaches no target",
+        ),
+    ],
+)
+def test_abilities_a_mob_cannot_cast(repo: RepoPaths, one: str, expected: str) -> None:
+    brawler(repo, one)
+    assert_problem(repo, expected)
+
+
+def test_a_mob_may_cast_a_spell_on_itself_within_a_named_range(repo: RepoPaths) -> None:
+    brawler(repo, "spell: realmforge:test_titan_harden, max_range: 12")
+    assert "GeneratedSpells.TEST_TITAN_HARDEN, 0.0, 12.0, 0)" in abilities_in(generate(repo))
 
 
 # RLM-822: a mob that looks like another

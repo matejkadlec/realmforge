@@ -7,20 +7,13 @@ import io.github.matejkadlec.realmforge.mob.MobLevels;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
+import io.github.matejkadlec.realmforge.mob.custom.MobAbilities;
 import io.github.matejkadlec.realmforge.progression.ProgressionTriggers;
-import io.github.matejkadlec.realmforge.spell.AreaEffect;
 import io.github.matejkadlec.realmforge.spell.CasterBounds;
 import io.github.matejkadlec.realmforge.spell.CombatState;
-import io.github.matejkadlec.realmforge.spell.FarthestPlayerTargeting;
-import io.github.matejkadlec.realmforge.spell.RandomPlayerTargeting;
-import io.github.matejkadlec.realmforge.spell.SelfTargeting;
 import io.github.matejkadlec.realmforge.spell.Spell;
-import io.github.matejkadlec.realmforge.spell.SpellAim;
-import io.github.matejkadlec.realmforge.spell.SpellArea;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
-import io.github.matejkadlec.realmforge.spell.SpellEffect;
 import io.github.matejkadlec.realmforge.spell.SpellTarget;
-import io.github.matejkadlec.realmforge.spell.SpellTargeting;
 import io.github.matejkadlec.realmforge.spell.Spells;
 import io.github.matejkadlec.realmforge.spell.Summons;
 import java.util.HashMap;
@@ -104,8 +97,6 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
     private static final String ATTACKERS = "realmforge:boss_attackers";
     /** The proc origin of a phase's {@code on_enter} spells: their hits trigger no proc (architecture 12). */
     private static final Identifier PHASE_SPELLS = Realmforge.id("boss_phase");
-    /** How often, in ticks, a boss that is not casting tries its abilities. */
-    private static final int CAST_INTERVAL = 5;
     /** How often, in ticks, the particles of a phase change show. */
     private static final int PHASE_CHANGE_PARTICLE_INTERVAL = 4;
     /** How often, in ticks, the ring that marks where a cast's area lands shows. */
@@ -322,7 +313,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
         }
         Vec3 middle = target.get().entity().map(Entity::position).orElse(target.get().position());
         return Spells.get(registryAccess(), cast.get().spell())
-                .flatMap(spell -> landingArea(spell.value()))
+                .flatMap(spell -> MobAbilities.landingArea(spell.value()))
                 .map(area -> new Landing(middle, area.radius()));
     }
 
@@ -338,15 +329,6 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
                         0, 0);
             }
         });
-    }
-
-    /** The area {@code spell} lands, its first effect, if that is one. */
-    private static Optional<AreaEffect> landingArea(Spell spell) {
-        if (spell.effects().isEmpty()) {
-            return Optional.empty();
-        }
-        SpellEffect first = spell.effects().getFirst();
-        return first instanceof AreaEffect area ? Optional.of(area) : Optional.empty();
     }
 
     /**
@@ -371,7 +353,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
         }
         for (ResourceKey<Spell> key : entered.onEnter()) {
             Spells.get(registryAccess(), key).ifPresent(spell -> SpellCaster.castProc(this, spell, 1,
-                    aim(spell.value().targeting(), getTarget()), PHASE_SPELLS));
+                    MobAbilities.aim(spell.value().targeting(), getTarget()), PHASE_SPELLS));
         }
         updateTitle();
     }
@@ -481,7 +463,7 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
         if (--castDelay > 0) {
             return;
         }
-        castDelay = CAST_INTERVAL;
+        castDelay = MobAbilities.CAST_INTERVAL;
         castAbility(level, target);
     }
 
@@ -496,42 +478,11 @@ public class BossMob extends MeleeMob implements MobLevels.FixedLevel, CasterBou
             if (abilityReady.getOrDefault(ability.spell(), 0L) > now) {
                 continue;
             }
-            Optional<Holder.Reference<Spell>> spell = Spells.get(registryAccess(), ability.spell());
-            if (spell.isEmpty() || !worthCasting(spell.get().value(), target)) {
-                continue;
-            }
-            if (SpellCaster.cast(this, ability.spell(), aim(spell.get().value().targeting(), target)).success()) {
+            if (MobAbilities.cast(this, ability.spell(), target)) {
                 abilityReady.put(ability.spell(), now + ability.cooldownTicks());
                 return;
             }
         }
-    }
-
-    /**
-     * Whether {@code spell} is worth casting at {@code target} now: an area round the boss itself (a quake) only while
-     * the target stands inside it, measured as the area measures ({@link SpellArea#reaches}: within its radius and its
-     * height, so a target on a ledge or in a pit is outside, RLM-506); an
-     * area that helps its kin only while one near it lacks the help (RLM-754); an area for its allies (a Rallying Call)
-     * only while one that is neither itself nor its own summon stands inside, wherever its target is (RLM-827); every
-     * other spell whenever the engine allows it.
-     */
-    private boolean worthCasting(Spell spell, LivingEntity target) {
-        if (!(spell.targeting() instanceof SelfTargeting)) {
-            return true;
-        }
-        if (SpellArea.helpsKin(spell)) {
-            return SpellArea.hasKinToHelp(this, spell);
-        }
-        return landingArea(spell).map(area -> area.affects() == AreaEffect.Affects.ALLIES
-                ? SpellArea.hasAllyInside(this, area)
-                : SpellArea.reaches(position(), area.radius(), target)).orElse(true);
-    }
-
-    /** What a cast aims at: its target, unless the spell picks its own target or acts on the caster. */
-    private static SpellAim aim(SpellTargeting targeting, @Nullable LivingEntity target) {
-        boolean picksItself = targeting instanceof RandomPlayerTargeting || targeting instanceof FarthestPlayerTargeting
-                || targeting instanceof SelfTargeting;
-        return picksItself ? SpellAim.NONE : SpellAim.at(target);
     }
 
     /** No hurt while it changes phase, nor from outside its arena; a refused hit sounds blocked. */

@@ -302,7 +302,13 @@ Rules:
   largest's, its `loot` drops from the smallest alone, its `sounds` may add `jump`, `land` and `split` (`death` is the
   smallest's), it needs `death_particles`, its look is `model: {art: {}}`, and it has no `idle`, `melee`, `caster`,
   `enrage` or `variants`. A melee mob's or a boss's `melee` sets its
-  `attack_interval_seconds` (1 by default, vanilla's) and `knock_up_blocks`, how high each hit throws its target. A boss
+  `attack_interval_seconds` (1 by default, vanilla's) and `knock_up_blocks`, how high each hit throws its target. A melee
+  mob's `melee` may also list up to 3 `abilities` (RLM-931), spells it casts between its hits, most important first:
+  each an `npc_only` `spell` that targets `current_target`, `ground_point` or `self`, a `min_range` (0 by default) and a
+  `max_range` (by default, and at most, how far the spell reaches: its range or the radius of an area round the mob; a
+  spell on itself that reaches nobody needs one named) between which its target must stand, measured across the ground,
+  and a `cooldown_seconds` of its own beside the spell's (0 by default). A boss's abilities are its phases', in
+  `bosses/`. A boss
   names either `melee` or `ranged` (RLM-821): `ranged` with `reach_blocks`, 4 to 32, never hits in melee, stands and
   casts while it sees its target within that many blocks, no more than its abilities reach, and walks towards it
   otherwise, never out of its arena. A caster names its `spells` (each one

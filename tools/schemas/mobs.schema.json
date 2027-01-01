@@ -135,8 +135,17 @@
     },
     "MeleeDef": {
       "additionalProperties": false,
-      "description": "How a melee mob, or a boss, hits.",
+      "description": "How a melee mob, or a boss, hits, and what a melee mob casts between its hits.",
       "properties": {
+        "abilities": {
+          "description": "What a melee mob casts between its hits, most important first, at most 3 (RLM-931). While it casts it stands and hits nothing, and its next hit comes one attack interval after the cast at the earliest. Not for a boss, whose abilities are its phases' (content/bosses/).",
+          "items": {
+            "$ref": "#/$defs/MobAbilityDef"
+          },
+          "maxItems": 3,
+          "title": "Abilities",
+          "type": "array"
+        },
         "attack_interval_seconds": {
           "default": 1.0,
           "description": "The time between two of its hits, in seconds: vanilla's monsters hit every 1 s.",
@@ -154,6 +163,53 @@
         }
       },
       "title": "MeleeDef",
+      "type": "object"
+    },
+    "MobAbilityDef": {
+      "additionalProperties": false,
+      "description": "A spell a melee mob casts between its hits (RLM-931), whenever it is ready and its target stands within the\nability's range window, measured across the ground.",
+      "properties": {
+        "cooldown_seconds": {
+          "default": 0,
+          "description": "The ability's own pause between two casts, on top of the spell's cooldown; 0 (the default): the spell's cooldown alone.",
+          "minimum": 0,
+          "title": "Cooldown Seconds",
+          "type": "number"
+        },
+        "max_range": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 64.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far away its target is at most, in blocks across the ground, no farther than the spell reaches: its range, or the radius of an area round the mob itself. The default is that reach; a spell on itself without such an area has none, so its ability names it.",
+          "title": "Max Range"
+        },
+        "min_range": {
+          "default": 0,
+          "description": "How far away its target is at least, in blocks across the ground; 0 (the default): however near.",
+          "maximum": 64.0,
+          "minimum": 0,
+          "title": "Min Range",
+          "type": "number"
+        },
+        "spell": {
+          "description": "The spell, realmforge:<id> (content/spells/): npc_only, at its target (current_target), at the spot its target stands on (ground_point) or on itself (self).",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Spell",
+          "type": "string"
+        }
+      },
+      "required": [
+        "spell"
+      ],
+      "title": "MobAbilityDef",
       "type": "object"
     },
     "MobArtDef": {

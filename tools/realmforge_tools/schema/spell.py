@@ -2109,6 +2109,17 @@ class SpellDef(StrictModel):
         return found
 
 
+def target_reach(spell: SpellDef) -> float | None:
+    """How far from its caster ``spell`` reaches an enemy, in blocks: its range, or for a spell on the caster itself the
+    radius of the area it lands first, unless that helps allies or kin; None for one that reaches no enemy."""
+    if spell.targeting.type != SELF:
+        return getattr(spell.targeting, "range", None)
+    first = spell.effects[0] if spell.effects else None
+    if first is None or first.type != AREA or first.affects != "enemies":
+        return None
+    return first.radius
+
+
 def _grows_with_level(effect: BaseModel) -> bool:
     """Whether an effect has anything that grows with the spell level."""
     return (

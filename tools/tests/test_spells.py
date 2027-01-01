@@ -155,6 +155,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         "test_targeted_missile",
         # The boss framework's test boss hardens in its second phase (W5a, RLM-490).
         "test_titan_harden",
+        # A melee mob's ability (RLM-931).
+        "test_stomp",
         # The blink effect (RLM-821).
         "test_oracle_blink",
         # The summon effect (RLM-818): two Hewn Sentinels; and its decoys (RLM-822).
@@ -499,7 +501,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_LACERATE, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
         "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
-        "TEST_STANCE_A, TEST_STANCE_B, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
+        "TEST_STANCE_A, TEST_STANCE_B, TEST_STOMP, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
         "TEST_TWIN_FIRE, "
         "TEST_TWIN_FROST, TEST_VICTORY_RUSH, "
         "TWO_HANDED_WEAPON_SPECIALIZATION, VICTORY_RUSH, WILL_TO_SURVIVE);"
