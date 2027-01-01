@@ -329,12 +329,13 @@ For each unmet dependency of a selected ticket, in this order:
 A blocker gets split, moves to a later version or is rejected, and its `Blocks` link stays, because agents have no
 tool that removes a link (RLM-889). These rules say when such a link still counts:
 
-- **One line switches it off.** A dependency does not count when the blocked ticket's description or one of its
-  comments has a line that starts with `Not a blocker: RLM-<n>`, followed by the reason, for example
-  `Not a blocker: RLM-318 (only its part RLM-875 is needed, which is linked)`. The line covers the link and an older
-  "after" about the same ticket, in the ticket's text or in the roadmap (which itself changes only with a plan
-  change). The newest statement about that blocker wins, so a later comment can make it count again. Without such a
-  line, a link counts, and so does an "after" that has no link.
+- **One line switches it off.** A dependency does not count when the blocked ticket has a line that starts with
+  `Not a blocker: RLM-<n>`, followed by the reason, for example
+  `Not a blocker: RLM-318 (only its part RLM-875 is needed, which is linked)`. Agents write it as a comment; one in the
+  description counts until a comment says otherwise. The line covers the link and an older "after" about the same
+  ticket, in the ticket's text or in the roadmap (which itself changes only with a plan change). Only a later comment
+  that says explicitly that the ticket waits for RLM-<n> again, with the reason, makes the dependency count again; a
+  mere mention of the blocker does not. Without the line, a link counts, and so does an "after" that has no link.
 - **When an agent may write the line:** only when the ticket, its split or a decision of Matěj shows that the
   dependency is gone, and the reason names which. The line never gets around something the blocked ticket itself
   still needs: a decision ticket that is not Done, a ticket [waiting on Matěj](#tickets-waiting-on-matěj), or M2 work
@@ -343,12 +344,19 @@ tool that removes a link (RLM-889). These rules say when such a link still count
   without a reason, or against these limits, does not count.
 - **A Rejected blocker counts as met,** without a line. When the blocked ticket or the Rejected one names another
   ticket that now does the work the blocked ticket still needs, that ticket is the dependency instead. A blocked
-  ticket that cannot be built without the rejected work or answer, and has no such replacement, waits on Matěj.
+  ticket that cannot be built without the rejected work or answer, and has no such replacement, waits on Matěj: the
+  run that finds this says once, in a comment on the blocked ticket, what it needs from him.
 - **Whoever splits a ticket, or moves a part of it away** (a run, a flow batch or an analysis), looks at every ticket
   the parent blocks. One that needs only a part is linked as blocked by that part and gets the line for the parent;
-  one that needs the whole parent keeps its link. When the parent is to be finished without a part (the part moves to
-  a later version, or into a ticket of its own), a ticket that needs the whole parent is also linked as blocked by
-  that part, and the parent gets the line for the part when it is linked as blocked by it.
+  one that needs the whole parent, or only work that stays in it, keeps its link to the parent.
+- **A parent to be finished without a part** (the part moves to a later version, or into a ticket of its own) hands
+  over the part's criteria: they move from its "Done when" into the part's, as in the local-only split under
+  [Run location](#run-location). The parent gets the line for the part when it is linked as blocked by it. A ticket
+  that needs the part as well as the parent is also linked as blocked by the part; one that needs only what stays in
+  the parent gets nothing else.
+- **A part that becomes a new roadmap task** gets its links and lines only after the plan's pull request has merged
+  ([Publication](#publication), step 4). Until then the old link to the parent holds, and a comment on the blocked
+  ticket names the part and that pull request, so the next run that reads it after the merge adds both.
 - **No link chores for Matěj:** an agent never asks him to remove a link and never lists one for him in a response
   (Matěj, 2026-12-30). It writes the line instead.
 
@@ -1158,7 +1166,8 @@ ledger ([ADR 0059](decisions/0059-the-status-overview-ends-with-verification-and
 - **What only needs recording** goes into a Jira comment on the ticket it concerns, never into the response:
   a stale claim, a reconciled ticket, a split-off part, a priority change, a follow-up ticket's creation, and
   uncommitted work left behind. Tickets waiting on Matěj and decision tickets need nothing new: their tickets say
-  what they need.
+  what they need (one that starts to wait because its blocker was Rejected gets the one comment of
+  [Outdated links](#outdated-links)).
 - **What explains the run's outcome** stays in the response's few lines: why it ended without a batch (only
   local-only work, every candidate waiting on Matěj, a full cap, a conflict, a search it could not complete), a
   released batch, and follow-ups it could not ticket because Jira was unreachable
