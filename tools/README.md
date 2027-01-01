@@ -341,7 +341,7 @@ rock faces their material, and builds the parts in:
 | materials | a block, a `Field` (`tiles`, `checker`, `rings`, `polygon`) or a `Mix`: a base and blocks that take over for a reason, `low` and `high` (moss at the foot of a wall), `near` and `path` (worn where people walk), `crack` (one broken line) |
 | pictures | `room.hang(Picture.drawn(rows, palette, depth), wall, at)` or `Picture.from_png`: a block a pixel, with a depth of its own |
 | copies | `room.copy`, `room.mirrored` turn and mirror the blocks' states too |
-| dungeon | `room.doorway(side, y)` (the opening with its jigsaw, 3 x 3 or the look's `door`), `room.marker(name, pos)` (`boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
+| dungeon | `room.doorway(side, y)` (the opening with its jigsaw, 3 x 3 or the look's `door`), `room.marker(name, pos)` (`entrance`, `boss`, `altar`, `exit`, `reward`, `chest`, `mob`) |
 | fights, loot | `room.spawner(at, mob, count=4, ...)`, `room.chest(at, facing, trapped)`, `room.barrel(at, facing)`, each at a position or a spot's name |
 | what lies about | `room.pot(pos, facing, *sherds)`, `room.skull(pos)`, which always looks at the middle of the room, never at the wall |
 | look | `room.camera(name, eye, at)`, and `room.cut`, the height above which the view from above leaves the room out |
@@ -367,8 +367,9 @@ one there. Promises of one room, such as the free circle round a boss, are tests
   below it, level with it or a block above, and fails when the mob's box meets a block there. `first_wave` adds up the free
   points of a quarter-block grid. With the usual 4 tries an open floor gives 2.5, a bay between piers about 2.2 and a place
   against a wall 1.4: give the spawner more floor, or a higher `count` (6 against a wall gives 2.1). A wave ends as soon
-  as `nearby` of the mobs stand near the spawner (6 unless told otherwise), so a `count` above `nearby` brings nothing
-  more: raise both. The box is the mob's
+  as `nearby` of the mobs stand near the spawner (6 unless told otherwise), so it never brings more than `nearby` mobs.
+  `count` is tries, and many of them fail, so a `count` above `nearby` still helps; it stops helping once the expected
+  wave reaches `nearby`, and only then `nearby` has to rise. The box is the mob's
   own: a Hewn Sentinel, 1.2 wide and 3 high, finds less room than a person. The number stands in the room's `.json`, and
   a GameTest measures every one of them in the game (`[spawner]` lines in its log). The game brings a little fewer, since
   the mobs of a wave stand in each other's way: a twentieth to a tenth for zombies and skeletons, up to a fifth for
@@ -413,15 +414,17 @@ def build() -> Room:
   room finds it in `room.spots`, and `room.spawner`, `room.chest` and `room.barrel` take its name (a chest then faces the
   spot's way); a spot left alone stays empty. The checks want a floor under it, a player's reach beside
   it, more than 2 blocks to every doorway and more than 6 for a spawner.
-- **What makes a good template:** every doorway at the same height of floor; more spots than one dungeon uses; two to
-  four stretches of plain wall with free floor before them, where set pieces fit; bright enough with soul lanterns, the
-  weakest; open floor round a spawner, and a chest one reaches from the front.
+- **What makes a good template:** every doorway at the same height of floor, but for a stair's; more spots than one dungeon
+  uses; two to four stretches of plain wall with free floor before them, where set pieces fit; bright enough with soul
+  lanterns, the weakest; open floor round a spawner, and a chest one reaches from the front.
 - **Two dungeons with one template must not feel alike:** give each room two or three things of its own dungeon. What the
   rooms of a dungeon share stands in its `_things.py`. Its spawners and chests take other spots than the other dungeon's,
   and not the same ones mirrored.
 
 `tests/test_room_templates.py` builds every template in every look there is: the shape stays the same to the cell, and
-the checks pass.
+the checks pass. One template is an exception (`SEEN_THROUGH`): `corridor_cells` lights its cells through their bars, so
+it needs a look whose `bars` let light through, and the test gives it iron bars in every look. The catacombs' stone
+screens would leave a cell dark.
 
 **From a script to the game** (RLM-825). A room stays out of the game until its script says how dungeons use it:
 
