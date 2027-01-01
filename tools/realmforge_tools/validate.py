@@ -62,6 +62,7 @@ from realmforge_tools.schema.apotheosis import (
     LOOT_CATEGORIES,
     LOOT_CATEGORY_TEXTS,
     OUR_LOOT_CATEGORIES,
+    PURITIES,
     RARITIES,
     ApotheosisEntryDef,
     ExtraGemBonusDef,
@@ -120,6 +121,7 @@ from realmforge_tools.schema.quest import (
     DimensionTaskDef,
     DungeonRoomTaskDef,
     DungeonTaskDef,
+    GemRewardDef,
     ItemRewardDef,
     ItemTaskDef,
     KillTaskDef,
@@ -139,6 +141,7 @@ from realmforge_tools.schema.quest import (
     quest_dependencies,
     quest_object_keys,
     quest_stat,
+    with_guides,
 )
 from realmforge_tools.schema.realm import FRAME_HEIGHT, PORTAL_PARTICLES, unlock_advancement
 from realmforge_tools.schema.recipe import is_tag
@@ -3805,7 +3808,8 @@ def _check_leveling_curves(content: Content) -> list[Problem]:
 
 def _check_quest_pages(content: Content, universe: IdUniverse) -> list[Problem]:
     """A quest page's icon exists; no page takes a story chapter's id, whose file it would share in the quest book; no
-    two pages share a place in the order; and the pages of a group agree on its title (RLM-712)."""
+    two pages share a place in the order; the pages of a group agree on its title (RLM-712); and a guide's chapter exists
+    (RLM-768)."""
     problems: list[Problem] = []
     chapters = {entry.model.id for entry in content.chapters}
     placed: dict[int, str] = {}
@@ -3823,6 +3827,14 @@ def _check_quest_pages(content: Content, universe: IdUniverse) -> list[Problem]:
             )
         if not universe.contains(ITEM_REGISTRY, page.icon):
             problems.append(Problem(entry.source, "icon", _unknown(page.icon, ITEM_REGISTRY, universe)))
+        if page.before_chapter is not None and page.before_chapter not in chapters:
+            problems.append(
+                Problem(
+                    entry.source,
+                    "before_chapter",
+                    f"unknown chapter {page.before_chapter!r} (content/chapters/)",
+                )
+            )
         if page.order in placed:
             problems.append(
                 Problem(
@@ -3864,6 +3876,7 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
         }
         for entry in content.dungeons
     }
+    guides = content.quest_guides()
     quest_ids = set(quests)
     stat_owners: dict[str, str] = {}
     key_texts = {
@@ -3879,6 +3892,8 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
             problems.append(
                 Problem(entry.source, "page", f"unknown quest page {quest.page!r} (content/quest_pages/)")
             )
+        if quest.page in guides:
+            problems += _guide_quest_problems(entry.source, quest, guides[quest.page])
         if quest.realm not in realms:
             problems.append(
                 Problem(entry.source, "realm", f"unknown realm {quest.realm!r} (content/realms/)")
@@ -4029,6 +4044,29 @@ def _check_quests(content: Content, universe: IdUniverse) -> list[Problem]:
                 )
             )
         owners.setdefault(object_id_, key)
+    return problems
+
+
+def _guide_quest_problems(source: str, quest: QuestDef, chapter: str) -> list[Problem]:
+    """A guide locks its chapter until every quest on it is completed (RLM-768), so each belongs to that chapter and can be
+    completed for good."""
+    problems: list[Problem] = []
+    if quest.chapter != chapter:
+        problems.append(
+            Problem(
+                source,
+                "chapter",
+                f"the page {quest.page!r} is the guide before {chapter!r}: its quests belong to that chapter",
+            )
+        )
+    for field, why in (
+        ("optional", "every quest of a guide locks its chapter, so none is optional"),
+        ("repeatable", "a repeatable quest loses its completion, which would lock the chapter again"),
+        ("completes_chapter", "a quest before the chapter cannot complete it"),
+        ("requires_mandatory", "a quest before the chapter cannot wait for the chapter's quests"),
+    ):
+        if getattr(quest, field):
+            problems.append(Problem(source, field, f"{quest.page!r} is a guide: {why}"))
     return problems
 
 
@@ -4313,10 +4351,10 @@ def _quest_reward_problems(source: str, path: str, reward: RewardDef, universe: 
 
 
 def _quest_cycles(content: Content) -> list[Problem]:
-    """Quests whose dependencies, a final boss quest's mandatory quests included, lead back to themselves: FTB Quests
+    """Quests whose dependencies, a final boss quest's mandatory quests and a guide's lock included, lead back to themselves: FTB Quests
     could never open them."""
     entries = {entry.model.id: entry for entry in content.quests}
-    models = [entry.model for entry in content.quests]
+    models = with_guides((entry.model for entry in content.quests), content.quest_guides())
     dependencies = {quest.id: quest_dependencies(quest, models) for quest in models}
     done: set[str] = set()
     cycles: set[tuple[str, ...]] = set()
@@ -4419,6 +4457,7 @@ def _check_apotheosis(content: Content, universe: IdUniverse, paths: RepoPaths) 
     stats = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.stats}
     problems += _check_new_affixes(content, stats)
     problems += _check_gem_bonuses(content, attributes, stats)
+    problems += _check_gem_rewards(content, snapshot)
     for entry in content.apotheosis_affixes:
         target = entry.model.to_attribute
         if target is None:
@@ -4597,6 +4636,43 @@ def _check_gem_bonuses(content: Content, attributes: set[str], stats: dict[str, 
                                 f"{highest:g}",
                             )
                         )
+    return problems
+
+
+def _check_gem_rewards(content: Content, snapshot: Snapshot) -> list[Problem]:
+    """A quest's gem is one of Apotheosis's that content/apotheosis_gems/ leaves on, at a purity it exists in."""
+    problems: list[Problem] = []
+    changes = {entry.model.gem: entry.model for entry in content.apotheosis_gems}
+    for entry in content.quests:
+        for i, reward in enumerate(entry.model.rewards):
+            if not isinstance(reward, GemRewardDef):
+                continue
+            gem = snapshot.entry("gems", reward.gem)
+            change = changes.get(reward.gem)
+            if gem is None:
+                known = ", ".join(sorted(snapshot.entries["gems"]))
+                problems.append(
+                    Problem(entry.source, f"rewards.{i}.gem", f"unknown gem {reward.gem!r} (one of {known})")
+                )
+                continue
+            if change is not None and change.disabled:
+                problems.append(
+                    Problem(
+                        entry.source,
+                        f"rewards.{i}.gem",
+                        f"{reward.gem} is switched off (content/apotheosis_gems/)",
+                    )
+                )
+                continue
+            lowest = (gem | (change.replace if change is not None else {})).get("min_purity", PURITIES[0])
+            if PURITIES.index(reward.purity) < PURITIES.index(lowest):
+                problems.append(
+                    Problem(
+                        entry.source,
+                        f"rewards.{i}.purity",
+                        f"{reward.gem} exists from {lowest} up, not as {reward.purity}",
+                    )
+                )
     return problems
 
 

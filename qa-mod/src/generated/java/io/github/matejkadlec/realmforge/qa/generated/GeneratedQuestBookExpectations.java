@@ -54,12 +54,36 @@ public final class GeneratedQuestBookExpectations {
     /** The pages of ours, in the order the book shows them; empty while {@code content/quests/} is. */
     public static final List<ChapterExpectation> CHAPTERS = List.of(
             new ChapterExpectation(
+                    "realmforge:guide", "354E4F6BFA900323",
+                    "Guide", "Short reads, then the story begins", "",
+                    List.of(
+                    new QuestExpectation(
+                            "realmforge:guide_coins", "2511BFC0E682E215", false, false,
+                            List.of(),
+                            List.of(new TaskExpectation("2FE43DB35ADB9B71", "checkmark", "")),
+                            List.of(new RewardExpectation("7539660CA1EEDA20", "item", false, "disabled", "10 realmforge:copper_coin"))),
+                    new QuestExpectation(
+                            "realmforge:guide_levels", "7A628FA3142363C4", false, false,
+                            List.of(),
+                            List.of(new TaskExpectation("2EB2230ECA063AE1", "checkmark", "")),
+                            List.of(new RewardExpectation("410080F1647F74CB", "item", false, "disabled", "8 minecraft:cooked_beef"))),
+                    new QuestExpectation(
+                            "realmforge:guide_loot", "41DD9257E608BF9E", false, false,
+                            List.of(),
+                            List.of(new TaskExpectation("2402EA17E3121ECE", "checkmark", "")),
+                            List.of(new RewardExpectation("3DA23B1029CF132E", "item", false, "disabled", "1 apotheosis:gem"))),
+                    new QuestExpectation(
+                            "realmforge:guide_mobs", "0A6C7AC29297C5C0", false, false,
+                            List.of(),
+                            List.of(new TaskExpectation("124A2EF7FDDA9E53", "checkmark", "")),
+                            List.of(new RewardExpectation("3A49A2C5E646E6E0", "item", false, "disabled", "1 minecraft:iron_sword"))))),
+            new ChapterExpectation(
                     "realmforge:chapter_1", "5CAF44F33D37A4F5",
                     "The Ominous Tale (Lv. 1 - 10)", "", "",
                     List.of(
                     new QuestExpectation(
                             "realmforge:a_letter_from_the_sky", "6AC06422D6370A45", false, false,
-                            List.of(),
+                            List.of("2511BFC0E682E215", "7A628FA3142363C4", "41DD9257E608BF9E", "0A6C7AC29297C5C0"),
                             List.of(new TaskExpectation("46D1C3CA46460E8B", "checkmark", "")),
                             List.of(new RewardExpectation("6CC7C357CC2D99C2", "item", false, "disabled", "1 realmforge:skyhearths_mirror"), new RewardExpectation("59EA152430DAA6CC", "command", false, "disabled", ""))),
                     new QuestExpectation(

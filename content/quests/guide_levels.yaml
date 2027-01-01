@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# The guide (RLM-768): character levels, their points and the cap. No level, so it gives no XP, as every guide quest.
+id: guide_levels
+chapter: chapter_1
+page: guide
+realm: overworld
+title: {en_us: Levels}
+description:
+  - kind: hint
+    en_us: >-
+      Mobs and Quests give you character XP. Every new level gives you a Stat Point for the Character Sheet
+      ({key:character_sheet}) and a Spell Point for the Spellbook ({key:spellbook}).
+  - kind: hint
+    en_us: >-
+      Your XP stops at level {level_cap} until you finish the first part of the story, The Ominous Tale. Each part you
+      finish lets you climb higher.
+icon: minecraft:experience_bottle
+position: {x: 0, y: 0}
+tasks:
+  - type: checkmark
+    title: {en_us: Got it}
+rewards:
+  - type: item
+    item: minecraft:cooked_beef
+    count: 8

@@ -269,6 +269,159 @@ def test_a_page_and_a_group_may_have_one_id(repo: RepoPaths) -> None:
     assert files[f"{BOOK}/chapters/trials.json5"]["group"] != files[f"{BOOK}/chapters/trials.json5"]["id"]
 
 
+# ---- A guide before a chapter (RLM-768) ----
+
+GUIDE = """\
+id: guide
+title: {en_us: Guide}
+icon: minecraft:book
+order: 9
+before_chapter: chapter_1
+"""
+
+LEVELS = """\
+id: guide_levels
+chapter: chapter_1
+page: guide
+realm: overworld
+title: {en_us: Levels}
+description:
+  - {en_us: "XP stops at level {level_cap}."}
+position: {x: 0, y: 0}
+tasks:
+  - type: checkmark
+rewards:
+  - type: gem
+    gem: apotheosis:core/splendor
+    purity: chipped
+"""
+
+MOBS = """\
+id: guide_mobs
+chapter: chapter_1
+page: guide
+realm: overworld
+title: {en_us: Mobs}
+position: {x: 2, y: 0}
+tasks:
+  - type: checkmark
+"""
+
+
+def add_guide(repo: RepoPaths) -> None:
+    add_everything(repo)
+    add_pages(repo, GUIDE)
+    add_quests(repo, LEVELS, MOBS)
+
+
+def dependencies(files: dict[str, Any], page: str, quest_id: str) -> list[str]:
+    return quest_on(files, page, quest_id).get("dependencies", [])
+
+
+def test_a_guide_stands_before_its_chapter_and_locks_it(repo: RepoPaths) -> None:
+    add_guide(repo)
+    files = book(repo)
+    index = {page: files[f"{BOOK}/chapters/{page}.json5"]["order_index"] for page in ("guide", "chapter_1")}
+    assert index == {"guide": 0, "chapter_1": 1}
+    assert files[f"{BOOK}/chapters/basics.json5"]["order_index"] == 2
+    lock = [code("realmforge:quest/guide_levels"), code("realmforge:quest/guide_mobs")]
+    assert dependencies(files, "chapter_1", "first_steps") == lock
+    # Only the chapter's first quests get the lock: not its later ones, nor the quests on other pages.
+    assert dependencies(files, "chapter_1", "stone_hunter") == [code("realmforge:quest/first_steps")]
+    for page, quest_id in (("basics", "old_mine"), ("trials", "undead_hunt"), ("guide", "guide_mobs")):
+        assert dependencies(files, page, quest_id) == []
+
+
+def test_a_quest_added_to_the_guide_joins_the_lock(repo: RepoPaths) -> None:
+    add_guide(repo)
+    add_quests(repo, MOBS.replace("guide_mobs", "guide_coins").replace("x: 2", "x: 4"))
+    assert code("realmforge:quest/guide_coins") in dependencies(book(repo), "chapter_1", "first_steps")
+
+
+def test_a_guide_without_quests_locks_nothing(repo: RepoPaths) -> None:
+    add_everything(repo)
+    add_pages(repo, GUIDE)
+    files = book(repo)
+    assert f"{BOOK}/chapters/guide.json5" not in files
+    assert files[f"{BOOK}/chapters/chapter_1.json5"]["order_index"] == 0
+    assert dependencies(files, "chapter_1", "first_steps") == []
+
+
+def test_the_final_boss_quest_does_not_wait_for_the_guide(repo: RepoPaths) -> None:
+    """Else a quest added to the guide later would hold a player who is long past the chapter's start."""
+    add_guide(repo)
+    add_quests(
+        repo,
+        LAST.replace(
+            "completes_chapter: true", "completes_chapter: true\nrequires_mandatory: true\n" + BOSS_GEAR
+        ),
+    )
+    waits = dependencies(book(repo), "chapter_1", "into_the_undervault")
+    assert code("realmforge:quest/old_mine") in waits
+    assert code("realmforge:quest/guide_levels") not in waits
+
+
+def test_a_guide_quest_names_the_level_cap_and_gives_a_gem(repo: RepoPaths) -> None:
+    add_guide(repo)
+    files = book(repo)
+    key = code("realmforge:quest/guide_levels")
+    assert files[f"{LANG}/chapters/guide.json5"][f"quest.{key}.quest_desc"] == ["XP stops at level 10."]
+    (reward,) = quest_on(files, "guide", "guide_levels")["rewards"]
+    components = {"apotheosis:gem": "apotheosis:core/splendor", "apotheosis:purity": "chipped"}
+    assert reward == {
+        "id": code("realmforge:quest/guide_levels/reward/gem:apotheosis:core/splendor"),
+        "type": "item",
+        "item": {"id": "apotheosis:gem", "count": 1, "components": components},
+        "count": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [
+        (GUIDE.replace("chapter: chapter_1", "chapter: chapter_9"), "unknown chapter 'chapter_9'"),
+        (GUIDE + "group: {id: reads, title: {en_us: Reads}}\n", "a page before a chapter stands in no group"),
+    ],
+)
+def test_validation_refuses_a_broken_guide(repo: RepoPaths, page: str, expected: str) -> None:
+    add_guide(repo)
+    add_pages(repo, page)
+    refuses(repo, expected)
+
+
+@pytest.mark.parametrize(
+    ("quest", "expected"),
+    [
+        (MOBS + "optional: true\n", "guide_mobs.yaml: optional: 'guide' is a guide"),
+        (
+            TRADE.replace("page: basics", "page: guide"),
+            "rotten_trade.yaml: repeatable: 'guide' is a guide",
+        ),
+        (MOBS + "completes_chapter: true\n", "guide_mobs.yaml: completes_chapter: 'guide' is a guide"),
+        (MOBS.replace("chapter: chapter_1", "chapter: chapter_2"), "is the guide before 'chapter_1'"),
+        (MOBS + "dependencies: [first_steps]\n", "the dependencies form a cycle"),
+        (LEVELS.replace("core/splendor", "core/splendour"), "unknown gem 'apotheosis:core/splendour'"),
+        (
+            LEVELS.replace("core/splendor", "overworld/royalty"),
+            "apotheosis:overworld/royalty exists from flawed up, not as chipped",
+        ),
+    ],
+)
+def test_validation_refuses_a_broken_guide_quest(repo: RepoPaths, quest: str, expected: str) -> None:
+    add_guide(repo)
+    add_quests(repo, quest)
+    refuses(repo, expected)
+
+
+def test_a_gem_that_is_switched_off_is_no_reward(repo: RepoPaths) -> None:
+    add_guide(repo)
+    write(
+        repo.content / "apotheosis_gems" / "splendor.yaml",
+        "id: splendor\ngem: apotheosis:core/splendor\ndisabled: true\n",
+    )
+    refuses(repo, "apotheosis:core/splendor is switched off")
+
+
 # ---- Repeatable quests ----
 
 

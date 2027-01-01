@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../tools/schemas/quests.schema.json
+# The guide (RLM-768): the world tier (docs/design/apotheosis.md, "World tiers"). The gem is Uncommon, which for
+# Apotheosis's gems is the green purity, chipped; Splendor fits every class: luck on any armor, XP on any weapon.
+id: guide_loot
+chapter: chapter_1
+page: guide
+realm: overworld
+title: {en_us: Loot}
+description:
+  - kind: hint
+    en_us: >-
+      Your first step into the Undervault raises your world tier. From then on, you find better loot, with stronger gems
+      and affixes.
+  - kind: hint
+    en_us: >-
+      A gem goes into a socket of your gear. Here is your first one.
+icon: minecraft:chest
+position: {x: 4, y: 0}
+tasks:
+  - type: checkmark
+    title: {en_us: Got it}
+rewards:
+  - type: gem
+    gem: apotheosis:core/splendor
+    purity: chipped

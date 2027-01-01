@@ -549,6 +549,58 @@
       "title": "FrameTaskDef",
       "type": "object"
     },
+    "GemRewardDef": {
+      "additionalProperties": false,
+      "description": "One gem of Apotheosis's, with the kind and the purity it always has, given when the player claims the reward.",
+      "properties": {
+        "gem": {
+          "description": "One of Apotheosis's gems, e.g. apotheosis:core/splendor.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Gem",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "description": "Keeps the task's or reward's id stable. Defaults to its type and target (item:minecraft:diamond); set it only to tell two tasks or rewards of one quest apart, or to keep the old id after the target changes.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.:/-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "purity": {
+          "description": "How strong the gem is. Its colour is a rarity's: cracked gray, chipped green (Uncommon), flawed blue (Rare), normal purple, flawless orange, perfect all colours.",
+          "enum": [
+            "cracked",
+            "chipped",
+            "flawed",
+            "normal",
+            "flawless",
+            "perfect"
+          ],
+          "title": "Purity",
+          "type": "string"
+        },
+        "type": {
+          "const": "gem",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "gem",
+        "purity"
+      ],
+      "title": "GemRewardDef",
+      "type": "object"
+    },
     "ItemRewardDef": {
       "additionalProperties": false,
       "description": "Items, given when the player claims the reward.",
@@ -1440,7 +1492,7 @@
       "uniqueItems": true
     },
     "description": {
-      "description": "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key mapping of content/texts/key.yaml, {key:quests} the quest book's, and {level} the level of the quest's level task. The words of content/quest_words/ get their colours by themselves.",
+      "description": "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key mapping of content/texts/key.yaml, {key:quests} the quest book's, {level} the level of the quest's level task, and {level_cap} the level cap until the quest's chapter is completed. The words of content/quest_words/ get their colours by themselves.",
       "items": {
         "$ref": "#/$defs/ParagraphDef"
       },
@@ -1567,11 +1619,12 @@
       "type": "boolean"
     },
     "rewards": {
-      "description": "Items and advancements. Character XP is computed from the quest's level and type (or its xp).",
+      "description": "Items, gems and advancements. Character XP is computed from the quest's level and type (or its xp).",
       "items": {
         "discriminator": {
           "mapping": {
             "advancement": "#/$defs/AdvancementRewardDef",
+            "gem": "#/$defs/GemRewardDef",
             "item": "#/$defs/ItemRewardDef",
             "xp": "#/$defs/XpRewardDef"
           },
@@ -1580,6 +1633,9 @@
         "oneOf": [
           {
             "$ref": "#/$defs/ItemRewardDef"
+          },
+          {
+            "$ref": "#/$defs/GemRewardDef"
           },
           {
             "$ref": "#/$defs/XpRewardDef"

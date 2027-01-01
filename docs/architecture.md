@@ -4935,6 +4935,15 @@ window; the player picks a place or the nearest of a whole group, and the needle
     lists its default group first, which holds the story chapters in story order and then the pages without a group, then
     the groups in the file's order; `order_index` is a page's place within its group. A group has a title and nothing
     else in FTB Quests, so a line of text belongs into its page's subtitle.
+  - **A guide before a chapter** (RLM-768; Matěj, 2026-12-28): a quest page with `before_chapter` stands right before
+    that chapter's page (`book_pages`), and the chapter's first quests, those on its own page without dependencies, get
+    every quest of the page as a dependency (`schema/quest.with_guides`, in `Content.book_quests` and the cycle check), so
+    a quest added to the guide joins the lock by itself. Chapter 1's is `guide`, and since `QuestScreen` opens a new
+    player's book on the first visible page of the first group, the book opens on it. **A finished quest with a new
+    dependency stays finished** (checked in the 26.1.2.9 jar and by `QuestlineGameTests`): `TeamData#isCompleted` reads the
+    stored completion alone, a reward needs only that, and `Quest#areDependenciesComplete` asks each direct dependency for
+    its own. So a new guide quest locks the chapter's first quest again only for a character who has not finished it. A
+    final boss quest's mandatory quests leave the guide's out, or a new one would hold characters far past the start.
   - **Stable ids:** FTB Quests keeps progress under 16-hex-digit ids (positive Java longs, not 0 or 1) and replaces
     an id it cannot read, or one that two objects share, with a random one, losing that progress. Every id is the
     first 63 bits of the SHA-256 of a key (`schema/quest.object_id`): `realmforge:chapter/<id>`,
@@ -4953,7 +4962,9 @@ window; the player picks a place or the nearest of a whole group, and the needle
     tasks above (`structure_kill`, `block_break`, `structure_reach`) become FTB Quests' stat task on their statistic and
     need a `title`. Validation checks that no two share a statistic and that a `piece` is part of the id of a template
     of the mod that brings the structure, as far as the ID universe knows its templates. The QA mod has sample counters
-    with statistics of its own (`generate/quests.sample_counters`), so the released jar holds none. **Rewards:** items, our own advancements (`team_reward: false`, `auto: "enabled"`) and character XP, which is
+    with statistics of its own (`generate/quests.sample_counters`), so the released jar holds none. **Rewards:** items, one of
+    Apotheosis's gems (`gem`, RLM-768: FTB Quests' item reward whose stack carries the components `apotheosis:gem` and
+    `apotheosis:purity`; the gem is checked against the Apotheosis snapshot), our own advancements (`team_reward: false`, `auto: "enabled"`) and character XP, which is
     never written in a quest's `rewards` (validation refuses it): the pipeline adds it after them (the `CommandReward`
     above, run quietly, titled like FTB Quests' own XP reward through its translation of "XP").
   - **Structure tasks and kills by tag** (RLM-712): FTB Quests' structure task names one structure or one tag, so for a
@@ -5012,7 +5023,8 @@ window; the player picks a place or the nearest of a whole group, and the needle
     colours a description's story and hint paragraphs with them (`&a...&r`, or a component's `color` in a paragraph
     with a key), and validation refuses them in other capitals in every text of the book, as it does a typed colour
     code. A `note` paragraph is gray and italic as a whole.
-  - **Placeholders in a description** (RLM-718): `{level}` is the level of the quest's one level task, and
+  - **Placeholders in a description** (RLM-718): `{level}` is the level of the quest's one level task,
+    `{level_cap}` the `level_cap` of its chapter, and
     `{key:<name>}` names a key mapping of `content/texts/key.yaml`, or one of the pack's (`schema/quest.PACK_KEYS`:
     `quests`), which validation checks. The generator writes that paragraph as a text component with a `keybind` part, which FTB Quests
     parses (`TextUtils#parseRawText`), so it shows the player's own binding, never a typed letter (lore style guide).

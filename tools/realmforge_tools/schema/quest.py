@@ -43,12 +43,13 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Annotated, Literal
 
 from pydantic import Field, PrivateAttr, StringConstraints, model_validator
 
 from realmforge_tools.project import MOD_ID
+from realmforge_tools.schema.apotheosis import Purity
 from realmforge_tools.schema.chapter import MAX_LEVEL, advancement_id
 from realmforge_tools.schema.coin import split
 from realmforge_tools.schema.common import (
@@ -147,6 +148,8 @@ KEY_TEXT_GROUP = "key"
 PACK_KEYS = {"quests": "key.ftbquests.keys.quests"}
 # The level of the quest's one level task, in a description.
 LEVEL_PLACEHOLDER = "{level}"
+# The level cap of the quest's chapter until the chapter is completed, in a description.
+LEVEL_CAP_PLACEHOLDER = "{level_cap}"
 # A Minecraft colour code typed by hand, &a or §a: colours come from content/quest_words/.
 TYPED_COLOR = re.compile(r"[&§][0-9a-fk-or]", re.IGNORECASE)
 
@@ -646,6 +649,22 @@ class ItemRewardDef(_RewardDef):
         return f"item:{self.item}"
 
 
+class GemRewardDef(_RewardDef):
+    """One gem of Apotheosis's, with the kind and the purity it always has, given when the player claims the reward."""
+
+    type: Literal["gem"]
+    gem: ResourceId = Field(description="One of Apotheosis's gems, e.g. apotheosis:core/splendor.")
+    purity: Purity = Field(
+        description=(
+            "How strong the gem is. Its colour is a rarity's: cracked gray, chipped green (Uncommon), flawed blue "
+            "(Rare), normal purple, flawless orange, perfect all colours."
+        )
+    )
+
+    def default_key(self) -> str:
+        return f"gem:{self.gem}"
+
+
 class XpRewardDef(_RewardDef):
     """Character XP, with the player's XP multiplier and level-ups (architecture 10.2). Never written in a quest's
     ``rewards``: the pipeline computes it from the quest's ``level`` and ``type``, or takes the quest's ``xp``
@@ -671,7 +690,9 @@ class AdvancementRewardDef(_RewardDef):
         return f"advancement:{self.advancement}"
 
 
-RewardDef = Annotated[ItemRewardDef | XpRewardDef | AdvancementRewardDef, Field(discriminator="type")]
+RewardDef = Annotated[
+    ItemRewardDef | GemRewardDef | XpRewardDef | AdvancementRewardDef, Field(discriminator="type")
+]
 
 
 class PlaceDef(StrictModel):
@@ -825,8 +846,8 @@ class QuestDef(StrictModel):
         default_factory=list,
         description=(
             "The quest's text, one entry per paragraph. {key:spellbook} shows the key the player has bound to a key "
-            "mapping of content/texts/key.yaml, {key:quests} the quest book's, and {level} the level of the quest's "
-            "level task. The words of content/quest_words/ get their colours by themselves."
+            "mapping of content/texts/key.yaml, {key:quests} the quest book's, {level} the level of the quest's "
+            "level task, and {level_cap} the level cap until the quest's chapter is completed. The words of content/quest_words/ get their colours by themselves."
         ),
     )
     plain_words: list[NonEmptyText] = Field(
@@ -895,10 +916,12 @@ class QuestDef(StrictModel):
     )
     rewards: list[RewardDef] = Field(
         default_factory=list,
-        description="Items and advancements. Character XP is computed from the quest's level and type (or its xp).",
+        description="Items, gems and advancements. Character XP is computed from the quest's level and type (or its xp).",
     )
     # Which purchase of a buy quest this is, from 1; 0 for a quest as written. Set by book_quests on its copies.
     _purchase: int = PrivateAttr(default=0)
+    # Whether it stands on a guide, a page before a chapter. Set by with_guides on its copies.
+    _guide: bool = PrivateAttr(default=False)
 
     @model_validator(mode="after")
     def _consistent(self) -> QuestDef:
@@ -965,11 +988,12 @@ class QuestDef(StrictModel):
                     raise ValueError(
                         f"{field} names {LEVEL_PLACEHOLDER}, so the quest needs exactly one level task"
                     )
-                rest = rest.replace(LEVEL_PLACEHOLDER, "")
+                rest = rest.replace(LEVEL_PLACEHOLDER, "").replace(LEVEL_CAP_PLACEHOLDER, "")
             if "{" in rest or "}" in rest:
                 raise ValueError(
                     f"{field} has a brace that is no placeholder ({text.en_us!r}): only a description takes them, "
-                    "{key:<name>}, a key mapping of content/texts/key.yaml, and {level}, its level task's level"
+                    "{key:<name>}, a key mapping of content/texts/key.yaml, {level}, its level task's level, and "
+                    "{level_cap}, its chapter's level cap"
                 )
         structure_tasks = [task for task in self.tasks if isinstance(task, StructureTaskDef)]
         if any(task.title is None for task in structure_tasks) and self.place is None:
@@ -1039,6 +1063,11 @@ class QuestDef(StrictModel):
     def purchase(self) -> int:
         """Which purchase of a buy quest this book quest is, from 1; 0 for a quest as written (``book_quests``)."""
         return self._purchase
+
+    @property
+    def guide(self) -> bool:
+        """Whether the quest stands on a guide, a quest page before a chapter (``with_guides``)."""
+        return self._guide
 
     def texts(self) -> list[tuple[str, LocalizedText]]:
         """Every text written by hand, with its field: the title, subtitle, description, place name and task titles."""
@@ -1115,6 +1144,26 @@ def book_quests(
     return book
 
 
+def with_guides(quests: Iterable[QuestDef], guides: Mapping[str, str]) -> list[QuestDef]:
+    """The quests with the lock of their guides (RLM-768). ``guides`` maps a guide, a quest page with a
+    ``before_chapter``, to that chapter. The chapter's first quests, those on its own page that wait for no other, wait
+    for every quest on its guides, so a quest added to a guide joins the lock by itself."""
+    candidates = list(quests)
+    on_guides: dict[str, list[str]] = {}
+    for quest in candidates:
+        if quest.page in guides:
+            on_guides.setdefault(guides[quest.page], []).append(quest.id)
+    locked: list[QuestDef] = []
+    for quest in candidates:
+        if quest.page in guides:
+            quest = quest.model_copy()
+            quest._guide = True
+        elif quest.page is None and not quest.dependencies and quest.chapter in on_guides:
+            quest = quest.model_copy(update={"dependencies": sorted(on_guides[quest.chapter])})
+        locked.append(quest)
+    return locked
+
+
 def _with_xp(quest: QuestDef, kill_xp: CurveDef | None) -> QuestDef:
     if quest.xp is not None:
         amount = quest.xp
@@ -1150,7 +1199,8 @@ def mandatory_quests(quest: QuestDef, quests: Iterable[QuestDef]) -> list[str]:
     """The quests a realm's final boss quest (``requires_mandatory``) also waits for (RLM-367): every mandatory
     (non-optional) quest of its realm in its chapter, but repeatable ones, which are never done for good, itself, the
     quests that come after it (which depend on it, directly or through others) and any other quest that waits for them.
-    Empty for any other quest."""
+    A guide's quests are left out too: they lock the chapter's start, and one added later must not hold the boss quest of
+    a player who is past it. Empty for any other quest."""
     if not quest.requires_mandatory:
         return []
     candidates = list(quests)
@@ -1173,6 +1223,7 @@ def mandatory_quests(quest: QuestDef, quests: Iterable[QuestDef]) -> list[str]:
         and other.chapter == quest.chapter
         and not other.optional
         and not other.repeatable
+        and not other.guide
         and not other.requires_mandatory
         and other.id not in after
     )
