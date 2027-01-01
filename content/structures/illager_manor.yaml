@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons and Taverns' huge manor with several evokers, an optional quest of chapter 1 (RLM-725).
+id: illager_manor
+name: {en_us: an Illager Manor}
+realm: overworld
+structures:
+  - nova_structures:illager_manor

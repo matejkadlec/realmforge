@@ -41,7 +41,13 @@ from functools import partial
 from pathlib import Path
 
 from realmforge_tools.download import DownloadError, fetch_bytes
-from realmforge_tools.gamelog import APOTHEOSIS_FAILING_WARNINGS, matching, parse_log, unexpected_errors
+from realmforge_tools.gamelog import (
+    APOTHEOSIS_FAILING_WARNINGS,
+    DUNGEONS_ENHANCED_CHAIN_TABLES,
+    matching,
+    parse_log,
+    unexpected_errors,
+)
 from realmforge_tools.project import RepoPaths
 
 NEOFORGE_VERSION = "26.1.2.116"
@@ -97,6 +103,7 @@ INVENTORY_SORTER_LISTS = (
 # entry needs a reason, and an entry that no longer matches anything should go.
 ALLOWED_ERRORS: dict[str, tuple[tuple[str, str], ...]] = {
     "server": (
+        DUNGEONS_ENHANCED_CHAIN_TABLES,
         (
             r"^snownee\.jade\.Jade: Failed to collect shearable blocks$",
             "Jade 26.1.10 reads the loot table registry when a dedicated server loads its tags, which 26.1.2 does not"

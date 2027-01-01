@@ -463,8 +463,8 @@ The world content of the old M2 outline (Matěj, 2026-10-19, RLM-264,
 
 - **World-structure dungeons, moved from M4,** for Overworld and Undervault, each structure only in its realm
   ([realm design](design/realms.md#structures-from-other-mods)): Overworld's structure and dungeon mods (RLM-315:
-  YUNG's suite, Dungeons and Taverns, MVS, Battle Towers, Dungeons Enhanced, Underground Worlds; Structory waits for
-  Matěj's reading of its Stardust Labs License), Undervault's from other mods in its stones (RLM-316), and our own
+  YUNG's suite, Dungeons and Taverns, MVS, Battle Towers, Dungeons Enhanced, Underground Worlds; Structory stays out,
+  [ADR 0092](decisions/0092-structory-stays-out-of-the-pack.md)), Undervault's from other mods in its stones (RLM-316), and our own
   dungeon types as world structures, starting with Undervault's dwarf-like fortress (RLM-317, second step).
 - **Undervault's own structures and ores,** from [chapter 2](lore/chapters/02-the-weight-of-stone.md): the gem ores
   (RLM-433); in the second step the Hewn's Mine with the Hewn Miner and the Hewn Overseer (RLM-429, RLM-428) and

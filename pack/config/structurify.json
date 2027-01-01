@@ -5,10 +5,71 @@
   "structure_namespaces": [],
   "structures": [
     {
+      "name": "dungeons_enhanced:black_citadel",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:castle",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:deep_crypt",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:desert_temple",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:desert_tomb",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:dungeon_variant",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:elders_temple",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:flying_dutchman",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:hay_storage",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:ice_pit",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:sunken_shrine",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:tall_witch_hut",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:watch_tower",
+      "is_disabled": true
+    },
+    {
+      "name": "dungeons_enhanced:witch_tower",
+      "is_disabled": true
+    },
+    {
       "name": "minecraft:stronghold",
       "is_disabled": true
     }
   ],
-  "structure_sets": [],
+  "structure_sets": [
+    {
+      "name": "nova_structures:strongholds_buinker",
+      "is_disabled": true
+    }
+  ],
   "structure_template_pools": []
 }

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons Enhanced's larger dungeon past the crypts, of chapter 1's Part 2 (RLM-724).
+id: large_dungeon
+name: {en_us: a Large Dungeon}
+realm: overworld
+structures:
+  - dungeons_enhanced:large_dungeon

@@ -58,7 +58,7 @@ hash = "01111f53bcfa1a702cb5e070daca1865d404534110342108a1689a90b9f024e5"
 
 [[files]]
 file = "config/structurify.json"
-hash = "9ed3dc79bfe3b79aa675c9deb97ac0ab1214cf23ae065558f43f3f5a2b54f404"
+hash = "cabd5fd6af3273b802304ee5fb2c9efa2a4b44278570d649c9895b97ea72aaa2"
 
 [[files]]
 file = "config/swordblockingmechanics-client.toml"
@@ -174,6 +174,16 @@ metafile = true
 [[files]]
 file = "mods/distanthorizons.pw.toml"
 hash = "f905f732e894bb3fb798c44002e0ca3a352a9aed6f23e5cabdf1133814c4e73e"
+metafile = true
+
+[[files]]
+file = "mods/dungeons-and-taverns.pw.toml"
+hash = "cb6d8758b31594a79a47766c51d558a352465c6301fb8d0739fed1c6cf2af2f7"
+metafile = true
+
+[[files]]
+file = "mods/dungeons-enhanced.pw.toml"
+hash = "90c766e89c052828e762f0657d5804431f6f04e05a2c5ff38ac2308a0fc1c541"
 metafile = true
 
 [[files]]
@@ -517,6 +527,11 @@ hash = "4f849e035ef73fca068136a355b0594250ecaad7a23e36c807046b47e36858d9"
 metafile = true
 
 [[files]]
+file = "mods/structure-gel-api.pw.toml"
+hash = "876f39d1e90d0d401748d5e9ad0ac81c969298d43cc5862bab750ee8f742b830"
+metafile = true
+
+[[files]]
 file = "mods/structure-layout-optimizer.pw.toml"
 hash = "4de8c31fbdc7293fe328935f8511fc86eb247558d590ea2d5634a07a634f7a0c"
 metafile = true
@@ -584,4 +599,9 @@ metafile = true
 [[files]]
 file = "mods/yungs-api.pw.toml"
 hash = "db43028e075ddd03cc71424b19586912e47f9a7779e0a599d440906507621428"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-dungeons.pw.toml"
+hash = "4d02465fd51e80a1181f66c5342799ba3f67afc598f16a02e58e1352a5d6c0e9"
 metafile = true

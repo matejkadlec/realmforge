@@ -14,7 +14,7 @@ tasks PK1 to PK3 and two-handed blocking (RLM-308, RLM-309, RLM-310, RLM-297); a
 Moonlight Lib, a beta exception; FTB Teams parties off), 2026-10-25; performance mods added 2026-11-05 (RLM-613);
 composition updated 2026-11-10 for Lootr (RLM-288, [0041](0041-dungeon-containers-hold-loot-through-lootr.md));
 composition updated 2026-12-31 for Illager Invasion and Illager Warship (RLM-875,
-[0044](0044-third-party-mods-by-milestone.md))
+[0044](0044-third-party-mods-by-milestone.md)) and for the first three structure mods (RLM-860)
 
 ## Context
 
@@ -46,7 +46,9 @@ The modpack wraps our core mod with third-party QoL, UI, performance and library
   - World for M1 (RLM-310): Structurify (needs YetAnotherConfigLib), which switches vanilla strongholds off.
   - World for M2 (RLM-875, added 2026-12-31, [0044](0044-third-party-mods-by-milestone.md)): Illager Invasion (forts,
     towers, labyrinths and huts with eleven mobs of its own; its illagers join no raid, pack README) and Illager
-    Warship.
+    Warship. RLM-860, the same day: YUNG's Better Dungeons, Dungeons Enhanced (pinned; needs Structure Gel API) and
+    Dungeons and Taverns; Structurify keeps Dungeons Enhanced's structures of other realms and Dungeons and Taverns'
+    strongholds off.
   - Combat (RLM-297): Sword Blocking Mechanics, which raises a two-handed weapon to block; the core mod's rules decide
     what a block does. Iron's RPG Tweaks stays out ([0049](0049-player-hits-bypass-the-hurt-cooldown-in-our-pipeline.md)).
   - Loot (RLM-288, [0041](0041-dungeon-containers-hold-loot-through-lootr.md)): Lootr (added 2026-11-10), which

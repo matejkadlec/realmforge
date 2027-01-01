@@ -97,3 +97,7 @@ Added 2026-12-31 (RLM-797): both sides allow Inventory Sorting's "Error download
 two lists, `hide-buttons.json` and `do-not-sort.json`, in its own GitHub repository. Version 3.0.1 fetches them at
 every start and has no setting that turns it off; when GitHub refuses, it goes on with the copies in its jar.
 Its other errors, another address included, still fail the boot.
+
+Added 2026-12-31 (RLM-860): the server's allowlist and the GameTest log's share an entry for two loot tables of Dungeons
+Enhanced 6.4.1 that name `minecraft:chain` (26.1.2: `iron_chain`) and do not load. It names those two tables only, and
+goes when our tables replace the mod's (RLM-868).

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons Enhanced's ship on the Overworld's oceans, an optional quest of chapter 1 (RLM-725).
+id: pirate_ship
+name: {en_us: a Pirate Ship}
+realm: overworld
+structures:
+  - dungeons_enhanced:pirate_ship

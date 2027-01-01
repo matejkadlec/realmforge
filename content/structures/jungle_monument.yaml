@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../tools/schemas/structures.schema.json
+# Dungeons Enhanced's monument in the jungle, an optional quest of chapter 1 (RLM-725).
+id: jungle_monument
+name: {en_us: a Jungle Monument}
+realm: overworld
+structures:
+  - dungeons_enhanced:jungle_monument

@@ -11,7 +11,8 @@ WorldEdit stays out for players and serves Matěj's building in the dev client a
 amended by [0058](0058-player-systems-before-world-content.md) (M1 is the character to level 18 with the gear mods,
 M2 the world of chapters 1 and 2 with Lootr), 2026-10-29; amended by
 [0066](0066-the-curio-rule-ends-artifacts-joins-and-immersive-armors-stays-out.md) (the hold on Artifacts ends,
-Immersive Armors is rejected), 2026-10-31; "no talents as of v1.0.0" noted 2026-11-03 (RLM-586)
+Immersive Armors is rejected), 2026-10-31; amended by
+[0092](0092-structory-stays-out-of-the-pack.md) (Structory and Structory: Towers stay out), 2026-12-31; "no talents as of v1.0.0" noted 2026-11-03 (RLM-586)
 
 ## Context
 
