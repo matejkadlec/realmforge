@@ -515,10 +515,9 @@ def test_a_room_goes_into_the_game_with_its_sidecar(
         ("samples", (CONTENT,), "only a dungeon's room goes into the game, none of samples/"),
         (
             "gaol",
-            ('room.marker("boss", (6, 1, 6))', CONTENT),
-            "marker boss at 6 1 6: the game does not know it",
+            ('room.marker("spot_chest", (6, 1, 6))', CONTENT),
+            "marker spot_chest at 6 1 6: the game does not know it",
         ),
-        ("gaol", ('room.marker("spot_chest", (6, 1, 6))', CONTENT), "marker spot_chest at 6 1 6"),
     ],
 )
 def test_a_room_that_may_not_go_into_the_game(
@@ -581,9 +580,11 @@ def test_a_room_of_the_game_that_was_changed_there(
     assert rooms_build(tmp_path, monkeypatch=monkeypatch, universe=universe) == 0
     assert template.read_bytes() == saved.read_bytes() and sidecar.read_text(encoding="utf-8") == text
 
-    room.marker("boss", (6, 1, 6))
+    room.marker("spot_chest", (6, 1, 6))
     saved.write_bytes(write_structure(room.structure()))
-    assert "marker boss" in str(scripts.adopt(script, saved, universe, "a boss")), "the game cannot take it"
+    assert "marker spot_chest" in str(scripts.adopt(script, saved, universe, "a spot")), (
+        "the game cannot take it"
+    )
 
 
 def test_a_template_is_not_taken_in(tmp_path: Path, universe: IdUniverse) -> None:

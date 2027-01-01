@@ -16,6 +16,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
@@ -66,6 +67,15 @@ public final class DungeonFeature {
                     && !(user.getMainHandItem().isEmpty() && user.getOffhandItem().isEmpty());
             if (InstanceDimension.isInstance(event.getLevel()) && !usesItem && !event.getUseBlock().isFalse()) {
                 withManager(user, (manager, player) -> manager.useContainer(player, event.getPos()));
+            }
+        });
+        // Last, when nothing has saved it: the death of the boss whose lair ends a run completes it (RLM-741).
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LivingDeathEvent.class, event -> {
+            if (event.getEntity().level() instanceof ServerLevel level && InstanceDimension.isInstance(level)) {
+                InstanceManager manager = InstanceManager.get(level.getServer());
+                if (manager != null) {
+                    manager.bossDied(event.getEntity());
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class,

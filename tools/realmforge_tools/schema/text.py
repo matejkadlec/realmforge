@@ -19,6 +19,8 @@ TextGroupId = Annotated[
     StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$", max_length=64),
     Field(description="Lowercase snake_case words joined by dots; the key prefix. Must equal the file name."),
 ]
+# The group of content/texts/ with the lines the pipeline writes into items' tooltips (generate/items.py).
+TOOLTIP_TEXT_GROUP = "tooltip"
 
 
 class TextGroupDef(StrictModel):

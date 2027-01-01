@@ -1498,11 +1498,14 @@ def test_data_markers_must_name_known_markers(repo: RepoPaths) -> None:
     )
     problems = check_structure(room, load_vanilla(repo))
     assert problems == [
-        ("data marker 3 1 3", "names 'loot', which is no marker: entrance, exit, mob, chest, reward"),
+        (
+            "data marker 3 1 3",
+            "names 'loot', which is no marker: entrance, exit, mob, chest, reward, boss, altar",
+        ),
         (
             "structure block 2 2 2",
             "is in SAVE mode; a room holds structure blocks only as data markers (mode DATA) naming entrance, exit, "
-            "mob, chest, reward",
+            "mob, chest, reward, boss, altar",
         ),
     ]
     assert markers(room) == [("chest", (2, 1, 2)), ("loot", (3, 1, 3))], "only data mode makes a marker"

@@ -47,16 +47,30 @@ MAP_COLORS: tuple[str, ...] = get_args(MapColor)
 # What a block does. simple: a full block and nothing more. dungeon_portal: the dungeon portal (W4d, architecture 15.5),
 # a full block that a dungeon key opens, lit while open (blockstate property open). dungeon_exit: the way out of a
 # dungeon, a thin plate without collision that the builder puts where players arrive (blockstate without properties).
+# boss_altar: the altar of a boss's lair (RLM-741, architecture 15.5), a full block that the builder puts at the lair's
+# altar marker; its dungeon's item calls the boss there, once a run (blockstate property lit, false once it has).
 # The realm portal (W2b, docs/design/realm-portal.md) has three: gatewright_bricks, the frame's block; gatewright_sealstone, the
 # frame's bottom middle, which a signet opens onto a realm (a block entity); both carry the blockstate property
 # generated, which a trip sets on the frames it builds, and drop only without it. realm_portal: the portal block that
 # fills a lit frame's opening (blockstate property axis), with no item, no loot and no collision.
 BlockKind = Literal[
-    "simple", "dungeon_portal", "dungeon_exit", "gatewright_bricks", "gatewright_sealstone", "realm_portal"
+    "simple",
+    "dungeon_portal",
+    "dungeon_exit",
+    "boss_altar",
+    "gatewright_bricks",
+    "gatewright_sealstone",
+    "realm_portal",
 ]
 BLOCK_KINDS: tuple[str, ...] = get_args(BlockKind)
 # Kinds the game uses one block of, so at most one block may have them.
-SINGLE_BLOCK_KINDS = ("dungeon_exit", "gatewright_bricks", "gatewright_sealstone", "realm_portal")
+SINGLE_BLOCK_KINDS = (
+    "dungeon_exit",
+    "boss_altar",
+    "gatewright_bricks",
+    "gatewright_sealstone",
+    "realm_portal",
+)
 # The realm portal's kinds: a portal needs all three, so either every one has its block or none does.
 REALM_PORTAL_KINDS = ("gatewright_bricks", "gatewright_sealstone", "realm_portal")
 # Kinds whose blocks have the blockstate property generated, and drop only without it (realm portal spec, "Building a
@@ -80,8 +94,8 @@ class BlockDef(StrictModel):
         default="simple",
         description=(
             "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the "
-            "way out the builder puts where players arrive in a dungeon), or the realm portal's gatewright_bricks (its "
-            "frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item). "
+            "way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where "
+            "the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item). "
             "One block at most of each kind but simple and dungeon_portal."
         ),
     )

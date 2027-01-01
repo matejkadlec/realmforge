@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.serialization.JsonOps;
+import io.github.matejkadlec.realmforge.boss.BossRegistries;
 import io.github.matejkadlec.realmforge.dungeon.plan.RoomRole;
 import java.util.List;
 import java.util.Optional;
@@ -194,7 +195,7 @@ class PlotTest {
     @Test
     void aRunKeepsTheRoomThatEndsItUntilItCloses() {
         InstanceLayout.Ending ending = new InstanceLayout.Ending(1, RoomRole.TREASURE, Optional.of(ResourceKey.create(
-                Registries.LOOT_TABLE, Identifier.parse("realmforge:dungeon/test/reward"))));
+                Registries.LOOT_TABLE, Identifier.parse("realmforge:dungeon/test/reward"))), Optional.empty());
         InstanceLayout layout = new InstanceLayout(LAYOUT.rooms(), LAYOUT.lookAt(), Optional.of(ending));
         Plot plot = new Plot(0);
         plot.startBuilding(layout, ROOMS, MARKERS, List.of(PLAYER), 4L, null, null, null, null);
@@ -206,6 +207,28 @@ class PlotTest {
         assertEquals(Optional.empty(), plot.endingRoom());
         plot.startBuilding(LAYOUT, ROOMS, MARKERS, List.of(PLAYER), 5L, null, null, null, null);
         assertEquals(Optional.empty(), plot.endingRoom(), "a layout that no room ends");
+    }
+
+    /** RLM-741: a restart keeps a lair's boss, so its altar stays spent and its death still completes the run. */
+    @Test
+    void aRunKeepsItsBossUntilItCloses() {
+        LairBoss lair = new LairBoss(ResourceKey.create(BossRegistries.BOSS, Identifier.parse("realmforge:test_titan")),
+                Optional.of(new LairBoss.Summon(Identifier.parse("realmforge:weighing_stone"), true)));
+        InstanceLayout layout = new InstanceLayout(LAYOUT.rooms(), LAYOUT.lookAt(), Optional.of(
+                new InstanceLayout.Ending(1, RoomRole.BOSS, Optional.empty(), Optional.of(lair))));
+        Plot plot = new Plot(0);
+        plot.startBuilding(layout, ROOMS, MARKERS, List.of(PLAYER), 6L, null, null, null, null);
+        assertEquals(layout, reload(plot).layout().orElseThrow());
+        assertEquals(Optional.empty(), reload(plot).boss(), "nobody called it yet");
+        plot.finishBuilding(Vec3.ZERO);
+        UUID boss = new UUID(7, 41);
+        plot.setBoss(boss);
+        assertEquals(Optional.of(boss), reload(plot).boss());
+        plot.complete();
+        assertEquals(Optional.of(boss), reload(plot).boss(), "a dead boss leaves the altar spent");
+
+        plot.startClosing();
+        assertEquals(Optional.empty(), reload(plot).boss());
     }
 
     @Test

@@ -7,8 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.github.matejkadlec.realmforge.boss.Boss;
+import io.github.matejkadlec.realmforge.boss.BossRegistries;
 import io.github.matejkadlec.realmforge.dungeon.DungeonType;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceLayout;
+import io.github.matejkadlec.realmforge.dungeon.instance.LairBoss;
 import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
 import java.io.IOException;
@@ -368,6 +371,22 @@ class DungeonPlannerTest {
             assertEquals(plan.rooms().stream().map(planned -> Optional.of(planned.room().role())).toList(),
                     plan.toInstanceLayout().rooms().stream().map(RoomPlacement::role).toList(), "seed " + seed);
             assertEquals(reward, plan.withReward(reward).toInstanceLayout().ending().orElseThrow().reward());
+        }
+    }
+
+    /** RLM-741: a dungeon type that ends in a lair names its boss, which the layout hands to the builder. */
+    @Test
+    void aLayoutKnowsTheBossWhoseLairEndsIt() {
+        LayoutRules lair = rules(2, 3, 0, 0, 1, 1, RoomRole.BOSS);
+        ResourceKey<Boss> titan = ResourceKey.create(BossRegistries.BOSS, Identifier.parse("realmforge:test_titan"));
+        for (Optional<LairBoss.Summon> summon : List.of(Optional.<LairBoss.Summon>empty(),
+                Optional.of(new LairBoss.Summon(Identifier.parse("realmforge:weighing_stone"), false)))) {
+            DungeonType type = new DungeonType("name", Identifier.parse("realmforge:pool"), lair,
+                    Identifier.parse("realmforge:key"), 20, 14, List.of(ENTRANCE, CROSSING, LAIR, WALL), SetPieces.NONE,
+                    Optional.empty(), Optional.of(titan), summon);
+            InstanceLayout.Ending ending = type.plan(7).toInstanceLayout().ending().orElseThrow();
+            assertEquals(RoomRole.BOSS, ending.role());
+            assertEquals(Optional.of(new LairBoss(titan, summon)), ending.boss());
         }
     }
 

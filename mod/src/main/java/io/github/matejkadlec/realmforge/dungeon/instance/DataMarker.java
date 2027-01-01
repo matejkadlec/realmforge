@@ -41,7 +41,14 @@ public record DataMarker(Kind kind, int room, BlockPos pos) {
          * The reward chest's spot (RLM-744): in the room that ends the run, the chest that holds its dungeon type's
          * reward and that every run keeps; in any other room a {@link #CHEST}.
          */
-        REWARD;
+        REWARD,
+        /**
+         * Where the boss of a lair stands, its feet in this cell (RLM-741): from the start, or once a player calls it
+         * at the {@link #ALTAR}. The cell stays air.
+         */
+        BOSS,
+        /** The altar that calls the lair's boss (RLM-741); air in a dungeon whose boss nobody calls. */
+        ALTAR;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

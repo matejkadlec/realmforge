@@ -467,7 +467,8 @@ public final class CustomMobGameTests {
                 })
                 .toList();
         for (int n = 0; n < strollers.size(); n++) {
-            CustomMob mob = helper.spawn(strollers.get(n), new Vec3(4.5 + 8 * n, 1, 8.5));
+            // Side by side on the platform, however many there are: beside it a mob may stand in a chunk that never ticks.
+            CustomMob mob = helper.spawn(strollers.get(n), new Vec3(17.0 * (n + 0.5) / strollers.size(), 1, 8.5));
             String what = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString();
             Map<Class<?>, Integer> goals = new HashMap<>();
             for (WrappedGoal goal : mob.goalSelector.getAvailableGoals()) {

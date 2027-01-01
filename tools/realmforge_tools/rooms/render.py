@@ -60,6 +60,16 @@ MARKER_STYLES = {
         "the spot of the reward chest in the room that ends the dungeon; a chest spot in any other room",
     ),
     "exit": MarkerStyle("minecraft:light_blue_concrete", "#3aafd9", "where the dungeon's way out stands"),
+    "boss": MarkerStyle(
+        "minecraft:purple_concrete",
+        "#8b4fc8",
+        "where the boss stands in the room that ends the dungeon (one in every boss room)",
+    ),
+    "altar": MarkerStyle(
+        "minecraft:cyan_concrete",
+        "#158991",
+        "the altar that calls the boss, in a dungeon whose boss is called; air in any other",
+    ),
 }
 # A structure block that is no known marker (validation refuses it in content; an imported file may hold one).
 UNKNOWN_MARKER = MarkerStyle(

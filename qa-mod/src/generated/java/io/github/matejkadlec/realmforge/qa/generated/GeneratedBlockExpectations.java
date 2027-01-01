@@ -102,6 +102,12 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/pickaxe"),
                     "realmforge:blocks/dungeon_portal"),
             new BlockExpectation(
+                    "realmforge:gatewright_altar",
+                    "block.realmforge.gatewright_altar",
+                    -1.0F, 3600000.0F, false,
+                    List.of(),
+                    "realmforge:blocks/gatewright_altar"),
+            new BlockExpectation(
                     "realmforge:gatewright_bricks",
                     "block.realmforge.gatewright_bricks",
                     3.0F, 6.0F, true,

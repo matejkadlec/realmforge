@@ -187,6 +187,18 @@ public final class GeneratedBlocks {
     /** The block item of {@link #DUNGEON_PORTAL}. */
     public static final DeferredItem<BlockItem> DUNGEON_PORTAL_ITEM = ITEMS.registerSimpleBlockItem(DUNGEON_PORTAL);
 
+    /** {@code realmforge:gatewright_altar} from {@code content/blocks/gatewright_altar.yaml}. */
+    public static final DeferredBlock<Block> GATEWRIGHT_ALTAR =
+            BLOCKS.registerBlock("gatewright_altar",
+                    properties -> BlockKinds.create("boss_altar", properties),
+                    properties -> properties
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.DEEPSLATE));
+
+    /** The block item of {@link #GATEWRIGHT_ALTAR}. */
+    public static final DeferredItem<BlockItem> GATEWRIGHT_ALTAR_ITEM = ITEMS.registerSimpleBlockItem(GATEWRIGHT_ALTAR);
+
     /** {@code realmforge:gatewright_bricks} from {@code content/blocks/gatewright_bricks.yaml}. */
     public static final DeferredBlock<Block> GATEWRIGHT_BRICKS =
             BLOCKS.registerBlock("gatewright_bricks",
@@ -568,6 +580,7 @@ public final class GeneratedBlocks {
                 event.accept(ANCIENT_CASTING_ITEM);
                 event.accept(ANCIENT_WORKBENCH_ITEM);
                 event.accept(DUNGEON_PORTAL_ITEM);
+                event.accept(GATEWRIGHT_ALTAR_ITEM);
                 event.accept(GATEWRIGHT_BRICKS_ITEM);
                 event.accept(GATEWRIGHT_SEALSTONE_ITEM);
             }

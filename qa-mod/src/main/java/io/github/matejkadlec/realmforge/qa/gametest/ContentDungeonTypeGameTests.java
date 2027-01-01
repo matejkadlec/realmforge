@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.dungeon.DungeonRegistries;
 import io.github.matejkadlec.realmforge.dungeon.DungeonType;
+import io.github.matejkadlec.realmforge.dungeon.instance.LairBoss;
 import io.github.matejkadlec.realmforge.dungeon.plan.Connector;
 import io.github.matejkadlec.realmforge.dungeon.plan.DungeonRoom;
 import io.github.matejkadlec.realmforge.dungeon.plan.LayoutRules;
@@ -78,6 +79,12 @@ public final class ContentDungeonTypeGameTests {
                     .orElse(""), expected.setPieceLoot(), expected.id() + " set pieces' container loot");
             helper.assertValueEqual(type.reward().map(table -> table.identifier().toString()).orElse(""),
                     expected.reward(), expected.id() + " reward chest's loot table");
+            helper.assertValueEqual(type.boss().map(boss -> boss.identifier().toString()).orElse(""), expected.boss(),
+                    expected.id() + " boss");
+            helper.assertValueEqual(type.summon().map(summon -> summon.item().toString()).orElse(""),
+                    expected.summonItem(), expected.id() + " item that calls its boss");
+            helper.assertValueEqual(type.summon().map(LairBoss.Summon::consume).orElse(false),
+                    expected.summonConsumes(), expected.id() + " uses that item up");
             helper.assertValueEqual(type.rooms().stream().map(ContentDungeonTypeGameTests::asWritten).toList(),
                     expected.rooms(), expected.id() + " rooms");
         }

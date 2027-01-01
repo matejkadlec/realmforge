@@ -38,8 +38,9 @@ import net.minecraft.world.phys.Vec3;
  * ({@link PlotGrid}), one at a time: showing a room takes the last one away.
  *
  * <p>The cells a dungeon fills later hold a stand-in, so the room looks as it will be played: a chest for the
- * {@code chest} and {@code reward} markers, turned as in a run ({@link ChestFacing}), a lodestone for the {@code altar}, the Dungeon Exit for the {@code exit},
- * and nothing for the others. A template shown by itself ({@code art/rooms/templates/}) holds a marker on every spot it
+ * {@code chest} and {@code reward} markers, turned as in a run ({@link ChestFacing}), the Gatewright Altar for the
+ * {@code altar}, the Dungeon Exit for the {@code exit}, and nothing for the others. A template shown by
+ * itself ({@code art/rooms/templates/}) holds a marker on every spot it
  * keeps for a dungeon, which shows as what may stand there: a chest, a barrel, a spawner that spawns nothing, or a pot
  * for a prop (RLM-816). Saving puts the markers and the doorway's jigsaw back first.
  */
@@ -57,7 +58,7 @@ public final class QaRooms {
     private static final Map<String, Identifier> STAND_INS = Map.of(
             "chest", Identifier.withDefaultNamespace("chest"),
             "reward", Identifier.withDefaultNamespace("chest"),
-            "altar", Identifier.withDefaultNamespace("lodestone"),
+            "altar", Identifier.fromNamespaceAndPath("realmforge", "gatewright_altar"),
             "exit", Identifier.fromNamespaceAndPath("realmforge", "dungeon_exit"),
             "spot_chest", Identifier.withDefaultNamespace("chest"),
             "spot_barrel", Identifier.withDefaultNamespace("barrel"),

@@ -6,6 +6,7 @@ chest and openings that line up when placed in a row along x, and a data marker 
 the entrance where players arrive, a mob spawn in the corridor, the exit in the hall), so the builder's markers are
 tested on rooms whose blocks are known. The spawner rooms (``structure/spawner/*.nbt``) are built with the room kit: a
 small lit room round a spawner as ``Room.spawner`` writes it, and the same without the rules for light (RLM-819).
+The lair (``structure/lair.nbt``) ends a run at its boss: a ``boss`` and an ``altar`` marker (RLM-741).
 """
 
 from __future__ import annotations
@@ -84,6 +85,14 @@ SPIKE_ROOMS: dict[str, Room] = {
         data_markers=(("exit", (15, 1, 27)),),
     ),
 }
+
+# A boss's lair (RLM-741), which follows the start room 3 blocks back on z: the altar between its entry and the boss.
+LAIR = Room(
+    size=(21, 9, 21),
+    openings=(("west", 10),),
+    lanterns=((5, 5), (15, 5), (5, 15), (15, 15)),
+    data_markers=(("altar", (5, 1, 10)), ("boss", (14, 1, 10))),
+)
 
 
 @cache
@@ -225,6 +234,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     files.update(
         {structure_dir / "spike" / f"{name}.nbt": room_structure(room) for name, room in SPIKE_ROOMS.items()}
     )
+    files[structure_dir / "lair.nbt"] = room_structure(LAIR)
     files.update(
         {
             structure_dir / "spawner" / f"{name}.nbt": write_structure(room)

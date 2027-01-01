@@ -431,8 +431,8 @@ room.content(pools=["realmforge:catacombs"], tags=["combat", "straight"], max_pe
 - **`rf rooms build`** then also writes `content/rooms/<dungeon>/<room>.nbt`, the same bytes as beside the script, and
   the sidecar `<room>.yaml`; `rf gen` ships them as `realmforge:rooms/<dungeon>/<room>`. Edit neither by hand: `--check`
   and pytest hold both to the script. No `rf rooms import` is needed.
-- **What is refused:** a room of `templates/` or `samples/`, and a marker the game does not know yet (`MARKERS` in
-  `rooms/check.py`; `boss` and `altar` come with RLM-741). A room with any problem gets no files in `content/rooms/`.
+- **What is refused:** a room of `templates/` or `samples/`, and a marker the game does not know (`MARKERS` in
+  `rooms/check.py`). A room with any problem gets no files in `content/rooms/`.
 - **Taking a room out or renaming its script:** delete its two files in `content/rooms/`. The build names them.
 
 **Looking at a room** is half of the work: the dev client takes screenshots from inside by itself, and with

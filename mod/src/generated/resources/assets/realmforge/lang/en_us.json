@@ -68,6 +68,7 @@
   "block.realmforge.diorite_bricks": "Diorite Bricks",
   "block.realmforge.dungeon_exit": "Dungeon Exit",
   "block.realmforge.dungeon_portal": "Dungeon Portal",
+  "block.realmforge.gatewright_altar": "Gatewright Altar",
   "block.realmforge.gatewright_bricks": "Gatewright Bricks",
   "block.realmforge.gatewright_sealstone": "Gatewright Sealstone",
   "block.realmforge.granite_bricks": "Granite Bricks",
@@ -390,6 +391,7 @@
   "item.realmforge.topaz": "Topaz",
   "item.realmforge.topaz_upgrade": "Topaz Upgrade",
   "item.realmforge.undervault_signet": "Signet of the Undervault",
+  "item.realmforge.weighing_stone": "Weighing Stone",
   "item.realmforge.wooden_hammer": "Wooden Hammer",
   "item.realmforge.wooden_katana": "Wooden Katana",
   "item.realmforge.wooden_rapier": "Wooden Rapier",
@@ -420,6 +422,9 @@
   "loot_category.realmforge.robe_legs.plural": "Caster Pants",
   "loot_category.realmforge.wand": "Wand",
   "loot_category.realmforge.wand.plural": "Wands",
+  "message.realmforge.altar_needs_item": "Use a %1$s on the altar to call the trial.",
+  "message.realmforge.altar_silent": "The altar does not answer you here.",
+  "message.realmforge.altar_spent": "This altar is spent. It calls only one trial.",
   "message.realmforge.arena_no_flight": "Flight Disabled",
   "message.realmforge.arena_no_flight_chat": "Flight is disabled in this boss arena. It returns when you leave the arena or the fight ends.",
   "message.realmforge.arena_no_flight_subtitle": "You entered a boss arena",
@@ -780,5 +785,6 @@
   "subtitles.realmforge.spell.stoneform.impact": "Stone shatters",
   "tooltip.realmforge.coin_break": "%1$s + Use: Break one into %2$s %3$s",
   "tooltip.realmforge.coin_merge": "Use: Merge every %1$s %2$s into 1 %3$s",
-  "tooltip.realmforge.signet_not_consumed": "Does not consume on use"
+  "tooltip.realmforge.signet_not_consumed": "Does not consume on use",
+  "tooltip.realmforge.weighing_stone": "Use it on a Gatewright Altar to call the trial."
 }
