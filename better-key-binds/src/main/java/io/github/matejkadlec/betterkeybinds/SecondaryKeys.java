@@ -68,9 +68,9 @@ public final class SecondaryKeys {
     }
 
     /**
-     * Binds the secondary key of {@code primary} as the Key Binds screen does: a key bind never holds the same key
-     * twice, so when the secondary key takes its primary key (the same key and modifier), the primary key becomes
-     * unbound.
+     * Binds the secondary key of {@code primary} as the Key Binds screen does: when the secondary key takes its
+     * primary key (the same key and modifier), the primary key becomes unbound. Nothing checks the other way round,
+     * when the primary key is set to the secondary one.
      */
     public static void bindFromScreen(KeyMapping primary, KeyModifier modifier, InputConstants.Key key) {
         bind(primary, modifier, key);

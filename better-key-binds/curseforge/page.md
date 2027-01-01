@@ -57,7 +57,7 @@ Paste it into the editor's source view. It uses only tags from CurseForge's list
 
 <h2>Good to know</h2>
 <ul>
-<li>A key bind never holds the same key twice: a secondary key set to the primary's key unbinds the primary.</li>
+<li>Setting a secondary key to the key bind's own primary key unbinds the primary.</li>
 <li>In game, a key's primary key bind wins. If D is Strafe Right's primary key and another key bind's secondary key, D only strafes right. In screens such as the inventory, the secondary key always works.</li>
 <li>A secondary key on F3 does nothing, because the debug keys use F3.</li>
 <li>Secondary keys are saved in <code>config/better_key_binds-secondary_keys.txt</code>, not in <code>options.txt</code>. Copy that file to take them to another instance.</li>
