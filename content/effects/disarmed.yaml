@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../../tools/schemas/effects.schema.json
 # Every weapon hit misses, as in WoW (RLM-754, table B; Matěj, 2026-12-31): its holder swings and shoots as usual, and
 # each hit reads "Miss!" instead of a number; spells hit, physical ones too. On a boss it lasts half as long, and then the boss is immune to it for
-# 10 s (RLM-615). The Plinth Knights will give it (RLM-451).
+# 10 s (RLM-615). The Ominous Chief's Hush gives it to melee and ranged classes (RLM-827), and the Plinth Knights will
+# give it too (RLM-451).
 id: disarmed
 name: {en_us: Disarmed}
 category: harmful

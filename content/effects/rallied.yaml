@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/effects.schema.json
 # The chief's shout makes the raiders round him angrier and faster, not stronger (RLM-754, table B; Matěj, 2026-12-31): 10,
-# 20, 40 and 80 % more attack speed at its four levels. The Ominous Chief will give it to the illagers near him (RLM-321).
+# 20, 40 and 80 % more attack speed at its four levels. The Ominous Chief's Rallying Call gives it to the
+# illagers near him, himself included (RLM-827).
 id: rallied
 name: {en_us: Rallied}
 category: beneficial
