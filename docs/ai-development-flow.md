@@ -1208,6 +1208,7 @@ A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) runs the same flow; only
   `qa2` may run in the same cloud session or any later local or cloud one, except a step a local-only batch needs
   locally ([Run location](#run-location)).
 - **Texture batches** work here as anywhere else: pictures are drawn in code with draw-with-python
-  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). Only a look at them in the rendered
-  game is local-only ([Run location](#run-location)).
+  ([ADR 0081](decisions/0081-pictures-are-drawn-in-code-with-draw-with-python.md)). A look at them in the rendered
+  game works here too, through the headless screenshot runs ([dev setup](dev-setup.md#33-in-wsl-quick-checks)); only
+  what needs Matěj's GPU, screen or speakers is local-only ([Run location](#run-location)).
 - **Cleanup:** branch deletion and worktree removal stay with local sessions.
