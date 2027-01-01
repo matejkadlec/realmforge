@@ -477,8 +477,8 @@ The world content of the old M2 outline (Matěj, 2026-10-19, RLM-264,
   final boss, an elite Illusioner at level 8, whose kill opens Undervault from then on (RLM-321). Second step: the
   arena of Maren's Trial (RLM-745), the Lodge's great hall with Maren's memory (RLM-408, RLM-726), Maren's Image
   (RLM-738) and the Bastille (RLM-398).
-- **Our own Structure Compass, moved from M4** (RLM-319): every structure of the dimension, with filtering and search
-  by group, an early quest reward.
+- **Our own Wayfarer's Compass, moved from M4** (RLM-319): every structure of the dimension, with filtering and search
+  by group, in the first loot container a player opens outside a village.
 - **Painting variants of our own** (RLM-322, second step), one set per dungeon theme.
 - **Simple craftable foods and potions** with weak, long-lasting buffs (a few percent, more against one mob type, for
   example +5% damage for an hour or +8% against undead), brewable without the Nether

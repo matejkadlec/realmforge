@@ -60,7 +60,7 @@ the RPG Series gear (Arsenal, Armory, ZsoltMolnarrr's Relics
 Combat Roll (classes get their own teleport, dash or roll), DeCubed Dungeons, Explorify and Formations Overworld (they
 overlap MVS), Medieval Buildings, ATi Structures, Variants&Ventures, Friends&Foes, Mutant Monsters, The Conjurer,
 Hunter's Return, Champions-Unofficial, Guard Villagers, EarthMobs, Explorer's Compass and Nature's Compass (our own
-Structure Compass instead), Corpse and GraveStone (keepInventory stays on), Tectonic, Little Joys, Snow! Real Magic!,
+Wayfarer's Compass instead), Corpse and GraveStone (keepInventory stays on), Tectonic, Little Joys, Snow! Real Magic!,
 Paragliders and Hang Glider, Food Effect Tooltips (our own tooltips), Pufferfish's Skills, Cooking for Blockheads
 (modern look), Storage Delight, Crate Delight, Starcatcher, WorldEdit (for the pack; Matěj builds with it in his dev
 client, `-PwithWorldEdit`, and his Prism instance, [ADR

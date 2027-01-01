@@ -145,8 +145,8 @@ public final class CompassScreen extends Screen {
         search.setValue(typed);
         search.setResponder(text -> refill());
 
-        int findWidth = 50;
-        int clearWidth = 46;
+        int findWidth = 40;
+        int clearWidth = 40;
         find = addRenderableWidget(button(GeneratedTexts.GUI_COMPASS_FIND, right - findWidth, buttons, findWidth,
                 () -> search(false)));
         clear = addRenderableWidget(button(GeneratedTexts.GUI_COMPASS_CLEAR, left, buttons, clearWidth, () ->
@@ -220,6 +220,17 @@ public final class CompassScreen extends Screen {
 
     private int visibleRows() {
         return Math.max(1, rowsArea.height() / ROW);
+    }
+
+    /** Where the group on {@code line} stands; 0 is All Places. */
+    public Area groupArea(int line) {
+        return new Area(groupsArea.x(), groupsArea.y() + line * GROUP_ROW, groupsArea.width(), GROUP_ROW);
+    }
+
+    /** Where the visible row on {@code line} of the list stands. */
+    public Area rowArea(int line) {
+        int right = bar().shown() ? barArea().x() - 1 : rowsArea.right();
+        return new Area(rowsArea.x(), rowsArea.y() + line * ROW, right - rowsArea.x(), ROW);
     }
 
     private ScrollBar bar() {
@@ -361,7 +372,7 @@ public final class CompassScreen extends Screen {
 
     private void drawGroups(GuiGraphicsExtractor graphics, int hovered) {
         for (int line = 0; line <= list.groups().size(); line++) {
-            Area area = new Area(groupsArea.x(), groupsArea.y() + line * GROUP_ROW, groupsArea.width(), GROUP_ROW);
+            Area area = groupArea(line);
             if (area.bottom() > groupsArea.bottom()) {
                 return;
             }
@@ -385,7 +396,6 @@ public final class CompassScreen extends Screen {
 
     private void drawRows(GuiGraphicsExtractor graphics, int hovered) {
         ScrollBar bar = bar();
-        int right = bar.shown() ? barArea().x() - 1 : rowsArea.right();
         if (rows.isEmpty()) {
             graphics.centeredText(font, Component.translatable(GeneratedTexts.GUI_COMPASS_NO_MATCH),
                     rowsArea.centerX(), rowsArea.y() + 6, COUNT);
@@ -393,7 +403,7 @@ public final class CompassScreen extends Screen {
         CompassTarget target = target();
         for (int line = 0; line < visibleRows() && scroll + line < rows.size(); line++) {
             Row row = rows.get(scroll + line);
-            Area area = new Area(rowsArea.x(), rowsArea.y() + line * ROW, right - rowsArea.x(), ROW);
+            Area area = rowArea(line);
             shade(graphics, area, row.goal().equals(picked), scroll + line == hovered);
             boolean pointedAt = target != null && row.goal().equals(target.goal());
             graphics.text(font, row.title(), area.x() + 4, area.y() + 3,

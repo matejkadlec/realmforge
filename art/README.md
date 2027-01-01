@@ -67,7 +67,7 @@ How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeli
 
    | Kind | File | Becomes |
    | --- | --- | --- |
-   | `item` | `art/textures/item/<item id>.png`, 16 x 16 | the item's texture |
+   | `item` | `art/textures/item/<item id>.png`, 16 x 16; for an item with a `needle`, `<item id>_00.png` to `_31.png` (RLM-319, `art/draw/wayfarers_compass.py`) | the item's texture, or the needle's 32 directions, clockwise from up |
    | `spell` | `art/textures/spell/<spell id>.png`, 22 x 22, a picture that fills its slot; or 16 x 16, a sprite on the slot's ground, until it is drawn anew | the spell's icon in the spell bar, the spellbook, its tooltip and the cast bar (the GUI sprite `realmforge:spell/<id>`); a spell without one shows its initials |
    | `effect` | `art/textures/effect/<effect id>.png`, 18 x 18, or 16 x 16 centred on it | the status effect's icon |
    | `gui` | `art/textures/gui/<part>.png` | a window's whole picture, as it was drawn: `spellbook_book` (452 x 262), the spellbook's open book, the tabs' icons `tab_spell_tree` and `tab_spell_bar` (22 x 16), and the character sheet's round "?", `help` and under the mouse `help_hover` (11 x 11, `art/draw/sheet_icons.py`, RLM-626). `GUI_SPRITES` in `approved.py` names each one's size and sprite. Matěj approved the spellbook's on 2026-12-28 as drawn, so `gui` pictures keep colours outside the palette and skip `rf art clean` ([ADR 0084](../docs/decisions/0084-our-windows-write-in-philosopher-and-keep-their-pictures-own-colours.md)); the scripts that drew the spellbook's are attached to RLM-700 |
