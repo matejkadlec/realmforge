@@ -4,6 +4,7 @@ import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
+import io.github.matejkadlec.realmforge.mob.custom.SlimeMob;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import io.github.matejkadlec.realmforge.spell.SpellAim;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
@@ -87,8 +88,10 @@ public final class QaMobShots {
     private Stage stage = Stage.TITLE;
     private boolean characterCreated;
     private int ticks;
+    /** How far down the camera looks, in degrees: at a slime, which is low. */
+    private float pitch;
     /** The server's mob that is being shot; only its thread touches it. */
-    private volatile @Nullable CustomMob shown;
+    private volatile @Nullable Mob shown;
 
     private QaMobShots(String prefix, String only) {
         this.prefix = prefix;
@@ -185,6 +188,11 @@ public final class QaMobShots {
             }
             tick = poses(minecraft, type, id, variants.getFirst(), type.getHeight() * 2, tick);
         }
+        for (var holder : GeneratedMobs.SLIMES) {
+            if (holder.getId().getPath().matches(only)) {
+                tick = slime(minecraft, holder.get(), holder.getId().getPath(), tick);
+            }
+        }
         if (DECOYS.matches(only)) {
             decoys(minecraft, tick);
         }
@@ -236,7 +244,7 @@ public final class QaMobShots {
         for (int place = 0; place < mobs.size(); place++) {
             Mob mob = mobs.get(place);
             mob.snapTo(middle.x + 3.5 * (place - 1), middle.y, middle.z, 180F, 0F);
-            turn((CustomMob) mob, 180F);
+            turn(mob, 180F);
         }
     }
 
@@ -283,6 +291,44 @@ public final class QaMobShots {
         return tick + length + 1;
     }
 
+    /** A slime of ours in its three sizes, then the largest by itself: jumping, landing and, hit, breaking apart. */
+    private int slime(Minecraft minecraft, EntityType<SlimeMob> type, String id, int tick) {
+        for (int size : List.of(4, 2, 1)) {
+            double distance = 2 + size / 2.0;
+            steps.add(new Step(tick, () -> {
+                pitch = (float) Math.toDegrees(Math.atan2(minecraft.player.getEyeHeight() - size * 0.26, distance));
+                show(minecraft, type, slime -> slime.setSize(size, true), 0, distance);
+            }));
+            for (Map.Entry<String, Float> view : VIEWS) {
+                steps.add(new Step(tick + 1, () -> turnShown(minecraft, view.getValue())));
+                tick += TURN_TICKS;
+                steps.add(new Step(tick, () -> shoot(minecraft, id + "-size" + size + "-" + view.getKey())));
+            }
+            tick += 2;
+        }
+        steps.add(new Step(tick, () -> {
+            minecraft.player.connection.sendCommand("tick rate 5");
+            pitch = 0;
+            show(minecraft, type, slime -> slime.setSize(4, true), 0, 5);
+        }));
+        tick += TURN_TICKS;
+        // Straight up, as no goal turns it, then down again.
+        steps.add(new Step(tick, () -> server(minecraft, mob -> {
+            mob.setNoAi(false);
+            mob.goalSelector.removeAllGoals(goal -> true);
+            mob.targetSelector.removeAllGoals(goal -> true);
+            mob.jumpFromGround();
+        })));
+        tick = frames(minecraft, id + "-jump", tick, 2, 20);
+        steps.add(new Step(tick, () -> server(minecraft, mob -> mob.kill((ServerLevel) mob.level()))));
+        tick = frames(minecraft, id + "-split", tick, 2, 16);
+        steps.add(new Step(tick, () -> {
+            minecraft.player.connection.sendCommand("kill @e[type=realmforge:" + id + "]");
+            minecraft.player.connection.sendCommand("tick rate 20");
+        }));
+        return tick + 1;
+    }
+
     /** The variants of {@code type}, or one empty id for a mob of one kind. */
     private static List<String> variants(Minecraft minecraft, EntityType<? extends CustomMob> type) {
         CustomMob mob = type.create(minecraft.level, EntitySpawnReason.COMMAND);
@@ -293,6 +339,16 @@ public final class QaMobShots {
     /** Puts a new mob {@code east} and {@code south} of the player in the place of the one before, standing still. */
     private void show(Minecraft minecraft, EntityType<? extends CustomMob> type, String variant, double east,
             double south) {
+        show(minecraft, type, mob -> {
+            if (!variant.isEmpty()) {
+                mob.setVariant(variant);
+            }
+        }, east, south);
+    }
+
+    /** The same for any mob of ours, {@code prepared} before it stands there. */
+    private <T extends Mob> void show(Minecraft minecraft, EntityType<T> type, Consumer<T> prepared, double east,
+            double south) {
         double x = minecraft.player.getX() + east;
         double y = minecraft.player.getY();
         double z = minecraft.player.getZ() + south;
@@ -302,10 +358,8 @@ public final class QaMobShots {
                 shown.discard();
             }
             ServerLevel level = server.overworld();
-            CustomMob mob = type.create(level, EntitySpawnReason.COMMAND);
-            if (!variant.isEmpty()) {
-                mob.setVariant(variant);
-            }
+            T mob = type.create(level, EntitySpawnReason.COMMAND);
+            prepared.accept(mob);
             mob.setNoAi(true);
             mob.setSilent(true);
             mob.snapTo(x, y, z, 180F, 0F);
@@ -321,21 +375,21 @@ public final class QaMobShots {
             turn(mob, yaw);
             int id = mob.getId();
             minecraft.execute(() -> {
-                if (minecraft.level.getEntity(id) instanceof CustomMob seen) {
+                if (minecraft.level.getEntity(id) instanceof Mob seen) {
                     turn(seen, yaw);
                 }
             });
         });
     }
 
-    private static void turn(CustomMob mob, float yaw) {
+    private static void turn(Mob mob, float yaw) {
         mob.setYRot(yaw);
         mob.setYBodyRot(yaw);
         mob.setYHeadRot(yaw);
     }
 
     /** Runs {@code action} on the mob that is shown, on the server's thread. */
-    private void server(Minecraft minecraft, Consumer<CustomMob> action) {
+    private void server(Minecraft minecraft, Consumer<Mob> action) {
         minecraft.getSingleplayerServer().execute(() -> {
             if (shown != null) {
                 action.accept(shown);
@@ -366,15 +420,15 @@ public final class QaMobShots {
      * Holds the player looking level to the south with nothing in the way: no pause on lost focus and a released
      * mouse, so WSLg's broken pointer lock cannot turn the camera.
      */
-    private static void keepStill(Minecraft minecraft, LocalPlayer player) {
+    private void keepStill(Minecraft minecraft, LocalPlayer player) {
         minecraft.options.pauseOnLostFocus = false;
         if (minecraft.mouseHandler.isMouseGrabbed()) {
             minecraft.mouseHandler.releaseMouse();
         }
         player.setYRot(0);
-        player.setXRot(0);
+        player.setXRot(pitch);
         player.yRotO = 0;
-        player.xRotO = 0;
+        player.xRotO = pitch;
         player.setYHeadRot(0);
         player.yHeadRotO = 0;
         player.setYBodyRot(0);

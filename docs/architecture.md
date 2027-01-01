@@ -1439,7 +1439,7 @@ the playtest covers it.
     from `content/kill_xp_multipliers/`): the victim's entity type gives its rank, 1 when it has no entry. Vanilla's
     first numbers (Matěj, 2026-10-15): 0 for a size 1 slime and 0.25 for a larger one, 0.1 for a silverfish,
     endermite or vex, 0.5 for a cave spider, 1.5 for a witch, enderman, vindicator or breeze, 2.5 for an evoker, 4
-    for a ravager, 10 for an elder guardian or warden. A slime's or magma cube's size (`Slime#getSize`) picks its
+    for a ravager, 10 for an elder guardian or warden. A slime's (ours too) or magma cube's size (`Slime#getSize`) picks its
     `by_size` entry. Our own mobs and bosses take their rank the same way (RLM-190); the XP model's ranks run from 0
     (passive) and 0.25 (minion) through 1 (normal), 1.5 (strong) and 2 (elite) to 5 (miniboss), 10 (dungeon boss)
     and 20 (realm guardian).
@@ -3326,7 +3326,7 @@ Built in W3 (RLM-33) and revised after Matěj's playtests (2026-10-23, 2026-10-2
 `mob/ai/` and `client/render/CustomMobRenderers`. The first two are the Hewn of Undervault (D11, [lore
 outline](lore/outline.md)), its stone creatures (`#realmforge:stone_creatures`), each about 3 blocks tall: the Hewn
 Sentinel (melee, of one of three gems: Sapphire, Ruby or Topaz) and the Hewn Chanter (caster, with its spell
-Stoneform).
+Stoneform). The Rubble Slime joined them with RLM-350.
 
 **Before designing or changing a custom mob, read the Realmforge Mobs Guideline**: Matěj's rules for every custom
 mob and boss (size, textures, eyes, wandering, animations, caster behaviour, sounds, drops, bosses), collected from
@@ -3341,7 +3341,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   (`CasterMob`) casts its spells at its target and steps between its casts; `boss` is the body of a boss
   (`boss/BossMob`, [14.3](#143-bosses)), which names either `melee` or `ranged`. The `boss` feature
   sits above `mob`, so it provides that class through `mob/custom/Archetypes` when the mod is constructed, and `GeneratedMobs` creates such a mob through it, as
-  `world/BlockKinds` does for block kinds ([4.4](#44-dependencies-between-features)). The rest is the mob's data: its
+  `world/BlockKinds` does for block kinds ([4.4](#44-dependencies-between-features)); `slime` (`SlimeMob`) is vanilla's
+  slime in our look ("Slimes" below). The rest is the mob's data: its
   name, hitbox, attributes at level 1 (health, attack damage, armor, speed, follow range, knockback resistance), how it
   idles and hits, its sounds, its death particles, its entity type tags, a caster's spells and kiting, its loot, its
   variants and its look. A new archetype is Java; a new mob of an existing one is YAML.
@@ -3389,6 +3390,15 @@ holds the same text. New feedback on a mob goes into both in the same run.
 - **Enraging** (RLM-754): `enrage` (`effect`, `level`, `below_health_percent`; `CustomMobSpec.Enrage`) gives a mob an effect
   without end once in its life, when its health falls below that share (the Hewn Sentinel's Enraged II below 30 %; saved
   as `realmforge:enraged`). A boss has phases instead.
+- **Slimes** (RLM-350, the Rubble Slime): archetype `slime` is `SlimeMob`, a subclass of vanilla's `Slime` and so no
+  `CustomMob`: jumping, hurting by touch, splitting, levels that a split keeps, and XP and coins by size are vanilla's and
+  ours for every slime. `GeneratedMobs.SLIMES` lists them apart from `ALL`, each with a `SlimeMobSpec` (sounds,
+  particles); what goes over every mob of ours reads both lists. The YAML's `size` is the smallest's, as vanilla
+  registers it, and its `attributes` are the largest's (size 4): `SlimeMob#setSize` gives a smaller one vanilla's
+  proportions of them. Its loot table's pools roll for size 1 only. It lands in its `death_particles`' chips, and when
+  it dies it is gone the next tick, in smaller ones. It has pieces instead of limbs: every bone of its model beside the
+  body is one, which the generated `misc.idle`, `move.jump` (they part, and stay apart in the air) and `move.land` (they
+  clap together) move by where it sits. `SlimeMobRenderer` scales the model, drawn for size 2, to the slime's size.
 - **Sounds:** a mob's YAML names its sound events, our own from `content/sounds/` (`realmforge:entity.<mob>.<name>`,
   vanilla's sounds remapped, [ADR 0007](decisions/0007-asset-pipeline.md)) or vanilla's; steps play at full volume, as
   the event carries its own, and `step: silent` walks without a sound. A melee mob's `attack` plays as it swings
@@ -3403,8 +3413,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
 - **Natural spawning** (RLM-618): `MobFeature` registers every custom mob's spawn placement
   (`RegisterSpawnPlacementsEvent`): on the ground, by itself only in the dark and never on Peaceful, as vanilla's
   Zombie. Without one, a mob a biome lists would spawn in mid-air. Which biome spawns which mob, how often and in what
-  groups is the biome's `spawners` in `content/worldgen/biome/`; Undervault's list the Hewn Sentinel and the Hewn
-  Chanter, no other biome a mob of ours ([15.1](#151-dimensions)). GameTests run vanilla's natural spawner in the realm.
+  groups is the biome's `spawners` in `content/worldgen/biome/`; Undervault's list the Hewn Sentinel, the Hewn
+  Chanter and the Rubble Slime, no other biome a mob of ours ([15.1](#151-dimensions)). GameTests run vanilla's natural spawner in the realm.
 - **No trash loot** (principle 10): validation refuses the items of `TRASH_LOOT` (`schema/mob.py`: sticks, nuggets,
   rotten flesh, dirt, cobblestone and the like) in a mob's loot and its variants'.
 - **Models and animations: GeckoLib** 5.5.2 ([ADR 0004](decisions/0004-build-rpg-systems-in-house.md), package
@@ -3428,7 +3438,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   YAML's `model.art.hand_height`, or half an arm's thickness back from the end of a placeholder's arm.
 - **A mob's look** is its own model and textures from `art/models/entity/` (`model.art`, `art/mob_models.py`,
   [ADR 0083](decisions/0083-a-mobs-texture-keeps-its-own-colours.md), [art/README](../art/README.md)), which `rf gen`
-  writes as they are and checks for the six bones the animations turn. The animations are generated for every mob. The
+  writes as they are and checks for the six bones the animations turn (a slime's: its body and its pieces). The animations are generated for every mob. The
   Hewn Sentinel, the Hewn Chanter and Astone have theirs since RLM-743 (Matěj's picks of 2026-12-28): the Sentinel
   mossy bricks in two halves that its gem holds together, with cut gems for eyes; the Chanter pale stones joined by
   amethyst; Astone below. A mob without `art` has a placeholder from the YAML's `model`: a build that fills the hitbox

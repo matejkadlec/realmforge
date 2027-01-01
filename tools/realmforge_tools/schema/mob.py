@@ -3,8 +3,9 @@
 Entity types are a static registry, so each mob becomes a generated registration of the archetype it picks, a Java
 class with its AI (``mob/custom/``): ``melee`` fights in melee, ``caster`` casts its spells through the spell engine
 and steps between its casts, and ``boss`` is the body of a boss (``boss/BossMob``), which fights in melee or keeps
-its distance and casts the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3). Everything else is the
-mob's data: its name, size, attributes, how it idles and hits, its sounds, how it breaks apart, its loot (a vanilla
+its distance and casts the abilities of its phases from its entry in ``content/bosses/`` (W5, architecture 14.3).
+``slime`` is vanilla's slime in our own look (``SlimeMob``, RLM-350): it jumps, hurts what it touches and splits into
+smaller ones. Everything else is the mob's data: its name, size, attributes, how it idles and hits, its sounds, how it breaks apart, its loot (a vanilla
 loot table, ``data/realmforge/loot_table/entities/<id>.json``, one per variant), its variants and its look: its own
 model and textures from ``art/models/entity/`` (``model.art``, RLM-743), another mob's (``model.like``, RLM-822), or a
 placeholder's build, surface and colours until it has them. A custom mob is hostile, so it gets a level and its scaling
@@ -31,8 +32,12 @@ from realmforge_tools.schema.spell_school import HexColor
 PositiveSize = Annotated[float, Field(ge=0.3, le=4.0, allow_inf_nan=False)]
 
 # The archetype classes in mob/custom/, and boss's in boss/ (generate/mobs.py names them).
-ARCHETYPES = ("melee", "caster", "boss")
+ARCHETYPES = ("melee", "caster", "boss", "slime")
 BOSS = "boss"
+SLIME = "slime"
+# The sizes a slime spawns with (vanilla's Slime#finalizeSpawn); a split halves them. The smallest is its hitbox in YAML
+# and drops its loot, the largest has the attributes in YAML.
+SLIME_SIZES = (1, 2, 4)
 # NeoForge's tag of bosses, which Neat and our mob levels read (architecture 14.3); every boss's body joins it.
 BOSSES_TAG = "c:bosses"
 MAX_DROP_COUNT = 64
@@ -64,14 +69,17 @@ TRASH_LOOT = frozenset(
 
 
 class MobSizeDef(StrictModel):
-    """The mob's hitbox in blocks; the placeholder model fills it."""
+    """The mob's hitbox in blocks; the placeholder model fills it. A slime's is its smallest size's: twice and four times
+    that for the larger ones."""
 
     width: PositiveSize = Field(description="Width (and depth) in blocks, 0.3 to 4.")
     height: float = Field(ge=0.3, le=6.0, allow_inf_nan=False, description="Height in blocks, 0.3 to 6.")
 
 
 class MobAttributesDef(StrictModel):
-    """The mob's vanilla attributes at level 1; its level scales health, armor and damage (architecture 14.1)."""
+    """The mob's vanilla attributes at level 1; its level scales health, armor and damage (architecture 14.1). A slime's
+    are its largest size's: one of size 2 has a quarter of the health, half the damage and two thirds of the speed, one
+    of size 1 a sixteenth, a quarter (it never hits) and half, as vanilla's slimes."""
 
     max_health: float = Field(gt=0, le=1024, allow_inf_nan=False, description="Health points (2 per heart).")
     attack_damage: float = Field(
@@ -285,7 +293,14 @@ class MobSoundsDef(StrictModel):
     )
     attack: ResourceId | None = Field(
         default=None,
-        description="Each melee attack, as it swings (a melee mob's or a boss's with melee); none when left out (RLM-621).",
+        description="Each melee attack, as it swings (a melee mob's or a boss's with melee); none when left out (RLM-621). "
+        "A slime's: each time its touch hurts.",
+    )
+    jump: ResourceId | None = Field(default=None, description="A slime's only: each jump.")
+    land: ResourceId | None = Field(default=None, description="A slime's only: each landing.")
+    split: ResourceId | None = Field(
+        default=None,
+        description="A slime's only: when one that is not the smallest dies and splits; death is the smallest's.",
     )
 
 
@@ -308,10 +323,11 @@ class MobVariantDef(StrictModel):
 class MobArtDef(StrictModel):
     """What the pipeline cannot read off a mob's own model (``art/models/entity/<id>.geo.json``)."""
 
-    hand_height: float = Field(
+    hand_height: float | None = Field(
+        default=None,
         gt=0,
         allow_inf_nan=False,
-        description="How high above its feet the middle of its hands is while its arms hang down, in model pixels "
+        description="Every mob with arms names it, a slime has none. How high above its feet the middle of its hands is while its arms hang down, in model pixels "
         "(16 a block). A projectile that its spell forms grows there once the arms are raised.",
     )
 
@@ -386,9 +402,10 @@ class MobDef(StrictModel):
 
     id: ContentId
     name: LocalizedText = Field(description="The mob's name, Title Case (lore style guide).")
-    archetype: Literal["melee", "caster", "boss"] = Field(
+    archetype: Literal["melee", "caster", "boss", "slime"] = Field(
         description="melee: walks up to its target and hits it; caster: casts its spells from a distance; boss: the "
-        "body of a boss, which hits in melee or keeps its distance (ranged) and casts its phases' abilities (content/bosses/)."
+        "body of a boss, which hits in melee or keeps its distance (ranged) and casts its phases' abilities (content/bosses/); "
+        "slime: jumps, hurts what it touches and splits in three sizes, as vanilla's slime."
     )
     size: MobSizeDef
     attributes: MobAttributesDef
@@ -427,7 +444,10 @@ class MobDef(StrictModel):
         description="Our entity type tags it belongs to, e.g. realmforge:stone_creatures, which a spell's projectile "
         "may spare. A boss joins c:bosses by itself.",
     )
-    loot: list[MobDropDef] = Field(default_factory=list, description="What it may drop when it dies.")
+    loot: list[MobDropDef] = Field(
+        default_factory=list,
+        description="What it may drop when it dies. Of a slime, only the smallest drops it.",
+    )
     variants: list[MobVariantDef] = Field(
         default_factory=list, description="Its kinds, one rolled at spawn; none: a single kind."
     )
@@ -435,6 +455,14 @@ class MobDef(StrictModel):
 
     @model_validator(mode="after")
     def _archetype_fields(self) -> MobDef:
+        if self.archetype == SLIME:
+            self._check_slime()
+        else:
+            only = [name for name in ("jump", "land", "split") if getattr(self.sounds, name) is not None]
+            if only:
+                raise ValueError(f"sounds.{only[0]} is only for archetype slime, not {self.archetype}")
+            if self.model.art is not None and self.model.art.hand_height is None:
+                raise ValueError("model.art names the hand_height of a mob with arms")
         if self.archetype == "caster" and self.caster is None:
             raise ValueError("a caster names its spells: caster: {spells: [...]}")
         if self.archetype != "caster" and self.caster is not None:
@@ -476,6 +504,20 @@ class MobDef(StrictModel):
             if repeated:
                 raise ValueError(f"one drop per item: {', '.join(repeated)}")
         return self
+
+    def _check_slime(self) -> None:
+        """A slime moves and hits as vanilla's, so it names nothing of how the other archetypes do."""
+        fields = ("idle", "melee", "ranged", "caster", "enrage", "variants")
+        extra = [name for name in fields if name in self.model_fields_set]
+        extra += [f"sounds.{name}" for name in ("ambient", "step") if getattr(self.sounds, name) is not None]
+        if extra:
+            raise ValueError(f"a slime moves and hits as vanilla's: it has no {', '.join(extra)}")
+        if self.model.art is None or self.model.model_fields_set != {"art"}:
+            raise ValueError("a slime has a model of its own and no build: model: {art: {}}")
+        if self.model.art.hand_height is not None:
+            raise ValueError("a slime has no hands: leave model.art.hand_height out")
+        if self.death_particles is None:
+            raise ValueError("a slime names its death_particles: it also throws them up as it lands")
 
 
 def idle_of(mob: MobDef) -> str:

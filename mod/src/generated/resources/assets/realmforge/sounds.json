@@ -135,6 +135,74 @@
     ],
     "subtitle": "subtitles.realmforge.entity.hewn_sentinel.step"
   },
+  "entity.rubble_slime.attack": {
+    "sounds": [
+      {
+        "name": "realmforge:slam/hit_1",
+        "volume": 0.7
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.rubble_slime.attack"
+  },
+  "entity.rubble_slime.death": {
+    "sounds": [
+      {
+        "name": "realmforge:rubble_slime/death_1"
+      },
+      {
+        "name": "realmforge:rubble_slime/death_2"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.rubble_slime.death"
+  },
+  "entity.rubble_slime.hurt": {
+    "sounds": [
+      {
+        "name": "realmforge:rubble_slime/hurt_1"
+      },
+      {
+        "name": "realmforge:rubble_slime/hurt_2"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.rubble_slime.hurt"
+  },
+  "entity.rubble_slime.jump": {
+    "sounds": [
+      {
+        "name": "realmforge:rubble_slime/jump_1",
+        "volume": 0.5
+      },
+      {
+        "name": "realmforge:rubble_slime/jump_2",
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.rubble_slime.jump"
+  },
+  "entity.rubble_slime.land": {
+    "sounds": [
+      {
+        "name": "realmforge:hewn_sentinel/step_1",
+        "volume": 0.5
+      },
+      {
+        "name": "realmforge:hewn_sentinel/step_2",
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.rubble_slime.land"
+  },
+  "entity.rubble_slime.split": {
+    "sounds": [
+      {
+        "name": "realmforge:rubble_slime/split_1"
+      },
+      {
+        "name": "realmforge:rubble_slime/split_2"
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.rubble_slime.split"
+  },
   "spell.arcane_missiles.impact": {
     "sounds": [
       {

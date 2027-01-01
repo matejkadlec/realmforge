@@ -10,6 +10,8 @@ import io.github.matejkadlec.realmforge.mob.custom.CasterMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.MeleeMob;
+import io.github.matejkadlec.realmforge.mob.custom.SlimeMob;
+import io.github.matejkadlec.realmforge.mob.custom.SlimeMobSpec;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,6 +94,21 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(1.2F, 3.0F)
                             .clientTrackingRange(8));
 
+    /** {@code realmforge:rubble_slime} from {@code content/mobs/rubble_slime.yaml}: slime, "Rubble Slime". */
+    private static final SlimeMobSpec RUBBLE_SLIME_SPEC = new SlimeMobSpec(new SlimeMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.rubble_slime.hurt"),
+                    CustomMobSpec.id("realmforge:entity.rubble_slime.death"),
+                    CustomMobSpec.id("realmforge:entity.rubble_slime.split"),
+                    CustomMobSpec.id("realmforge:entity.rubble_slime.jump"),
+                    CustomMobSpec.id("realmforge:entity.rubble_slime.land"),
+                    CustomMobSpec.id("realmforge:entity.rubble_slime.attack")),
+            Identifier.parse("realmforge:vaultstone"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SlimeMob>> RUBBLE_SLIME =
+            ENTITY_TYPES.registerEntityType("rubble_slime",
+                    (type, level) -> new SlimeMob(type, level, RUBBLE_SLIME_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(0.52F, 0.52F)
+                            .spawnDimensionsScale(4.0F).clientTrackingRange(10).notInPeaceful());
+
     /** {@code realmforge:test_oracle} from {@code content/mobs/test_oracle.yaml}: boss, "Test Oracle". */
     private static final CustomMobSpec TEST_ORACLE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
             new CustomMobSpec.Sounds(Optional.empty(),
@@ -152,9 +169,13 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(1.4F, 3.2F)
                             .clientTrackingRange(8));
 
-    /** Every mob above, in id order. */
+    /** Every mob above but the slimes, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
             List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+
+    /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */
+    public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =
+            List.of(RUBBLE_SLIME);
 
     /** Each mob that looks like another ({@code model.like}): whose model, animations and textures it uses. */
     public static final Map<Identifier, Identifier> LOOKS = Map.ofEntries(
@@ -197,6 +218,14 @@ public final class GeneratedMobs {
                 .add(Attributes.MOVEMENT_SPEED, 0.27)
                 .add(Attributes.FOLLOW_RANGE, 20.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
+                .build());
+        event.put(RUBBLE_SLIME.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 20.0)
+                .add(Attributes.ATTACK_DAMAGE, 4.0)
+                .add(Attributes.ARMOR, 4.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.5)
+                .add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.3)
                 .build());
         event.put(TEST_ORACLE.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 200.0)

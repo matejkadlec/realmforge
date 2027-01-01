@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# The Rubble Slime (RLM-350), the third of Undervault's monsters in the open: a slime's cube made of living rock. It
+# jumps, hurts what it touches and splits into smaller ones as vanilla's slime does, but everything about it is stone:
+# broken pieces of Vaultstone round a dark core (art/models/draw/rubble_slime.py) that part as it jumps and clap
+# together as it lands, stone chips instead of slime, and its own stone sounds. The attributes are the largest's (size
+# 4): one of size 2 has 5 health and hits for 2, the smallest 1.25 health, and it never hits. Only the smallest drops
+# anything, and no slimeballs: the realm's stone, until its pebbles exist (RLM-900).
+id: rubble_slime
+name: {en_us: Rubble Slime}
+archetype: slime
+size: {width: 0.52, height: 0.52}
+attributes:
+  max_health: 20
+  attack_damage: 4
+  armor: 4
+  movement_speed: 0.5
+  follow_range: 16
+  knockback_resistance_percent: 30
+sounds:
+  hurt: realmforge:entity.rubble_slime.hurt
+  death: realmforge:entity.rubble_slime.death
+  split: realmforge:entity.rubble_slime.split
+  jump: realmforge:entity.rubble_slime.jump
+  land: realmforge:entity.rubble_slime.land
+  attack: realmforge:entity.rubble_slime.attack
+death_particles: realmforge:vaultstone
+tags: [realmforge:stone_creatures]
+loot:
+  - {item: realmforge:vaultstone, chance_percent: 50, looting_count: 1}
+model: {art: {}}

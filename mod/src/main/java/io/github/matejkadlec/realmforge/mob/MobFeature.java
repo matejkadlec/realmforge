@@ -2,13 +2,14 @@ package io.github.matejkadlec.realmforge.mob;
 
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.mob.custom.CasterMob;
-import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.merchant.Merchants;
 import io.github.matejkadlec.realmforge.spell.CastEndedEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -60,19 +61,21 @@ public final class MobFeature {
      */
     private static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
         GeneratedMobs.ALL.forEach(mob -> registerSpawnPlacement(event, mob.get()));
+        GeneratedMobs.SLIMES.forEach(slime -> registerSpawnPlacement(event, slime.get()));
     }
 
-    private static <T extends CustomMob> void registerSpawnPlacement(RegisterSpawnPlacementsEvent event,
+    private static <T extends Mob> void registerSpawnPlacement(RegisterSpawnPlacementsEvent event,
             EntityType<T> type) {
         event.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 MobFeature::canSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     /** As vanilla's monsters, but light does not hold back a spawner of ours: it works in a torchlit dungeon room. */
-    private static boolean canSpawn(EntityType<? extends CustomMob> type, ServerLevelAccessor level,
+    private static boolean canSpawn(EntityType<? extends Mob> type, ServerLevelAccessor level,
             EntitySpawnReason reason, BlockPos pos, RandomSource random) {
         return EntitySpawnReason.isSpawner(reason)
-                ? Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random)
+                ? level.getDifficulty() != Difficulty.PEACEFUL
+                        && Mob.checkMobSpawnRules(type, level, reason, pos, random)
                 : Monster.checkMonsterSpawnRules(type, level, reason, pos, random);
     }
 }

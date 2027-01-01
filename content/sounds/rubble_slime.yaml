@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../tools/schemas/sounds.schema.json
+# The Rubble Slime's sounds (RLM-350): gravel that gives when it is hurt, a heap that falls apart when it splits or
+# dies, loose stones as it jumps, and a stone's thud as it lands on the ground or on a player (the Hewn Sentinel's steps
+# and Slam's hit). Our own sounds from ElevenLabs (ADR 0079), an agent's provisional picks until Matěj listens (RLM-669).
+id: rubble_slime
+category: entity
+events:
+  hurt:
+    subtitle: {en_us: Rubble Slime cracks}
+    sounds:
+      - {file: rubble_slime/hurt_1}
+      - {file: rubble_slime/hurt_2}
+  death:
+    subtitle: {en_us: Rubble Slime crumbles}
+    sounds:
+      - {file: rubble_slime/death_1}
+      - {file: rubble_slime/death_2}
+  split:
+    subtitle: {en_us: Rubble Slime breaks apart}
+    sounds:
+      - {file: rubble_slime/split_1}
+      - {file: rubble_slime/split_2}
+  jump:
+    subtitle: {en_us: Rubble Slime jumps}
+    sounds:
+      - {file: rubble_slime/jump_1, volume: 0.5}
+      - {file: rubble_slime/jump_2, volume: 0.5}
+  land:
+    subtitle: {en_us: Rubble Slime lands}
+    sounds:
+      - {file: hewn_sentinel/step_1, volume: 0.5}
+      - {file: hewn_sentinel/step_2, volume: 0.5}
+  attack:
+    subtitle: {en_us: Rubble Slime slams}
+    sounds:
+      - {file: slam/hit_1, volume: 0.7}

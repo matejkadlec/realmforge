@@ -19,6 +19,7 @@ from realmforge_tools.project import REPO_ROOT
 from realmforge_tools.rooms.block_states import ALL_OCTANTS, is_fence, is_wall, octants
 from realmforge_tools.rooms.kit.cells import RoomCells
 from realmforge_tools.rooms.structure import SPAWNER, BlockState, Pos, Structure
+from realmforge_tools.schema.mob import SLIME, SLIME_SIZES
 from realmforge_tools.yamlio import load_yaml
 
 # A person's box, which most of vanilla's monsters share (a skeleton is four hundredths taller, which no block notices).
@@ -116,7 +117,10 @@ def mob_size(mob: str) -> tuple[float, float]:
     file = REPO_ROOT / "content" / "mobs" / f"{name}.yaml"
     if namespace != "realmforge" or not file.is_file():
         return PERSON
-    size = load_yaml(file)["size"]
+    mob = load_yaml(file)
+    size = mob["size"]
+    if mob["archetype"] == SLIME:  # its YAML has the smallest's, and it may come as the largest
+        return size["width"] * max(SLIME_SIZES), size["height"] * max(SLIME_SIZES)
     return float(size["width"]), float(size["height"])
 
 

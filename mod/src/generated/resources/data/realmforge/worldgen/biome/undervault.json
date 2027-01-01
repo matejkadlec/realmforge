@@ -70,6 +70,12 @@
         "maxCount": 2,
         "minCount": 1,
         "weight": 100
+      },
+      {
+        "type": "realmforge:rubble_slime",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 100
       }
     ],
     "underground_water_creature": [],

@@ -235,6 +235,8 @@ gems, ruby, sapphire and topaz, which the Cairnfolk call the signet's marks.
   everyone out. **Hewn Sentinels**, each carved around a gem heart, hold the doors with stone fists, and **Hewn
   Chanters** form stones out of thin air and throw them. In the **Hewn's Mine**, **Hewn Miners** still dig the
   forge-stock and **Hewn Overseers** guard it: anyone who takes the Gatewrights' ore is a thief to them.
+- **Rubble Slimes** serve nobody and were carved by nobody: loose chunks of the realm's living rock that hop through
+  the cave and break into smaller ones (RLM-350).
 - **Halcyar, the Dust-Crowned** and his six **Plinth Knights** stand in a hall of welcome of Skyhearth's white and
   gold stone, built for whoever would one day come for the keeper's trial; nobody came, not in thousands of years.
 - **The keeper, the Stonebound,** is bound into the stone seal at the end of the stone arena: terse, formal, speaking

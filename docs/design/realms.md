@@ -411,7 +411,8 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   and a timid critter that flees into the rock; animals too, such as a "Stoneshroom" stone cow; shulkers with grey as
   their default colour (the source of shulker shells). The Hewn Sentinel and the rarer Hewn Chanter spawn all over the
   cave, and none of vanilla's monsters do, which did not feel right there (Matěj, 2026-12-31, RLM-618); more mobs of
-  the realm's own join them (RLM-350, the Rubble Slime, first).
+  the realm's own join them, the Rubble Slime first (RLM-350): a slime's cube of living rock that jumps, splits and
+  crumbles.
 - **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a

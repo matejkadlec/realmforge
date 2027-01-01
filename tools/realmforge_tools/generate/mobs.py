@@ -9,6 +9,9 @@ its YAML picks (``humanoid``, ``slim`` or ``golem``), with the bones the archety
 paints each box by the YAML's surface, eyes and colours, one texture per variant. The animations are generated for both:
 the ones the archetypes play (``misc.idle``, ``move.walk``, ``attack.swing``, ``attack.cast``, ``attack.slam``). A mob's
 spec says where its raised hands are while it casts, so a projectile that its spell forms grows there.
+
+A slime (RLM-350) has pieces instead of limbs, the bones of its own model, which ``slime_animations`` moves, and a list
+of its own beside the other mobs' (``GeneratedMobs.SLIMES``), as its class is vanilla's slime.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ from __future__ import annotations
 import hashlib
 import math
 from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from realmforge_tools.art import mob_models
@@ -30,6 +33,8 @@ from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, Repo
 from realmforge_tools.schema.common import LocalizedText
 from realmforge_tools.schema.mob import (
     BOSS,
+    SLIME,
+    SLIME_SIZES,
     DropDef,
     MobDef,
     MobDropDef,
@@ -50,7 +55,7 @@ SOURCES = "content/mobs/"
 
 # YAML archetype -> its class in mob/custom/. A boss's body (boss/BossMob) belongs to the boss feature, above mob, so
 # its registration creates it through mob/custom/Archetypes, which that feature fills (architecture 4.4).
-ARCHETYPE_CLASSES = {"melee": "MeleeMob", "caster": "CasterMob"}
+ARCHETYPE_CLASSES = {"melee": "MeleeMob", "caster": "CasterMob", SLIME: "SlimeMob"}
 _IDLE = {"stroll": "STROLL", "guard": "GUARD"}
 # How far away clients see the mob, in chunks: vanilla's for monsters, and a vanilla boss's for a boss, whose boss bar
 # shows while its client tracks it (architecture 14.3).
@@ -64,17 +69,21 @@ TEXTURE_SIZES = (64, 128, 256)
 CAST_RAISE = 120
 # One slam of attack.slam, in seconds: the fists come down as a channel of this interval ticks (a quake).
 SLAM_SECONDS = 0.75
+# How far a slime's pieces part while it jumps, and how far past their place they clap as it lands, in model pixels.
+SLIME_PART = 1.6
+SLIME_CLAP = 0.7
 LOOTING = "minecraft:looting"
 
 
 @dataclass(frozen=True)
 class Look:
     """A mob's model and textures as the game gets them, its own or a placeholder's, and where its raised hands are
-    (``raised_hands``)."""
+    (``raised_hands``; a slime has none). ``middles`` is where a mob's own model has each bone's cubes."""
 
     geometry: dict[str, object]
     textures: dict[str, bytes]
     hands: tuple[float, float]
+    middles: dict[str, tuple[float, float, float]] = field(default_factory=dict)
 
 
 def look_id(mob: MobDef) -> str:
@@ -89,7 +98,8 @@ def look(mob: MobDef, paths: RepoPaths) -> Look:
         return Look(
             art.geometry,
             {name: mob_models.texture(paths, name, art.texture_size) for name in mob_textures(mob)},
-            raised_hands(art.shoulder, mob.model.art.hand_height),
+            (0, 0) if mob.archetype == SLIME else raised_hands(art.shoulder, mob.model.art.hand_height or 0),
+            art.middles,
         )
     model = placeholder_model(mob)
     return Look(
@@ -139,7 +149,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             looks[mob.id].geometry
         )
         files[assets / "geckolib" / "animations" / "entity" / f"{mob.id}.animation.json"] = dump_json(
-            animations(mob)
+            slime_animations(looks[mob.id].middles) if mob.archetype == SLIME else animations(mob)
         )
         for name, texture in looks[mob.id].textures.items():
             files[assets / "textures" / "entity" / f"{name}.png"] = texture
@@ -163,13 +173,28 @@ def translations(content: Content) -> dict[str, LocalizedText]:
 
 def loot_table(mob: MobDef, variant: MobVariantDef | None = None) -> dict[str, object]:
     """The mob's vanilla loot table, or a variant's with the mob's own drops and its own: one pool per drop, so each
-    drop rolls on its own."""
+    drop rolls on its own. Of a slime, only the smallest drops anything, as of vanilla's."""
     drops = mob.loot + (variant.loot if variant is not None else [])
     return {
         "type": "minecraft:entity",
-        "pools": [drop_pool(drop.item, drop) for drop in drops],
+        "pools": [
+            _of_the_smallest(drop_pool(drop.item, drop))
+            if mob.archetype == SLIME
+            else drop_pool(drop.item, drop)
+            for drop in drops
+        ],
         "random_sequence": mob_loot_table(mob.id, variant.id if variant is not None else None),
     }
+
+
+def _of_the_smallest(pool: dict[str, object]) -> dict[str, object]:
+    """``pool``, rolled for a slime of the smallest size alone (vanilla's condition of its slime's loot table)."""
+    smallest = {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {"type_specific": {"type": "minecraft:slime", "size": min(SLIME_SIZES)}},
+    }
+    return pool | {"conditions": [smallest, *pool.get("conditions", [])]}
 
 
 def _uniform(low: float, high: float) -> dict[str, object]:
@@ -787,6 +812,53 @@ def animations(mob: MobDef) -> dict[str, object]:
     }
 
 
+def slime_animations(middles: dict[str, tuple[float, float, float]]) -> dict[str, object]:
+    """A slime's animations (``SlimeMob``): its pieces, the bones beside the body, stir a little as it stands
+    (``misc.idle``), part from its middle as it leaves the ground and stay apart in the air (``move.jump``), and clap
+    together past their places and settle as it lands (``move.land``), so stone never stretches as slime does."""
+    core = middles["body"]
+
+    def out(piece: str, pixels: float) -> tuple[float, float, float]:
+        """``pixels`` from the middle towards where ``piece`` is."""
+        way = [mine - its for mine, its in zip(middles[piece], core, strict=True)]
+        length = math.hypot(*way) or 1
+        x, y, z = (round(pixels * side / length, 3) + 0.0 for side in way)
+        return (x, y, z)
+
+    still = (0.0, 0.0, 0.0)
+    pieces = [name for name in middles if name != "body"]
+
+    def moving(frames: list[tuple[float, float]]) -> dict[str, object]:
+        return {
+            piece: {"position": _keyframes(*((time, out(piece, pixels)) for time, pixels in frames))}
+            for piece in pieces
+        }
+
+    idle = {
+        piece: {
+            "position": _keyframes(
+                (0.0, still), (round(0.7 + 0.35 * (index % 5), 2), out(piece, 0.35)), (3.0, still)
+            )
+        }
+        for index, piece in enumerate(pieces)
+    }
+    return {
+        "format_version": "1.8.0",
+        "animations": {
+            "misc.idle": {"loop": True, "animation_length": 3.0, "bones": idle},
+            "move.jump": {
+                "loop": "hold_on_last_frame",
+                "animation_length": 0.25,
+                "bones": moving([(0.0, 0), (0.1, SLIME_PART), (0.25, SLIME_PART * 0.8)]),
+            },
+            "move.land": {
+                "animation_length": 0.3,
+                "bones": moving([(0.0, SLIME_PART * 0.8), (0.08, -SLIME_CLAP), (0.18, 0.25), (0.3, 0)]),
+            },
+        },
+    }
+
+
 def _float(value: float) -> str:
     """A Java float literal; repr() gives the shortest text that reads back as the same double."""
     return f"{float(value)!r}F"
@@ -805,7 +877,22 @@ def _id(value: str | None) -> str:
     return "Optional.empty()" if value is None else f"CustomMobSpec.id({string_literal(value)})"
 
 
+def _slime_spec(mob: MobDef) -> str:
+    sounds = mob.sounds
+    return (
+        f"new SlimeMobSpec(new SlimeMobSpec.Sounds({_id(sounds.hurt)},\n"
+        f"                    {_id(sounds.death)},\n"
+        f"                    {_id(sounds.split)},\n"
+        f"                    {_id(sounds.jump)},\n"
+        f"                    {_id(sounds.land)},\n"
+        f"                    {_id(sounds.attack)}),\n"
+        f"            Identifier.parse({string_literal(mob.death_particles or '')}))"
+    )
+
+
 def _spec(mob: MobDef, hands: tuple[float, float]) -> str:
+    if mob.archetype == SLIME:
+        return _slime_spec(mob)
     caster = mob.caster
     spells = (
         ", ".join(f"GeneratedSpells.{constant_name(spell.split(':', 1)[1])}" for spell in caster.spells)
@@ -892,6 +979,10 @@ def _entity_class(mob: MobDef) -> str:
     return ARCHETYPE_CLASSES.get(mob.archetype, "CustomMob")
 
 
+def _spec_class(mob: MobDef) -> str:
+    return "SlimeMobSpec" if mob.archetype == SLIME else "CustomMobSpec"
+
+
 def _factory(mob: MobDef) -> str:
     """The entity factory of the mob's registration, as Java."""
     spec = f"{constant_name(mob.id)}_SPEC"
@@ -900,15 +991,19 @@ def _factory(mob: MobDef) -> str:
     return f"(type, level) -> Archetypes.create({string_literal(mob.archetype)}, type, level, {spec})"
 
 
-def _tracking_range(mob: MobDef) -> int:
-    return BOSS_TRACKING_RANGE if mob.archetype == BOSS else CLIENT_TRACKING_RANGE
+def _builder(mob: MobDef) -> str:
+    """What the mob's entity type is built with after its size, as Java. A slime's is vanilla's slime's: seen from as far
+    as a boss, and room for the largest where one spawns."""
+    if mob.archetype == SLIME:
+        return f".spawnDimensionsScale({_float(max(SLIME_SIZES))}).clientTrackingRange({BOSS_TRACKING_RANGE}).notInPeaceful()"
+    return f".clientTrackingRange({BOSS_TRACKING_RANGE if mob.archetype == BOSS else CLIENT_TRACKING_RANGE})"
 
 
 def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
     mobs = [entry.model for entry in content.mobs]
     fields = "".join(
         f"    /** {{@code {mob_id(entry.model.id)}}} from {{@code {entry.source}}}: {_comment(entry.model)}. */\n"
-        f"    private static final CustomMobSpec {constant_name(entry.model.id)}_SPEC = "
+        f"    private static final {_spec_class(entry.model)} {constant_name(entry.model.id)}_SPEC = "
         f"{_spec(entry.model, hands[entry.model.id])};\n"
         "\n"
         f"    public static final DeferredHolder<EntityType<?>, EntityType<{_entity_class(entry.model)}>> "
@@ -917,11 +1012,12 @@ def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> b
         f"                    {_factory(entry.model)},\n"
         f"                    MobCategory.MONSTER, builder -> builder.sized({_float(entry.model.size.width)}, "
         f"{_float(entry.model.size.height)})\n"
-        f"                            .clientTrackingRange({_tracking_range(entry.model)}));\n"
+        f"                            {_builder(entry.model)});\n"
         "\n"
         for entry in content.mobs
     )
-    every = ", ".join(constant_name(mob.id) for mob in mobs)
+    every = ", ".join(constant_name(mob.id) for mob in mobs if mob.archetype != SLIME)
+    slimes = ", ".join(constant_name(mob.id) for mob in mobs if mob.archetype == SLIME)
     likes = ",\n".join(
         f"            Map.entry(Identifier.parse({string_literal(mob_id(mob.id))}), "
         f"Identifier.parse({string_literal(mob.model.like)}))"
@@ -933,7 +1029,8 @@ def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> b
         f"import {JAVA_PACKAGE}.mob.custom.{name};\n"
         for name in sorted(
             {_entity_class(mob) for mob in mobs}
-            | {"CustomMob", "CustomMobSpec"}
+            | {"CustomMob", "CustomMobSpec", "SlimeMob"}
+            | {_spec_class(mob) for mob in mobs}
             | ({"Archetypes"} if any(mob.archetype not in ARCHETYPE_CLASSES for mob in mobs) else set())
         )
     )
@@ -962,9 +1059,13 @@ def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> b
         "public final class GeneratedMobs {\n"
         "    public static final DeferredRegister.Entities ENTITY_TYPES =\n"
         "            DeferredRegister.createEntities(Realmforge.MOD_ID);\n"
-        "\n" + fields + "    /** Every mob above, in id order. */\n"
+        "\n" + fields + "    /** Every mob above but the slimes, in id order. */\n"
         "    public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =\n"
         f"            List.of({every});\n"
+        "\n"
+        "    /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */\n"
+        "    public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =\n"
+        f"            List.of({slimes});\n"
         "\n"
         "    /** Each mob that looks like another ({@code model.like}): whose model, animations and textures it uses. */\n"
         "    public static final Map<Identifier, Identifier> LOOKS = Map.ofEntries("
@@ -1048,9 +1149,36 @@ def _expectation(mob: MobDef, hands: tuple[float, float]) -> str:
     )
 
 
+def _slime_expectation(mob: MobDef) -> str:
+    values = mob.attributes
+    sounds = mob.sounds
+    tags = ", ".join(string_literal(tag) for tag in tags_of(mob))
+    return (
+        "            new SlimeExpectation(\n"
+        f"                    {string_literal(mob_id(mob.id))},\n"
+        f"                    {string_literal(mob_description_id(mob.id))},\n"
+        f"                    {_float(mob.size.width)}, {_float(mob.size.height)},\n"
+        f"                    {_double(values.max_health)}, {_double(values.attack_damage)}, {_double(values.armor)},\n"
+        f"                    {_double(values.movement_speed)}, {_double(values.follow_range)}, "
+        f"{_double(percent_to_fraction(values.knockback_resistance_percent))},\n"
+        f"                    {_string(sounds.hurt)}, {_string(sounds.death)}, {_string(sounds.split)},\n"
+        f"                    {_string(sounds.jump)}, {_string(sounds.land)}, {_string(sounds.attack)},\n"
+        f"                    {_string(mob.death_particles)},\n"
+        f"                    List.of({tags}),\n"
+        f"                    {string_literal(mob_loot_table(mob.id))},\n"
+        f"                    {_drops(mob.loot, '                            ')})"
+    )
+
+
 def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
-    rows = [_expectation(entry.model, hands[entry.model.id]) for entry in content.mobs]
+    rows = [
+        _expectation(entry.model, hands[entry.model.id])
+        for entry in content.mobs
+        if entry.model.archetype != SLIME
+    ]
     mobs = "List.of(\n" + ",\n".join(rows) + ")" if rows else "List.of()"
+    slime_rows = [_slime_expectation(entry.model) for entry in content.mobs if entry.model.archetype == SLIME]
+    slimes = "List.of(\n" + ",\n".join(slime_rows) + ")" if slime_rows else "List.of()"
     source = (
         header(Path(__file__), SOURCES) + f"package {QA_GENERATED_PACKAGE};\n"
         "\n"
@@ -1090,7 +1218,20 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "            int enrageLevel) {\n"
         "    }\n"
         "\n"
+        "    /**\n"
+        "     * Expected state of one slime: its entity type with the smallest's size, the largest's attributes at level 1,\n"
+        "     * its sounds, its particles and the loot of the smallest (RLM-350).\n"
+        "     */\n"
+        "    public record SlimeExpectation(String id, String descriptionId, float width, float height, double maxHealth,\n"
+        "            double attackDamage, double armor, double movementSpeed, double followRange,\n"
+        "            double knockbackResistance, String hurtSound, String deathSound, String splitSound, String jumpSound,\n"
+        "            String landSound, String attackSound, String deathParticles, List<String> tags, String lootTable,\n"
+        "            List<DropExpectation> loot) {\n"
+        "    }\n"
+        "\n"
         f"    public static final List<MobExpectation> MOBS = {mobs};\n"
+        "\n"
+        f"    public static final List<SlimeExpectation> SLIMES = {slimes};\n"
         "\n"
         "    private GeneratedMobExpectations() {\n"
         "    }\n"

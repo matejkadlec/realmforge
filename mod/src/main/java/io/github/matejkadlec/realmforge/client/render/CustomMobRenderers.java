@@ -23,6 +23,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * {@code textures/entity/<id>.png}, a variant's {@code <id>_<variant>.png}), and Neat's card above it as above every
  * vanilla mob ({@link NeatCard}). A mob that looks like another ({@code model.like}, RLM-822) has that mob's model,
  * animations and textures ({@link GeneratedMobs#LOOKS}). The animations turn the model's head to where the mob looks.
+ * A slime has a renderer of its own ({@link SlimeMobRenderer}).
  * What forms in a casting mob's raised hands is drawn by {@link SpellForming}, as every caster's is.
  */
 public final class CustomMobRenderers {
@@ -33,6 +34,9 @@ public final class CustomMobRenderers {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
             for (var mob : GeneratedMobs.ALL) {
                 register(event, mob.get());
+            }
+            for (var slime : GeneratedMobs.SLIMES) {
+                event.registerEntityRenderer(slime.get(), context -> new SlimeMobRenderer(context, slime.get()));
             }
         });
     }

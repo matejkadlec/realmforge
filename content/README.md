@@ -296,8 +296,12 @@ Rules:
   `tools/tests/test_world_structures.py`.
 - `mobs/` defines our custom mobs ([architecture 14.2](../docs/architecture.md#142-custom-mobs)); Matěj's rules for them
   are the Realmforge Mobs Guideline, read it first (its Jira copy is RLM-491 comment 23008). A mob picks an `archetype`,
-  `melee`, `caster` or `boss` (the body of a boss in `bosses/`, which hits in melee or keeps its distance, guards its
-  arena instead of an `idle` and joins `c:bosses` by itself). A melee mob's or a boss's `melee` sets its
+  `melee`, `caster`, `boss` (the body of a boss in `bosses/`, which hits in melee or keeps its distance, guards its
+  arena instead of an `idle` and joins `c:bosses` by itself) or `slime` (RLM-350: vanilla's slime in our look, which
+  jumps, hurts by touch and splits in three sizes). A slime's `size` is its smallest's, its `attributes` are its
+  largest's, its `loot` drops from the smallest alone, its `sounds` may add `jump`, `land` and `split` (`death` is the
+  smallest's), it needs `death_particles`, its look is `model: {art: {}}`, and it has no `idle`, `melee`, `caster`,
+  `enrage` or `variants`. A melee mob's or a boss's `melee` sets its
   `attack_interval_seconds` (1 by default, vanilla's) and `knock_up_blocks`, how high each hit throws its target. A boss
   names either `melee` or `ranged` (RLM-821): `ranged` with `reach_blocks`, 4 to 32, never hits in melee, stands and
   casts while it sees its target within that many blocks, no more than its abilities reach, and walks towards it
@@ -673,7 +677,7 @@ Rules:
   it (FTB Quests always shows the ungrouped pages first). A page is written once a quest stands on it, and its id is no
   chapter's: both are files in the book's `chapters/`.
 - `kill_xp_multipliers/` gives the mobs of one entity type, named in `entity`, a kill XP `multiplier` (their rank: 1
-  is a normal mob, 0 gives nothing, 10 a boss); a hostile mob without an entry gives 1. A slime or magma cube may
+  is a normal mob, 0 gives nothing, 10 a boss); a hostile mob without an entry gives 1. A slime (ours too) or magma cube may
   give by size: `by_size` lists `{max_size, multiplier}` in increasing `max_size` order, the first one the mob's
   size does not exceed applies, and larger ones take `multiplier`. At most one entry per entity type
   ([architecture 10.2](../docs/architecture.md#102-leveling)).

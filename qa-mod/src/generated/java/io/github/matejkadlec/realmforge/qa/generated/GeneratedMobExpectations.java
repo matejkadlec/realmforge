@@ -39,6 +39,17 @@ public final class GeneratedMobExpectations {
             int enrageLevel) {
     }
 
+    /**
+     * Expected state of one slime: its entity type with the smallest's size, the largest's attributes at level 1,
+     * its sounds, its particles and the loot of the smallest (RLM-350).
+     */
+    public record SlimeExpectation(String id, String descriptionId, float width, float height, double maxHealth,
+            double attackDamage, double armor, double movementSpeed, double followRange,
+            double knockbackResistance, String hurtSound, String deathSound, String splitSound, String jumpSound,
+            String landSound, String attackSound, String deathParticles, List<String> tags, String lootTable,
+            List<DropExpectation> loot) {
+    }
+
     public static final List<MobExpectation> MOBS = List.of(
             new MobExpectation(
                     "realmforge:astone",
@@ -173,6 +184,20 @@ public final class GeneratedMobExpectations {
                     List.of(),
                     1.6238, 3.1875,
                     "", 0.0, 0));
+
+    public static final List<SlimeExpectation> SLIMES = List.of(
+            new SlimeExpectation(
+                    "realmforge:rubble_slime",
+                    "entity.realmforge.rubble_slime",
+                    0.52F, 0.52F,
+                    20.0, 4.0, 4.0,
+                    0.5, 16.0, 0.3,
+                    "realmforge:entity.rubble_slime.hurt", "realmforge:entity.rubble_slime.death", "realmforge:entity.rubble_slime.split",
+                    "realmforge:entity.rubble_slime.jump", "realmforge:entity.rubble_slime.land", "realmforge:entity.rubble_slime.attack",
+                    "realmforge:vaultstone",
+                    List.of("realmforge:stone_creatures"),
+                    "realmforge:entities/rubble_slime",
+                    List.of(new DropExpectation("realmforge:vaultstone", 1, 1, 0.5, 1, 0.0))));
 
     private GeneratedMobExpectations() {
     }

@@ -57,6 +57,10 @@ public final class GeneratedKillXpMultiplierExpectations {
                     List.of(),
                     List.of(new Sample(-1, 4.0), new Sample(1, 4.0), new Sample(2, 4.0), new Sample(4, 4.0), new Sample(127, 4.0))),
             new KillXpMultiplierExpectation(
+                    "realmforge:rubble_slime", "realmforge:rubble_slime", 0.25,
+                    List.of(new SizeMultiplier(1, 0.0)),
+                    List.of(new Sample(-1, 0.25), new Sample(1, 0.0), new Sample(2, 0.25), new Sample(4, 0.25), new Sample(127, 0.25))),
+            new KillXpMultiplierExpectation(
                     "realmforge:silverfish", "minecraft:silverfish", 0.1,
                     List.of(),
                     List.of(new Sample(-1, 0.1), new Sample(1, 0.1), new Sample(2, 0.1), new Sample(4, 0.1), new Sample(127, 0.1))),
