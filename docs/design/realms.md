@@ -312,7 +312,9 @@ Chapter 1, The Ominous Tale (levels 1–10), the realm of M2. Identity: home.
   questline of 2–3 zombie, skeleton or spider dungeons, then pillagers, illagers and evokers to the chapter's end, with
   raid quests on the way (RLM-320). The final boss is an elite Illusioner at level 8 in an Illusioner tower, a world
   structure, with the tower's other mobs at about level 6 and no Blindness (RLM-321). His death is what opens
-  Undervault (Matěj, 2026-10-16), and he drops the Stone Signet Shard the player crafts the signet from. RLM-224's
+  Undervault (Matěj, 2026-10-16), and he drops the Stone Signet Shard the player crafts the signet from. The boss
+  exists since RLM-827, Illusioner, the Ominous Chief (`realmforge:illusioner`, [architecture
+  14.3](../architecture.md#illusioner-the-ominous-chief)); his tower is RLM-833's. RLM-224's
   "Prepare" quest stands before the quest that enters Undervault. The other world dungeons come from mods
   ([Structures from other mods](#structures-from-other-mods)).
 - **What v0.2.0 adds** (Matěj, 2026-12-27, RLM-688): the arena of Maren's Trial (RLM-745), the Lodge's great hall over
