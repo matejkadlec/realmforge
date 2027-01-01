@@ -369,7 +369,9 @@ one there. Promises of one room, such as the free circle round a boss, are tests
   against a wall 1.4: give the spawner more floor, or a higher `count` (6 against a wall gives 2.1). A wave ends as soon
   as `nearby` of the mobs stand near the spawner (6 unless told otherwise), so it never brings more than `nearby` mobs.
   `count` is tries, and many of them fail, so a `count` above `nearby` still helps; it stops helping once the expected
-  wave reaches `nearby`, and only then `nearby` has to rise. The box is the mob's
+  wave reaches `nearby`, and only then `nearby` has to rise. For every mob but a drowned and the guardians a point in
+  water is lost. Bars, panes and open trapdoors (a look's `rail`) are as thin as in the game: a mob comes close beside
+  them. The box is the mob's
   own: a Hewn Sentinel, 1.2 wide and 3 high, finds less room than a person. The number stands in the room's `.json`, and
   a GameTest measures every one of them in the game (`[spawner]` lines in its log). The game brings a little fewer, since
   the mobs of a wave stand in each other's way: a twentieth to a tenth for zombies and skeletons, up to a fifth for

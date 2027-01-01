@@ -241,6 +241,39 @@ def test_a_big_mob_finds_less_room() -> None:
     )
 
 
+def test_water_is_lost_to_every_mob_but_those_that_come_in_it() -> None:
+    def of(mob: str) -> float:
+        room = hall()
+        room.fill(box((1, 1, 1), (19, 2, 18)), "minecraft:water")
+        room.spawner(MIDDLE, mob)
+        structure = room.structure()
+        (spawner,) = spawners(structure)
+        return first_wave_of(structure, spawner)
+
+    assert of(ZOMBIE) == 0
+    assert of("minecraft:drowned") == wave(hall_with(MIDDLE), MIDDLE) > 2
+
+
+def hall_with(pos: Pos) -> Room:
+    room = hall()
+    room.spawner(pos, ZOMBIE)
+    return room
+
+
+def test_an_open_trapdoor_fills_the_side_it_faces_away_from() -> None:
+    """A rail on the far edge of its cells leaves a mob more room than one on the near edge, and a shut one the least."""
+
+    def railed(state: str) -> float:
+        room = hall_with(MIDDLE)
+        room.fill(box((1, 1, 9), (19, 1, 9)), f"minecraft:iron_trapdoor[{state}]")
+        return wave(room, MIDDLE)
+
+    far, near = railed("facing=north,open=true"), railed("facing=south,open=true")
+    full = hall_with(MIDDLE)
+    full.fill(box((1, 1, 9), (19, 1, 9)), STONE)
+    assert wave(full, MIDDLE) < near < far < wave(hall_with(MIDDLE), MIDDLE)
+
+
 def test_the_game_tests_know_the_number() -> None:
     """``RoomKitGameTests`` holds it to what the game brings."""
     rooms = spawner_rooms()
