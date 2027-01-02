@@ -1,8 +1,9 @@
-"""Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot
-tables (the block drops itself, an ore its item), the vanilla mining tags and the block's own tags, and the QA mod's expectations (architecture 6.2). A block's
-kind decides its Java class (a kind other than simple comes from ``world/BlockKinds``, which the feature owning the
-kind fills), its blockstate and its models, and whether it has an item and a loot table. The stairs, slab and wall of a
-custom stone's Bricks family are vanilla's own classes, models and tags (``brick_family.py``).
+"""Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot tables
+(the block drops itself, an ore its item), the vanilla mining tags and the block's own tags, and the QA mod's
+expectations (architecture 6.2). A block's kind decides its Java class (a kind other than simple comes from
+``world/BlockKinds``, which the feature owning the kind fills), its blockstate and its models, and whether it has an
+item and a loot table. The stairs, slab and wall of a custom stone's Bricks family are vanilla's own classes, models
+and tags (``brick_family.py``).
 
 A block's texture is its tile from the approved art (``art/textures/block/<id>.png``, ``art/approved.py``) where its
 kind takes one, a placeholder until then. The realm portal's are made here: the frame's looks from the bricks' tile
