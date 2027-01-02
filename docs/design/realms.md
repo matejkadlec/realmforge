@@ -376,13 +376,14 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **Every custom stone has Bricks** (Matěj, 2026-11-04, RLM-619), named after it as Vaultstone Bricks are, with the
     whole Stone Bricks family of vanilla: stairs, slab, wall, chiseled, cracked and mossy, by vanilla's recipes and as
     hard as the stone. It goes for every later stone too.
-  - **The ores set in Vaultstone** (RLM-896): Vaultstone Iron, Gold and Emerald Ore, 3 (deepslate's).
+  - **The ores set in Vaultstone** (RLM-896): Vaultstone Iron, Gold and Emerald Ore, 3 (deepslate's), and the gem ores,
+    Vaultstone Ruby, Sapphire and Topaz Ore, 3 as well (RLM-898). The gem ores alone need a diamond pickaxe or better
+    (Matěj, 2026-12-31, RLM-892).
   - **Vaultwood** (RLM-905), the wood of the Vaulttrees: log, wood, both stripped, planks, slab, stairs, fence and fence
     gate, crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
     Nether's wood (Matěj, 2026-12-31, RLM-892): it never burns, lava does not light it, a furnace takes none of it as
     fuel, and it makes no boat. The trees that grow it are still to come (RLM-268).
-  - **Blocks to come:** the gem ores, 3 as well (RLM-433);
-    the Vaultgrass Block and a Vaultdirt twice vanilla's grass block and dirt (RLM-268).
+  - **Blocks to come:** the Vaultgrass Block and a Vaultdirt twice vanilla's grass block and dirt (RLM-268).
   - **Vanilla's and other mods' blocks** that generate in Undervault keep their own hardness: glowstone, ancient
     debris, gravel and tuff.
 - **Light and life:** glowstone near the ceiling, as in the Nether; grassy pockets where things grow; special oases
@@ -393,25 +394,30 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     | Ore | Where | Frequency |
     | --- | --- | --- |
     | Iron, Gold, Emerald | anywhere, below the walkable floor too | high to medium |
-    | Ruby, Sapphire, Topaz | anywhere, below the walkable floor too | medium to low (RLM-433) |
+    | Ruby, Sapphire, Topaz | anywhere, below the walkable floor too | medium to low (RLM-898) |
     | Ancient Debris | only below the walkable floor | medium |
     | Coal, Diamond | none: they stay Overworld's | |
 
     Iron, gold and emerald lie in Vaultstone alone, as its own ores (Matěj, 2026-12-31: ores "only for Vaultstone
     now"; RLM-897): in the walls, the floor, the blobs of Vaultstone under the floor and the lowest part of the
-    ceiling, and none in Siltstone, Mottlestone or Coreslate.
+    ceiling, and none in Siltstone, Mottlestone or Coreslate. The same goes for the gems.
 
     The numbers, per chunk (`content/worldgen/`): iron 56 veins of up to 9, gold and emerald 36 each, at every height.
     Only the part of a vein that meets Vaultstone becomes ore, so they give about as many blocks as the 16, 10 and 10
-    veins of vanilla's ores did that replaced every stone: about 64, 40 and 40. Ancient debris: three small and two large
-    veins (RLM-895: a third small one, because more of them now meet a cave, keeps the amount), about twice the Nether's
-    rate: beds don't explode here, so nobody farms it with them;
+    veins of vanilla's ores did that replaced every stone: about 64, 40 and 40. Ruby, Sapphire and Topaz: 11 veins of 1
+    to 3 each, from 6 blocks above the bottom to 6 below the top, which give about 4 blocks of each, and about one gem
+    of any kind per chunk that touches the cave (an agent's reading of "medium to low", until Matěj's playtest). Ancient
+    debris: three small and two large veins (RLM-895: a third small one, because more of them now meet a cave, keeps the
+    amount), about twice the Nether's rate: beds don't explode here, so nobody farms it with them;
   - **Vaultstone copies the netherite template** (Matěj, 2026-10-25, RLM-447): 7 diamonds, 1 Vaultstone and 1
     Netherite Upgrade Smithing Template make 2 templates, in vanilla's shape, with Vaultstone in netherrack's place;
   - at least 3 new ores or gems for gear, weapons and curios, one of them the crystal the light-beam puzzles use
     (no refining or reforging materials: Apotheosis's salvaging supplies those,
     [apotheosis.md](apotheosis.md#the-materials-loop), RLM-199);
-  - **gem ores** (Matěj, 2026-10-15): Ruby and Sapphire, in veins of at most 3. Eight gems around one base item
+  - **gem ores** (Matěj, 2026-10-15): Ruby and Sapphire, in veins of at most 3, and Topaz with them (RLM-898). Each
+    drops its gem, with Fortune and the experience of vanilla's diamond ore, and smelts into it. Quests count them through
+    the block and item tags `realmforge:ruby_ores`, `sapphire_ores` and `topaz_ores`; `realmforge:gem_ores` holds all
+    three. Eight gems around one base item
     (3×3) craft an upgrade for netherite armour: defense, offense or utility, at most one per piece and no set
     bonuses, so players combine them freely. **Topaz** is for curios. All three also go into other recipes of
     Undervault's tier or higher, so the armour upgrade is never a gem's only use;

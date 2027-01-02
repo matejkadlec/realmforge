@@ -68,7 +68,7 @@ def test_repository_blocks_are_undervaults_stones_bricks_ores_planks_portal_mate
     # the deferred playtest RLM-647).
     workstations = {"ancient_casting": 5, "ancient_workbench": 5}
     # Matěj, 2026-10-26 (RLM-450): the ores set in Vaultstone mine as fast as vanilla's (RLM-896).
-    ores = {"vaultstone_iron_ore": 3, "vaultstone_gold_ore": 3, "vaultstone_emerald_ore": 3}
+    ores = {f"vaultstone_{ore}_ore": 3 for ore in ("iron", "gold", "emerald", "ruby", "sapphire", "topaz")}
     # Matěj, 2026-10-26 (RLM-450): Vaultwood twice as hard as oak (RLM-905; tests/test_block_shapes.py).
     wood = {"vaultwood_planks": 4}
     assert hardness == stones | materials | bricks | workstations | ores | wood
@@ -388,13 +388,20 @@ def test_repository_ores_are_vanillas_set_in_vaultstone() -> None:
         "vaultstone_iron_ore": ("minecraft:raw_iron", [0, 0], "minecraft:iron_ingot", 0.7),
         "vaultstone_gold_ore": ("minecraft:raw_gold", [0, 0], "minecraft:gold_ingot", 1.0),
         "vaultstone_emerald_ore": ("minecraft:emerald", [3, 7], "minecraft:emerald", 1.0),
+        # The gem ores (RLM-898) give what vanilla's diamond ore does.
+        "vaultstone_ruby_ore": ("realmforge:ruby", [3, 7], "realmforge:ruby", 1.0),
+        "vaultstone_sapphire_ore": ("realmforge:sapphire", [3, 7], "realmforge:sapphire", 1.0),
+        "vaultstone_topaz_ore": ("realmforge:topaz", [3, 7], "realmforge:topaz", 1.0),
     }
     for id_, block in ores.items():
-        tag = f"minecraft:{id_.removeprefix('vaultstone_')}s"
-        assert block.tags == block.item_tags == [tag]
+        name = id_.removeprefix("vaultstone_")
+        gem = name in ("ruby_ore", "sapphire_ore", "topaz_ore")
+        tags = ["c:ores", f"realmforge:{name}s", "realmforge:gem_ores"] if gem else [f"minecraft:{name}s"]
+        assert block.tags == block.item_tags == tags
         assert block.ore.stone == "realmforge:vaultstone" and block.ore.fortune
-        # Any pickaxe mines them, and they bring no Bricks (Matěj, 2026-10-26, RLM-450).
-        assert block.tool_tier is None and not block.is_stone
+        # Any pickaxe mines them (Matěj, 2026-10-26, RLM-450), but a gem takes a diamond one (2026-12-31, RLM-892); they
+        # bring no Bricks.
+        assert block.tool_tier == ("diamond" if gem else None) and not block.is_stone
 
 
 def test_an_ore_becomes_vanillas_ore_block_loot_recipes_and_tags(repo: RepoPaths) -> None:

@@ -603,6 +603,45 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTSTONE_IRON_ORE}. */
     public static final DeferredItem<BlockItem> VAULTSTONE_IRON_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_IRON_ORE);
 
+    /** {@code realmforge:vaultstone_ruby_ore} from {@code content/blocks/vaultstone_ruby_ore.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_RUBY_ORE =
+            BLOCKS.registerBlock("vaultstone_ruby_ore",
+                    properties -> new DropExperienceBlock(UniformInt.of(3, 7), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_RUBY_ORE}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_RUBY_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_RUBY_ORE);
+
+    /** {@code realmforge:vaultstone_sapphire_ore} from {@code content/blocks/vaultstone_sapphire_ore.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_SAPPHIRE_ORE =
+            BLOCKS.registerBlock("vaultstone_sapphire_ore",
+                    properties -> new DropExperienceBlock(UniformInt.of(3, 7), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_SAPPHIRE_ORE}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_SAPPHIRE_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_SAPPHIRE_ORE);
+
+    /** {@code realmforge:vaultstone_topaz_ore} from {@code content/blocks/vaultstone_topaz_ore.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_TOPAZ_ORE =
+            BLOCKS.registerBlock("vaultstone_topaz_ore",
+                    properties -> new DropExperienceBlock(UniformInt.of(3, 7), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_TOPAZ_ORE}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_TOPAZ_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_TOPAZ_ORE);
+
     /** {@code realmforge:vaultwood} from {@code content/blocks/vaultwood.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD =
             BLOCKS.registerBlock("vaultwood",
@@ -766,6 +805,9 @@ public final class GeneratedBlocks {
                 event.accept(VAULTSTONE_EMERALD_ORE_ITEM);
                 event.accept(VAULTSTONE_GOLD_ORE_ITEM);
                 event.accept(VAULTSTONE_IRON_ORE_ITEM);
+                event.accept(VAULTSTONE_RUBY_ORE_ITEM);
+                event.accept(VAULTSTONE_SAPPHIRE_ORE_ITEM);
+                event.accept(VAULTSTONE_TOPAZ_ORE_ITEM);
                 event.accept(VAULTWOOD_ITEM);
                 event.accept(VAULTWOOD_LOG_ITEM);
             }

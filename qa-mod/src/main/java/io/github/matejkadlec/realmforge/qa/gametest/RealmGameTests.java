@@ -435,7 +435,7 @@ public final class RealmGameTests {
 
     /**
      * Matěj's ore table (2026-10-25, RLM-449): iron, gold and emerald anywhere, below the floor too, as our ores set in
-     * Vaultstone (RLM-897); ancient debris only below the floor, about twice the Nether's rate; no other ore, so none of
+     * Vaultstone (RLM-897), and so the gems, far rarer (RLM-898); ancient debris only below the floor, about twice the Nether's rate; no other ore, so none of
      * vanilla's (coal and diamond stay Overworld's). Logs each ore per chunk, how many of them touch air in their chunk
      * (what a player walking the cave sees; the ores in the rock are found by digging) and how many lie in the rock
      * under the floor.
@@ -445,8 +445,11 @@ public final class RealmGameTests {
         ServerLevel realm = realm(helper, stone());
         List<Block> ours = List.of(GeneratedBlocks.VAULTSTONE_IRON_ORE.get(), GeneratedBlocks.VAULTSTONE_GOLD_ORE.get(),
                 GeneratedBlocks.VAULTSTONE_EMERALD_ORE.get());
+        List<Block> gems = List.of(GeneratedBlocks.VAULTSTONE_RUBY_ORE.get(), GeneratedBlocks.VAULTSTONE_SAPPHIRE_ORE.get(),
+                GeneratedBlocks.VAULTSTONE_TOPAZ_ORE.get());
         Map<Block, int[]> ores = new LinkedHashMap<>(); // blocks, those touching air in their chunk, those below y 40
         ours.forEach(ore -> ores.put(ore, new int[3]));
+        gems.forEach(ore -> ores.put(ore, new int[3]));
         ores.put(Blocks.ANCIENT_DEBRIS, new int[3]);
         int chunks = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -484,6 +487,11 @@ public final class RealmGameTests {
             helper.assertTrue(ore.defaultBlockState().is(Tags.Blocks.ORES), ore + " is an ore by its tags");
             helper.assertTrue(ores.get(ore)[1] > 0, ore + " where a player sees it");
             helper.assertTrue(ores.get(ore)[2] > 0, ore + " in the rock under the floor");
+        }
+        // Too rare to expect each of them in the cave's sight here; RealmStoneGameTests measures them in 64 chunks.
+        for (Block gem : gems) {
+            helper.assertTrue(gem.defaultBlockState().is(Tags.Blocks.ORES), gem + " is an ore by its tags");
+            helper.assertTrue(ores.get(gem)[0] > 0, gem + " in the realm");
         }
         // Two large and three small veins lay about 3.8 blocks a chunk (RLM-895); W2a's one of each, half that.
         helper.assertTrue(ores.get(Blocks.ANCIENT_DEBRIS)[0] >= chunks * 2,

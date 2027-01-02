@@ -319,6 +319,27 @@ public final class GeneratedBlockExpectations {
                     "realmforge:blocks/vaultstone_iron_ore", new OreExpectation("minecraft:raw_iron", true, 0, 0,
                             "minecraft:iron_ingot", 0.7F)),
             new BlockExpectation(
+                    "realmforge:vaultstone_ruby_ore",
+                    "block.realmforge.vaultstone_ruby_ore",
+                    3.0F, 3.0F, true,
+                    List.of("minecraft:mineable/pickaxe", "minecraft:needs_diamond_tool"), List.of("c:ores", "realmforge:ruby_ores", "realmforge:gem_ores"), List.of("c:ores", "realmforge:ruby_ores", "realmforge:gem_ores"),
+                    "realmforge:blocks/vaultstone_ruby_ore", new OreExpectation("realmforge:ruby", true, 3, 7,
+                            "realmforge:ruby", 1.0F)),
+            new BlockExpectation(
+                    "realmforge:vaultstone_sapphire_ore",
+                    "block.realmforge.vaultstone_sapphire_ore",
+                    3.0F, 3.0F, true,
+                    List.of("minecraft:mineable/pickaxe", "minecraft:needs_diamond_tool"), List.of("c:ores", "realmforge:sapphire_ores", "realmforge:gem_ores"), List.of("c:ores", "realmforge:sapphire_ores", "realmforge:gem_ores"),
+                    "realmforge:blocks/vaultstone_sapphire_ore", new OreExpectation("realmforge:sapphire", true, 3, 7,
+                            "realmforge:sapphire", 1.0F)),
+            new BlockExpectation(
+                    "realmforge:vaultstone_topaz_ore",
+                    "block.realmforge.vaultstone_topaz_ore",
+                    3.0F, 3.0F, true,
+                    List.of("minecraft:mineable/pickaxe", "minecraft:needs_diamond_tool"), List.of("c:ores", "realmforge:topaz_ores", "realmforge:gem_ores"), List.of("c:ores", "realmforge:topaz_ores", "realmforge:gem_ores"),
+                    "realmforge:blocks/vaultstone_topaz_ore", new OreExpectation("realmforge:topaz", true, 3, 7,
+                            "realmforge:topaz", 1.0F)),
+            new BlockExpectation(
                     "realmforge:vaultwood",
                     "block.realmforge.vaultwood",
                     4.0F, 2.0F, false,
