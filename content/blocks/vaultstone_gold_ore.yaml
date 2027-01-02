@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
 # Gold ore set in Vaultstone (RLM-896). Drops Raw Gold with the experience, Fortune and smelting of vanilla's Gold Ore
 # (Matěj, 2026-10-19); hardness 3 and no tool-tier rule, so any pickaxe mines it (Matěj, 2026-10-26, RLM-450).
-# Only Vaultstone has ores (Matěj, 2026-12-31). Undervault generates it with RLM-897; its texture comes with RLM-902.
+# Only Vaultstone has ores (Matěj, 2026-12-31). Undervault generates it (RLM-897); its texture comes with RLM-902.
 id: vaultstone_gold_ore
 name:
   en_us: Vaultstone Gold Ore

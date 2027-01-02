@@ -54,6 +54,7 @@ import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import org.slf4j.Logger;
 
 /**
@@ -433,21 +434,20 @@ public final class RealmGameTests {
     }
 
     /**
-     * Matěj's ore table (2026-10-25, RLM-449): iron, gold and emerald anywhere, in the stones of the walkable cave and
-     * as their deepslate ores in the ceiling's coreslate; ancient debris only below the floor, about twice the
-     * Nether's rate; no coal and no diamond, which stay Overworld's. Logs each ore per chunk, and how many of them
-     * touch air in their chunk (what a player walking the cave sees; the ores in the rock are found by digging),
-     * for tuning the frequencies.
+     * Matěj's ore table (2026-10-25, RLM-449): iron, gold and emerald anywhere, below the floor too, as our ores set in
+     * Vaultstone (RLM-897); ancient debris only below the floor, about twice the Nether's rate; no other ore, so none of
+     * vanilla's (coal and diamond stay Overworld's). Logs each ore per chunk, how many of them touch air in their chunk
+     * (what a player walking the cave sees; the ores in the rock are found by digging) and how many lie in the rock
+     * under the floor.
      */
     @QaGameTest(timeoutTicks = 400)
     public static void theRealmGeneratesMatejsOreTable(GameTestHelper helper) {
         ServerLevel realm = realm(helper, stone());
-        Map<Block, int[]> ores = new LinkedHashMap<>();
-        for (Block ore : List.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE,
-                Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE, Blocks.ANCIENT_DEBRIS, Blocks.COAL_ORE,
-                Blocks.DEEPSLATE_COAL_ORE, Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE)) {
-            ores.put(ore, new int[2]); // blocks, and those touching air in their chunk
-        }
+        List<Block> ours = List.of(GeneratedBlocks.VAULTSTONE_IRON_ORE.get(), GeneratedBlocks.VAULTSTONE_GOLD_ORE.get(),
+                GeneratedBlocks.VAULTSTONE_EMERALD_ORE.get());
+        Map<Block, int[]> ores = new LinkedHashMap<>(); // blocks, those touching air in their chunk, those below y 40
+        ours.forEach(ore -> ores.put(ore, new int[3]));
+        ores.put(Blocks.ANCIENT_DEBRIS, new int[3]);
         int chunks = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int chunkX = -2; chunkX < 2; chunkX++) {
@@ -458,13 +458,16 @@ public final class RealmGameTests {
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         for (int y = 1; y < 127; y++) {
-                            int[] count = ores.get(chunk.getBlockState(
-                                    pos.set(chunkPos.getMinBlockX() + x, y, chunkPos.getMinBlockZ() + z)).getBlock());
+                            BlockState state = chunk.getBlockState(
+                                    pos.set(chunkPos.getMinBlockX() + x, y, chunkPos.getMinBlockZ() + z));
+                            int[] count = ores.get(state.getBlock());
                             if (count == null) {
+                                helper.assertFalse(state.is(Tags.Blocks.ORES), state + " in Undervault at " + pos);
                                 continue;
                             }
                             count[0]++;
                             count[1] += touchesAir(chunk, pos) ? 1 : 0;
+                            count[2] += y < ENTRANCE_BELOW ? 1 : 0;
                         }
                     }
                 }
@@ -472,20 +475,15 @@ public final class RealmGameTests {
         }
         StringBuilder table = new StringBuilder();
         for (Map.Entry<Block, int[]> ore : ores.entrySet()) {
-            table.append(String.format(" %s %.1f (%.1f seen)", BuiltInRegistries.BLOCK.getKey(ore.getKey()).getPath(),
-                    ore.getValue()[0] / (double) chunks, ore.getValue()[1] / (double) chunks));
+            table.append(String.format(Locale.ROOT, " %s %.1f (%.1f seen, %.1f below y %d)",
+                    BuiltInRegistries.BLOCK.getKey(ore.getKey()).getPath(), ore.getValue()[0] / (double) chunks,
+                    ore.getValue()[1] / (double) chunks, ore.getValue()[2] / (double) chunks, ENTRANCE_BELOW));
         }
         LOGGER.info("Undervault's ores per chunk over {} chunks:{}", chunks, table);
-        for (Block absent : List.of(Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE, Blocks.DIAMOND_ORE,
-                Blocks.DEEPSLATE_DIAMOND_ORE)) {
-            helper.assertValueEqual(ores.get(absent)[0], 0, absent + " in Undervault");
-        }
-        for (Block inTheCave : List.of(Blocks.IRON_ORE, Blocks.GOLD_ORE, Blocks.EMERALD_ORE)) {
-            helper.assertTrue(ores.get(inTheCave)[1] > 0, inTheCave + " where a player sees it");
-        }
-        for (Block inTheCeiling : List.of(Blocks.DEEPSLATE_IRON_ORE, Blocks.DEEPSLATE_GOLD_ORE,
-                Blocks.DEEPSLATE_EMERALD_ORE)) {
-            helper.assertTrue(ores.get(inTheCeiling)[0] > 0, inTheCeiling + " in the ceiling's coreslate");
+        for (Block ore : ours) {
+            helper.assertTrue(ore.defaultBlockState().is(Tags.Blocks.ORES), ore + " is an ore by its tags");
+            helper.assertTrue(ores.get(ore)[1] > 0, ore + " where a player sees it");
+            helper.assertTrue(ores.get(ore)[2] > 0, ore + " in the rock under the floor");
         }
         // Two large and three small veins lay about 3.8 blocks a chunk (RLM-895); W2a's one of each, half that.
         helper.assertTrue(ores.get(Blocks.ANCIENT_DEBRIS)[0] >= chunks * 2,

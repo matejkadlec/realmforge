@@ -6,38 +6,11 @@
     "targets": [
       {
         "state": {
-          "Name": "minecraft:emerald_ore"
+          "Name": "realmforge:vaultstone_emerald_ore"
         },
         "target": {
           "predicate_type": "minecraft:block_match",
           "block": "realmforge:vaultstone"
-        }
-      },
-      {
-        "state": {
-          "Name": "minecraft:emerald_ore"
-        },
-        "target": {
-          "predicate_type": "minecraft:block_match",
-          "block": "realmforge:mottlestone"
-        }
-      },
-      {
-        "state": {
-          "Name": "minecraft:emerald_ore"
-        },
-        "target": {
-          "predicate_type": "minecraft:block_match",
-          "block": "realmforge:siltstone"
-        }
-      },
-      {
-        "state": {
-          "Name": "minecraft:deepslate_emerald_ore"
-        },
-        "target": {
-          "predicate_type": "minecraft:block_match",
-          "block": "realmforge:coreslate"
         }
       }
     ]
