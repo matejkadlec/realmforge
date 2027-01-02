@@ -270,9 +270,12 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   quartz and in Prisoner's Kingdom's. Nine more (RLM-1015: an entrance, a passage of alcoves, an ossuary, a winding stair,
   a statue's crossing, an antechamber, an embalmers' room, a family crypt, a reliquary) are in quartz and in the
   catacombs', which have nineteen rooms now, and `founder` in `art/rooms/catacombs/_things.py` builds the founder's
-  statue for any of them. The dungeons' rooms are in the game's files but in no dungeon's pool yet: a
-  script's `room.content(...)` puts its room there (RLM-825). Our dungeons' doorways are 5 x 4 and their corridors 5
-  wide, and no chest, barrel or spawner stands behind bars nobody can cross (Matěj, RLM-814).
+  statue for any of them. Six more (RLM-1018: a great shut gate, a way of banners, a grand stair, a round crossing
+  with plinths, an armoury, a trophy hall) are in quartz and in the stone arena's look, the catacombs' stones with
+  Gatewright Bricks (Matěj's choice, RLM-1016), which has seventeen rooms: these and eleven of the shared ones. The
+  dungeons' rooms are in the game's files but in no dungeon's pool yet: a script's `room.content(...)` puts its room
+  there (RLM-825). Our dungeons' doorways are 5 x 4 and their corridors 5 wide, and no chest, barrel or spawner stands
+  behind bars nobody can cross (Matěj, RLM-814).
   The quest pipeline (Q1, RLM-37) writes FTB Quests' quest book from `content/quests/` (so far chapter 1's opening,
   three quests that give Skyhearth's Mirror, a Backpack and its Crafting Upgrade, RLM-718, behind a guide of four short
   read-and-check quests that the book opens on, RLM-768), with
