@@ -53,6 +53,9 @@ public final class RealmSpawnGameTests {
     private static final int FLOOR = 6;
     /** Where the spawns are tried, far from the other realm tests' spots; the player stands 40 blocks above. */
     private static final ChunkPos MIDDLE = new ChunkPos(125, -125);
+    /** Two players far from each other and from {@link #MIDDLE}, so that no mob counts for both. */
+    private static final ChunkPos CROWDED = new ChunkPos(-125, 125);
+    private static final ChunkPos EMPTY = new ChunkPos(-125, -125);
     private static final int CHUNK_RADIUS = 1;
     /** How long the realm fills up with monsters: a minute. */
     private static final int FILL_TICKS = 1200;
@@ -116,8 +119,8 @@ public final class RealmSpawnGameTests {
      *
      * <p>Then the realm's monster cap (Matěj, 2027-01-01, RLM-930: 50): run every tick in the chunks around the player
      * for a minute, it never takes the realm above the cap, and reaches it. Below the cap a monster may spawn by
-     * itself; at it, it may not, while a spawner still works. Each tick's own count and chunks decide, as another test's player
-     * may be in the realm too. Logs the shares and the count.
+     * itself; at it, it may not, while a spawner still works. Each tick's own counts and chunks decide, as another
+     * test's player may be in the realm too. Logs the shares and the count.
      */
     @QaGameTest(timeoutTicks = FILL_TICKS + 400)
     public static void ourMobsSpawnByTheirSharesUpToTheRealmsCap(GameTestHelper helper) {
@@ -125,7 +128,7 @@ public final class RealmSpawnGameTests {
         int cap = DimensionRules.of(realm.registryAccess(), realm.dimension()).flatMap(DimensionRules::monsterCap)
                 .orElseThrow();
         helper.assertValueEqual(cap, 50, "Undervault's monster cap");
-        ServerPlayer player = playerAboveTheFloor(helper, realm);
+        ServerPlayer player = playerAboveTheFloor(helper, realm, "qa-realm-spawns", MIDDLE);
         // Generated here and now: the test server's ticks run faster than chunks generate next to them.
         ChunkPos.rangeClosed(MIDDLE, CHUNK_RADIUS + 1).forEach(pos -> realm.getChunk(pos.x(), pos.z()));
         int[] ticksAtTheCap = {0};
@@ -138,13 +141,14 @@ public final class RealmSpawnGameTests {
                     helper.assertTrue(realm.canSpawnEntitiesInChunk(MIDDLE), "the chunks around the player tick");
                 })
                 .thenExecute(() -> {
-                    assertNaturalSpawnAllowed(helper, realm, true);
+                    assertNaturalSpawnAllowed(helper, realm, MIDDLE, true);
                     assertShares(helper, realm);
                 })
                 .thenExecuteFor(FILL_TICKS, () -> {
                     NaturalSpawner.SpawnState state = realm.getChunkSource().getLastSpawnState();
                     int limit = MonsterCap.limit(cap, state.getSpawnableChunkCount());
                     int before = monsters(state);
+                    int aroundBefore = MonsterCap.around(state, player);
                     ChunkPos.rangeClosed(MIDDLE, NaturalSpawner.SPAWN_DISTANCE_CHUNK).forEach(pos -> {
                         LevelChunk chunk = realm.getChunkSource().getChunkNow(pos.x(), pos.z());
                         if (chunk != null && realm.canSpawnEntitiesInChunk(pos)) {
@@ -153,9 +157,12 @@ public final class RealmSpawnGameTests {
                     });
                     helper.assertTrue(monsters(state) <= Math.max(before, limit),
                             "no spawn above the cap of " + limit + ": " + before + " became " + monsters(state));
-                    if (monsters(state) >= limit) {
+                    int around = MonsterCap.around(state, player);
+                    helper.assertTrue(around <= Math.max(aroundBefore, cap),
+                            "no spawn above " + cap + " around the player: " + aroundBefore + " became " + around);
+                    if (monsters(state) >= limit || around >= cap) {
                         ticksAtTheCap[0]++;
-                        assertNaturalSpawnAllowed(helper, realm, false);
+                        assertNaturalSpawnAllowed(helper, realm, MIDDLE, false);
                     }
                 })
                 .thenExecute(() -> {
@@ -168,6 +175,49 @@ public final class RealmSpawnGameTests {
                     helper.assertTrue(ticksAtTheCap[0] > 0, "the realm fills up to its cap");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The cap holds for each player, not only for the realm: with two players far apart, no monster spawns by itself
+     * near the one who has as many as the cap around them, although the realm has room, and near the other one may.
+     */
+    @QaGameTest(timeoutTicks = 400)
+    public static void oneOfTwoPlayersNeverHasBothPlayersMonsters(GameTestHelper helper) {
+        ServerLevel realm = RealmGameTests.realm(helper, RealmGameTests.stone());
+        int cap = DimensionRules.of(realm.registryAccess(), realm.dimension()).flatMap(DimensionRules::monsterCap)
+                .orElseThrow();
+        ServerPlayer crowded = playerAboveTheFloor(helper, realm, "qa-spawns-crowd", CROWDED);
+        ServerPlayer empty = playerAboveTheFloor(helper, realm, "qa-spawns-empty", EMPTY);
+        for (ChunkPos middle : List.of(CROWDED, EMPTY)) {
+            ChunkPos.rangeClosed(middle, CHUNK_RADIUS).forEach(pos -> realm.getChunk(pos.x(), pos.z()));
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    NaturalSpawner.SpawnState state = realm.getChunkSource().getLastSpawnState();
+                    helper.assertTrue(state != null
+                                    && monsters(state) < MonsterCap.limit(cap, state.getSpawnableChunkCount()),
+                            "the realm has room for monsters");
+                    helper.assertTrue(near(realm, CROWDED).equals(List.of(crowded))
+                            && near(realm, EMPTY).equals(List.of(empty)), "each player counts for their own chunks");
+                })
+                .thenExecute(() -> {
+                    assertNaturalSpawnAllowed(helper, realm, CROWDED, true);
+                    NaturalSpawner.SpawnState state = realm.getChunkSource().getLastSpawnState();
+                    while (MonsterCap.around(state, crowded) < cap) {
+                        state.localMobCapCalculator.addMob(CROWDED, MobCategory.MONSTER);
+                    }
+                    helper.assertTrue(monsters(state) < MonsterCap.limit(cap, state.getSpawnableChunkCount()),
+                            "the realm still has room");
+                    assertNaturalSpawnAllowed(helper, realm, CROWDED, false);
+                    assertNaturalSpawnAllowed(helper, realm, EMPTY, true);
+                    helper.getLevel().getServer().getPlayerList().remove(crowded);
+                    helper.getLevel().getServer().getPlayerList().remove(empty);
+                })
+                .thenSucceed();
+    }
+
+    private static List<ServerPlayer> near(ServerLevel realm, ChunkPos chunk) {
+        return realm.getChunkSource().chunkMap.getPlayersCloseForSpawning(chunk);
     }
 
     private static void assertShares(GameTestHelper helper, ServerLevel realm) {
@@ -207,23 +257,28 @@ public final class RealmSpawnGameTests {
         return state.getMobCategoryCounts().getInt(MobCategory.MONSTER);
     }
 
-    private static void assertNaturalSpawnAllowed(GameTestHelper helper, ServerLevel realm, boolean allowed) {
+    private static void assertNaturalSpawnAllowed(GameTestHelper helper, ServerLevel realm, ChunkPos middle,
+            boolean allowed) {
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(middle, CHUNK_RADIUS).toList();
         BlockPos spot = null;
-        while (spot == null) {
-            spot = floor(realm, realm.getChunk(MIDDLE.x(), MIDDLE.z()));
+        for (int i = 0; spot == null && i < 1000; i++) {
+            ChunkPos chunk = chunks.get(i % chunks.size());
+            spot = floor(realm, realm.getChunk(chunk.x(), chunk.z()));
         }
+        helper.assertTrue(spot != null, "a floor around chunk " + middle);
         EntityType<?> sentinel = GeneratedMobs.HEWN_SENTINEL.get();
         helper.assertValueEqual(SpawnPlacements.checkSpawnRules(sentinel, realm, EntitySpawnReason.NATURAL, spot,
-                realm.getRandom()), allowed, "a Sentinel may spawn by itself");
+                realm.getRandom()), allowed, "a Sentinel may spawn by itself near " + middle);
         helper.assertTrue(SpawnPlacements.checkSpawnRules(sentinel, realm, EntitySpawnReason.SPAWNER, spot,
                 realm.getRandom()), "a spawner works at the cap too");
     }
 
-    /** A new player with the realm's unlock, of level 1, far enough above the floor of {@link #MIDDLE} for spawns. */
-    private static ServerPlayer playerAboveTheFloor(GameTestHelper helper, ServerLevel realm) {
-        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-realm-spawns");
+    /** A new player with the realm's unlock, of level 1, far enough above the floor of the chunk for spawns. */
+    private static ServerPlayer playerAboveTheFloor(GameTestHelper helper, ServerLevel realm, String name,
+            ChunkPos chunk) {
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, name);
         RealmGameTests.unlock(helper, player, RealmGameTests.stone());
-        helper.assertTrue(RealmGameTests.teleport(player, realm, above(MIDDLE)),
+        helper.assertTrue(RealmGameTests.teleport(player, realm, above(chunk)),
                 "the unlocked player enters Undervault");
         RealmGameTests.setLevel(player, 1);
         return player;

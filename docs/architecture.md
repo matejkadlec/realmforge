@@ -3874,8 +3874,11 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   monsters may stand around a player before no more spawn by themselves. `world/MonsterCap` fails NeoForge's
   `MobSpawnEvent.SpawnPlacementCheck` of a natural spawn of a `MobCategory.MONSTER` type once the level's last
   `NaturalSpawner.SpawnState` counts as many as vanilla's own formula allows with this number in place of 70: the cap
-  times the chunks mobs may spawn in, divided by 289, one player's. So players far apart have a cap each, and players
-  together share one. Vanilla raises that count with every mob it spawns, so a group stops at the cap too. Mobs that
+  times the chunks mobs may spawn in, divided by 289, one player's. Vanilla's second count, the monsters around each
+  player (`LocalMobCapCalculator`, opened by an access transformer, [19.3](#193-mixins-and-access-transformers)), is
+  held to the same number: a monster needs some player near its chunk with fewer than the cap around them. So players
+  far apart have a cap each, never one of them both, and players together share one. Vanilla raises both counts with
+  every mob it spawns, so a group stops at the cap too. Mobs that
   never despawn do not count, as in vanilla; spawners, eggs, commands and dungeon runs are not held back. It can only
   lower the number: vanilla stops trying at 70.
 - **Realms** (W2a, RLM-32; the [realm portal spec](design/realm-portal.md)): a realm is a dimension of ours that an
@@ -5580,12 +5583,15 @@ jar lacks the core mod's transforms), on the GameTest server and in the pack. Th
 `LivingEntity#lastHurt` for the hurt cooldown ([9.1](#91-damage-pipeline)), `ServerPlayer#setShoulderEntityLeft`
 and `Right` for the shoulder entities a realm trip leaves behind ([15.1](#151-dimensions)), `Holder.Reference#bindTags`
 for the tag of raisable weapons ([9.3](#93-blocking-with-two-handed-weapons)), `Raids#raidMap` and `Raid#heroesOfTheVillage` for the raid waves
-([16](#16-progression-and-quests), RLM-717; `RaidWaveGameTests`) and the client's
+([16](#16-progression-and-quests), RLM-717; `RaidWaveGameTests`), vanilla's count of the monsters around each player
+(`SpawnState#localMobCapCalculator` and `LocalMobCapCalculator`'s players and counts) for the monster cap
+([15.1](#151-dimensions), RLM-937; `RealmSpawnGameTests`) and the client's
 `LocalPlayer#sprintTriggerTime`, the double tap of forward that a cast which slows its caster clears
 ([11.2](#112-casting-server-authoritative); no GameTest reaches the client, so the playtest covers it, and
 `CastGameTests` the server's half); the QA mod's opens `lastHurt` for `CombatGameTests` and `CombatStatGameTests`,
-`damageContainers` for `CombatGameTests` and `WeaponBlockGameTests`, and `Holder.Reference#bindTags` for
-`WeaponBlockGameTests`, whose client rebinds the tag after its server's tag update.
+`damageContainers` for `CombatGameTests` and `WeaponBlockGameTests`, `Holder.Reference#bindTags` for
+`WeaponBlockGameTests`, whose client rebinds the tag after its server's tag update, and
+`SpawnState#localMobCapCalculator` for `RealmSpawnGameTests`, which fills up one player's count.
 
 ### 19.4 Optional integrations
 
