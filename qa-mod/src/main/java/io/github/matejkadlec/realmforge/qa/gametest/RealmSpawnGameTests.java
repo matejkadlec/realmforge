@@ -3,7 +3,9 @@ package io.github.matejkadlec.realmforge.qa.gametest;
 import com.mojang.logging.LogUtils;
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.mob.MobLevels;
+import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -37,8 +39,9 @@ import org.slf4j.Logger;
 
 /**
  * RLM-618's Done when: the Hewn Sentinel and the Hewn Chanter spawn naturally in Undervault, since RLM-350 the Rubble
- * Slime and since RLM-935 the Hewn Hound in groups of 2 to 3, the Sentinel the most often, on the ground and never below
- * the realm's floor (RLM-303), and nowhere else, Overworld above all.
+ * Slime, since RLM-935 the Hewn Hound in groups of 2 to 3 and since RLM-936 the Boulder Lurker, always alone and asleep,
+ * the Sentinel the most often, on the ground and never below the realm's floor (RLM-303), and nowhere else, Overworld
+ * above all.
  */
 public final class RealmSpawnGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -54,8 +57,8 @@ public final class RealmSpawnGameTests {
     }
 
     /**
-     * Undervault's spawn table names the four, the Sentinel with the most weight and the Hound in groups of 2 to 3, and no
-     * monster of vanilla's (Matěj, 2026-12-31); no other biome names a mob of ours.
+     * Undervault's spawn table names the five, the Sentinel with the most weight, the Hound in groups of 2 to 3 and the
+     * Lurker alone, and no monster of vanilla's (Matěj, 2026-12-31); no other biome names a mob of ours.
      */
     @QaGameTest
     public static void undervaultSpawnsOnlyOurMobsAndNoOtherBiomeDoes(GameTestHelper helper) {
@@ -78,22 +81,30 @@ public final class RealmSpawnGameTests {
             Integer chanter = weights.get(GeneratedMobs.HEWN_CHANTER.get());
             Integer slime = weights.get(GeneratedMobs.RUBBLE_SLIME.get());
             Integer hound = weights.get(GeneratedMobs.HEWN_HOUND.get());
-            helper.assertTrue(weights.size() == 4 && sentinel != null && chanter != null && slime != null
-                    && hound != null, "Undervault spawns the three Hewn, the Rubble Slime and no other monster, "
-                            + "vanilla's or its boss: " + weights);
-            helper.assertTrue(chanter < sentinel && slime < sentinel && hound < sentinel,
+            Integer lurker = weights.get(GeneratedMobs.BOULDER_LURKER.get());
+            helper.assertTrue(weights.size() == 5 && sentinel != null && chanter != null && slime != null
+                    && hound != null && lurker != null, "Undervault spawns the three Hewn, the Rubble Slime, the "
+                            + "Boulder Lurker and no other monster, vanilla's or its boss: " + weights);
+            helper.assertTrue(chanter < sentinel && slime < sentinel && hound < sentinel && lurker < sentinel,
                     "the Sentinel is the most common: " + weights);
-            MobSpawnSettings.SpawnerData pack = monsters.stream().map(Weighted::value)
-                    .filter(entry -> entry.type() == GeneratedMobs.HEWN_HOUND.get()).findFirst().orElseThrow();
-            helper.assertTrue(pack.minCount() == 2 && pack.maxCount() == 3, "Hounds come in twos and threes: " + pack);
+            assertGroup(helper, monsters, GeneratedMobs.HEWN_HOUND.get(), 2, 3);
+            assertGroup(helper, monsters, GeneratedMobs.BOULDER_LURKER.get(), 1, 1);
         }
         helper.succeed();
     }
 
+    private static void assertGroup(GameTestHelper helper, List<Weighted<MobSpawnSettings.SpawnerData>> monsters,
+            EntityType<?> type, int min, int max) {
+        MobSpawnSettings.SpawnerData group = monsters.stream().map(Weighted::value)
+                .filter(entry -> entry.type() == type).findFirst().orElseThrow();
+        helper.assertTrue(group.minCount() == min && group.maxCount() == max,
+                type + " comes in groups of " + min + " to " + max + ": " + group);
+    }
+
     /**
-     * Vanilla's own natural spawning, tried all over the floor of a few chunks of the realm, spawns the three Hewn and
-     * the Rubble Slime, the Sentinel the most often, each on solid ground and at the realm's floor for a player below
-     * it. Logs what spawned.
+     * Vanilla's own natural spawning, tried all over the floor of a few chunks of the realm, spawns the three Hewn, the
+     * Rubble Slime and the Boulder Lurker, the Sentinel the most often, each on solid ground and at the realm's floor for
+     * a player below it, the Lurker asleep. Logs what spawned.
      */
     @QaGameTest(timeoutTicks = 400)
     public static void ourMobsSpawnNaturallyInUndervault(GameTestHelper helper) {
@@ -126,14 +137,16 @@ public final class RealmSpawnGameTests {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
         LOGGER.info("Undervault's natural spawns over {} tries: {}", TRIES, spawned);
-        helper.assertTrue(wrong.isEmpty(), "every spawn on the ground at the realm's floor: " + wrong);
+        helper.assertTrue(wrong.isEmpty(), "every spawn on the ground at the realm's floor, a lurker asleep: " + wrong);
         int sentinels = spawned.getOrDefault("hewn_sentinel", 0);
         int chanters = spawned.getOrDefault("hewn_chanter", 0);
         int slimes = spawned.getOrDefault("rubble_slime", 0);
         int hounds = spawned.getOrDefault("hewn_hound", 0);
-        helper.assertTrue(chanters > 0 && slimes > 0 && hounds > 0
-                        && sentinels > Math.max(Math.max(chanters, slimes), hounds) && spawned.size() == 4,
-                "the Hewn and the Rubble Slime spawn, the Sentinel the most often, and nothing else: " + spawned);
+        int lurkers = spawned.getOrDefault("boulder_lurker", 0);
+        helper.assertTrue(chanters > 0 && slimes > 0 && hounds > 0 && lurkers > 0
+                        && sentinels > Collections.max(List.of(chanters, slimes, hounds, lurkers))
+                        && spawned.size() == 5,
+                "the Hewn, the Rubble Slime and the Boulder Lurker spawn, the Sentinel the most often, and nothing else: " + spawned);
         helper.succeed();
     }
 
@@ -150,7 +163,7 @@ public final class RealmSpawnGameTests {
                 level.getBrightness(LightLayer.BLOCK, lit) > 0, "the glowstone lights the spot")).thenExecute(() -> {
                     for (EntityType<?> type : List.of(GeneratedMobs.HEWN_SENTINEL.get(),
                             GeneratedMobs.HEWN_CHANTER.get(), GeneratedMobs.HEWN_HOUND.get(),
-                            GeneratedMobs.RUBBLE_SLIME.get())) {
+                            GeneratedMobs.RUBBLE_SLIME.get(), GeneratedMobs.BOULDER_LURKER.get())) {
                         helper.assertTrue(SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.ON_GROUND,
                                 type + " spawns on the ground");
                         helper.assertFalse(SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, lit,
@@ -166,7 +179,8 @@ public final class RealmSpawnGameTests {
         spawned.merge(name, 1, Integer::sum);
         BlockPos below = mob.blockPosition().below();
         if (!realm.getBlockState(below).isFaceSturdy(realm, below, Direction.UP)
-                || !MobLevels.level(mob).equals(OptionalInt.of(FLOOR))) {
+                || !MobLevels.level(mob).equals(OptionalInt.of(FLOOR))
+                || mob instanceof CustomMob custom && custom.spec().lurk().isPresent() && !custom.isAsleep()) {
             wrong.add(name + " at " + mob.blockPosition() + ", level " + MobLevels.level(mob));
         }
     }

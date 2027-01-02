@@ -128,6 +128,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         "stoneform",
         # The Hewn Hound's (RLM-935).
         "hound_pounce",
+        # The Boulder Lurker's (RLM-936).
+        "lurker_roll",
         "stone_ward",
         "test_blink",
         "test_bolt",
@@ -501,7 +503,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "ASTONE_SHOCKWAVE, BATTLE_SHOUT, BATTLE_STANCE, BLIZZARD, BLOODTHIRST, CHARGE, CONE_OF_COLD, DEEP_WOUNDS, EXECUTE, FIREBALL, FROST_NOVA, "
         "FROSTBITE, FROSTBOLT, HOUND_POUNCE, ICE_BARRIER, ICE_LANCE, ICY_VEINS, "
         "ILLUSIONER_BLINK, ILLUSIONER_BOLT, ILLUSIONER_MIRROR_IMAGES, ILLUSIONER_RALLY, ILLUSIONER_SILENCE, "
-        "IMPROVED_FROSTBOLT, OVERPOWER, RECKLESS_STRIKE, REND, "
+        "IMPROVED_FROSTBOLT, LURKER_ROLL, OVERPOWER, RECKLESS_STRIKE, REND, "
         "SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
         "TEST_CLEANSE, "
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "

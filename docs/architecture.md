@@ -1654,13 +1654,14 @@ during the cast and an impact sound of its own, from the parts of the spell visu
   high above its start, which falls on over lower ground until it touches down. `contact` acts once per lunge on every
   enemy within its radius of the way the mob went, `landing` on those round where it ends, both measured as an area
   measures (`SpellArea#reaches`), and both pass over the creatures of the entity type tag it `spares` (RLM-935), as a
-  projectile may: a pack of Hewn Hounds that leaps at one spot would hurt itself. Then the caster itself takes `end_effects` at the end of its line, or `blocked_effects`
+  projectile may: a pack of Hewn Hounds that leaps at one spot would hurt itself, and a Boulder Lurker's roll the Hewn
+  in its way. Then the caster itself takes `end_effects` at the end of its line, or `blocked_effects`
   (`end_effects` without them) where a block stopped it short: one it
   meets at an angle stops it too, so it never slides along a wall off its line. After 3 seconds it ends where it is, with the landing
   alone; a stun, a boss's phase change or its reset stops it, and neither part runs. Only `npc_only` spells aimed at a `ground_point`
   may lunge, once and never in a channel (the pipeline checks it). A boss's line is not cut at its arena's edge, and a
   boss that leaves its arena resets: keep a boss's overshoot short. `LungeGameTests` cover it with the test brawler,
-  `HewnHoundGameTests` with the Hewn Hound's pounce.
+  `HewnHoundGameTests` with the Hewn Hound's pounce, `BoulderLurkerGameTests` with the Boulder Lurker's roll.
 
 A player knows a spell through their specialization's tree (C5), race or items (an item
 component lists spells granted while equipped or on use): the vision's "some from the race or class, some from items".
@@ -3386,6 +3387,8 @@ Sentinel (melee, of one of three gems: Sapphire, Ruby or Topaz) and the Hewn Cha
 Stoneform). The Rubble Slime joined them with RLM-350, and the Hewn Hound with
 RLM-935: a melee mob on four legs, 1.3 blocks tall (the stated exception to the Hewn's height), which runs a little
 faster than a player walks, comes in groups of two or three and pounces (`hound_pounce`, a melee ability that lunges).
+The Boulder Lurker (RLM-936) is the fifth and no Hewn: living rock that lurks ("Lurking" below), the slowest of them, which spawns alone
+and rolls at a target 4 to 12 blocks away (`lurker_roll`, a melee ability that lunges and stuns its caster after).
 
 **Before designing or changing a custom mob, read the Realmforge Mobs Guideline**: Matěj's rules for every custom
 mob and boss (size, textures, eyes, wandering, animations, caster behaviour, sounds, drops, bosses), collected from
@@ -3463,7 +3466,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   is worth casting, the cast) and `CastHoldGoal`, which `boss/BossHoldGoal` extends; a boss keeps its own ability
   list (its phase's) and its own pace of hits, and its hold goal also asks for the jump, which `FloatGoal` has in
   water, so a boss does not stand there. `MeleeAbilityGameTests` cover it with the test brawler and the test hurler;
-  the Hewn Hound (RLM-935) is the first mob of the game with one (`HewnHoundGameTests`).
+  the Hewn Hound (RLM-935, `HewnHoundGameTests`) and the Boulder Lurker (RLM-936, `BoulderLurkerGameTests`) are the
+  mobs of the game with one.
 - **Lurking** (RLM-934): `idle: lurk` with `lurk` (`wake_range_blocks`, `wake_seconds`, `sleep_after_seconds`,
   `wake_sound`; `CustomMobSpec.Lurk`, `mob/custom/Lurking`) is the third idle. The Mobs Guideline (section 5) has
   every custom mob wander by default; another idle "exists only for a mob whose design asks for" it. A lurker spawns
@@ -3480,7 +3484,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   - **It sleeps again** where it stands once it has had no target for `sleep_after_seconds`. While a player who would
     wake it is near, it stays awake, or one behind a wall, whom it cannot target, would wake it over and over.
 
-  Awake without a target it waits where it stands. Only the test boulder lurks so far (`LurkGameTests`).
+  Awake without a target it waits where it stands. The Boulder Lurker lurks (RLM-936, `BoulderLurkerGameTests`), and the
+  test boulder (`LurkGameTests`).
 - **Marked casts** (RLM-932; a boss's alone before): while any custom mob casts a spell whose first effect is an area, a
   ring of dark grey dust marks that area's edge where it will land, every 4 ticks (`CustomMob#landing`): round itself,
   round its target where the target stands now, or round the ground point the cast was aimed at when it began. While it
@@ -3518,7 +3523,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   (`RegisterSpawnPlacementsEvent`): on the ground, by itself only in the dark and never on Peaceful, as vanilla's
   Zombie. Without one, a mob a biome lists would spawn in mid-air. Which biome spawns which mob, how often and in what
   groups is the biome's `spawners` in `content/worldgen/biome/`; Undervault's list the Hewn Sentinel, the Hewn
-  Chanter, the Hewn Hound and the Rubble Slime, no other biome a mob of ours ([15.1](#151-dimensions)). GameTests run vanilla's natural spawner in the realm.
+  Chanter, the Hewn Hound, the Rubble Slime and the Boulder Lurker, no other biome a mob of ours
+  ([15.1](#151-dimensions)). GameTests run vanilla's natural spawner in the realm.
 - **No trash loot** (principle 10): validation refuses the items of `TRASH_LOOT` (`schema/mob.py`: sticks, nuggets,
   rotten flesh, dirt, cobblestone and the like) in a mob's loot and its variants'.
 - **Models and animations: GeckoLib** 5.5.2 ([ADR 0004](decisions/0004-build-rpg-systems-in-house.md), package
@@ -3550,7 +3556,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   out from the model, so its feet stay on the ground and its curled legs and head lie in its body.
   `CustomMobSpec.Rig#shown` picks what a rig plays for a spell: a spell that names no animation is `raise`, for which a
   quadruped crouches, and validation refuses one that names another rig's. It has no hands: what its spell forms grows
-  at the middle of its head's front face. The Hewn Hound (RLM-935), the
+  at the middle of its head's front face. The Hewn Hound (RLM-935), the Boulder Lurker (RLM-936), the
   test hound and the test boulder are on this rig (`QuadrupedGameTests`).
 - **A mob's look** is its own model and textures from `art/models/entity/` (`model.art`, `art/mob_models.py`,
   [ADR 0083](decisions/0083-a-mobs-texture-keeps-its-own-colours.md), [art/README](../art/README.md)), which `rf gen`

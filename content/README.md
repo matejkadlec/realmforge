@@ -947,8 +947,8 @@ Rules:
   with `lift_blocks`, at most 8, it leaps, that high at the top; `contact: {radius, effects}` acts once on every enemy it comes
   near on the way, `landing: {radius, effects}` on every enemy round where it ends, `end_effects` on the mob itself at the end of
   its line and `blocked_effects`, `end_effects` by default, instead when a wall stopped it short; `spares`, an entity type tag
-  whose creatures neither part touches: the Hewn Hound's pounce spares the stone creatures, RLM-935; the line is marked while
-  the mob casts);
+  whose creatures neither part touches: the Hewn Hound's pounce and the Boulder Lurker's roll spare the stone creatures,
+  RLM-935; the line is marked while the mob casts);
   `realmforge:gain_resource` (RLM-543: `resource`, `amount` and `per_level` the caster gains, whatever the spell targets;
   players only; a class's spell gains the class's resource); `realmforge:summon` (RLM-818: `count` mobs, 1 to 8, of
   the entity type `entity`, ours or vanilla's, on free spots within `radius` blocks, 1 to 16, of the caster's feet, an

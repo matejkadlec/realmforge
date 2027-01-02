@@ -438,7 +438,11 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   the realm's own join them, the Rubble Slime first (RLM-350): a slime's cube of living rock that jumps, splits and
   crumbles; then the **Hewn Hound** (RLM-935), the pack runner: a stone hound in groups of two or three, a little faster
   than a walking player but slower than a sprint, with little health and no armor, which crouches and pounces at the
-  spot its target stands on from 4 to 8 blocks away, so a step aside dodges it.
+  spot its target stands on from 4 to 8 blocks away, so a step aside dodges it; and the **Boulder Lurker** (RLM-936),
+  the ambusher: living rock of Mottlestone, always alone, which lies curled up like a boulder until a player comes within
+  5 blocks, so the ground is worth a look. It is the slowest mob there. From 4 to 12 blocks away it curls up for a
+  second and rolls in a straight line through the spot its target stood on; a step aside dodges the roll, and it lies
+  stunned after it, longer when it hit a wall.
 - **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a

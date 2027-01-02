@@ -50,6 +50,89 @@
     ],
     "subtitle": "subtitles.realmforge.entity.astone.step"
   },
+  "entity.boulder_lurker.ambient": {
+    "sounds": [
+      {
+        "name": "realmforge:hewn_sentinel/ambient_1",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "realmforge:hewn_sentinel/ambient_2",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.ambient"
+  },
+  "entity.boulder_lurker.attack": {
+    "sounds": [
+      {
+        "name": "realmforge:hewn_sentinel/attack_1",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.attack"
+  },
+  "entity.boulder_lurker.death": {
+    "sounds": [
+      {
+        "name": "realmforge:hewn_sentinel/death_1",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.death"
+  },
+  "entity.boulder_lurker.hurt": {
+    "sounds": [
+      {
+        "name": "realmforge:hewn_sentinel/hurt_1",
+        "pitch": 0.7
+      },
+      {
+        "name": "realmforge:hewn_sentinel/hurt_2",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.hurt"
+  },
+  "entity.boulder_lurker.rumble": {
+    "sounds": [
+      {
+        "name": "realmforge:astone_quake/rumble_1",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.rumble"
+  },
+  "entity.boulder_lurker.step": {
+    "sounds": [
+      {
+        "name": "realmforge:hewn_sentinel/step_1",
+        "pitch": 0.7,
+        "volume": 0.5
+      },
+      {
+        "name": "realmforge:hewn_sentinel/step_2",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.step"
+  },
+  "entity.boulder_lurker.wake": {
+    "sounds": [
+      {
+        "name": "realmforge:astone/hurt_1",
+        "pitch": 0.8
+      },
+      {
+        "name": "realmforge:astone/hurt_2",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.realmforge.entity.boulder_lurker.wake"
+  },
   "entity.hewn_chanter.ambient": {
     "sounds": [
       {

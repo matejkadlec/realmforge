@@ -55,6 +55,27 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(2.0F, 5.0F)
                             .clientTrackingRange(10));
 
+    /** {@code realmforge:boulder_lurker} from {@code content/mobs/boulder_lurker.yaml}: melee, "Boulder Lurker". */
+    private static final CustomMobSpec BOULDER_LURKER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.LURK, Optional.of(new CustomMobSpec.Lurk(5.0, 20, 200, CustomMobSpec.id("realmforge:entity.boulder_lurker.wake"))),
+            new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.boulder_lurker.ambient"),
+                    CustomMobSpec.id("realmforge:entity.boulder_lurker.hurt"),
+                    CustomMobSpec.id("realmforge:entity.boulder_lurker.death"),
+                    CustomMobSpec.id("realmforge:entity.boulder_lurker.step"), false,
+                    CustomMobSpec.id("realmforge:entity.boulder_lurker.attack")),
+            CustomMobSpec.id("realmforge:mottlestone"),
+            new CustomMobSpec.Melee(40, 0.0,
+                    List.of(new CustomMobSpec.Ability(GeneratedSpells.LURKER_ROLL, 4.0, 12.0, 0))),
+            Optional.empty(),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(1.125, 0.5938), CustomMobSpec.Rig.QUADRUPED);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> BOULDER_LURKER =
+            ENTITY_TYPES.registerEntityType("boulder_lurker",
+                    (type, level) -> new MeleeMob(type, level, BOULDER_LURKER_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(1.8F, 1.6F)
+                            .clientTrackingRange(8));
+
     /** {@code realmforge:hewn_chanter} from {@code content/mobs/hewn_chanter.yaml}: caster, "Hewn Chanter". */
     private static final CustomMobSpec HEWN_CHANTER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.hewn_chanter.ambient"),
@@ -324,7 +345,7 @@ public final class GeneratedMobs {
 
     /** Every mob above but the slimes, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_HOUND, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BOULDER, TEST_BRAWLER, TEST_HOUND, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+            List.of(ASTONE, BOULDER_LURKER, HEWN_CHANTER, HEWN_HOUND, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BOULDER, TEST_BRAWLER, TEST_HOUND, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
 
     /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */
     public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =
@@ -356,6 +377,14 @@ public final class GeneratedMobs {
                 .add(GeneratedStats.MAGIC_SHIELD_DAMAGE, 0.15)
                 .add(GeneratedStats.ARMOR_WEAR_REDUCTION, 0.5)
                 .add(GeneratedStats.SPELL_RESISTANCE, 0.1)
+                .build());
+        event.put(BOULDER_LURKER.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 40.0)
+                .add(Attributes.ATTACK_DAMAGE, 6.0)
+                .add(Attributes.ARMOR, 8.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.2)
+                .add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
                 .build());
         event.put(HEWN_CHANTER.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 18.0)

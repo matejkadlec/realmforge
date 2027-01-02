@@ -93,6 +93,7 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
         if entry.model.archetype != "boss" and entry.model.model.like is None
     }
     assert {mob_id: model.archetype for mob_id, model in mobs.items()} == {
+        "boulder_lurker": "melee",
         "hewn_chanter": "caster",
         "hewn_hound": "melee",
         "hewn_sentinel": "melee",
@@ -112,6 +113,10 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
     # The low, light and fast Hewn (RLM-935), without loot until RLM-988.
     hound = mobs.pop("hewn_hound")
     assert (hound.size.height, hound.attributes.armor, hound.loot) == (1.3, 0, [])
+    # The boulder that lies in wait (RLM-936), the slowest of them.
+    lurker = mobs.pop("boulder_lurker")
+    assert (lurker.idle, lurker.attributes.movement_speed) == ("lurk", 0.2)
+    assert [drop.item for drop in lurker.loot] == ["realmforge:mottlestone", "realmforge:magic_stone_dust"]
     # Matěj's playtest, 2026-10-23: about 3 blocks tall, Undervault's stone creatures, Sentinels of three gems.
     assert all(model.size.height == 3 for model in mobs.values())
     assert [variant.id for variant in mobs["hewn_sentinel"].variants] == ["sapphire", "ruby", "topaz"]
@@ -648,12 +653,14 @@ def test_no_mobs_still_compile(repo: RepoPaths) -> None:
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
     drop_unused_mob_art(repo)
-    # Stoneform, the Hound's pounce and Astone's boulder spare the Hewn's tag, and Stone Ward helps it, which no mob would fill; the summon
+    # Stoneform, the Hound's pounce, the Lurker's roll and Astone's boulder spare the Hewn's tag, and Stone Ward helps it,
+    # which no mob would fill; the summon
     # tests bring Hewn Sentinels and the titan's image, and the Illusioner his own; the kill XP ranks name them.
     for name in (
         "stoneform",
         "stone_ward",
         "hound_pounce",
+        "lurker_roll",
         "astone_boulder",
         "test_titan_summon",
         "test_sentinel_decoy",

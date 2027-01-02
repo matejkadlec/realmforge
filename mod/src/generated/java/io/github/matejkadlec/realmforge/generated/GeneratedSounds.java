@@ -40,6 +40,34 @@ public final class GeneratedSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_ASTONE_STEP =
             register("entity.astone.step");
 
+    /** {@code realmforge:entity.boulder_lurker.ambient} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_AMBIENT =
+            register("entity.boulder_lurker.ambient");
+
+    /** {@code realmforge:entity.boulder_lurker.attack} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_ATTACK =
+            register("entity.boulder_lurker.attack");
+
+    /** {@code realmforge:entity.boulder_lurker.death} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_DEATH =
+            register("entity.boulder_lurker.death");
+
+    /** {@code realmforge:entity.boulder_lurker.hurt} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_HURT =
+            register("entity.boulder_lurker.hurt");
+
+    /** {@code realmforge:entity.boulder_lurker.rumble} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_RUMBLE =
+            register("entity.boulder_lurker.rumble");
+
+    /** {@code realmforge:entity.boulder_lurker.step} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_STEP =
+            register("entity.boulder_lurker.step");
+
+    /** {@code realmforge:entity.boulder_lurker.wake} from {@code content/sounds/boulder_lurker.yaml}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BOULDER_LURKER_WAKE =
+            register("entity.boulder_lurker.wake");
+
     /** {@code realmforge:entity.hewn_chanter.ambient} from {@code content/sounds/hewn_chanter.yaml}. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_HEWN_CHANTER_AMBIENT =
             register("entity.hewn_chanter.ambient");
@@ -238,7 +266,7 @@ public final class GeneratedSounds {
 
     /** Every event above, in id order. */
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> ALL =
-            List.of(ENTITY_ASTONE_AMBIENT, ENTITY_ASTONE_ATTACK, ENTITY_ASTONE_DEATH, ENTITY_ASTONE_HURT, ENTITY_ASTONE_STEP, ENTITY_HEWN_CHANTER_AMBIENT, ENTITY_HEWN_CHANTER_DEATH, ENTITY_HEWN_CHANTER_HURT, ENTITY_HEWN_HOUND_AMBIENT, ENTITY_HEWN_HOUND_ATTACK, ENTITY_HEWN_HOUND_DEATH, ENTITY_HEWN_HOUND_HURT, ENTITY_HEWN_HOUND_POUNCE, ENTITY_HEWN_HOUND_STEP, ENTITY_HEWN_SENTINEL_AMBIENT, ENTITY_HEWN_SENTINEL_ATTACK, ENTITY_HEWN_SENTINEL_DEATH, ENTITY_HEWN_SENTINEL_HURT, ENTITY_HEWN_SENTINEL_STEP, ENTITY_ILLUSIONER_AMBIENT, ENTITY_ILLUSIONER_BLINK, ENTITY_ILLUSIONER_CAST, ENTITY_ILLUSIONER_DEATH, ENTITY_ILLUSIONER_HURT, ENTITY_ILLUSIONER_MIRROR, ENTITY_ILLUSIONER_PHASE, ENTITY_ILLUSIONER_SILENCE, ENTITY_ILLUSIONER_SUMMON, ENTITY_RUBBLE_SLIME_ATTACK, ENTITY_RUBBLE_SLIME_DEATH, ENTITY_RUBBLE_SLIME_HURT, ENTITY_RUBBLE_SLIME_JUMP, ENTITY_RUBBLE_SLIME_LAND, ENTITY_RUBBLE_SLIME_SPLIT, SPELL_ARCANE_MISSILES_IMPACT, SPELL_ARCANE_MISSILES_LAUNCH, SPELL_ASTONE_BOULDER_FORM, SPELL_ASTONE_BOULDER_IMPACT, SPELL_ASTONE_QUAKE_RUMBLE, SPELL_ASTONE_ROCKFALL_CRACK, SPELL_CAST_INSTANT, SPELL_CAST_INTERRUPT, SPELL_FIREBALL_FORM, SPELL_FIREBALL_IMPACT, SPELL_FROSTBOLT_FORM, SPELL_FROSTBOLT_IMPACT, SPELL_RECKLESS_STRIKE_HIT, SPELL_RECKLESS_STRIKE_SWING, SPELL_SHIELD_BASH_HIT, SPELL_SHIELD_BASH_SWING, SPELL_SLAM_HIT, SPELL_SLAM_SWING, SPELL_STONEFORM_FORM, SPELL_STONEFORM_IMPACT);
+            List.of(ENTITY_ASTONE_AMBIENT, ENTITY_ASTONE_ATTACK, ENTITY_ASTONE_DEATH, ENTITY_ASTONE_HURT, ENTITY_ASTONE_STEP, ENTITY_BOULDER_LURKER_AMBIENT, ENTITY_BOULDER_LURKER_ATTACK, ENTITY_BOULDER_LURKER_DEATH, ENTITY_BOULDER_LURKER_HURT, ENTITY_BOULDER_LURKER_RUMBLE, ENTITY_BOULDER_LURKER_STEP, ENTITY_BOULDER_LURKER_WAKE, ENTITY_HEWN_CHANTER_AMBIENT, ENTITY_HEWN_CHANTER_DEATH, ENTITY_HEWN_CHANTER_HURT, ENTITY_HEWN_HOUND_AMBIENT, ENTITY_HEWN_HOUND_ATTACK, ENTITY_HEWN_HOUND_DEATH, ENTITY_HEWN_HOUND_HURT, ENTITY_HEWN_HOUND_POUNCE, ENTITY_HEWN_HOUND_STEP, ENTITY_HEWN_SENTINEL_AMBIENT, ENTITY_HEWN_SENTINEL_ATTACK, ENTITY_HEWN_SENTINEL_DEATH, ENTITY_HEWN_SENTINEL_HURT, ENTITY_HEWN_SENTINEL_STEP, ENTITY_ILLUSIONER_AMBIENT, ENTITY_ILLUSIONER_BLINK, ENTITY_ILLUSIONER_CAST, ENTITY_ILLUSIONER_DEATH, ENTITY_ILLUSIONER_HURT, ENTITY_ILLUSIONER_MIRROR, ENTITY_ILLUSIONER_PHASE, ENTITY_ILLUSIONER_SILENCE, ENTITY_ILLUSIONER_SUMMON, ENTITY_RUBBLE_SLIME_ATTACK, ENTITY_RUBBLE_SLIME_DEATH, ENTITY_RUBBLE_SLIME_HURT, ENTITY_RUBBLE_SLIME_JUMP, ENTITY_RUBBLE_SLIME_LAND, ENTITY_RUBBLE_SLIME_SPLIT, SPELL_ARCANE_MISSILES_IMPACT, SPELL_ARCANE_MISSILES_LAUNCH, SPELL_ASTONE_BOULDER_FORM, SPELL_ASTONE_BOULDER_IMPACT, SPELL_ASTONE_QUAKE_RUMBLE, SPELL_ASTONE_ROCKFALL_CRACK, SPELL_CAST_INSTANT, SPELL_CAST_INTERRUPT, SPELL_FIREBALL_FORM, SPELL_FIREBALL_IMPACT, SPELL_FROSTBOLT_FORM, SPELL_FROSTBOLT_IMPACT, SPELL_RECKLESS_STRIKE_HIT, SPELL_RECKLESS_STRIKE_SWING, SPELL_SHIELD_BASH_HIT, SPELL_SHIELD_BASH_SWING, SPELL_SLAM_HIT, SPELL_SLAM_SWING, SPELL_STONEFORM_FORM, SPELL_STONEFORM_IMPACT);
 
     private GeneratedSounds() {
     }

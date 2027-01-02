@@ -230,7 +230,7 @@ public final class LurkGameTests {
         helper.succeed();
     }
 
-    /** With a {@code wake_sound} it plays it once, as it starts to wake; no mob of the content has one yet. */
+    /** With a {@code wake_sound} it plays it once, as it starts to wake. */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 60)
     public static void itsWakeSoundPlaysOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

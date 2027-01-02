@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# The Boulder Lurker's roll (RLM-936): it curls up for 1 s with a rumble, while grey dust marks its line, then rolls
+# through the spot its target stood on when the curl began and 4 blocks beyond. Whoever it touches takes one and a half
+# of its slam's damage and is thrown back. Then it lies stunned for 1.5 s, or for 2.5 s when a wall stopped it: the
+# player's opening. It spares the stone creatures of Undervault, as the Hewn Hound's pounce does.
+id: lurker_roll
+name: {en_us: Roll}
+description: {en_us: "Rolls in a straight line and deals {damage} damage to every enemy in its way, throwing them back."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:ground_point, range: 12}
+cast:
+  type: cast_time
+  duration_seconds: 1
+  animation: curl
+  sound: realmforge:entity.boulder_lurker.rumble
+cooldown_seconds: 8
+npc_only: true
+effects:
+  - type: realmforge:lunge
+    speed: 12
+    overshoot_blocks: 4
+    spares: realmforge:stone_creatures
+    contact:
+      radius: 1
+      effects:
+        - {type: realmforge:damage, amount: 0, attack_damage_percent: 150}
+        - {type: realmforge:knockback, strength: 1}
+    end_effects:
+      - {type: realmforge:apply_effect, effect: realmforge:stunned, duration_seconds: 1.5}
+    blocked_effects:
+      - {type: realmforge:apply_effect, effect: realmforge:stunned, duration_seconds: 2.5}

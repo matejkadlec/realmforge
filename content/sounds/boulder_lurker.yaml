@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../tools/schemas/sounds.schema.json
+# The Boulder Lurker's sounds (RLM-936): a low grinding now and then while it is awake, a crack when it is hurt, its
+# crumbling, heavy steps, its slam, the crack as it wakes, and the rumble as it curls up to roll. Until its own sounds
+# (RLM-938) it plays the Hewn Sentinel's and Astone's files at a lower pitch, so it does not sound like either.
+id: boulder_lurker
+category: entity
+events:
+  ambient:
+    subtitle: {en_us: Boulder Lurker grinds}
+    sounds:
+      - {file: hewn_sentinel/ambient_1, volume: 0.8, pitch: 0.6}
+      - {file: hewn_sentinel/ambient_2, volume: 0.8, pitch: 0.6}
+  hurt:
+    subtitle: {en_us: Boulder Lurker cracks}
+    sounds:
+      - {file: hewn_sentinel/hurt_1, pitch: 0.7}
+      - {file: hewn_sentinel/hurt_2, pitch: 0.7}
+  death:
+    subtitle: {en_us: Boulder Lurker crumbles}
+    sounds:
+      - {file: hewn_sentinel/death_1, pitch: 0.7}
+  step:
+    subtitle: {en_us: Boulder Lurker thuds}
+    sounds:
+      - {file: hewn_sentinel/step_1, volume: 0.5, pitch: 0.7}
+      - {file: hewn_sentinel/step_2, volume: 0.5, pitch: 0.7}
+  attack:
+    subtitle: {en_us: Boulder Lurker slams}
+    sounds:
+      - {file: hewn_sentinel/attack_1, pitch: 0.7}
+  wake:
+    subtitle: {en_us: Rock stirs}
+    sounds:
+      - {file: astone/hurt_1, pitch: 0.8}
+      - {file: astone/hurt_2, pitch: 0.8}
+  rumble:
+    subtitle: {en_us: Boulder Lurker rumbles}
+    sounds:
+      - {file: astone_quake/rumble_1, pitch: 0.8}

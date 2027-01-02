@@ -88,6 +88,12 @@
         "maxCount": 3,
         "minCount": 2,
         "weight": 90
+      },
+      {
+        "type": "realmforge:boulder_lurker",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 120
       }
     ],
     "underground_water_creature": [],
