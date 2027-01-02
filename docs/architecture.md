@@ -3390,7 +3390,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   snapshot), a caster's spells and kiting, its loot, its
   variants and its look. A new archetype is Java; a new mob of an existing one is YAML.
 - **Generated** (`generate/mobs.py`): `GeneratedMobs`, which belongs to `mob`, registers each entity type with its
-  `CustomMobSpec` (idle, sounds, death particles, melee, ranged, spells, kiting, variants) and gives it its attributes
+  `CustomMobSpec` (idle, lurk, sounds, death particles, melee, ranged, spells, kiting, variants) and gives it its attributes
   (`EntityAttributeCreationEvent`). Its loot table is vanilla's default, `realmforge:entities/<id>`, with one pool per
   drop, so each drop rolls on its own, and Looting raises a drop as vanilla's are raised (`looting_count`: vanilla's
   `enchanted_count_increase`; `looting_chance_percent`: `random_chance_with_enchanted_bonus`); its tags are
@@ -3409,7 +3409,8 @@ holds the same text. New feedback on a mob goes into both in the same run.
   for a faster mob), so a mob fights faster than it wanders. `idle: guard`, which no mob of the content uses, stands
   at its post instead, the spot where it first stood on the ground (saved with the mob as `realmforge:post`), and
   walks back to it once it has no target (`ReturnToPostGoal`; a mob wider than a block counts as at its post a little
-  farther away, as vanilla's paths put its corner on a path's block). A melee
+  farther away, as vanilla's paths put its corner on a path's block). `idle: lurk` lies still like a rock until a
+  player comes near ("Lurking" below). A melee
   hit with `melee.knock_up_blocks` throws its target that high (`mob/ai/KnockUp`, from vanilla's gravity and drag),
   less the target's knockback resistance, on top of vanilla's push back. A caster (`CasterFightGoal`), as a Skeleton
   with spells:
@@ -3444,6 +3445,23 @@ holds the same text. New feedback on a mob goes into both in the same run.
   is worth casting, the cast) and `CastHoldGoal`, which `boss/BossHoldGoal` extends; a boss keeps its own ability
   list (its phase's) and its own pace of hits, and its hold goal also asks for the jump, which `FloatGoal` has in
   water, so a boss does not stand there. `MeleeAbilityGameTests` cover it with the test brawler and the test hurler.
+- **Lurking** (RLM-934): `idle: lurk` with `lurk` (`wake_range_blocks`, `wake_seconds`, `sleep_after_seconds`,
+  `wake_sound`; `CustomMobSpec.Lurk`, `mob/custom/Lurking`) is the third idle. The Mobs Guideline (section 5) has
+  every custom mob wander by default; another idle "exists only for a mob whose design asks for" it. A lurker spawns
+  asleep, however it spawns, and sleeps curled up (`misc.curled`), so validation takes `lurk` only on a melee mob with
+  the quadruped rig.
+  - **Asleep** (`CustomMob#isAsleep`, synced, saved as `realmforge:asleep`) its whole AI step waits
+    (`CustomMob#isImmobile`): it neither moves, turns, looks nor picks a target, and it makes no ambient sound. It takes
+    damage as always, but nobody and no water pushes it, and a transient modifier gives it 100 % knockback resistance.
+    Vanilla ages a mob towards despawning in the AI step, so `Lurking` does it instead: sleeping mobs far from every
+    player would otherwise fill the monster cap.
+  - **It wakes** when a player in survival or adventure mode is within `wake_range_blocks` in every direction, seen or
+    not, or when a hit hurts it: its `wake_sound` plays and its `death_particles`' chips fly at its feet, and for
+    `wake_seconds` it uncurls (GeckoLib's transition from `misc.curled`), planted as before, without moving or attacking.
+  - **It sleeps again** where it stands once it has had no target for `sleep_after_seconds`. While a player who would
+    wake it is near, it stays awake, or one behind a wall, whom it cannot target, would wake it over and over.
+
+  Awake without a target it waits where it stands. Only the test boulder lurks so far (`LurkGameTests`).
 - **Marked casts** (RLM-932; a boss's alone before): while any custom mob casts a spell whose first effect is an area, a
   ring of dark grey dust marks that area's edge where it will land, every 4 ticks (`CustomMob#landing`): round itself,
   round its target where the target stands now, or round the ground point the cast was aimed at when it began. While it
@@ -3489,7 +3507,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   `CustomMobRenderers` registers GeckoLib's `GeoEntityRenderer` for each mob, which reads
   `assets/realmforge/geckolib/models/entity/<id>.geo.json`, `geckolib/animations/entity/<id>.animation.json` and
   `textures/entity/<id>.png` (a variant's texture through its own model and render state). The animations carry
-  GeckoLib's default names: `misc.idle` and `move.walk` (one of them always plays, and both turn the head with the mob's
+  GeckoLib's default names: `misc.idle` and `move.walk` (one of them always plays, but for a lurker asleep, and both turn the head with the mob's
   look through GeckoLib's molang queries), `attack.swing` for a melee hit, and while a cast-time or channelled spell
   runs the animation its `cast.animation` names (every custom mob's synced value, `CustomMob#castAnimation`):
   `attack.cast` (`raise`, the default; the arms raised forward and up, the hands in front of the forehead) or
@@ -3509,7 +3527,7 @@ holds the same text. New feedback on a mob goes into both in the same run.
   (`generate/quadrupeds.py`): `misc.idle`, `move.walk` (diagonal pairs of legs), `attack.swing` (its head snaps down: a
   bite or a butt), `attack.crouch` and `attack.curl` for its casts, taken once and held until the cast ends
   (`SpellCast.Animation#held`), `move.lunge` while `CustomMob#isLunging` (a `hound` stretched out, a `boulder` rolling,
-  one turn every 0.4 s) and `misc.curled`, the curl held, which nothing plays yet (RLM-934). `rf gen` works the poses
+  one turn every 0.4 s) and `misc.curled`, the curl held, for a mob that lurks (RLM-934). `rf gen` works the poses
   out from the model, so its feet stay on the ground and its curled legs and head lie in its body.
   `CustomMobSpec.Rig#shown` picks what a rig plays for a spell: a spell that names no animation is `raise`, for which a
   quadruped crouches, and validation refuses one that names another rig's. It has no hands: what its spell forms grows

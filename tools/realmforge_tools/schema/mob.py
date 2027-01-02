@@ -50,6 +50,12 @@ MAX_ABILITIES = 3
 MAX_ABILITY_RANGE = 64.0
 MIN_RANGED_REACH = 4.0
 MAX_RANGED_REACH = 32.0
+LURK = "lurk"
+MAX_WAKE_RANGE = 16.0
+MIN_WAKE_SECONDS = 0.25
+MAX_WAKE_SECONDS = 5.0
+MIN_SLEEP_AFTER = 1.0
+MAX_SLEEP_AFTER = 60.0
 
 # Loot that is there only so a drop does not look empty (the vision's "trash loot like iron nuggets"): a mob never
 # drops it (architecture principle 10). Validation refuses these items in a mob's loot.
@@ -254,6 +260,36 @@ class RangedDef(StrictModel):
         allow_inf_nan=False,
         description="How near its target it stands and casts, in blocks, 4 to 32: no farther than its abilities reach.",
     )
+
+
+class LurkDef(StrictModel):
+    """How a mob that lurks (``idle: lurk``, RLM-934) sleeps and wakes. It lies curled up like a rock from its spawn on,
+    until a player in survival or adventure mode comes near or something hurts it, and lies down again where it stands
+    once it has had no target for a while and no such player is near."""
+
+    wake_range_blocks: float = Field(
+        ge=1,
+        le=MAX_WAKE_RANGE,
+        allow_inf_nan=False,
+        description="How near a player wakes it, in blocks in every direction, seen or not: 1 to 16.",
+    )
+    wake_seconds: Seconds = Field(
+        description="How long waking takes, 0.25 to 5 s: it uncurls, and neither moves nor attacks."
+    )
+    sleep_after_seconds: Seconds = Field(
+        description="How long it has no target before it lies down again, 1 to 60 s."
+    )
+    wake_sound: ResourceId | None = Field(
+        default=None, description="The sound event it plays as it starts to wake; none when left out."
+    )
+
+    @model_validator(mode="after")
+    def _durations(self) -> LurkDef:
+        if not MIN_WAKE_SECONDS <= self.wake_seconds <= MAX_WAKE_SECONDS:
+            raise ValueError(f"wake_seconds is {MIN_WAKE_SECONDS:g} to {MAX_WAKE_SECONDS:g} seconds")
+        if not MIN_SLEEP_AFTER <= self.sleep_after_seconds <= MAX_SLEEP_AFTER:
+            raise ValueError(f"sleep_after_seconds is {MIN_SLEEP_AFTER:g} to {MAX_SLEEP_AFTER:g} seconds")
+        return self
 
 
 class EnrageDef(StrictModel):
@@ -483,11 +519,15 @@ class MobDef(StrictModel):
     )
     size: MobSizeDef
     attributes: MobAttributesDef
-    idle: Literal["stroll", "guard"] = Field(
+    idle: Literal["stroll", "guard", "lurk"] = Field(
         default="stroll",
         description="stroll (the default): wanders while it has no target, as vanilla's mobs do, at the Zombified "
-        "Piglin's speed; guard: stands at the spot where it spawned and walks back to it once it loses its target. A "
-        "boss always guards its arena, so it leaves this out.",
+        "Piglin's speed; guard: stands at the spot where it spawned and walks back to it once it loses its target; "
+        "lurk (RLM-934): lies still like a rock until a player comes near, for a melee mob on four legs (lurk says how). "
+        "A boss always guards its arena, so it leaves this out.",
+    )
+    lurk: LurkDef | None = Field(
+        default=None, description="How it sleeps and wakes; only with idle: lurk, which needs it."
     )
     melee: MeleeDef | None = Field(
         default=None,
@@ -565,6 +605,12 @@ class MobDef(StrictModel):
             raise ValueError("a boss has phases instead of enrage (content/bosses/)")
         if self.archetype == BOSS and "idle" in self.model_fields_set:
             raise ValueError("a boss guards its arena: leave idle out")
+        if self.idle == LURK and self.archetype != "melee":
+            raise ValueError(f"idle: lurk is only for archetype melee, not {self.archetype}")
+        if self.lurk is not None and self.idle != LURK:
+            raise ValueError("lurk is only for a mob with idle: lurk")
+        if self.idle == LURK and self.lurk is None:
+            raise ValueError("a mob with idle: lurk says how in lurk: {wake_range_blocks, wake_seconds, ...}")
         if self.archetype == BOSS and (self.melee is None) == (self.ranged is None):
             raise ValueError(
                 "a boss names exactly one of melee and ranged: how it hits, or how it keeps its distance"
@@ -593,7 +639,7 @@ class MobDef(StrictModel):
 
     def _check_slime(self) -> None:
         """A slime moves and hits as vanilla's, so it names nothing of how the other archetypes do."""
-        fields = ("idle", "melee", "ranged", "caster", "enrage", "variants")
+        fields = ("idle", "lurk", "melee", "ranged", "caster", "enrage", "variants")
         extra = [name for name in fields if name in self.model_fields_set]
         extra += [f"sounds.{name}" for name in ("ambient", "step") if getattr(self.sounds, name) is not None]
         if extra:

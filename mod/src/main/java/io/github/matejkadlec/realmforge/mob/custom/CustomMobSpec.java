@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
  * spells and kiting. {@code GeneratedMobs} builds one per mob and hands it to the archetype's constructor.
  *
  * @param idle what it does while it has no target
+ * @param lurk how a mob that lurks sleeps and wakes; empty for every other idle
  * @param sounds the sounds it makes
  * @param deathParticles the block whose break particles it bursts into when it dies, its body gone at once; empty
  *                       for vanilla's death (it falls over and vanishes in smoke)
@@ -26,15 +27,28 @@ import net.minecraft.resources.ResourceKey;
  * @param hands where its raised hands are while it casts, from its model: a projectile its spell forms grows there
  * @param rig the bones of its model, which say what animations it has
  */
-public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> deathParticles, Melee melee,
-        Optional<Ranged> ranged, List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting,
+public record CustomMobSpec(Idle idle, Optional<Lurk> lurk, Sounds sounds, Optional<Identifier> deathParticles,
+        Melee melee, Optional<Ranged> ranged, List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting,
         List<Variant> variants, Optional<Enrage> enrage, Hands hands, Rig rig) {
     /** What a custom mob does while it has no target. */
     public enum Idle {
         /** Wanders around, as vanilla's mobs do, at the Zombified Piglin's speed ({@code mob/ai/Wandering}). */
         STROLL,
         /** Stands at the spot where it first stood on the ground, and walks back to it once it loses its target. */
-        GUARD
+        GUARD,
+        /** Lies still like a rock until a player comes near or something hurts it ({@link Lurk}, RLM-934). */
+        LURK
+    }
+
+    /**
+     * How a mob that lurks sleeps and wakes (RLM-934).
+     *
+     * @param wakeRange how near a player in survival or adventure mode wakes it, in blocks in every direction
+     * @param wakeTicks how long waking takes, during which it neither moves nor attacks
+     * @param sleepAfterTicks how long it has no target before it lies down again where it stands
+     * @param wakeSound the sound event it plays as it starts to wake; empty for none
+     */
+    public record Lurk(double wakeRange, int wakeTicks, int sleepAfterTicks, Optional<Identifier> wakeSound) {
     }
 
     /**

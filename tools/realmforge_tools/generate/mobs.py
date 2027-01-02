@@ -64,7 +64,7 @@ SOURCES = "content/mobs/"
 # YAML archetype -> its class in mob/custom/. A boss's body (boss/BossMob) belongs to the boss feature, above mob, so
 # its registration creates it through mob/custom/Archetypes, which that feature fills (architecture 4.4).
 ARCHETYPE_CLASSES = {"melee": "MeleeMob", "caster": "CasterMob", SLIME: "SlimeMob"}
-_IDLE = {"stroll": "STROLL", "guard": "GUARD"}
+_IDLE = {"stroll": "STROLL", "guard": "GUARD", "lurk": "LURK"}
 # How far away clients see the mob, in chunks: vanilla's for monsters, and a vanilla boss's for a boss, whose boss bar
 # shows while its client tracks it (architecture 14.3).
 CLIENT_TRACKING_RANGE = 8
@@ -1033,7 +1033,7 @@ def _spec(mob: MobDef, hands: tuple[float, float], rig: str, spells_by_id: dict[
     )
     ahead, up = hands
     return (
-        f"new CustomMobSpec(CustomMobSpec.Idle.{_IDLE[idle_of(mob)]},\n"
+        f"new CustomMobSpec(CustomMobSpec.Idle.{_IDLE[idle_of(mob)]}, {_lurk(mob)},\n"
         f"            new CustomMobSpec.Sounds({_id(sounds.ambient)},\n"
         f"                    {_id(sounds.hurt)},\n"
         f"                    {_id(sounds.death)},\n"
@@ -1047,6 +1047,17 @@ def _spec(mob: MobDef, hands: tuple[float, float], rig: str, spells_by_id: dict[
         f"            List.of({spells}), {kiting},\n"
         f"            List.of({variants}), {_enrage(mob)},\n"
         f"            new CustomMobSpec.Hands({_double(ahead)}, {_double(up)}), CustomMobSpec.Rig.{rig.upper()})"
+    )
+
+
+def _lurk(mob: MobDef) -> str:
+    """How ``mob`` sleeps and wakes when it lurks (RLM-934), as Java."""
+    if mob.lurk is None:
+        return "Optional.empty()"
+    return (
+        f"Optional.of(new CustomMobSpec.Lurk({_double(mob.lurk.wake_range_blocks)}, "
+        f"{seconds_to_ticks(mob.lurk.wake_seconds)}, {seconds_to_ticks(mob.lurk.sleep_after_seconds)}, "
+        f"{_id(mob.lurk.wake_sound)}))"
     )
 
 
@@ -1275,7 +1286,11 @@ def _expectation(mob: MobDef, hands: tuple[float, float], rig: str, spells_by_id
         f"                    {_double(ahead)}, {_double(up)}, {string_literal(rig)},\n"
         f"                    {_string(mob.enrage.effect if mob.enrage else None)}, "
         f"{_double(percent_to_fraction(mob.enrage.below_health_percent) if mob.enrage else 0)}, "
-        f"{mob.enrage.level if mob.enrage else 0})"
+        f"{mob.enrage.level if mob.enrage else 0},\n"
+        f"                    {_double(mob.lurk.wake_range_blocks if mob.lurk else 0)}, "
+        f"{seconds_to_ticks(mob.lurk.wake_seconds) if mob.lurk else 0}, "
+        f"{seconds_to_ticks(mob.lurk.sleep_after_seconds) if mob.lurk else 0}, "
+        f"{_string(mob.lurk.wake_sound if mob.lurk else None)})"
     )
 
 
@@ -1343,7 +1358,8 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]], rigs:
         "    /**\n"
         "     * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its\n"
         "     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), its\n"
-        "     * model's rig, and the effect it gives itself once below a share of its health (RLM-754).\n"
+        "     * model's rig, the effect it gives itself once below a share of its health (RLM-754), and how a mob that\n"
+        "     * lurks sleeps and wakes (RLM-934; zeros for every other).\n"
         "     */\n"
         "    public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,\n"
         "            double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,\n"
@@ -1353,7 +1369,7 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]], rigs:
         "            String deathParticles,\n"
         "            List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,\n"
         "            double handsAhead, double handsUp, String rig, String enrageEffect, double enrageBelow,\n"
-        "            int enrageLevel) {\n"
+        "            int enrageLevel, double wakeRange, int wakeTicks, int sleepAfterTicks, String wakeSound) {\n"
         "    }\n"
         "\n"
         "    /**\n"

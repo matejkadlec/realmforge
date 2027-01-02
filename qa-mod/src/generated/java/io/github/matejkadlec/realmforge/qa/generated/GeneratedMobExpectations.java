@@ -33,7 +33,8 @@ public final class GeneratedMobExpectations {
     /**
      * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its
      * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), its
-     * model's rig, and the effect it gives itself once below a share of its health (RLM-754).
+     * model's rig, the effect it gives itself once below a share of its health (RLM-754), and how a mob that
+     * lurks sleeps and wakes (RLM-934; zeros for every other).
      */
     public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,
             double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,
@@ -43,7 +44,7 @@ public final class GeneratedMobExpectations {
             String deathParticles,
             List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,
             double handsAhead, double handsUp, String rig, String enrageEffect, double enrageBelow,
-            int enrageLevel) {
+            int enrageLevel, double wakeRange, int wakeTicks, int sleepAfterTicks, String wakeSound) {
     }
 
     /**
@@ -80,7 +81,8 @@ public final class GeneratedMobExpectations {
                             new DropExpectation("realmforge:ice_signet_shard", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     2.5439, 5.0312, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:hewn_chanter",
                     "entity.realmforge.hewn_chanter",
@@ -103,7 +105,8 @@ public final class GeneratedMobExpectations {
                             new DropExpectation("realmforge:arcane_dust", 0, 1, 1.0, 1, 0.0)),
                     List.of(),
                     1.1908, 3.0, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:hewn_sentinel",
                     "entity.realmforge.hewn_sentinel",
@@ -133,7 +136,8 @@ public final class GeneratedMobExpectations {
                                     List.of(new DropExpectation("realmforge:vaultstone_bricks", 1, 2, 0.75, 1, 0.0),
                                     new DropExpectation("realmforge:topaz", 1, 1, 0.2, 0, 0.05)))),
                     1.5155, 3.0, "biped",
-                    "realmforge:enraged", 0.3, 2),
+                    "realmforge:enraged", 0.3, 2,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:illusioner",
                     "entity.realmforge.illusioner",
@@ -154,7 +158,8 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("realmforge:stone_signet_shard", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     0.7578, 1.9375, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:illusioner_image",
                     "entity.realmforge.illusioner_image",
@@ -175,7 +180,8 @@ public final class GeneratedMobExpectations {
                     List.of(),
                     List.of(),
                     0.7578, 1.9375, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:test_boulder",
                     "entity.realmforge.test_boulder",
@@ -183,20 +189,21 @@ public final class GeneratedMobExpectations {
                     1.8F, 1.6F,
                     100.0, 3.0, 0.0,
                     0.25, 16.0, 0.0,
-                    "stroll",
+                    "lurk",
                     40, 0.0, 0.0,
                     List.of(new AbilityExpectation("realmforge:test_roll", 4.0, 12.0, 120)),
                     List.of(),
                     0.0, 0.0,
                     "", "", "",
                     "", false, "",
-                    "",
+                    "realmforge:vaultstone",
                     List.of(),
                     "realmforge:entities/test_boulder",
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.125, 0.5938, "quadruped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    5.0, 20, 200, ""),
             new MobExpectation(
                     "realmforge:test_brawler",
                     "entity.realmforge.test_brawler",
@@ -217,7 +224,8 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.299, 2.625, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:test_hound",
                     "entity.realmforge.test_hound",
@@ -238,7 +246,8 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.625, 1.0312, "quadruped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:test_hurler",
                     "entity.realmforge.test_hurler",
@@ -259,7 +268,8 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.299, 2.625, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:test_oracle",
                     "entity.realmforge.test_oracle",
@@ -280,7 +290,8 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     0.9202, 2.4062, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:test_titan",
                     "entity.realmforge.test_titan",
@@ -301,7 +312,8 @@ public final class GeneratedMobExpectations {
                     List.of(new DropExpectation("minecraft:diamond", 1, 1, 1.0, 0, 0.0)),
                     List.of(),
                     1.6238, 3.1875, "biped",
-                    "", 0.0, 0),
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""),
             new MobExpectation(
                     "realmforge:test_titan_image",
                     "entity.realmforge.test_titan_image",
@@ -322,7 +334,8 @@ public final class GeneratedMobExpectations {
                     List.of(),
                     List.of(),
                     1.6238, 3.1875, "biped",
-                    "", 0.0, 0));
+                    "", 0.0, 0,
+                    0.0, 0, 0, ""));
 
     public static final List<SlimeExpectation> SLIMES = List.of(
             new SlimeExpectation(

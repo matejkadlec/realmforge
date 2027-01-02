@@ -74,6 +74,7 @@ public final class QuadrupedGameTests {
         // A fake player's client never reports that it loaded, which keeps the player invulnerable.
         player.connection.markClientLoaded();
         MeleeMob mob = helper.spawn(type, START);
+        mob.setAsleep(false);
         mob.targetSelector.removeAllGoals(goal -> true);
         mob.setTarget(player);
         Vec3 from = mob.position();
@@ -88,6 +89,8 @@ public final class QuadrupedGameTests {
     private static void castsAndLunges(GameTestHelper helper, EntityType<MeleeMob> type, ResourceKey<Spell> spell,
             SpellCast.Animation expected) {
         MeleeMob mob = helper.spawn(type, START);
+        // The boulder lurks (LurkGameTests).
+        mob.setAsleep(false);
         mob.targetSelector.removeAllGoals(goal -> true);
         mob.goalSelector.removeAllGoals(goal -> true);
         Set<SpellCast.Animation> shown = EnumSet.noneOf(SpellCast.Animation.class);
