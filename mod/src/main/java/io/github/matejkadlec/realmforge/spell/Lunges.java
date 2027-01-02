@@ -127,7 +127,7 @@ public final class Lunges {
         Vec3 to = caster.position();
         running.position = to;
         running.lunge.contact().ifPresent(contact -> {
-            for (LivingEntity entity : enemies(caster, from, to, contact.radius())) {
+            for (LivingEntity entity : running.enemies(from, to, contact.radius())) {
                 if (isCurrent(running) && entity.isAlive() && running.touched.add(entity)) {
                     hit(running, entity, nearest(from, to, entity.position()), contact.effects());
                 }
@@ -141,7 +141,7 @@ public final class Lunges {
         RUNNING.remove(caster);
         Vec3 landed = caster.position();
         running.lunge.landing().ifPresent(landing -> {
-            for (LivingEntity entity : enemies(caster, landed, landed, landing.radius())) {
+            for (LivingEntity entity : running.enemies(landed, landed, landing.radius())) {
                 hit(running, entity, landed, landing.effects());
             }
         });
@@ -157,17 +157,6 @@ public final class Lunges {
         SpellTarget target = SpellTarget.hit(entity,
                 out.lengthSqr() < 1e-4 ? running.line.direction() : out.normalize());
         effects.forEach(effect -> effect.apply(running.context, target));
-    }
-
-    /** {@code caster}'s enemies within {@code radius} of the way from {@code from} to {@code to}, as an area measures. */
-    private static List<LivingEntity> enemies(LivingEntity caster, Vec3 from, Vec3 to, double radius) {
-        ServerLevel level = (ServerLevel) caster.level();
-        AABB way = new AABB(from, to);
-        AABB around = new AABB(way.minX - radius, way.minY - SpellArea.BELOW, way.minZ - radius, way.maxX + radius,
-                way.maxY + SpellArea.ABOVE, way.maxZ + radius);
-        return level.getEntitiesOfClass(LivingEntity.class, around, entity -> entity != caster && entity.isAlive()
-                && !entity.isSpectator() && SpellArea.affects(caster, entity, AreaEffect.Affects.ENEMIES)
-                && SpellArea.reaches(nearest(from, to, entity.position()), radius, entity));
     }
 
     /** The point of the way from {@code from} to {@code to} that lies nearest {@code point} across the ground. */
@@ -205,6 +194,22 @@ public final class Lunges {
 
         private LivingEntity caster() {
             return context.caster();
+        }
+
+        /**
+         * The caster's enemies within {@code radius} of the way from {@code from} to {@code to}, as an area measures,
+         * without those the lunge spares.
+         */
+        private List<LivingEntity> enemies(Vec3 from, Vec3 to, double radius) {
+            LivingEntity caster = caster();
+            ServerLevel level = (ServerLevel) caster.level();
+            AABB way = new AABB(from, to);
+            AABB around = new AABB(way.minX - radius, way.minY - SpellArea.BELOW, way.minZ - radius,
+                    way.maxX + radius, way.maxY + SpellArea.ABOVE, way.maxZ + radius);
+            return level.getEntitiesOfClass(LivingEntity.class, around, entity -> entity != caster && entity.isAlive()
+                    && !entity.isSpectator() && SpellArea.affects(caster, entity, AreaEffect.Affects.ENEMIES)
+                    && lunge.spares().filter(entity::is).isEmpty()
+                    && SpellArea.reaches(nearest(from, to, entity.position()), radius, entity));
         }
     }
 }

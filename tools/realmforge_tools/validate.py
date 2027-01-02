@@ -1471,6 +1471,8 @@ def _check_spells(content: Content, universe: IdUniverse) -> list[Problem]:
             problems += _check_inner_effects(entry.source, path, effect, spell, universe, effects)
             if effect.type == PROJECTILE:
                 problems += _check_projectile(entry.source, path, effect, mob_tags, universe)
+            if effect.type == LUNGE:
+                problems += _check_spares(entry.source, path, effect, mob_tags)
             if effect.type == CONE:
                 problems += _check_cone(entry.source, path, effect, universe)
             if effect.type == AREA and effect.kin is not None:
@@ -1925,20 +1927,21 @@ def _check_summon(
     return [Problem(source, f"{path}.entity", f"{entity} is no mob: a spell summons mobs only")]
 
 
+def _check_spares(source: str, path: str, effect: BaseModel, mob_tags: set[str]) -> list[Problem]:
+    """A projectile or a lunge (RLM-935) spares a tag that our mobs fill."""
+    if effect.spares is None or effect.spares in mob_tags:
+        return []
+    known = ", ".join(sorted(mob_tags)) or "none"
+    return [
+        Problem(source, f"{path}.spares", f"no mob in content/mobs/ is tagged {effect.spares}; tags: {known}")
+    ]
+
+
 def _check_projectile(
     source: str, path: str, projectile: BaseModel, mob_tags: set[str], universe: IdUniverse
 ) -> list[Problem]:
     """A projectile spares a tag that our mobs fill, and its model and trajectory exist (RLM-639)."""
-    problems: list[Problem] = []
-    if projectile.spares is not None and projectile.spares not in mob_tags:
-        known = ", ".join(sorted(mob_tags)) or "none"
-        problems.append(
-            Problem(
-                source,
-                f"{path}.spares",
-                f"no mob in content/mobs/ is tagged {projectile.spares}; tags: {known}",
-            )
-        )
+    problems = _check_spares(source, path, projectile, mob_tags)
     if projectile.model is not None and not universe.contains(SPELL_MODEL_REGISTRY, projectile.model):
         problems.append(
             Problem(source, f"{path}.model", _unknown(projectile.model, SPELL_MODEL_REGISTRY, universe))

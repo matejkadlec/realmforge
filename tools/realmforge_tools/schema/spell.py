@@ -767,6 +767,11 @@ class LungeEffectDef(StrictModel):
     landing: LungeReachDef | None = Field(
         default=None, description="What it does to each enemy round where it ends."
     )
+    spares: ResourceId | None = Field(
+        default=None,
+        description="An entity type tag, e.g. realmforge:stone_creatures: neither contact nor landing acts on an entity "
+        "in it, so a pack does not hurt itself.",
+    )
     end_effects: list[EntityEffectDef] = Field(
         default_factory=list,
         description="What it does to the caster itself when it reaches the end of its line, e.g. a stun.",

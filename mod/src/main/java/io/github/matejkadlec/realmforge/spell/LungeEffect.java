@@ -5,6 +5,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 
 /**
@@ -18,12 +21,14 @@ import net.minecraft.world.entity.Mob;
  * @param liftBlocks 0 for a rush on the ground; else a leap whose top is this high above where it began, in blocks
  * @param contact what it does to each enemy it touches on the way, once per lunge
  * @param landing what it does to each enemy round where it ends
+ * @param spares an entity type tag whose entities neither {@code contact} nor {@code landing} acts on (RLM-935: a
+ *     pack that leaps at one spot)
  * @param endEffects what it does to the caster itself when it reaches the end of its line
  * @param blockedEffects what it does to the caster instead when a wall stopped it short; {@code endEffects} without it
  */
 public record LungeEffect(double speed, double overshootBlocks, double liftBlocks, Optional<Reach> contact,
-        Optional<Reach> landing, List<SpellEffect> endEffects, Optional<List<SpellEffect>> blockedEffects)
-        implements SpellEffect {
+        Optional<Reach> landing, Optional<TagKey<EntityType<?>>> spares, List<SpellEffect> endEffects,
+        Optional<List<SpellEffect>> blockedEffects) implements SpellEffect {
     /** The fastest a lunge goes: 3 blocks a tick. */
     public static final double MAX_SPEED = 60;
     /** The highest a leap goes, in blocks. */
@@ -37,6 +42,7 @@ public record LungeEffect(double speed, double overshootBlocks, double liftBlock
                             .forGetter(LungeEffect::liftBlocks),
                     Reach.CODEC.optionalFieldOf("contact").forGetter(LungeEffect::contact),
                     Reach.CODEC.optionalFieldOf("landing").forGetter(LungeEffect::landing),
+                    TagKey.codec(Registries.ENTITY_TYPE).optionalFieldOf("spares").forGetter(LungeEffect::spares),
                     SpellEffect.CODEC.listOf().optionalFieldOf("end_effects", List.of())
                             .forGetter(LungeEffect::endEffects),
                     SpellEffect.CODEC.listOf().optionalFieldOf("blocked_effects")
