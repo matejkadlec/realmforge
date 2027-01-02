@@ -333,8 +333,12 @@ Rules:
   RLM-580, Astone's 50) and `spell_resistance_percent` (how much less every magic school deals it, up to 75, RLM-616,
   Astone's 10); `enrage` (`effect`, its `level`, 1 by default, `below_health_percent`) gives it a status effect once, until it dies, when its
   health falls below that share (RLM-754, the Hewn Sentinel's Enraged II; never a boss); `idle` is `stroll` (the default: wanders as vanilla's mobs do, at the
-  Zombified Piglin's speed, so its `movement_speed` is how fast it fights) or `guard` (stands at the spot where it first
-  stood and walks back to it); `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
+  Zombified Piglin's speed, so its `movement_speed` is how fast it fights), `guard` (stands at the spot where it first
+  stood and walks back to it) or `lurk` (RLM-934, a melee mob with a quadruped's model: lies curled up like a rock from
+  its spawn on), which needs `lurk`: `wake_range_blocks` (1 to 16: a player in survival or adventure mode that near wakes
+  it, and so does any damage), `wake_seconds` (0.25 to 5: how long it uncurls before it moves or attacks),
+  `sleep_after_seconds` (1 to 60: how long it has no target, and no such player near, before it lies down again) and a
+  `wake_sound` if it has one; its `death_particles`' chips fly as it wakes; `sounds` name sound events, ours from `sounds/` (`realmforge:entity.<mob>.<name>`) or
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
   (RLM-621), and a caster or a ranged boss, which never swings, may not name one; `death_particles` names the block it
   breaks apart into when it dies (its body gone at once); `tags` puts it in entity type tags, ours (`realmforge:stone_creatures`, which a projectile

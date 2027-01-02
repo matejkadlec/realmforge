@@ -2340,6 +2340,20 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
                 )
             )
         rig = _rig(mob, mobs)
+        if mob.lurk is not None:
+            if rig != QUADRUPED:
+                problems.append(
+                    Problem(
+                        entry.source,
+                        "idle",
+                        f"a mob that lurks lies curled up, and only the model of a {QUADRUPED} can: the rig is {rig}",
+                    )
+                )
+            sound = mob.lurk.wake_sound
+            if sound is not None and not universe.contains(SOUND_EVENT_REGISTRY, sound):
+                problems.append(
+                    Problem(entry.source, "lurk.wake_sound", _unknown(sound, SOUND_EVENT_REGISTRY, universe))
+                )
         problems += _check_abilities(entry, spells, rig, universe)
         if mob.caster is None:
             continue

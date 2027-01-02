@@ -159,7 +159,7 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
             {"loot": [{"item": "minecraft:iron_ingot", "looting_chance_percent": 5}]},
             "looting_chance_percent raises a chance below 100 percent",
         ),
-        ({"idle": "wander"}, "Input should be 'stroll' or 'guard'"),
+        ({"idle": "wander"}, "Input should be 'stroll', 'guard' or 'lurk'"),
         ({"melee": {"attack_interval_seconds": 0.1}}, "attack_interval_seconds is 0.25 to 5 seconds"),
         ({"melee": {"knock_up_blocks": 4}}, "less than or equal to 3"),
         ({"variants": [{"id": "ruby", "accent": "#C42638"}]}, "a mob of one kind needs no variants"),
@@ -443,7 +443,7 @@ def test_a_mob_enrages_with_an_effect(repo: RepoPaths) -> None:
     files = generate(repo)
     registrations = files[REGISTRATIONS].decode()
     assert 'Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 1))' in registrations
-    assert '"realmforge:enraged", 0.3, 1)' in files[EXPECTATIONS].decode()
+    assert '"realmforge:enraged", 0.3, 1,' in files[EXPECTATIONS].decode()
     mob(
         repo,
         "hewn_brute",

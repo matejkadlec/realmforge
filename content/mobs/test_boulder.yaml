@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
 # The quadruped rig's test (RLM-933): a boulder on four short legs that butts, and curls up and rolls at a target 4 to 12
-# blocks away. Not gameplay content; the GameTests in the QA mod fight it.
+# blocks away. It lies curled up like a rock until a player comes near (RLM-934). Not gameplay content; the GameTests in
+# the QA mod fight it.
 id: test_boulder
 name: {en_us: Test Boulder}
 archetype: melee
@@ -9,6 +10,9 @@ attributes:
   max_health: 100
   attack_damage: 3
   movement_speed: 0.25
+idle: lurk
+lurk: {wake_range_blocks: 5, wake_seconds: 1, sleep_after_seconds: 10}
+death_particles: realmforge:vaultstone
 melee:
   attack_interval_seconds: 2
   abilities:

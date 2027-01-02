@@ -133,6 +133,53 @@
       "title": "LocalizedText",
       "type": "object"
     },
+    "LurkDef": {
+      "additionalProperties": false,
+      "description": "How a mob that lurks (``idle: lurk``, RLM-934) sleeps and wakes. It lies curled up like a rock from its spawn on,\nuntil a player in survival or adventure mode comes near or something hurts it, and lies down again where it stands\nonce it has had no target for a while and no such player is near.",
+      "properties": {
+        "sleep_after_seconds": {
+          "description": "How long it has no target before it lies down again, 1 to 60 s.",
+          "minimum": 0,
+          "title": "Sleep After Seconds",
+          "type": "number"
+        },
+        "wake_range_blocks": {
+          "description": "How near a player wakes it, in blocks in every direction, seen or not: 1 to 16.",
+          "maximum": 16.0,
+          "minimum": 1,
+          "title": "Wake Range Blocks",
+          "type": "number"
+        },
+        "wake_seconds": {
+          "description": "How long waking takes, 0.25 to 5 s: it uncurls, and neither moves nor attacks.",
+          "minimum": 0,
+          "title": "Wake Seconds",
+          "type": "number"
+        },
+        "wake_sound": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The sound event it plays as it starts to wake; none when left out.",
+          "title": "Wake Sound"
+        }
+      },
+      "required": [
+        "wake_range_blocks",
+        "wake_seconds",
+        "sleep_after_seconds"
+      ],
+      "title": "LurkDef",
+      "type": "object"
+    },
     "MeleeDef": {
       "additionalProperties": false,
       "description": "How a melee mob, or a boss, hits, and what a melee mob casts between its hits.",
@@ -782,10 +829,11 @@
     },
     "idle": {
       "default": "stroll",
-      "description": "stroll (the default): wanders while it has no target, as vanilla's mobs do, at the Zombified Piglin's speed; guard: stands at the spot where it spawned and walks back to it once it loses its target. A boss always guards its arena, so it leaves this out.",
+      "description": "stroll (the default): wanders while it has no target, as vanilla's mobs do, at the Zombified Piglin's speed; guard: stands at the spot where it spawned and walks back to it once it loses its target; lurk (RLM-934): lies still like a rock until a player comes near, for a melee mob on four legs (lurk says how). A boss always guards its arena, so it leaves this out.",
       "enum": [
         "stroll",
-        "guard"
+        "guard",
+        "lurk"
       ],
       "title": "Idle",
       "type": "string"
@@ -797,6 +845,18 @@
       },
       "title": "Loot",
       "type": "array"
+    },
+    "lurk": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LurkDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "How it sleeps and wakes; only with idle: lurk, which needs it."
     },
     "melee": {
       "anyOf": [

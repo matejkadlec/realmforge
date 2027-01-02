@@ -52,7 +52,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * turned and from the back, then (the first variant alone, as the others share its model) walking past, swinging its
  * arms for a hit, and casting the spells of {@link #SPELLS} with what forms in its hands; a quadruped (RLM-933) biting,
  * then from its side crouching for a leap and curling up for a roll, each with the lunge after it, and curled up
- * ({@code misc.curled}). Then it quits. The poses play
+ * ({@code misc.curled}), and one that lurks (RLM-934) waking up. Then it quits. The poses play
  * at a quarter of the game's speed, so a slow headless client still draws them. {@code REALMFORGE_QA_MOB_SHOTS_MOBS}, a
  * regular expression, takes only the mobs whose ids match. The scene {@code glow} is the Illusioner with Glowing
  * (RLM-1008), in the open and behind a wall, and a glowing slime. The last scene, {@code decoys}, is the test titan among its
@@ -209,6 +209,9 @@ public final class QaMobShots {
                 tick = lunge(minecraft, type, id, "crouch", GeneratedSpells.TEST_LUNGE_LEAP, 24, tick);
                 tick = lunge(minecraft, type, id, "curl", GeneratedSpells.TEST_ROLL, 36, tick);
                 tick = curled(minecraft, type, id, tick);
+                if (lurks(minecraft, type)) {
+                    tick = waking(minecraft, type, id, tick);
+                }
             }
         }
         for (var holder : GeneratedMobs.SLIMES) {
@@ -357,7 +360,31 @@ public final class QaMobShots {
         return tick + 1;
     }
 
-    /** A quadruped curled up, which no mob of the content plays by itself: the client alone has it do so. */
+    /** A lurker asleep from the moment it is there ({@code -asleep}), then waking ({@code -wake-t<tick>}). */
+    private int waking(Minecraft minecraft, EntityType<? extends CustomMob> type, String id, int tick) {
+        steps.add(new Step(tick, () -> {
+            show(minecraft, type, mob -> {
+            }, 0, QUADRUPED_DISTANCE);
+            minecraft.player.connection.sendCommand("tick rate 5");
+        }));
+        steps.add(new Step(tick + 1, () -> server(minecraft, mob -> {
+            turn(mob, HALF);
+            mob.setNoAi(false);
+        })));
+        // As soon as the client has it: it lies curled up already, and does not curl up before the player's eyes.
+        steps.add(new Step(tick + 4, () -> shoot(minecraft, id + "-asleep")));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> server(minecraft, mob -> ((CustomMob) mob).wakeUp())));
+        tick = frames(minecraft, id + "-wake", tick, 2, 30);
+        steps.add(new Step(tick, () -> minecraft.player.connection.sendCommand("tick rate 20")));
+        return tick + 1;
+    }
+
+    private static boolean lurks(Minecraft minecraft, EntityType<? extends CustomMob> type) {
+        return type.create(minecraft.level, EntitySpawnReason.COMMAND).spec().lurk().isPresent();
+    }
+
+    /** A quadruped curled up, whether it lurks or not: the client alone has it do so. */
     private int curled(Minecraft minecraft, EntityType<? extends CustomMob> type, String id, int tick) {
         steps.add(new Step(tick, () -> show(minecraft, type, "", 0, QUADRUPED_DISTANCE)));
         steps.add(new Step(tick + TURN_TICKS, () -> server(minecraft, mob -> {
@@ -443,6 +470,8 @@ public final class QaMobShots {
             if (!variant.isEmpty()) {
                 mob.setVariant(variant);
             }
+            // One that lurks would lie curled up in every picture.
+            mob.setAsleep(false);
         }, east, south);
     }
 

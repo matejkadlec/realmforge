@@ -35,7 +35,7 @@ public final class GeneratedMobs {
             DeferredRegister.createEntities(Realmforge.MOD_ID);
 
     /** {@code realmforge:astone} from {@code content/mobs/astone.yaml}: boss, "Astone, the Unbroken". */
-    private static final CustomMobSpec ASTONE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
+    private static final CustomMobSpec ASTONE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.astone.ambient"),
                     CustomMobSpec.id("realmforge:entity.astone.hurt"),
                     CustomMobSpec.id("realmforge:entity.astone.death"),
@@ -56,7 +56,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(10));
 
     /** {@code realmforge:hewn_chanter} from {@code content/mobs/hewn_chanter.yaml}: caster, "Hewn Chanter". */
-    private static final CustomMobSpec HEWN_CHANTER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec HEWN_CHANTER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.hewn_chanter.ambient"),
                     CustomMobSpec.id("realmforge:entity.hewn_chanter.hurt"),
                     CustomMobSpec.id("realmforge:entity.hewn_chanter.death"),
@@ -77,7 +77,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(8));
 
     /** {@code realmforge:hewn_sentinel} from {@code content/mobs/hewn_sentinel.yaml}: melee, "Hewn Sentinel". */
-    private static final CustomMobSpec HEWN_SENTINEL_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec HEWN_SENTINEL_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.hewn_sentinel.ambient"),
                     CustomMobSpec.id("realmforge:entity.hewn_sentinel.hurt"),
                     CustomMobSpec.id("realmforge:entity.hewn_sentinel.death"),
@@ -98,7 +98,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(8));
 
     /** {@code realmforge:illusioner} from {@code content/mobs/illusioner.yaml}: boss, "Illusioner, the Ominous Chief". */
-    private static final CustomMobSpec ILLUSIONER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
+    private static final CustomMobSpec ILLUSIONER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.illusioner.ambient"),
                     CustomMobSpec.id("realmforge:entity.illusioner.hurt"),
                     CustomMobSpec.id("realmforge:entity.illusioner.death"),
@@ -119,7 +119,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(10));
 
     /** {@code realmforge:illusioner_image} from {@code content/mobs/illusioner_image.yaml}: caster, "Illusioner, the Ominous Chief". */
-    private static final CustomMobSpec ILLUSIONER_IMAGE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec ILLUSIONER_IMAGE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.illusioner.ambient"),
                     CustomMobSpec.id("realmforge:entity.illusioner.hurt"),
                     CustomMobSpec.id("realmforge:entity.illusioner.death"),
@@ -155,13 +155,13 @@ public final class GeneratedMobs {
                             .spawnDimensionsScale(4.0F).clientTrackingRange(10).notInPeaceful());
 
     /** {@code realmforge:test_boulder} from {@code content/mobs/test_boulder.yaml}: melee, "Test Boulder". */
-    private static final CustomMobSpec TEST_BOULDER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec TEST_BOULDER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.LURK, Optional.of(new CustomMobSpec.Lurk(5.0, 20, 200, Optional.empty())),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(), false,
                     Optional.empty()),
-            Optional.empty(),
+            CustomMobSpec.id("realmforge:vaultstone"),
             new CustomMobSpec.Melee(40, 0.0,
                     List.of(new CustomMobSpec.Ability(GeneratedSpells.TEST_ROLL, 4.0, 12.0, 120))),
             Optional.empty(),
@@ -176,7 +176,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(8));
 
     /** {@code realmforge:test_brawler} from {@code content/mobs/test_brawler.yaml}: melee, "Test Brawler". */
-    private static final CustomMobSpec TEST_BRAWLER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec TEST_BRAWLER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
@@ -197,7 +197,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(8));
 
     /** {@code realmforge:test_hound} from {@code content/mobs/test_hound.yaml}: melee, "Test Hound". */
-    private static final CustomMobSpec TEST_HOUND_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec TEST_HOUND_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
@@ -218,7 +218,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(8));
 
     /** {@code realmforge:test_hurler} from {@code content/mobs/test_hurler.yaml}: melee, "Test Hurler". */
-    private static final CustomMobSpec TEST_HURLER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec TEST_HURLER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
@@ -239,7 +239,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(8));
 
     /** {@code realmforge:test_oracle} from {@code content/mobs/test_oracle.yaml}: boss, "Test Oracle". */
-    private static final CustomMobSpec TEST_ORACLE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
+    private static final CustomMobSpec TEST_ORACLE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD, Optional.empty(),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
@@ -260,7 +260,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(10));
 
     /** {@code realmforge:test_titan} from {@code content/mobs/test_titan.yaml}: boss, "Test Titan". */
-    private static final CustomMobSpec TEST_TITAN_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD,
+    private static final CustomMobSpec TEST_TITAN_SPEC = new CustomMobSpec(CustomMobSpec.Idle.GUARD, Optional.empty(),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
@@ -281,7 +281,7 @@ public final class GeneratedMobs {
                             .clientTrackingRange(10));
 
     /** {@code realmforge:test_titan_image} from {@code content/mobs/test_titan_image.yaml}: caster, "Test Titan Image". */
-    private static final CustomMobSpec TEST_TITAN_IMAGE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+    private static final CustomMobSpec TEST_TITAN_IMAGE_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(Optional.empty(),
                     Optional.empty(),
                     CustomMobSpec.id("realmforge:entity.hewn_sentinel.death"),

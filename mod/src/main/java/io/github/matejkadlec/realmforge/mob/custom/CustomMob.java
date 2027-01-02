@@ -66,6 +66,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * A custom mob (architecture 14.2): the base of the archetypes in {@code content/mobs/} pick ({@link MeleeMob},
@@ -75,7 +76,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The goals come from its {@link CustomMobSpec}: it targets players that hurt it or that it sees, fights as its
  * archetype does, and idles as the spec says ({@link CustomMobSpec.Idle}): it wanders as vanilla's mobs do
- * ({@link Wandering}), or a guard keeps to its post. Vanilla's {@code Mob} constructor
+ * ({@link Wandering}), a guard keeps to its post, or a lurker sleeps like a rock until a player comes near
+ * ({@link Lurking}). Vanilla's {@code Mob} constructor
  * registers goals before a subclass's fields exist, so this class registers them itself once the spec is set.
  *
  * <p>Clients see a cast of a cast-time or channelled spell in progress through a synced value ({@link #castAnimation}),
@@ -107,6 +109,7 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     private static final String POST = "realmforge:post";
     private static final String VARIANT = "realmforge:variant";
     private static final String ENRAGED = "realmforge:enraged";
+    private static final String ASLEEP_KEY = "realmforge:asleep";
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.INT);
     /** The cast in progress's animation, by its ordinal plus 1; 0 while it casts nothing. */
@@ -114,6 +117,9 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
             SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.BYTE);
     /** Whether it lunges ({@link Lunges}). */
     private static final EntityDataAccessor<Boolean> LUNGING =
+            SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.BOOLEAN);
+    /** Whether it sleeps ({@link Lurking}). */
+    private static final EntityDataAccessor<Boolean> ASLEEP =
             SynchedEntityData.defineId(CustomMob.class, EntityDataSerializers.BOOLEAN);
     /** How often, in ticks, the ring that marks where a cast's area lands shows. */
     private static final int LANDING_RING_INTERVAL = 4;
@@ -134,12 +140,15 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
                     animation -> animation.held() ? RawAnimation.begin().thenPlayAndHold(animation.modelAnimation())
                             : RawAnimation.begin().thenLoop(animation.modelAnimation())));
     private static final RawAnimation LUNGE = RawAnimation.begin().thenLoop("move.lunge");
+    private static final RawAnimation CURLED = RawAnimation.begin().thenLoop("misc.curled");
     private final CustomMobSpec spec;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     /** Where a guard stands: the spot where it first stood on the ground. */
     private @Nullable BlockPos post;
     /** Whether it has enraged, which it does once in its life ({@link CustomMobSpec.Enrage}). */
     private boolean enraged;
+    /** A lurker's sleep and waking, on the server; null for every other mob and on clients. */
+    private @Nullable Lurking lurking;
 
     protected CustomMob(EntityType<? extends CustomMob> type, Level level, CustomMobSpec spec) {
         super(type, level);
@@ -149,6 +158,10 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
             if (!spec.variants().isEmpty()) {
                 entityData.set(DATA_VARIANT, rollVariant(spec.variants()));
             }
+            spec.lurk().ifPresent(rule -> {
+                lurking = new Lurking(this, rule);
+                lurking.set(true);
+            });
         }
     }
 
@@ -230,10 +243,77 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         return level().isClientSide() ? entityData.get(LUNGING) : Lunges.isLunging(this);
     }
 
-    /** While it lunges it does nothing else: its whole AI step waits, as vanilla's for a stunned ravager. */
+    /** Whether it is a lurker that sleeps, on the server and on clients. */
+    public boolean isAsleep() {
+        return entityData.get(ASLEEP);
+    }
+
+    /** Whether it sleeps or, on the server, still wakes: it neither moves nor attacks. */
+    private boolean isDormant() {
+        return isAsleep() || lurking != null && lurking.isWaking();
+    }
+
+    /** Wakes a sleeping lurker as a player who comes near does; nothing for any other mob. */
+    public void wakeUp() {
+        if (lurking != null && level() instanceof ServerLevel level) {
+            lurking.wake(level);
+        }
+    }
+
+    /**
+     * Puts a lurker to sleep, or has it fully awake, at once; nothing for any other mob. Tests and the QA tools do this;
+     * it sleeps and wakes by itself through {@link Lurking}.
+     */
+    public void setAsleep(boolean asleep) {
+        if (lurking != null) {
+            lurking.set(asleep);
+        }
+    }
+
+    /** What clients see; {@link Lurking} alone calls it. */
+    void showAsleep(boolean asleep) {
+        entityData.set(ASLEEP, asleep);
+    }
+
+    /**
+     * While it lunges, sleeps or wakes it does nothing else: its whole AI step waits, as vanilla's for a stunned
+     * ravager.
+     */
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || isLunging();
+        return super.isImmobile() || isLunging() || isDormant();
+    }
+
+    /** Nobody who bumps into a sleeping lurker moves it, nor does flowing water. */
+    @Override
+    public boolean isPushable() {
+        return super.isPushable() && !isDormant();
+    }
+
+    @Override
+    public boolean isPushedByFluid(FluidType type) {
+        return super.isPushedByFluid(type) && !isDormant();
+    }
+
+    /** Vanilla turns a standing mob's body after its head; a sleeping one lies as it lay down. */
+    @Override
+    protected void tickHeadTurn(float yBodyRotT) {
+        if (isDormant()) {
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        } else {
+            super.tickHeadTurn(yBodyRotT);
+        }
+    }
+
+    /** A hit that hurts it wakes it. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        boolean hurt = super.hurtServer(level, source, damage);
+        if (hurt && isAlive()) {
+            wakeUp();
+        }
+        return hurt;
     }
 
     /** Where the area of a cast lands: the middle and the radius of the ring that marks it. */
@@ -334,6 +414,7 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         entityData.define(DATA_VARIANT, 0);
         entityData.define(CAST_ANIMATION, (byte) 0);
         entityData.define(LUNGING, false);
+        entityData.define(ASLEEP, false);
     }
 
     @Override
@@ -344,13 +425,17 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     private void addGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         addFightGoals();
-        if (spec.idle() == CustomMobSpec.Idle.GUARD) {
-            goalSelector.addGoal(5, new ReturnToPostGoal(this));
-        } else {
-            // Vanilla's wandering, at the Zombified Piglin's speed (mob/ai/Wandering).
-            goalSelector.addGoal(Wandering.PRIORITY, new WaterAvoidingRandomStrollGoal(this,
-                    Wandering.speedModifier(getAttributeBaseValue(Attributes.MOVEMENT_SPEED))));
-            goalSelector.addGoal(Wandering.LOOK_PRIORITY, new RandomLookAroundGoal(this));
+        switch (spec.idle()) {
+            case GUARD -> goalSelector.addGoal(5, new ReturnToPostGoal(this));
+            case STROLL -> {
+                // Vanilla's wandering, at the Zombified Piglin's speed (mob/ai/Wandering).
+                goalSelector.addGoal(Wandering.PRIORITY, new WaterAvoidingRandomStrollGoal(this,
+                        Wandering.speedModifier(getAttributeBaseValue(Attributes.MOVEMENT_SPEED))));
+                goalSelector.addGoal(Wandering.LOOK_PRIORITY, new RandomLookAroundGoal(this));
+            }
+            // Awake without a target it waits where it stands until it sleeps again.
+            case LURK -> {
+            }
         }
         goalSelector.addGoal(Wandering.LOOK_PRIORITY, new LookAtPlayerGoal(this, Player.class, Wandering.LOOK_RANGE));
         addTargetGoals();
@@ -389,6 +474,9 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
                     .orElse(0).intValue());
             if (isAlive()) {
                 markCast(level);
+                if (lurking != null && !isNoAi()) {
+                    lurking.tick(level);
+                }
             }
         }
     }
@@ -421,6 +509,9 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         if (enraged) {
             output.putBoolean(ENRAGED, true);
         }
+        if (lurking != null) {
+            output.putBoolean(ASLEEP_KEY, isAsleep());
+        }
     }
 
     @Override
@@ -429,6 +520,8 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         post = input.read(POST, BlockPos.CODEC).orElse(null);
         input.getString(VARIANT).ifPresent(this::setVariant);
         enraged = input.getBooleanOr(ENRAGED, false);
+        // A summoned one's data does not say: it sleeps, as every lurker does when it spawns.
+        setAsleep(input.getBooleanOr(ASLEEP_KEY, true));
     }
 
     @Override
@@ -464,13 +557,14 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         }
     }
 
-    private Optional<Block> deathParticles() {
+    /** The block it is made of, whose break particles it bursts into. */
+    Optional<Block> deathParticles() {
         return spec.deathParticles().map(BuiltInRegistries.BLOCK::getValue).filter(block -> block != Blocks.AIR);
     }
 
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return StoneBody.sound(spec.sounds().ambient(), super.getAmbientSound());
+        return isAsleep() ? null : StoneBody.sound(spec.sounds().ambient(), super.getAmbientSound());
     }
 
     @Override
@@ -498,7 +592,8 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(DefaultAnimations.genericWalkIdleController());
+        controllers.add(spec.lurk().map(CustomMob::lurkController)
+                .orElseGet(DefaultAnimations::genericWalkIdleController));
         addActionControllers(controllers);
         controllers.add(new AnimationController<CustomMob>("Cast", test -> test.animatable().castAnimation()
                 .map(animation -> test.setAndContinue(CAST_LOOPS.get(animation)))
@@ -507,6 +602,23 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
             controllers.add(new AnimationController<CustomMob>("Lunge",
                     test -> test.animatable().isLunging() ? test.setAndContinue(LUNGE) : PlayState.STOP));
         }
+    }
+
+    /**
+     * GeckoLib's walking and idling for a lurker, which lies curled up while it sleeps: it uncurls, and curls up again,
+     * over the time it takes to wake. A client that first sees one asleep sees it curled up from the first frame.
+     */
+    private static AnimationController<CustomMob> lurkController(CustomMobSpec.Lurk rule) {
+        return new AnimationController<>("Walk/Idle", test -> {
+            RawAnimation shown = test.controller().getCurrentRawAnimation();
+            RawAnimation next = test.animatable().isAsleep() ? CURLED
+                    : test.isMoving() ? DefaultAnimations.WALK : DefaultAnimations.IDLE;
+            if (!next.equals(shown)) {
+                boolean curls = shown != null && (shown.equals(CURLED) || next.equals(CURLED));
+                test.controller().setTransitionTicks(curls ? rule.wakeTicks() : 0);
+            }
+            return test.setAndContinue(next);
+        });
     }
 
     /** The archetype's animation controllers for its attacks, besides walking and idling. */

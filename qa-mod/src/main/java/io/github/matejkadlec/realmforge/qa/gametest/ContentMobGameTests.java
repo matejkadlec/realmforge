@@ -110,6 +110,16 @@ public final class ContentMobGameTests {
                     id + " enrages at level");
             assertClose(helper, spec.enrage().map(CustomMobSpec.Enrage::belowHealth).orElse(0.0),
                     expected.enrageBelow(), id + " enrages below");
+            helper.assertValueEqual(spec.lurk().isPresent(), spec.idle() == CustomMobSpec.Idle.LURK,
+                    id + " says how it lurks");
+            assertClose(helper, spec.lurk().map(CustomMobSpec.Lurk::wakeRange).orElse(0.0), expected.wakeRange(),
+                    id + " wake range");
+            helper.assertValueEqual(spec.lurk().map(CustomMobSpec.Lurk::wakeTicks).orElse(0), expected.wakeTicks(),
+                    id + " wakes for");
+            helper.assertValueEqual(spec.lurk().map(CustomMobSpec.Lurk::sleepAfterTicks).orElse(0),
+                    expected.sleepAfterTicks(), id + " sleeps after");
+            assertSound(helper, spec.lurk().flatMap(CustomMobSpec.Lurk::wakeSound), expected.wakeSound(),
+                    id + " wake sound");
             spec.deathParticles().ifPresent(block -> helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(block),
                     id + " bursts into the particles of " + block + ", which is no block"));
             for (String tag : expected.tags()) {

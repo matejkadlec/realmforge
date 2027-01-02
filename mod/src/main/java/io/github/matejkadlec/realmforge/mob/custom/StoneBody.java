@@ -30,6 +30,14 @@ final class StoneBody {
                 mob.getBbWidth() / 3, 0.15);
     }
 
+    /** The break particles of {@code block} at the mob's feet, as it stirs from the ground. */
+    static void crumble(ServerLevel level, LivingEntity mob, BlockState block) {
+        double area = mob.getBbWidth() * mob.getBbWidth();
+        int count = Mth.clamp((int) Math.round(area * PARTICLES_PER_BLOCK / 2), 12, MAX_PARTICLES);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block), mob.getX(), mob.getY() + 0.1,
+                mob.getZ(), count, mob.getBbWidth() / 2, 0.05, mob.getBbWidth() / 2, 0.1);
+    }
+
     /** The sound event of {@code id}, or {@code fallback} when it names none or the game has no such sound. */
     static @Nullable SoundEvent sound(Optional<Identifier> id, @Nullable SoundEvent fallback) {
         if (id.isEmpty()) {

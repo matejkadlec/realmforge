@@ -83,7 +83,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   `realmforge:lunge`, `spell/Lunges`), which hits whom it touches or lands on and may stun the mob itself at the end or at a wall;
   forced grey dust marks that line, and the ring of any custom mob's area spell, while it casts. A mob's model may stand
   on four legs (RLM-933, `model.rig: quadruped`; so far only the test hound's and the test boulder's), with animations of its
-  own: a bite, a crouch and a curl for its casts, a leap or a roll for its lunge. Bosses run on the boss framework (W5a, RLM-490): a
+  own: a bite, a crouch and a curl for its casts, a leap or a roll for its lunge. A mob on four legs may lurk (RLM-934,
+  `idle: lurk`; so far only the test boulder): it lies curled up like a rock until a player comes near or a hit wakes it,
+  and lies down again once it has had no target for a while. Bosses run on the boss framework (W5a, RLM-490): a
   boss's body is a custom mob of archetype `boss` and its fight an entry of `content/bosses/` (phases named in the boss
   bar, entered by health or by time, abilities and `on_enter` spells through the spell engine, a short unhurt phase
   change, an arena that resets it, a fixed level, never a despawn, a ring that marks where an area lands, a stun or a

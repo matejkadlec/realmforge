@@ -297,7 +297,7 @@ there while the game runs. The handoff gives the commands
   (`-walk-t<tick>`, `-swing-t<tick>`,
   `-<spell>-t<tick>`), and quit (RLM-743). A quadruped (RLM-933) bites, then crouches and leaps (`-crouch-t<tick>`) and
   curls up and lunges (`-curl-t<tick>`, a boulder's roll) from its side, and is shot curled up from all five sides
-  (`-curled-front`). A slime is shot in its three sizes (`-size4-front`), then jumping and
+  (`-curled-front`); one that lurks (RLM-934) also asleep as it appears (`-asleep`) and waking (`-wake-t<tick>`). A slime is shot in its three sizes (`-size4-front`), then jumping and
   splitting (`-jump-t<tick>`, `-split-t<tick>`). `REALMFORGE_QA_MOB_SHOTS_MOBS=<regular expression>` takes only the mobs whose
   ids match; `glow` is the Illusioner with Glowing, in the open and behind a wall, and a glowing slime (RLM-1008).
   Headless: `xvfb-run -a -s "-screen 0 1280x960x24"` before it, with the variables set. The last scene,
