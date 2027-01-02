@@ -36,6 +36,8 @@ def data_path(directory: str) -> str:
 # The feature and density function types the core mod registers itself (world/WorldgenTypes.java), by the built-in
 # registry they join. The ID universe holds vanilla's only, so a new one joins this list with its Java class.
 OWN_TYPES: dict[str, frozenset[str]] = {
-    "minecraft:worldgen/feature": frozenset({"realmforge:floor_outcrop", "realmforge:small_vein"}),
+    "minecraft:worldgen/feature": frozenset(
+        {"realmforge:floor_outcrop", "realmforge:match_pebbles", "realmforge:small_vein"}
+    ),
     "minecraft:worldgen/density_function_type": frozenset({"realmforge:free_pillars"}),
 }

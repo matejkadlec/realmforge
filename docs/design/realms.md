@@ -356,7 +356,8 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   blocks across stand alone on the open floor and reach the ceiling (Matěj, 2026-10-19: "a big pillar wall, that is like
   open space from each sides"); some are solid rock and some hollow, a closed ring to mine into, about 3 to 1 (Matěj,
   2026-12-31: "both A and B, with A being more present, like 3:1"). Low outcrops of the floor's own stone, 2 blocks high
-  at the edge and up to 4 in the middle, lie on the floor here and there (Matěj, 2026-10-19; RLM-899). No second floor level
+  at the edge and up to 4 in the middle, lie on the floor here and there (Matěj, 2026-10-19; RLM-899), and so do pebbles, one to three small stones to a block
+  in the colour of the stone under them (Matěj, 2026-10-19; RLM-900). No second floor level
   and no floating islands. Sub-regions of rising level from the realm's origin
   outwards (about 6–10, 10–14 and 14–18), with a crystal grotto as one sub-zone (RE-11). Portals arrive near the
   origin: they link at 1:8, as the Nether does (Matěj, 2026-10-28; 1:16 before), so every Overworld portal within
@@ -367,7 +368,7 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   mixed on floor, walls and ceiling, with Y-range rules (this ore or gem only at Y 10–30, that stone only near the
   ceiling). **Undervault's own blocks are harder than vanilla's** (Matěj, 2026-10-26, RLM-450; it replaces his
   slower stone of 2026-10-15 and any tool-tier rule): every pickaxe mines them at its normal speed, and nothing breaks
-  them instantly.
+  them instantly, but for the pebbles and the groves' plants, which a bare hand breaks at once.
   - **Vaultstone**, the common stone, and Vaultstone Bricks: hardness 6, twice deepslate's 3. A diamond pickaxe
     takes about 1.15 s a block, 0.4 s with Efficiency IV.
   - **The other stones** between 3 and 6: Coreslate 5, Mottlestone 4.5, Siltstone 4.
@@ -383,6 +384,9 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **The ores set in Vaultstone** (RLM-896): Vaultstone Iron, Gold and Emerald Ore, 3 (deepslate's), and the gem ores,
     Vaultstone Ruby, Sapphire and Topaz Ore, 3 as well (RLM-898). The gem ores alone need a diamond pickaxe or better
     (Matěj, 2026-12-31, RLM-892).
+  - **Pebbles** (RLM-900): Vaultstone Pebbles and Mottlestone Pebbles, on about one in twenty of the floor's blocks of
+    their stone and on no other. One walks through them, builds over them, and gets them by hand. Their drawn item icons
+    (RLM-912) are still to come.
   - **Vaultwood** (RLM-905), the wood of the Vaulttrees: log, wood, both stripped, planks, slab, stairs, fence and fence
     gate, door, trapdoor, button and pressure plate (RLM-906), sign, hanging sign and shelf (RLM-907), crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
     Nether's wood (Matěj, 2026-12-31, RLM-892): it never burns, lava does not light it, a furnace takes none of it as

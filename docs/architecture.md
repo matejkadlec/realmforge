@@ -486,14 +486,21 @@ through `BlockKinds`, whose factories know only the properties. The leaves' loot
 (`_leaves_loot` in `generate/blocks.py`). The plants are in `#minecraft:replaceable_by_trees`, so a tree grows through
 them. The tree is worldgen ([15.1](#151-dimensions)).
 
+**Pebbles** (RLM-900). The kind `pebbles` is `world/PebblesBlock`: an outline a pixel high, no collision, replaceable,
+broken by a piston, by a bare hand at once and with the block under it, which needs a whole top. `generate/pebbles.py`
+writes six models of one to three stones, boxes of 2 x 3 to 4 x 5 pixels that touch neither each other nor the block's
+edge, drawn from a hash of the block's id so every `rf gen` gives the same, and the 24 variants (each model in four
+turns) the game picks from by position. A stone's top shows another piece of the tile than the one it lies on, or it
+would not stand out from the floor.
+
 **Tags of a block.** `tags` and `item_tags` add a block and its item to tags of any namespace
 (`data/<namespace>/tags/block/`, `tags/item/`), one file per tag whoever names it; only `minecraft:` tags are validated.
 
 **Block kinds.** A block in `content/blocks/` is `simple` (a full block) unless its `kind` names one of vanilla's shapes
-(above) or behavior that is game code: a grove's five (above), `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
+(above) or behavior that is game code: a grove's five (above), `pebbles` (above), `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
 `gatewright_sealstone` and `realm_portal` ([15.1](#151-dimensions)). `GeneratedBlocks` belongs to `world`, below the
 features that own most kinds, so it creates such a block through `world/BlockKinds`, a provider the owning feature fills
-when the mod is constructed (`dungeon/portal/DungeonBlocks`, `world/realm/RealmPortalBlocks`, `world/grove/GroveBlocks`); the kind also decides the
+when the mod is constructed (`dungeon/portal/DungeonBlocks`, `world/realm/RealmPortalBlocks`, `world/grove/GroveBlocks`, `world/PebblesBlock`); the kind also decides the
 blockstate and models (`generate/blocks.py`), and `BlockKinds#blocks(kind)` hands the owner its blocks, for a block
 entity type, a point-of-interest type or for placing one. Kinds the game uses one block of (`dungeon_exit`, `boss_altar`, `vaultgrass` and the realm
 portal's three) allow one block each. A `dungeon_portal` and a `boss_altar` have two looks, a model and a texture each:
@@ -3990,7 +3997,7 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   of 1 to 3 (RLM-898, our feature `realmforge:small_vein` in `world/SmallVeinFeature` with the configuration of
   `minecraft:ore`, whose own veins of size 3 mostly place nothing and now and then 4 blocks), low **outcrops** on the
   floor (RLM-899, our feature `realmforge:floor_outcrop` in `world/FloorOutcropFeature`: 5 to 11 blocks wide, 2 high at
-  the edge and 3 or 4 in the middle, of the vaultstone or mottlestone they stand on, about one in seven chunks) and the
+  the edge and 3 or 4 in the middle, of the vaultstone or mottlestone they stand on, about one in seven chunks), **pebbles** on the floor (RLM-900, below) and the
   Nether's bone fossils, whose walk down stops at
   the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). The Vaulttree
   (RLM-909) is a configured feature, `vaulttree`, which saplings grow already, and a placed one, `vaulttree_checked`,
@@ -3999,13 +4006,20 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   Vaultdirt and no other block. Its dimension type
   links at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. The biome's feature steps run in vanilla's order: the outcrops in step 2 (local modifications),
-  so the ores and blobs of step 6 (underground ores) cut them as they cut the floor. Our own feature and density function
+  so the ores and blobs of step 6 (underground ores) cut them as they cut the floor; the pebbles in the last step, 10, when
+  the chunk's floor is final. Twelve tries per chunk for each of the two stones look down from y 70 for the floor and lay
+  pebbles where it is that stone: on 4.6 % of the floor's vaultstone and 4.0 % of its mottlestone (the goal is 3 to 7 %).
+  A chunk beside it that is decorated later still changes that floor with its own ores and blobs, which left one in
+  twenty on another stone; so each chunk ends with our feature `realmforge:match_pebbles` (`world/MatchPebblesFeature`),
+  which looks at the floor 13 blocks into the chunks beside it and turns pebbles into those of the stone under them, or
+  removes them where that has none. Our own feature and density function
   types are registered in `world/WorldgenTypes` and known to `rf validate` by `OWN_TYPES` in `schema/worldgen.py`. A
   GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the walls) and generates the
   chunks at the origin, another counts their ores, `RealmStoneGameTests` measures the stones under the floor and the gem
   ores in 64 chunks, and `RealmCaveGameTests` measures the caves and the entrances, walks down one in generated chunks and enters the realm over them,
   `RealmPillarGameTests` measures the pillars block by block and enters the realm into hollow ones, and
-  `FloorOutcropGameTests` places outcrops and finds them in generated chunks. Its only hostile mobs (RLM-618,
+  `FloorOutcropGameTests` places outcrops and finds them in generated chunks, and `PebblesGameTests` measures the
+  pebbles and the ground under every one of them in 64 chunks. Its only hostile mobs (RLM-618,
   RLM-937) are our five, and no monster of vanilla's spawns there (Matěj, 2026-12-31):
 
   | Mob | Share of the spawns | Group | Weight |

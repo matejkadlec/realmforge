@@ -2984,6 +2984,12 @@ def _check_worldgen_references(content: Content, universe: IdUniverse) -> list[P
                 stones = config.get("stones") if isinstance(config, dict) else None
                 for n, stone in enumerate(stones if isinstance(stones, list) else [stones]):
                     check(file, f"config.stones.{n}", stone, BLOCK_REGISTRY)
+            if data.get("type") == "realmforge:match_pebbles":
+                config = data.get("config")
+                pairs = config.get("pebbles") if isinstance(config, dict) else None
+                for stone, pebbles in (pairs if isinstance(pairs, dict) else {}).items():
+                    check(file, "config.pebbles", stone, BLOCK_REGISTRY)
+                    check(file, f"config.pebbles.{stone}", pebbles, BLOCK_REGISTRY)
         elif file.directory == "placed_feature":
             check(file, "feature", data.get("feature"), WORLDGEN_REGISTRIES["configured_feature"])
         elif file.directory == "biome":
@@ -3213,7 +3219,7 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
 
 def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> list[Problem]:
     """``texture_of``, ``strips_to``, ``particles_of``, ``short_plant`` and ``sapling`` name a block of ours of the right kind: a slab, stairs, a
-    fence, a gate, a button and a pressure plate are made of a full block, and a sign or shelf breaks into one or a log; a pillar
+    fence, a gate, a button, a pressure plate and pebbles are made of a full block, and a sign or shelf breaks into one or a log; a pillar
     shows the side of another pillar that has textures of its own, and strips to another pillar, which keeps the way it lies;
     shears get a plant one block tall from a tall one, and leaves drop a sapling."""
     problems: list[Problem] = []

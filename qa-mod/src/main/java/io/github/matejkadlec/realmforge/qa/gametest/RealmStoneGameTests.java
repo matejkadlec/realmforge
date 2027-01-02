@@ -110,7 +110,7 @@ public final class RealmStoneGameTests {
                         debrisInAir += touchesAir(realm, pos) ? 1 : 0;
                     }
                 }
-                int floor = RealmGameTests.floorBelow(y -> !chunk.getBlockState(pos.set(x, y, z)).isAir());
+                int floor = RealmGameTests.floorBelow(y -> !RealmGameTests.isOpen(chunk.getBlockState(pos.set(x, y, z))));
                 if (floor >= 0) {
                     surface.merge(chunk.getBlockState(pos.set(x, floor, z)).getBlock(), 1, Integer::sum);
                 }

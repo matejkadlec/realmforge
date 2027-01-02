@@ -1,0 +1,67 @@
+{
+  "textures": {
+    "particle": "realmforge:block/vaultstone",
+    "stone": "realmforge:block/vaultstone"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        9
+      ],
+      "to": [
+        9,
+        1,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            10,
+            4,
+            14
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            0,
+            10,
+            4,
+            11
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            0,
+            13,
+            4,
+            14
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            10,
+            0,
+            14,
+            1
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            10,
+            3,
+            14,
+            4
+          ],
+          "texture": "#stone"
+        }
+      }
+    }
+  ]
+}

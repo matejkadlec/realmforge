@@ -123,7 +123,7 @@ final class FloorOutcropFeature extends Feature<FloorOutcropFeature.Config> {
 
     private static boolean placeColumn(WorldGenLevel level, Config config, BlockState stone, BlockPos at, int height) {
         BlockPos.MutableBlockPos pos = at.mutable().setY(at.getY() + FLOOR_STEP);
-        while (level.isEmptyBlock(pos) && pos.getY() > at.getY() - FLOOR_STEP) {
+        while (isFree(level, pos) && pos.getY() > at.getY() - FLOOR_STEP) {
             pos.move(0, -1, 0);
         }
         if (!level.getBlockState(pos).is(config.stones)) {
@@ -131,7 +131,7 @@ final class FloorOutcropFeature extends Feature<FloorOutcropFeature.Config> {
         }
         int floor = pos.getY();
         for (int up = 1; up <= height + ROOM_ABOVE; up++) {
-            if (!level.isEmptyBlock(pos.setY(floor + up))) {
+            if (!isFree(level, pos.setY(floor + up))) {
                 return false;
             }
         }
@@ -139,6 +139,12 @@ final class FloorOutcropFeature extends Feature<FloorOutcropFeature.Config> {
             level.setBlock(pos.setY(floor + up), stone, Block.UPDATE_CLIENTS);
         }
         return true;
+    }
+
+    /** Air, or the pebbles a neighbouring chunk has already laid on its floor: the outcrop takes their place. */
+    private static boolean isFree(WorldGenLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.isAir() || state.getBlock() instanceof PebblesBlock;
     }
 
     private static int between(RandomSource random, InclusiveRange<Integer> range) {

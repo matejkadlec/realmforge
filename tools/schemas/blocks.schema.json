@@ -345,7 +345,7 @@
     },
     "kind": {
       "default": "simple",
-      "description": "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and double_plant (the same, two blocks tall), and its trees' leaves and sapling. One block at most of each kind but simple, dungeon_portal, the shapes, the plants, leaves and saplings.",
+      "description": "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and double_plant (the same, two blocks tall), and its trees' leaves and sapling; or pebbles (one to three small stones on the floor, without collision). One block at most of each kind but simple, dungeon_portal, the shapes, the plants, leaves, saplings and pebbles.",
       "enum": [
         "simple",
         "dungeon_portal",
@@ -370,7 +370,8 @@
         "plant",
         "double_plant",
         "leaves",
-        "sapling"
+        "sapling",
+        "pebbles"
       ],
       "title": "Kind",
       "type": "string"
@@ -568,7 +569,7 @@
         }
       ],
       "default": null,
-      "description": "The block of ours whose texture this one shows. A slab, stairs, a fence, a fence_gate, a button and a pressure_plate need it: the full block they are made of (planks). A pillar may name another pillar, whose side it shows on all six faces (the block of bark to a log). Other kinds leave it out.",
+      "description": "The block of ours whose texture this one shows. A slab, stairs, a fence, a fence_gate, a button and a pressure_plate need it: the full block they are made of (planks), and so do pebbles: their stone. A pillar may name another pillar, whose side it shows on all six faces (the block of bark to a log). Other kinds leave it out.",
       "title": "Texture Of"
     },
     "tool": {

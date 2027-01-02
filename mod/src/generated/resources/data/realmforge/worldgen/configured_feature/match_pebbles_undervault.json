@@ -1,0 +1,11 @@
+{
+  "type": "realmforge:match_pebbles",
+  "config": {
+    "from_y": 70,
+    "to_y": 42,
+    "pebbles": {
+      "realmforge:vaultstone": "realmforge:vaultstone_pebbles",
+      "realmforge:mottlestone": "realmforge:mottlestone_pebbles"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "realmforge:block/vaultstone_pebbles_1"
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_1",
+        "y": 90
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_1",
+        "y": 180
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_1",
+        "y": 270
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_2"
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_2",
+        "y": 90
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_2",
+        "y": 180
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_2",
+        "y": 270
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_3"
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_3",
+        "y": 90
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_3",
+        "y": 180
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_3",
+        "y": 270
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_4"
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_4",
+        "y": 90
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_4",
+        "y": 180
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_4",
+        "y": 270
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_5"
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_5",
+        "y": 90
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_5",
+        "y": 180
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_5",
+        "y": 270
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_6"
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_6",
+        "y": 90
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_6",
+        "y": 180
+      },
+      {
+        "model": "realmforge:block/vaultstone_pebbles_6",
+        "y": 270
+      }
+    ]
+  }
+}

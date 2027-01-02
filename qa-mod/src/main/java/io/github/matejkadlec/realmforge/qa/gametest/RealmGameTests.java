@@ -8,6 +8,7 @@ import io.github.matejkadlec.realmforge.qa.generated.GeneratedRealmExpectations;
 import io.github.matejkadlec.realmforge.qa.generated.GeneratedRealmExpectations.RealmExpectation;
 import io.github.matejkadlec.realmforge.stats.EntityLevel;
 import io.github.matejkadlec.realmforge.stats.StatsAttachments;
+import io.github.matejkadlec.realmforge.world.PebblesBlock;
 import io.github.matejkadlec.realmforge.world.WorldRegistries;
 import io.github.matejkadlec.realmforge.world.net.RealmRefusedPayload;
 import io.github.matejkadlec.realmforge.world.realm.Realm;
@@ -422,6 +423,11 @@ public final class RealmGameTests {
             y--;
         }
         return y;
+    }
+
+    /** Whether a generated block is no part of the terrain: air, or the pebbles on the floor (RLM-900). */
+    static boolean isOpen(BlockState state) {
+        return state.isAir() || state.getBlock() instanceof PebblesBlock;
     }
 
     /** The ceiling of a column: the first solid block going up from {@link #OPEN_Y}. */

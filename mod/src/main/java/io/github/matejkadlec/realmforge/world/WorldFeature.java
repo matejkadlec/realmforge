@@ -45,6 +45,7 @@ public final class WorldFeature {
         CompassComponents.register(modBus);
         RealmPortalBlocks.register(modBus);
         GroveBlocks.register();
+        PebblesBlock.register();
         GeneratedBlocks.register(modBus);
         WorldgenTypes.register(modBus);
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, WorldRegistries::registerDataPackRegistries);

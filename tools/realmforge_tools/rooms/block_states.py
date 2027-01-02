@@ -53,6 +53,7 @@ _OURS_SHAPES = (
     "_shelf",
     "_leaves",
     "_sapling",
+    "_pebbles",
 )
 # What the game takes away before anybody sees the room: a data marker is named like a full block, and is none.
 _NEVER_PLACED = "minecraft:structure_block"

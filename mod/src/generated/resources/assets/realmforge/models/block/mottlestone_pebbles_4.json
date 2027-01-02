@@ -1,0 +1,126 @@
+{
+  "textures": {
+    "particle": "realmforge:block/mottlestone",
+    "stone": "realmforge:block/mottlestone"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        7
+      ],
+      "to": [
+        10,
+        1,
+        11
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            4,
+            6,
+            8
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            2,
+            4,
+            6,
+            5
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            2,
+            7,
+            6,
+            8
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            4,
+            2,
+            8,
+            3
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            4,
+            5,
+            8,
+            6
+          ],
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        0,
+        2
+      ],
+      "to": [
+        15,
+        1,
+        5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            9,
+            14,
+            12
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            11,
+            9,
+            14,
+            10
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            11,
+            11,
+            14,
+            12
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            9,
+            11,
+            12,
+            12
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            9,
+            13,
+            12,
+            14
+          ],
+          "texture": "#stone"
+        }
+      }
+    }
+  ]
+}
