@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../tools/schemas/kill_xp_multipliers.schema.json
-# Kill XP and coins of our Hewn Hound (RLM-935): half a mob, as it comes in packs of two or three that die fast.
+# Kill XP and coins of our Hewn Hound (RLM-935): half a mob, as it comes in packs of two that die fast.
 id: hewn_hound
 entity: realmforge:hewn_hound
 multiplier: 0.5

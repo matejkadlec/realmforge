@@ -71,8 +71,8 @@ def _samples(rule: MobLevelRuleDef | None) -> str:
     return "List.of(\n                            " + ",\n                            ".join(samples) + ")"
 
 
-def _cap(cap: int | None) -> str:
-    return "OptionalInt.empty()" if cap is None else f"OptionalInt.of({cap})"
+def _optional_int(value: int | None) -> str:
+    return "OptionalInt.empty()" if value is None else f"OptionalInt.of({value})"
 
 
 def _access(rules: DimensionRulesDef) -> str:
@@ -94,7 +94,8 @@ def _expectations(content: Content) -> bytes:
             f"                    {string_literal(rules.dimension)},\n"
             f"                    {_rule(rules.mob_levels)},\n"
             f"                    {_samples(rules.mob_levels)},\n"
-            f"                    {_cap(rules.monster_cap)},\n"
+            f"                    {_optional_int(rules.monster_cap)},\n"
+            f"                    {_optional_int(rules.max_pack)},\n"
             f"                    {_access(rules)})"
         )
     entries = "List.of(\n" + ",\n".join(rows) + ")" if rows else "List.of()"
@@ -129,7 +130,7 @@ def _expectations(content: Content) -> bytes:
         "     * and the dimension's, e.g. {@code minecraft:overworld}. Each access requirement is the JSON the data holds.\n"
         "     */\n"
         "    public record DimensionRulesExpectation(String id, String dimension, Optional<MobLevelRule> mobLevels,\n"
-        "            List<Sample> samples, OptionalInt monsterCap, List<String> access) {\n"
+        "            List<Sample> samples, OptionalInt monsterCap, OptionalInt maxPack, List<String> access) {\n"
         "    }\n"
         "\n"
         f"    public static final List<DimensionRulesExpectation> DIMENSION_RULES = {entries};\n"

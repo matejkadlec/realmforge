@@ -283,7 +283,7 @@ def test_rules_without_mob_levels(repo: RepoPaths) -> None:
     files = generate(repo)
     assert json.loads(files[f"{DATA}/the_end.json"]) == {"dimension": "minecraft:the_end"}
     assert (
-        '"minecraft:the_end",\n                    Optional.empty(),\n                    List.of(),\n                    OptionalInt.empty(),\n                    List.of())'
+        '"minecraft:the_end",\n                    Optional.empty(),\n                    List.of(),\n                    OptionalInt.empty(),\n                    OptionalInt.empty(),\n                    List.of())'
         in files[EXPECTATIONS].decode()
     )
 
@@ -303,11 +303,12 @@ def test_no_rules_still_compile(repo: RepoPaths) -> None:
 
 def test_undervaults_monster_cap_reaches_the_game(repo: RepoPaths) -> None:
     files = generate(repo)
-    assert json.loads(files[f"{DATA}/stone.json"])["monster_cap"] == 50
+    assert json.loads(files[f"{DATA}/stone.json"])["monster_cap"] == 47
     assert "monster_cap" not in json.loads(files[f"{DATA}/overworld.json"])
     expectations = files[EXPECTATIONS].decode()
-    assert expectations.count("OptionalInt.of(50)") == 1
-    assert expectations.count("OptionalInt.empty()") == 1
+    assert expectations.count("OptionalInt.of(47)") == 1
+    # Overworld has neither a cap nor a largest pack.
+    assert expectations.count("OptionalInt.empty()") == 2
 
 
 @pytest.mark.parametrize("cap", [1, 70])
@@ -333,6 +334,43 @@ def test_bad_monster_caps_are_rejected(repo: RepoPaths, cap: str, expected: str)
     write(
         repo.content / "dimensions" / "the_end.yaml",
         rules("the_end", "minecraft:the_end", f"monster_cap: {cap}\n"),
+    )
+    assert any(expected in p for p in problems_for(repo)), problems_for(repo)
+
+
+# The largest pack (RLM-1055)
+
+
+def test_undervaults_largest_pack_reaches_the_game(repo: RepoPaths) -> None:
+    files = generate(repo)
+    assert json.loads(files[f"{DATA}/stone.json"])["max_pack"] == 2
+    assert "max_pack" not in json.loads(files[f"{DATA}/overworld.json"])
+    assert files[EXPECTATIONS].decode().count("OptionalInt.of(2)") == 1
+
+
+@pytest.mark.parametrize("pack", [1, 4])
+def test_a_largest_pack_is_at_most_vanillas(repo: RepoPaths, pack: int) -> None:
+    write(
+        repo.content / "dimensions" / "the_end.yaml",
+        rules("the_end", "minecraft:the_end", f"max_pack: {pack}\n"),
+    )
+    content, _ = load_and_validate(repo)
+    (end,) = [e.model for e in content.dimensions if e.model.id == "the_end"]
+    assert end.max_pack == pack
+
+
+@pytest.mark.parametrize(
+    ("pack", "expected"),
+    [
+        ("0", "max_pack: Input should be greater than or equal to 1"),
+        ("5", "max_pack: Input should be less than or equal to 4"),
+        ("1.5", "max_pack: Input should be a valid integer"),
+    ],
+)
+def test_bad_largest_packs_are_rejected(repo: RepoPaths, pack: str, expected: str) -> None:
+    write(
+        repo.content / "dimensions" / "the_end.yaml",
+        rules("the_end", "minecraft:the_end", f"max_pack: {pack}\n"),
     )
     assert any(expected in p for p in problems_for(repo)), problems_for(repo)
 

@@ -19,6 +19,8 @@ MAX_SPREAD = 10
 MAX_WEIGHT = 1000
 # Vanilla's monster cap (MobCategory.MONSTER): a rule may lower it, not raise it, as vanilla stops trying at it.
 VANILLA_MONSTER_CAP = 70
+# What one natural spawn attempt of vanilla's brings at most (Mob#getMaxSpawnClusterSize): a rule may only lower it too.
+VANILLA_MAX_PACK = 4
 # The registry of world generation structures, which a structure floor names (or one of its tags).
 WORLDGEN_STRUCTURE_REGISTRY = "minecraft:worldgen/structure"
 
@@ -176,6 +178,16 @@ class DimensionRulesDef(StrictModel):
         description=(
             "Optional: how many monsters may stand around a player before no more spawn there by themselves, 1 to "
             f"{VANILLA_MONSTER_CAP}. Without it, vanilla's {VANILLA_MONSTER_CAP}. Spawners, spawn eggs and commands are not held back."
+        ),
+    )
+    max_pack: int | None = Field(
+        default=None,
+        ge=1,
+        le=VANILLA_MAX_PACK,
+        description=(
+            "Optional: how many monsters one natural spawn attempt brings at most, whatever their types, 1 to "
+            f"{VANILLA_MAX_PACK}. Vanilla's attempt makes up to three groups round one spot, so the groups of a biome's "
+            f"spawners alone do not limit a pack. Without it, vanilla's {VANILLA_MAX_PACK} for most mobs."
         ),
     )
     access: list[RequirementDef] | None = Field(

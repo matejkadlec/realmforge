@@ -40,12 +40,13 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import org.slf4j.Logger;
 
 /**
  * Undervault's natural spawns (RLM-618, RLM-937): its five mobs and nothing else, each with its share of the spawns and
  * in its groups, on the ground and never below the realm's floor (RLM-303), the Boulder Lurker asleep, and no more of
- * them than the realm's monster cap. They spawn nowhere else, Overworld above all.
+ * them than the realm's monster cap, in packs of at most two (RLM-1055). They spawn nowhere else, Overworld above all.
  */
 public final class RealmSpawnGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -61,6 +62,8 @@ public final class RealmSpawnGameTests {
     private static final int FILL_TICKS = 1200;
     /** Spawn attempts, about 1,800 mobs in half a second: the shares are off by bad luck by a few percent only. */
     private static final int TRIES = 8000;
+    /** The realm's largest pack (RLM-1055): what one attempt brings at most. */
+    private static final int PACK = 2;
     /** How far a mob's share may be from the table's, in percentage points. */
     private static final double TOLERANCE = 4;
     /**
@@ -68,10 +71,10 @@ public final class RealmSpawnGameTests {
      * tuned until the shares fit; they are not the shares, as a wide mob finds room less often.
      */
     private static final Map<String, Row> TABLE = Map.of(
-            "hewn_sentinel", new Row(30, 1, 2),
-            "hewn_hound", new Row(22, 2, 3),
-            "hewn_chanter", new Row(18, 1, 2),
-            "rubble_slime", new Row(18, 1, 2),
+            "hewn_sentinel", new Row(30, 1, 1),
+            "hewn_hound", new Row(22, 2, 2),
+            "hewn_chanter", new Row(18, 1, 1),
+            "rubble_slime", new Row(18, 1, 1),
             "boulder_lurker", new Row(12, 1, 1));
 
     private record Row(int share, int min, int max) {
@@ -115,19 +118,19 @@ public final class RealmSpawnGameTests {
      * Vanilla's own natural spawning in the realm, in one test, as both parts need the realm's monster count for
      * themselves. First tried all over the floor of a few chunks: it spawns the five of {@link #TABLE}, each within
      * {@link #TOLERANCE} of its share, on solid ground and at the realm's floor for a player below it, the Lurker
-     * asleep.
+     * asleep, and no attempt brings more than the realm's largest pack, 2, whatever their types (RLM-1055).
      *
-     * <p>Then the realm's monster cap (Matěj, 2027-01-01, RLM-930: 50): run every tick in the chunks around the player
+     * <p>Then the realm's monster cap (Matěj, 2027-01-02, RLM-1055: 47): run every tick in the chunks around the player
      * for a minute, it never takes the realm above the cap, and reaches it. Below the cap a monster may spawn by
      * itself; at it, it may not, while a spawner still works. Each tick's own counts and chunks decide, as another
-     * test's player may be in the realm too. Logs the shares and the count.
+     * test's player may be in the realm too. Logs the shares, the packs and the count.
      */
     @QaGameTest(timeoutTicks = FILL_TICKS + 400)
     public static void ourMobsSpawnByTheirSharesUpToTheRealmsCap(GameTestHelper helper) {
         ServerLevel realm = RealmGameTests.realm(helper, RealmGameTests.stone());
         int cap = DimensionRules.of(realm.registryAccess(), realm.dimension()).flatMap(DimensionRules::monsterCap)
                 .orElseThrow();
-        helper.assertValueEqual(cap, 50, "Undervault's monster cap");
+        helper.assertValueEqual(cap, 47, "Undervault's monster cap");
         ServerPlayer player = playerAboveTheFloor(helper, realm, "qa-realm-spawns", MIDDLE);
         // Generated here and now: the test server's ticks run faster than chunks generate next to them.
         ChunkPos.rangeClosed(MIDDLE, CHUNK_RADIUS + 1).forEach(pos -> realm.getChunk(pos.x(), pos.z()));
@@ -173,6 +176,7 @@ public final class RealmSpawnGameTests {
                     around.forEach(Mob::discard);
                     helper.getLevel().getServer().getPlayerList().remove(player);
                     helper.assertTrue(ticksAtTheCap[0] > 0, "the realm fills up to its cap");
+                    helper.assertTrue(around.size() <= cap + PACK, "the cap and one pack at most: " + around.size());
                 })
                 .thenSucceed();
     }
@@ -216,6 +220,25 @@ public final class RealmSpawnGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * The largest pack is Undervault's and its monsters' alone: in Overworld the same mob keeps vanilla's number, and so
+     * does a bat in the realm. Only the natural spawner asks for it ({@code SpawnClusterSizeEvent}).
+     */
+    @QaGameTest
+    public static void onlyUndervaultsMonstersComeInPacksOfTwo(GameTestHelper helper) {
+        ServerLevel realm = RealmGameTests.realm(helper, RealmGameTests.stone());
+        helper.assertValueEqual(packOf(realm, GeneratedMobs.HEWN_SENTINEL.get()), PACK, "a Sentinel's pack in the realm");
+        helper.assertValueEqual(packOf(helper.getLevel(), GeneratedMobs.HEWN_SENTINEL.get()), MonsterCap.VANILLA_PACK,
+                "a Sentinel's pack in Overworld");
+        helper.assertValueEqual(packOf(realm, EntityType.BAT), MonsterCap.VANILLA_PACK, "a bat's pack in the realm");
+        helper.assertValueEqual(packOf(realm, EntityType.GHAST), 1, "a Ghast still comes alone");
+        helper.succeed();
+    }
+
+    private static int packOf(ServerLevel level, EntityType<? extends Mob> type) {
+        return EventHooks.getMaxSpawnClusterSize(type.create(level, EntitySpawnReason.NATURAL));
+    }
+
     private static List<ServerPlayer> near(ServerLevel realm, ChunkPos chunk) {
         return realm.getChunkSource().chunkMap.getPlayersCloseForSpawning(chunk);
     }
@@ -224,6 +247,7 @@ public final class RealmSpawnGameTests {
         List<ChunkAccess> chunks = new ArrayList<>();
         ChunkPos.rangeClosed(MIDDLE, CHUNK_RADIUS).forEach(pos -> chunks.add(realm.getChunk(pos.x(), pos.z())));
         Map<String, Integer> spawned = new TreeMap<>();
+        TreeMap<Integer, Integer> packs = new TreeMap<>();
         List<String> wrong = new ArrayList<>();
         for (int i = 0; i < TRIES; i++) {
             ChunkAccess chunk = chunks.get(i % chunks.size());
@@ -231,17 +255,22 @@ public final class RealmSpawnGameTests {
             if (start == null) {
                 continue;
             }
+            int[] pack = {0};
             NaturalSpawner.spawnCategoryForPosition(MobCategory.MONSTER, realm, chunk, start,
                     (type, pos, in) -> true, (mob, in) -> {
                         count(realm, mob, spawned, wrong);
+                        pack[0]++;
                         mob.discard();
                     });
+            packs.merge(pack[0], 1, Integer::sum);
         }
         int all = spawned.values().stream().mapToInt(Integer::intValue).sum();
         Map<String, Double> shares = new TreeMap<>();
         spawned.forEach((name, count) -> shares.put(name, Math.round(1000.0 * count / all) / 10.0));
-        LOGGER.info("Undervault's natural spawns over {} tries: {}, in percent {}", TRIES, spawned, shares);
+        LOGGER.info("Undervault's natural spawns over {} tries: {}, in percent {}, tries by pack size {}", TRIES,
+                spawned, shares, packs);
         helper.assertTrue(wrong.isEmpty(), "every spawn on the ground at the realm's floor, a lurker asleep: " + wrong);
+        helper.assertValueEqual(packs.lastKey(), PACK, "the most monsters of one try");
         helper.assertValueEqual(spawned.keySet(), new TreeSet<>(TABLE.keySet()), "what spawned");
         TABLE.forEach((name, row) -> helper.assertTrue(Math.abs(shares.get(name) - row.share()) <= TOLERANCE,
                 name + " is " + row.share() + " % of the spawns, give or take " + TOLERANCE + ": " + shares));

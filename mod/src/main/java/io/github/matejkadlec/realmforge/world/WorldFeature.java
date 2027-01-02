@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
@@ -67,8 +68,9 @@ public final class WorldFeature {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, CompassSearches::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, CompassSearches::onServerStopped);
 
-        // A realm's own monster cap (RLM-937).
+        // A realm's own monster cap (RLM-937) and its largest pack (RLM-1055).
         NeoForge.EVENT_BUS.addListener(MobSpawnEvent.SpawnPlacementCheck.class, MonsterCap::onSpawnPlacementCheck);
+        NeoForge.EVENT_BUS.addListener(SpawnClusterSizeEvent.class, MonsterCap::onSpawnClusterSize);
 
         // Vanilla's Nether portals never light (RLM-773).
         NeoForge.EVENT_BUS.addListener(BlockEvent.PortalSpawnEvent.class, NetherPortals::onPortalSpawn);

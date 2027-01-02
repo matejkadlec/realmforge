@@ -4,11 +4,13 @@ import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LocalMobCapCalculator;
 import net.minecraft.world.level.NaturalSpawner;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent;
 
 /**
  * How many monsters may stand around a player in a dimension before no more spawn by themselves (RLM-937), where its
@@ -16,10 +18,19 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
  * number in place of the 70 of {@link MobCategory#MONSTER}. One is the whole level's, for the chunks around all its
  * players; the other is each player's own, so that one of two players far apart never has both players' monsters. Only
  * natural spawns of monsters are held back: spawners, eggs, commands and dungeon runs spawn as before.
+ *
+ * <p>Also how many of them one spawn attempt brings at most, its rules' {@code max_pack} (RLM-1055). Vanilla's attempt
+ * makes up to three groups round one spot, each of a type drawn anew, so the groups of a biome's list alone do not keep
+ * a pack small: two Sentinels, a Chanter and a Hound were one attempt.
  */
 public final class MonsterCap {
     /** Vanilla's cap, which a dimension may lower and not raise: vanilla stops trying at it. */
     public static final int VANILLA = MobCategory.MONSTER.getMaxInstancesPerChunk();
+    /**
+     * What vanilla's spawn attempt brings at most of most mobs ({@code Mob#getMaxSpawnClusterSize}), which a dimension may
+     * lower and not raise, as for the cap.
+     */
+    public static final int VANILLA_PACK = 4;
     /** The chunks around one player that mobs spawn in, 17 by 17: what vanilla's cap is counted for. */
     private static final int CHUNKS_PER_PLAYER = 17 * 17;
 
@@ -64,5 +75,17 @@ public final class MonsterCap {
                         event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
                     }
                 });
+    }
+
+    /**
+     * Ends a natural spawn attempt once it brought as many monsters as the dimension's {@code max_pack}. Only
+     * {@link NaturalSpawner} asks, after each mob it spawned, with the attempt's count over all its groups.
+     */
+    static void onSpawnClusterSize(SpawnClusterSizeEvent event) {
+        Mob mob = event.getEntity();
+        if (mob.getType().getCategory() == MobCategory.MONSTER) {
+            DimensionRules.of(mob.level().registryAccess(), mob.level().dimension()).flatMap(DimensionRules::maxPack)
+                    .ifPresent(pack -> event.setSize(Math.min(event.getSize(), pack)));
+        }
     }
 }

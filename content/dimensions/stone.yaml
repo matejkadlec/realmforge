@@ -7,9 +7,11 @@ mob_levels:
   entry_level: 6
   max_level: 60
   weights: [5, 10, 20, 30, 20, 10, 5]
-# 50 monsters around a player instead of vanilla's 70 (Matěj, 2027-01-01, RLM-930): the realm is always dark, so the cap is
-# always reached. Which mobs they are is the biome's spawners (content/worldgen/biome/undervault.json, RLM-937).
-monster_cap: 50
+# 47 monsters around a player, a third fewer than vanilla's 70 (Matěj, 2027-01-02, RLM-1055; 50 before, RLM-930): the
+# realm is always dark, so the cap is always reached. Which mobs they are is the biome's spawners
+# (content/worldgen/biome/undervault.json, RLM-937). They come in packs of at most two, whatever their types.
+monster_cap: 47
+max_pack: 2
 # Sealed until the player's own unlock (realm portal spec, "Access and unlocks"): chapter 1's final boss quest, The
 # Ominous Chief, grants it (Q2); `/advancement grant @s only realmforge:realm/stone` until then. And until the realm's
 # entry level, the number above (RLM-306, ADR 0076): the portal, `/tp` and a warp refuse a player below it. The unlock

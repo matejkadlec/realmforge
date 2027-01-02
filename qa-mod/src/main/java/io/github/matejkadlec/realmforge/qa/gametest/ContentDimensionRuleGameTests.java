@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level;
  * Checks that every entry of {@code content/dimensions/} reached the server's datapack registry
  * {@code realmforge:dimension_rules} as the content says, that the game's mob level rule gives the levels and weights
  * the pipeline computes near a player of each sample level, at the realm's floor and at each structure's, and that the
- * monster cap and the access requirements are the content's ({@link GeneratedDimensionRuleExpectations}, architecture 6.5).
+ * monster cap, the largest pack and the access requirements are the content's ({@link GeneratedDimensionRuleExpectations}, architecture 6.5).
  */
 public final class ContentDimensionRuleGameTests {
     private ContentDimensionRuleGameTests() {
@@ -58,6 +58,8 @@ public final class ContentDimensionRuleGameTests {
                     expected.mobLevels(), expected.id() + " mob levels");
             helper.assertValueEqual(rules.monsterCap().stream().mapToInt(Integer::intValue).findFirst(),
                     expected.monsterCap(), expected.id() + " monster cap");
+            helper.assertValueEqual(rules.maxPack().stream().mapToInt(Integer::intValue).findFirst(),
+                    expected.maxPack(), expected.id() + " largest pack");
             List<Requirement> access = expected.access().stream()
                     .map(json -> Requirement.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow())
                     .toList();

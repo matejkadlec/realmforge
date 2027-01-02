@@ -3,8 +3,9 @@
 # carved by nobody (lore outline, Undervault). Matěj's pick of 2027-01-01 (RLM-930) in the numbers of RLM-920's analysis.
 # Its role is the ambusher: it lies curled up among the rocks until a player comes within 5 blocks or something hurts it,
 # and takes a second to wake, so the ground is worth a look. Awake it is the slowest mob there, and its roll
-# (lurker_roll), at a target 4 to 12 blocks away, is the only way it reaches anyone: a step aside dodges it, and it lies
-# stunned after. It is of Mottlestone, so it is hard to tell from the floor on a patch of it. Its body is the boulder
+# (lurker_roll) is its main attack (Matěj, 2027-01-02, RLM-1054): again and again for the whole fight, at a target right
+# in front of it as well as one 12 blocks away. A step aside dodges it, and it lies stunned after. It slams only in the
+# pause between two rolls. It is of Mottlestone, so it is hard to tell from the floor on a patch of it. Its body is the boulder
 # build's placeholder in Mottlestone's mean colour until its own look (RLM-940).
 id: boulder_lurker
 name: {en_us: Boulder Lurker}
@@ -26,7 +27,7 @@ lurk:
 melee:
   attack_interval_seconds: 2
   abilities:
-    - {spell: realmforge:lurker_roll, min_range: 4, max_range: 12}
+    - {spell: realmforge:lurker_roll, max_range: 12}
 sounds:
   ambient: realmforge:entity.boulder_lurker.ambient
   hurt: realmforge:entity.boulder_lurker.hurt

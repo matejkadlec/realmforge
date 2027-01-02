@@ -173,12 +173,13 @@ class DimensionRulesTest {
                 {"dimension": "minecraft:overworld", "mob_levels": {"entry_level": 6, "max_level": 60,
                  "weights": [5, 10, 20, 30, 20, 10, 5]}}
                 """).getOrThrow();
-        assertEquals(new DimensionRules(Level.OVERWORLD, Optional.of(RULE), Optional.empty(), List.of()), rules);
+        assertEquals(new DimensionRules(Level.OVERWORLD, Optional.of(RULE), Optional.empty(), Optional.empty(),
+                List.of()), rules);
     }
 
     @Test
     void mobLevelsAreOptional() {
-        assertEquals(new DimensionRules(Level.END, Optional.empty(), Optional.empty(), List.of()),
+        assertEquals(new DimensionRules(Level.END, Optional.empty(), Optional.empty(), Optional.empty(), List.of()),
                 decode("{\"dimension\": \"minecraft:the_end\"}").getOrThrow());
         DimensionRules rules = decode("""
                 {"dimension": "minecraft:overworld", "mob_levels": {"entry_level": 1, "max_level": 1, "weights": [1]}}
@@ -193,6 +194,15 @@ class DimensionRulesTest {
         }
         assertTrue(monsterCap(0).isError(), "no monsters at all");
         assertTrue(monsterCap(71).isError(), "above vanilla's, which stops at 70 itself");
+    }
+
+    @Test
+    void theLargestPackIsFrom1ToVanillas() {
+        for (int pack : List.of(1, 2, 4)) {
+            assertEquals(Optional.of(pack), maxPack(pack).getOrThrow().maxPack());
+        }
+        assertTrue(maxPack(0).isError(), "no monsters at all");
+        assertTrue(maxPack(5).isError(), "above vanilla's");
     }
 
     @Test
@@ -212,7 +222,8 @@ class DimensionRulesTest {
     @Test
     void codecRoundTrips() {
         for (MobLevelRule rule : List.of(RULE, WITH_FLOORS)) {
-            DimensionRules rules = new DimensionRules(Level.OVERWORLD, Optional.of(rule), Optional.of(50), List.of());
+            DimensionRules rules = new DimensionRules(Level.OVERWORLD, Optional.of(rule), Optional.of(50), Optional.of(2),
+                    List.of());
             JsonElement json = DimensionRules.CODEC.encodeStart(JsonOps.INSTANCE, rules).getOrThrow();
             assertEquals(rules, DimensionRules.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
         }
@@ -235,6 +246,10 @@ class DimensionRulesTest {
 
     private static DataResult<DimensionRules> monsterCap(int cap) {
         return decode("{\"dimension\": \"minecraft:overworld\", \"monster_cap\": " + cap + "}");
+    }
+
+    private static DataResult<DimensionRules> maxPack(int pack) {
+        return decode("{\"dimension\": \"minecraft:overworld\", \"max_pack\": " + pack + "}");
     }
 
     private static DataResult<DimensionRules> rule(String fields) {
