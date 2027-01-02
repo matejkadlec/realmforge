@@ -31,7 +31,7 @@ texts:
     en_us: Too close
   no_line_of_sight:
     en_us: Target not in line of sight
-  # %1$s is the resource's name (Mana, Rage).
+  # %1$s is the resource's name (Mana, Rage, Energy).
   not_enough_resource:
     en_us: Not enough %1$s
   # A stun (C4) keeps every spell but Will To Survive from being cast.

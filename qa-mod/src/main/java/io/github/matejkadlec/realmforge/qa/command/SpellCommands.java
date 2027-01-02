@@ -53,7 +53,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  *   <li>{@code /qa spell cast_at <spell> <pos>} casts it at a point: a ground point there, clamped to its range along
  *   the line toward it when farther (RLM-346), or a direction toward it (C3a-3).</li>
  *   <li>{@code /qa spell cancel} cancels the cast in progress.</li>
- *   <li>{@code /qa spell resource <mana|rage> <amount>} sets a resource pool, within its maximum.</li>
+ *   <li>{@code /qa spell resource <mana|rage|energy> <amount>} sets a resource pool, within its maximum.</li>
  *   <li>{@code /qa spell reset} ends every cooldown, the global one included.</li>
  *   <li>{@code /qa spell show} prints the known spells, the pools, the running cooldowns, the cast in progress and
  *   how the last cast-time or channelled spell ended.</li>
@@ -64,7 +64,7 @@ public final class SpellCommands {
             SharedSuggestionProvider.suggestResource(context.getSource().getServer().registryAccess()
                     .lookupOrThrow(SpellRegistries.SPELL).keySet(), builder);
     private static final List<DeferredHolder<ResourceType, ResourceType>> RESOURCES =
-            List.of(ResourceTypes.MANA, ResourceTypes.RAGE);
+            List.of(ResourceTypes.MANA, ResourceTypes.RAGE, ResourceTypes.ENERGY);
 
     private SpellCommands() {
     }

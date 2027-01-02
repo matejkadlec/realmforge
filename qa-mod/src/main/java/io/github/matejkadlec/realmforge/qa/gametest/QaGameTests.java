@@ -139,6 +139,7 @@ public final class QaGameTests {
             QuestGameTests.class,
             QuestlineGameTests.class,
             RageGameTests.class,
+            EnergyGameTests.class,
             RaidWaveGameTests.class,
             RangedBossGameTests.class,
             RealmCaveGameTests.class,

@@ -776,6 +776,9 @@ public final class GeneratedTexts {
     /** {@code quest.realmforge.task_structure} from {@code content/texts/quest.yaml}: "Visit %1$s" */
     public static final String QUEST_TASK_STRUCTURE = "quest.realmforge.task_structure";
 
+    /** {@code resource.realmforge.energy} from {@code content/texts/resource.yaml}: "Energy" */
+    public static final String RESOURCE_ENERGY = "resource.realmforge.energy";
+
     /** {@code resource.realmforge.mana} from {@code content/texts/resource.yaml}: "Mana" */
     public static final String RESOURCE_MANA = "resource.realmforge.mana";
 

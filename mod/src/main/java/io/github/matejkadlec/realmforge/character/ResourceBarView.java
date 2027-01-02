@@ -10,8 +10,8 @@ import net.minecraft.world.entity.player.Player;
  * What the resource bar under the spell bar shows (RLM-400, architecture 11.5, 18): the player's class resource, read
  * from data synced to its owner, so the client draws the numbers the server has and a GameTest reads the same ones.
  * The amount is the pool in the {@code realmforge:combat} attachment (0 before a rage pool first fills), the maximum is
- * the resource type's: the Max Mana stat (synced, as every stat of ours) or rage's 100. Nothing without a character,
- * or while the maximum is below 1.
+ * the resource type's: the Max Mana stat (synced, as every stat of ours) or the 100 of rage and energy. Nothing
+ * without a character, or while the maximum is below 1.
  *
  * @param type the resource the class uses
  * @param current the amount shown: rounded down, within 0 and the maximum

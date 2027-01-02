@@ -631,7 +631,8 @@ Rules:
   be in, and `modifiers` that apply while it is, adding their percents to the base as every stat bonus does; the
   weapon's tooltip shows the name and the tooltip line, indented, and the character sheet the name and the
   description); a class names its `role` (`melee`, `caster` or `ranged`, assassins too: which role-bound
-  stat rule bonuses its players get) and its `resource` (`realmforge:mana` or `realmforge:rage`), and a rage class, and only a
+  stat rule bonuses its players get) and its `resource` (`realmforge:mana`, `realmforge:rage` or
+  `realmforge:energy`, RLM-854), and a rage class, and only a
   rage class, sets its `rage` numbers: `per_hit_dealt` (rage for a full-strength melee hit dealt, a weaker swing
   giving its share, and a swing giving it once however many mobs it hits), `per_max_health_taken` (rage for losing
   the whole max health to attackers, a hit for a tenth of it giving a tenth) and `decay_per_second` (what the pool loses
@@ -888,7 +889,7 @@ Rules:
   Missiles' launches), and `animation`, how a custom mob or boss moves its arms while it
   casts (`raise`, the default, or `slam`: its fists beat up and down, one slam every 0.75 s, a quake; a quadruped's are
   `crouch`, its default, and `curl`, and validation refuses a mob's spell that names one its rig does not have); its `visuals`
-  (below: its look and what forms in the caster's hands during the cast); an optional `cost` (`resource` `realmforge:mana` or `realmforge:rage`, `amount` at level
+  (below: its look and what forms in the caster's hands during the cast); an optional `cost` (`resource` `realmforge:mana`, `realmforge:rage` or `realmforge:energy`, `amount` at level
   1, `per_level`; a channel's is per second, and a channel may add `up_front`, `{amount, per_level}` paid with its
   first second's when it begins, RLM-572: Blizzard's 40 mana, then 15 a second); `cooldown_seconds` and
   `cooldown_per_level_seconds` (added for every rank above 1, usually less than 0, the cooldown staying 0 or more at

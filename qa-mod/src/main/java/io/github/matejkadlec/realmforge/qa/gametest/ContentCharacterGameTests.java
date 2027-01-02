@@ -126,7 +126,7 @@ public final class ContentCharacterGameTests {
         Set<String> registered = new TreeSet<>();
         SpellRegistries.RESOURCE_TYPES.keySet().forEach(id -> registered.add(id.toString()));
         helper.assertValueEqual(registered, new TreeSet<>(Set.of(Realmforge.MOD_ID + ":mana",
-                Realmforge.MOD_ID + ":rage")), "realmforge:resource_type");
+                Realmforge.MOD_ID + ":rage", Realmforge.MOD_ID + ":energy")), "realmforge:resource_type");
         helper.succeed();
     }
 

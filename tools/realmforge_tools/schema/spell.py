@@ -1213,8 +1213,8 @@ class UpFrontCostDef(_LeveledAmount):
 
 
 class CostDef(_LeveledAmount):
-    """What a cast costs: an amount of a resource (mana or rage), growing per spell level like the effects; a channel's
-    for each second, and optionally an amount up front when it begins."""
+    """What a cast costs: an amount of a resource (mana, rage or energy), growing per spell level like the effects; a
+    channel's for each second, and optionally an amount up front when it begins."""
 
     resource: ResourceType = Field(description="The resource the cast costs.")
     up_front: UpFrontCostDef | None = Field(

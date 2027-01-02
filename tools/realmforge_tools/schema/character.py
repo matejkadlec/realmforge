@@ -20,10 +20,10 @@ from realmforge_tools.schema.stat_rule import MULTIPLIED, Operation, Role
 
 FiniteNumber = Annotated[float, Field(allow_inf_nan=False)]
 
-# The resource types a class can use: the static registry realmforge:resource_type that spell/SpellRegistries fills
-# (ids only until C3a gives them behaviour). The game refuses a class naming any other.
-RESOURCE_TYPES: tuple[str, ...] = (f"{MOD_ID}:mana", f"{MOD_ID}:rage")
-ResourceType = Literal["realmforge:mana", "realmforge:rage"]
+# The resource types a class can use: the static registry realmforge:resource_type that spell/ResourceTypes fills.
+# The game refuses a class naming any other.
+RESOURCE_TYPES: tuple[str, ...] = (f"{MOD_ID}:mana", f"{MOD_ID}:rage", f"{MOD_ID}:energy")
+ResourceType = Literal["realmforge:mana", "realmforge:rage", "realmforge:energy"]
 RAGE = f"{MOD_ID}:rage"
 
 # A spell tree's shape (Matěj, 2026-10-30, RLM-333, like WotLK's talent trees): rows of 1 to 3 spells in three columns.
@@ -341,7 +341,7 @@ class ClassDef(StrictModel):
         "role-bound stat rule bonuses its players get (architecture 8.3)."
     )
     resource: ResourceType = Field(
-        description="The resource its spells cost: realmforge:mana or realmforge:rage."
+        description="The resource its spells cost: realmforge:mana, realmforge:rage or realmforge:energy."
     )
     modifiers: list[CharacterModifierDef] = Field(
         default_factory=list, description="Attribute modifiers the class gives, the same at every level."

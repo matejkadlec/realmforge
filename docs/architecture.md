@@ -358,7 +358,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 | `realmforge:spell_effect_type` | damage, heal (C3a-1, `spell/SpellEffectTypes`); apply_effect, remove_effect, projectile, area, teleport, dash, knockback (C3a-3); melee, cone, charge, gain_resource (M1's class kits); summon (RLM-818); blink (RLM-821); lunge (RLM-932) | spells, so also boss abilities and procs |
 | `realmforge:targeting_type` | self, enemy, ally (C3a-1, `spell/TargetingTypes`); ground point, direction (C3a-3); for NPCs current target, random player, farthest player (C3a-4); arena point with the first boss that needs it | spells, boss abilities |
 | `realmforge:talent_effect_type` | attribute_modifier, spell_modifier, grant_spell, proc | talents (not planned: no talents as of v1.0.0, [12](#12-talents)); glyphs and set bonuses if they come |
-| `realmforge:resource_type` | mana, rage (`spell/ResourceTypes`; C1 gave them ids and names, C3a-1 their pools, C3a-4 rage's gain and decay) | classes, spell costs |
+| `realmforge:resource_type` | mana, rage (`spell/ResourceTypes`; C1 gave them ids and names, C3a-1 their pools, C3a-4 rage's gain and decay), energy (RLM-854) | classes, spell costs |
 | `realmforge:phase_trigger_type` | health_below, time_in_phase (W5a, `boss/PhaseTriggerTypes`); adds_defeated with a spell that summons adds | bosses |
 | `realmforge:dungeon_ending_type` | boss_lair, treasury; later puzzle, wave_arena, escape, mounted_run, exploration | dungeon types |
 | `realmforge:requirement_type` | has_advancement (`core/HasAdvancement`), level_at_least (`character/LevelAtLeast`), chapter_completed (`progression/ChapterCompleted`), all W2a; class_is later. A requirement may say what a player who does not meet it reads (`Requirement#unmetHint`: a level's "Requires level 6.", RLM-306) | unlocks: dimensions (W2a), dungeons, items |
@@ -594,7 +594,7 @@ Player and entity data lives in NeoForge data attachments, one per rate of chang
 | `realmforge:character` | `character` | players | race, class, specialization ([10.1](#101-races-and-classes)), total character XP, cached level cap, the stat points spent on each primary stat | the owner and nearby players (small, nothing secret) |
 | `realmforge:starting_kit` | `character` | players | whether the player has received a class's starting kit, which comes with their first character only, so a new character after a reset brings none (Matěj, 2026-10-30); a login records it for a character older than the attachment; copied on death | not synced |
 | `realmforge:spellbook` | `spell` | players | known spells and their levels, the spell bar's layout: its eight slots and the racial slot beside it (C3b), and the aura spells that are on (RLM-595) | owner |
-| `realmforge:combat` | `spell` | players and mobs that cast | resource pools (mana, rage), cooldowns, current cast (transient), whether a cast set Better Combat's disable tag | owner, throttled (players; clients never read a mob's copy) |
+| `realmforge:combat` | `spell` | players and mobs that cast | resource pools (mana, rage, energy), cooldowns, current cast (transient), whether a cast set Better Combat's disable tag | owner, throttled (players; clients never read a mob's copy) |
 | `realmforge:summoned` | `spell` | summoned mobs | the owner's UUID, the id of the spell that brought it and the ticks it has left ([11.3](#113-spell-entities), RLM-818); a conversion copies it | everyone tracking the mob (the owner and the spell: a client's aim passes its own summons over) |
 | `realmforge:effect_sources` | `effect` | living entities | who applied each status effect a spell gave the holder: the caster's UUID, the spell's id, the proc origin ([11.4](#114-status-effects), C3c) | not synced (the server reads it) |
 | `realmforge:night_vision` | `world` | players | whether Night Vision is switched on (on by default) | not synced (the effect itself is) |
@@ -2388,11 +2388,13 @@ that it ends cleanly, and the givers; `BossControlGameTests` the three rules on 
 ### 11.5 Resources, cooldowns, modifiers
 
 - Resource kinds are Java types (`realmforge:resource_type`: mana regenerates, rage is gained in combat and
-  decays); a class picks one and sets its numbers in data. **In code (C3a-1):** each type says how big a holder's
+  decays, energy regenerates at a fixed pace); a class picks one and sets its numbers in data. **In code (C3a-1):**
+  each type says how big a holder's
   pool is and what it regains every second (`spell/ResourceType`), so `spell/Resources` needs no knowledge of the
   holder's class: mana's pool is Max Mana big, fills the first time its maximum is above 0 and regains Mana
   Regeneration every second (Matěj, 2026-10-14: a Mage starts with 100 and 5, from its class modifiers); rage's is
-  100 big and starts empty. A pool keeps its amount while its maximum reads 0 (a respawned player before the first
+  100 big and starts empty; energy's is below. A pool keeps its amount while its maximum reads 0 (a respawned player
+  before the first
   stat recompute) and drops to a lowered maximum otherwise.
 - **Rage (C3a-4, RLM-212):** `spell/Rage` gives a holder with `RageRules` (a rage class's `rage` numbers in its data,
   handed over by `character` as a `Rage.Source`) rage from the damage pipeline's hits (`CombatEvent.Hit`): a melee hit
@@ -2411,6 +2413,11 @@ that it ends cleanly, and the givers; `BossControlGameTests` the three rules on 
   full pool holds for 10 s after the fight and is empty 20 s later (until RLM-594 it lost 2 a second from 5 s after the
   last hit, about 55 s for a full pool). Mobs pay no cost
   ([11.2](#112-casting-server-authoritative)), so no mob gains rage. `RageGameTests` and `RageRulesTest` cover it.
+- **Energy (RLM-854):** the Hunter's resource (Matěj, 2026-12-30, RLM-806), which no class uses until RLM-810. Its pool
+  is 100 big, starts full and regains 10 every second, in and out of combat (`ResourceTypes.ENERGY_MAXIMUM` and
+  `ENERGY_REGENERATION`, proposals until RLM-810's playtest); no stat and no class changes it, and only a spell's cost
+  takes from it. Every player has the pool, and the resource bar shows it once a class names it. `EnergyGameTests`
+  covers it, with the test spell `test_energy_bolt`.
 - **Cooldowns:** a spell's own cooldown at its rank (a cooldown may change per rank, `cooldown_per_level_seconds`,
   `Spell#cooldownTicksAt`: Frost Nova's 20/15/10 s, Ice Barrier's 60/45/30 s, RLM-572), shortened by Cooldown
   Reduction (at most 75 %, its stat's cap), and the
@@ -2658,12 +2665,13 @@ pressed while the stance waits for the server's answer drops the stance. `client
   (rounded, the top square where it meets the slots), a dark gray empty part and the fill in the resource's colour,
   darker at its top and bottom rows and lighter in the middle (`ResourceBarStyle`, shaded with the cast bar's
   `CastBarStyle#shade`), with a darker 1 px line at its leading edge while the pool is neither empty nor full. Each
-  resource type's colours are one entry of `ResourceBarStyle.COLORS` (mana #1E90FF, rage #F5241B; energy will be a
-  yellow one). "current / maximum" sits in the middle in the vanilla font, white with a black outline like vanilla's
+  resource type's colours are one entry of `ResourceBarStyle.COLORS` (mana #1E90FF, rage #F5241B, energy
+  #F2C81E). "current / maximum" sits in the middle in the vanilla font, white with a black outline like vanilla's
   experience level, rounded down and the amount kept within 0 and the maximum; the outlined text fills the 11 inner
   rows but one free row above and below. The fill eases to a new value over 150 ms, the numbers change at once. The
   numbers come from `character/ResourceBarView`, common code reading synced data: the pool in the owner-synced
-  `combat` attachment and the type's maximum (the synced Max Mana stat, or rage's 100), so no new sync was needed and
+  `combat` attachment and the type's maximum (the synced Max Mana stat, or the 100 of rage and energy), so no new
+  sync was needed and
   `RageGameTests` reads the same view on the server. Hidden without a character or with a maximum below 1.
 - **Texts:** a spell's description names its numbers through placeholders (`{damage}`, `{heal}`, `{duration}`,
   `{periodic}`, `{periodic_total}`, `{interval}`, `{radius}`; C4 added `{armor_shred}`, `{penetration}`,
@@ -6105,7 +6113,7 @@ that agents can read. So far:
   `on_enter` spells and its phase change included), so a playtest reaches a late phase without the fight before it; or
   reset it as leaving its arena does ([14.3](#143-bosses));
 - `/qa spell learn <spell> [<level>]`, `/qa spell cast <spell> [<target>]`, `/qa spell cancel`, `/qa spell resource
-  <mana|rage> <amount>`, `/qa spell reset` and `/qa spell show` (C3a-1, C3a-2): teach the executing player a spell,
+  <mana|rage|energy> <amount>`, `/qa spell reset` and `/qa spell show` (C3a-1, C3a-2): teach the executing player a spell,
   cast it (as a mob with `/execute as`; a refusal names its reason; a cast-time or channelled spell begins), cancel
   the cast in progress, set a resource pool, end every cooldown, and print the known spells, the pools, the running
   cooldowns, the cast in progress and how the last cast-time or channelled spell ended
@@ -6119,7 +6127,7 @@ that agents can read. So far:
   points, through the spell trees window's rules: show the specialization, the level and the points earned, spent and
   unspent, pick a specialization of the class (its first spell free at rank 1), spend a point on a spell of the tree,
   or return every point (the Scroll of Respec's effect until it exists, RLM-226);
-- `/qa resource <mana|rage> autofill <true|false>` (C4's playtest, Matěj, 2026-10-30): keeps the player's pool full
+- `/qa resource <mana|rage|energy> autofill <true|false>` (C4's playtest, Matěj, 2026-10-30): keeps the player's pool full
   every tick, so rage needs no hits on the dummy; saved with the player (`realmforge_qa:resource_autofill`);
 - `/qa inventory clear` (the same): empties the 27 main inventory slots and keeps the hotbar, the armor and the
   offhand;
