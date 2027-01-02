@@ -1,0 +1,18 @@
+{
+  "type": "realmforge:small_vein",
+  "config": {
+    "discard_chance_on_air_exposure": 0.0,
+    "size": 3,
+    "targets": [
+      {
+        "state": {
+          "Name": "realmforge:vaultstone_sapphire_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "realmforge:vaultstone"
+        }
+      }
+    ]
+  }
+}

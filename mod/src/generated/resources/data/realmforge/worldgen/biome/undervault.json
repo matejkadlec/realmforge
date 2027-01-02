@@ -37,6 +37,9 @@
       "realmforge:ore_iron_undervault",
       "realmforge:ore_gold_undervault",
       "realmforge:ore_emerald_undervault",
+      "realmforge:ore_ruby_undervault",
+      "realmforge:ore_sapphire_undervault",
+      "realmforge:ore_topaz_undervault",
       "realmforge:ore_debris_undervault_large",
       "realmforge:ore_debris_undervault_small"
     ],

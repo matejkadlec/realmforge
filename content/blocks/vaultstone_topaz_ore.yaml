@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Topaz ore set in Vaultstone, the only stone with ores (Matěj, 2026-12-31; RLM-898). Drops a Topaz with the experience, Fortune
+# and smelting of vanilla's Diamond Ore; hardness 3 (Matěj, 2026-10-26, RLM-450), and only a diamond pickaxe or better gets
+# the gem (Matěj, 2026-12-31, RLM-892). Undervault generates it in veins of at most 3; its texture comes with RLM-903.
+id: vaultstone_topaz_ore
+name:
+  en_us: Vaultstone Topaz Ore
+hardness: 3
+blast_resistance: 3
+tool: pickaxe
+requires_tool: true
+tool_tier: diamond
+sound: stone
+map_color: stone
+ore:
+  stone: realmforge:vaultstone
+  drops: realmforge:topaz
+  xp: [3, 7]
+  smelts_to: realmforge:topaz
+  smelting_xp: 1.0
+tags:
+  - c:ores
+  - realmforge:topaz_ores
+  - realmforge:gem_ores
+item_tags:
+  - c:ores
+  - realmforge:topaz_ores
+  - realmforge:gem_ores
+creative_tabs:
+  - minecraft:natural_blocks

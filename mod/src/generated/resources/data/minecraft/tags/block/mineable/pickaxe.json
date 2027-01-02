@@ -42,6 +42,9 @@
     "realmforge:vaultstone_bricks",
     "realmforge:vaultstone_emerald_ore",
     "realmforge:vaultstone_gold_ore",
-    "realmforge:vaultstone_iron_ore"
+    "realmforge:vaultstone_iron_ore",
+    "realmforge:vaultstone_ruby_ore",
+    "realmforge:vaultstone_sapphire_ore",
+    "realmforge:vaultstone_topaz_ore"
   ]
 }

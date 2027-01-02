@@ -119,7 +119,8 @@ public final class ContentBlockGameTests {
 
     /**
      * An ore as a player mines it (RLM-896): a wooden pickaxe gets its item and its experience, a bare hand nothing, and
-     * Silk Touch the block without experience.
+     * Silk Touch the block without experience. An ore that needs a diamond pickaxe (the gem ores, RLM-898) gives an iron
+     * one nothing either.
      */
     @QaGameTest
     public static void aPlayerMinesEveryOre(GameTestHelper helper) {
@@ -145,6 +146,12 @@ public final class ContentBlockGameTests {
             Mined byHand = mine(helper, player, block, pos, ItemStack.EMPTY);
             helper.assertTrue(byHand.drops.isEmpty() && !byHand.experience,
                     expected.id() + " gives a bare hand nothing, not " + byHand.drops);
+
+            if (expected.miningTags().contains("minecraft:needs_diamond_tool")) {
+                Mined withIron = mine(helper, player, block, pos, new ItemStack(Items.IRON_PICKAXE));
+                helper.assertTrue(withIron.drops.isEmpty() && !withIron.experience,
+                        expected.id() + " gives an iron pickaxe nothing, not " + withIron.drops);
+            }
 
             Mined silkTouch = mine(helper, player, block, pos, enchanted(level, pickaxe(expected), Enchantments.SILK_TOUCH, 1));
             helper.assertTrue(silkTouch.drops.size() == 1 && silkTouch.drops.get(0).is(block.asItem()),
@@ -191,7 +198,7 @@ public final class ContentBlockGameTests {
         for (BlockExpectation expected : ores(helper)) {
             Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(expected.id()));
             ItemStack stack = new ItemStack(block);
-            // NeoForge's c:ores holds vanilla's ore tags, which our ores join.
+            // NeoForge's c:ores holds vanilla's ore tags, which our ores join; the gem ores name c:ores themselves.
             helper.assertTrue(block.defaultBlockState().is(Tags.Blocks.ORES) && stack.is(Tags.Items.ORES),
                     expected.id() + " and its item are in c:ores");
             assertCooks(helper, expected, RecipeType.SMELTING, 200);

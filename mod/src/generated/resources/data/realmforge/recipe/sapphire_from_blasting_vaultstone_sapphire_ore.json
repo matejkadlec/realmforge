@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 1.0,
+  "group": "sapphire",
+  "ingredient": "realmforge:vaultstone_sapphire_ore",
+  "result": {
+    "id": "realmforge:sapphire"
+  }
+}

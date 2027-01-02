@@ -6,14 +6,17 @@ import io.github.matejkadlec.realmforge.generated.GeneratedBlocks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -25,6 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import org.slf4j.Logger;
@@ -33,7 +37,7 @@ import org.slf4j.Logger;
  * What lies under Undervault's floor (RLM-895; Matěj, 2026-10-19: "add Gravel and Tuff both to spawn on the floor level
  * and below the floor level"; "add another kind of stone to spawn below the floor"): siltstone with about half as much
  * vaultstone in it, blobs of gravel and tuff that also show on the floor, and the ancient debris; and the amount of our
- * ores, which lie in vaultstone alone at every height (RLM-897).
+ * ores, which lie in vaultstone alone at every height (RLM-897), with the gem ores' small veins (RLM-898).
  *
  * <p>Measured in 64 generated chunks away from the realm's origin, where no other test builds.
  */
@@ -60,6 +64,12 @@ public final class RealmStoneGameTests {
     private static final double OLD_IRON_PER_CHUNK = 63.5;
     private static final double OLD_GOLD_PER_CHUNK = 39.8;
     private static final double OLD_EMERALD_PER_CHUNK = 39.2;
+    /** The most blocks of one gem's vein (Matěj, 2026-10-15), and how many veins the test draws of each gem. */
+    private static final int GEM_VEIN = 3;
+    private static final int VEINS = 400;
+    /** The gem ores lie below and above these heights too: under the floor's lowest and above its highest. */
+    private static final int UNDER_THE_FLOOR_Y = 40;
+    private static final int ABOVE_THE_FLOOR_Y = 62;
 
     private RealmStoneGameTests() {
     }
@@ -165,7 +175,7 @@ public final class RealmStoneGameTests {
     }
 
     /**
-     * Iron, gold and emerald ore replace vaultstone alone (Matěj, 2026-12-31: ores "only for Vaultstone now"), and no
+     * Iron, gold, emerald and the gem ores replace vaultstone alone (Matěj, 2026-12-31: ores "only for Vaultstone now"), and no
      * feature that places an ore replaces gravel or tuff. Checked on the features, not on the blocks around an ore: a
      * neighbouring chunk's gravel may close in on an ore afterwards.
      */
@@ -176,7 +186,8 @@ public final class RealmStoneGameTests {
         Set<Block> stones = Set.of(GeneratedBlocks.VAULTSTONE.get(), GeneratedBlocks.MOTTLESTONE.get(), Blocks.GRAVEL,
                 Blocks.TUFF);
         Set<Block> ours = Set.of(GeneratedBlocks.VAULTSTONE_IRON_ORE.get(), GeneratedBlocks.VAULTSTONE_GOLD_ORE.get(),
-                GeneratedBlocks.VAULTSTONE_EMERALD_ORE.get());
+                GeneratedBlocks.VAULTSTONE_EMERALD_ORE.get(), GeneratedBlocks.VAULTSTONE_RUBY_ORE.get(),
+                GeneratedBlocks.VAULTSTONE_SAPPHIRE_ORE.get(), GeneratedBlocks.VAULTSTONE_TOPAZ_ORE.get());
         List<Block> otherStones = List.of(GeneratedBlocks.MOTTLESTONE.get(), GeneratedBlocks.SILTSTONE.get(),
                 GeneratedBlocks.CORESLATE.get());
         RandomSource random = RandomSource.create(0);
@@ -210,6 +221,107 @@ public final class RealmStoneGameTests {
         helper.succeed();
     }
 
+    /**
+     * The gems generate anywhere (Matěj, 2026-10-25, RLM-449), "medium to low": 2 to 8 blocks of each per chunk, far
+     * fewer than iron, gold and emerald, in the rock under the floor and above it. Logs the amounts and how many of them
+     * touch air.
+     */
+    @QaGameTest(timeoutTicks = 400)
+    public static void theGemOresLieAnywhereButRarely(GameTestHelper helper) {
+        ServerLevel realm = generate(helper);
+        Map<Block, int[]> gems = new LinkedHashMap<>(); // blocks, those touching air, under the floor, above it
+        gems(helper).keySet().forEach(ore -> gems.put(ore, new int[4]));
+        Map<Block, BlockPos> seen = new HashMap<>(); // one near the floor, for a player to go and look at
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (ChunkAccess chunk : chunks(realm)) {
+            for (int column = 0; column < 256; column++) {
+                int x = chunk.getPos().getMinBlockX() + column / 16;
+                int z = chunk.getPos().getMinBlockZ() + column % 16;
+                for (int y = 1; y < 127; y++) {
+                    int[] count = gems.get(chunk.getBlockState(pos.set(x, y, z)).getBlock());
+                    if (count != null) {
+                        count[0]++;
+                        if (touchesAir(realm, pos)) {
+                            count[1]++;
+                            if (y >= RealmGameTests.LOWEST_FLOOR && y <= RealmGameTests.OPEN_Y) {
+                                seen.putIfAbsent(chunk.getBlockState(pos).getBlock(), pos.immutable());
+                            }
+                        }
+                        count[2] += y < UNDER_THE_FLOOR_Y ? 1 : 0;
+                        count[3] += y > ABOVE_THE_FLOOR_Y ? 1 : 0;
+                    }
+                }
+            }
+        }
+        gems.forEach((ore, count) -> {
+            double perChunk = count[0] / (double) CHUNKS;
+            String measured = String.format(Locale.ROOT, "%s: %.2f per chunk over %d chunks, %.2f touching air, %.2f below "
+                            + "y %d, %.2f above y %d, one in sight at %s", ore, perChunk, CHUNKS, count[1] / (double) CHUNKS,
+                    count[2] / (double) CHUNKS, UNDER_THE_FLOOR_Y, count[3] / (double) CHUNKS, ABOVE_THE_FLOOR_Y,
+                    seen.get(ore));
+            LOGGER.info("Undervault's {}", measured);
+            helper.assertTrue(perChunk >= 2 && perChunk <= 8, "2 to 8 blocks per chunk: " + measured);
+            helper.assertTrue(count[1] > 0, "some where a player sees them: " + measured);
+            helper.assertTrue(count[2] > 0 && count[3] > 0, "under the floor and above it: " + measured);
+        });
+        helper.succeed();
+    }
+
+    /**
+     * A gem's vein alone in vaultstone is 1 to 3 touching blocks, and every length comes up. In another stone nothing
+     * generates, and a single block of vaultstone in it becomes a vein of one.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_9X9)
+    public static void aGemVeinIsAtMostThreeTouchingBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(4, 4, 4));
+        gems(helper).forEach((ore, vein) -> {
+            Set<Integer> lengths = new HashSet<>();
+            for (int seed = 0; seed < VEINS; seed++) {
+                fill(level, start, GeneratedBlocks.VAULTSTONE.get());
+                helper.assertTrue(place(level, vein, seed, start), ore + " with the seed " + seed + " places a vein");
+                List<BlockPos> blocks = around(start).filter(pos -> level.getBlockState(pos).is(ore)).toList();
+                helper.assertTrue(blocks.contains(start) && blocks.size() <= GEM_VEIN,
+                        ore + " with the seed " + seed + ": at most " + GEM_VEIN + " blocks, not " + blocks);
+                for (BlockPos block : blocks) {
+                    helper.assertTrue(blocks.size() == 1 || blocks.stream().anyMatch(other -> other.distManhattan(block) == 1),
+                            ore + " with the seed " + seed + ": touching blocks, not " + blocks);
+                }
+                lengths.add(blocks.size());
+            }
+            helper.assertValueEqual(lengths, Set.of(1, 2, GEM_VEIN), ore + ": the lengths of its veins");
+
+            fill(level, start, GeneratedBlocks.SILTSTONE.get());
+            helper.assertFalse(place(level, vein, 0, start), ore + " places nothing in siltstone");
+            helper.assertTrue(around(start).noneMatch(pos -> level.getBlockState(pos).is(ore)), ore + " in siltstone");
+            for (int seed = 0; seed < 10; seed++) {
+                level.setBlock(start, GeneratedBlocks.VAULTSTONE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                helper.assertTrue(place(level, vein, seed, start), ore + " replaces the one block of vaultstone");
+                helper.assertValueEqual(around(start).filter(pos -> level.getBlockState(pos).is(ore)).count(), 1L,
+                        ore + " in one block of vaultstone");
+            }
+        });
+        helper.succeed();
+    }
+
+    /** No other biome generates a gem ore: Overworld has none, whatever else a mod adds to it. */
+    @QaGameTest
+    public static void gemOresGenerateInUndervaultAlone(GameTestHelper helper) {
+        Set<Block> gems = gems(helper).keySet();
+        helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).listElements()
+                .filter(biome -> !biome.key().identifier().equals(Realmforge.id("undervault")))
+                .forEach(biome -> {
+                    for (HolderSet<PlacedFeature> step : biome.value().getGenerationSettings().features()) {
+                        for (Holder<PlacedFeature> feature : step) {
+                            boolean placesGems = feature.value().feature().value().config() instanceof OreConfiguration config
+                                    && config.targetStates.stream().anyMatch(t -> gems.contains(t.state.getBlock()));
+                            helper.assertFalse(placesGems, feature.getRegisteredName() + " in " + biome.key().identifier());
+                        }
+                    }
+                });
+        helper.succeed();
+    }
+
     /** Gravel that worldgen leaves hanging over a cave stays there in a ticking chunk until something disturbs it. */
     @QaGameTest(timeoutTicks = 400)
     public static void hangingGravelStaysUntilDisturbed(GameTestHelper helper) {
@@ -240,6 +352,37 @@ public final class RealmStoneGameTests {
             helper.assertTrue(stayed, "the gravel at " + gravel + " still hangs");
             helper.succeed();
         });
+    }
+
+    /** The gem ores, each with the feature that generates its veins. */
+    private static Map<Block, ConfiguredFeature<?, ?>> gems(GameTestHelper helper) {
+        Registry<ConfiguredFeature<?, ?>> features =
+                helper.getLevel().registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE);
+        Map<Block, ConfiguredFeature<?, ?>> gems = new LinkedHashMap<>();
+        gems.put(GeneratedBlocks.VAULTSTONE_RUBY_ORE.get(),
+                features.getValueOrThrow(key("ore_ruby_undervault")));
+        gems.put(GeneratedBlocks.VAULTSTONE_SAPPHIRE_ORE.get(),
+                features.getValueOrThrow(key("ore_sapphire_undervault")));
+        gems.put(GeneratedBlocks.VAULTSTONE_TOPAZ_ORE.get(),
+                features.getValueOrThrow(key("ore_topaz_undervault")));
+        return gems;
+    }
+
+    private static ResourceKey<ConfiguredFeature<?, ?>> key(String feature) {
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, Realmforge.id(feature));
+    }
+
+    private static boolean place(ServerLevel level, ConfiguredFeature<?, ?> vein, int seed, BlockPos start) {
+        return vein.place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), start);
+    }
+
+    /** The blocks a vein of three that starts here can reach, and one more block on every side. */
+    private static Stream<BlockPos> around(BlockPos start) {
+        return BlockPos.betweenClosedStream(start.offset(-3, -3, -3), start.offset(3, 3, 3)).map(BlockPos::immutable);
+    }
+
+    private static void fill(ServerLevel level, BlockPos start, Block block) {
+        around(start).forEach(pos -> level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS));
     }
 
     /** The realm with the whole sample generated, so every chunk has its neighbours' blobs too. */

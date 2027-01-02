@@ -447,7 +447,10 @@ with the `xp` range, written straight into `GeneratedBlocks` (no block kind: van
 table has the shape of vanilla's `iron_ore.json` (the block with Silk Touch, otherwise `drops`, multiplied by Fortune
 unless `fortune: false`), and `smelts_to` adds `recipe/<result>_from_smelting_<block>.json` and
 `<result>_from_blasting_<block>.json`. `stone` names the block the ore is set in, for its texture. The first three are
-Undervault's Vaultstone Iron, Gold and Emerald Ore: vanilla's drops, hardness 3, no tool tier (Matěj, 2026-10-26).
+Undervault's Vaultstone Iron, Gold and Emerald Ore: vanilla's drops, hardness 3, no tool tier (Matěj, 2026-10-26). Its
+gem ores (RLM-898), Vaultstone Ruby, Sapphire and Topaz Ore, drop their gem with the experience of vanilla's diamond ore
+and need a diamond pickaxe (`tool_tier`, Matěj, 2026-12-31); they name `c:ores` in their tags, which holds the others
+through vanilla's ore tags.
 
 **Vanilla's shapes** (RLM-905). The kinds `pillar` (a log), `slab`, `stairs`, `fence` and `fence_gate` are vanilla's own
 classes, written straight into `GeneratedBlocks` like an ore's, with vanilla's blockstates and models
@@ -3902,12 +3905,15 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   of the two below y 40, so siltstone stays about twice as common), gravel and tuff blobs from y 6 to 60 (about 4.5 % of
   the rock at y 10 to 40; where they cut the floor they show as patches, RLM-895), ancient debris only in the siltstone
   and vaultstone under the floor (never exposed, at most y 46, two large and three small veins per chunk), our
-  Vaultstone Iron, Gold and Emerald Ore at every height (RLM-897; no coal or diamond, RLM-449) and the Nether's bone fossils, whose walk down stops at
+  Vaultstone Iron, Gold and Emerald Ore at every height (RLM-897; no coal or diamond, RLM-449), the gem ores in veins
+  of 1 to 3 (RLM-898, our feature `realmforge:small_vein` in `world/SmallVeinFeature` with the configuration of
+  `minecraft:ore`, whose own veins of size 3 mostly place nothing and now and then 4 blocks) and the Nether's bone
+  fossils, whose walk down stops at
   the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). Its dimension type
   links at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. A GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the
   walls) and generates the chunks at the origin, another counts their ores, `RealmStoneGameTests` measures the
-  stones under the floor in 64 chunks, and `RealmCaveGameTests` measures the caves
+  stones under the floor and the gem ores in 64 chunks, and `RealmCaveGameTests` measures the caves
   and the entrances, walks down one in generated chunks and enters the realm over them. Its only hostile mobs (RLM-618) are
   the Hewn Sentinel (weight 250, 1 to 3) and the Hewn Chanter (100, 1 to 2): no monster of vanilla's spawns there
   (Matěj, 2026-12-31). The weights set the shares, not the number of mobs, which is vanilla's monster cap; the wide
