@@ -1,8 +1,9 @@
-"""Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot
-tables (the block drops itself), the vanilla mining tags, and the QA mod's expectations (architecture 6.2). A block's
-kind decides its Java class (a kind other than simple comes from ``world/BlockKinds``, which the feature owning the
-kind fills), its blockstate and its models, and whether it has an item and a loot table. The stairs, slab and wall of a
-custom stone's Bricks family are vanilla's own classes, models and tags (``brick_family.py``).
+"""Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot tables
+(the block drops itself, an ore its item), the vanilla mining tags and the block's own tags, and the QA mod's
+expectations (architecture 6.2). A block's kind decides its Java class (a kind other than simple comes from
+``world/BlockKinds``, which the feature owning the kind fills), its blockstate and its models, and whether it has an
+item and a loot table. The stairs, slab and wall of a custom stone's Bricks family are vanilla's own classes, models
+and tags (``brick_family.py``).
 
 A block's texture is its tile from the approved art (``art/textures/block/<id>.png``, ``art/approved.py``) where its
 kind takes one, a placeholder until then. The realm portal's are made here: the frame's looks from the bricks' tile
@@ -20,7 +21,7 @@ from realmforge_tools.generate.datapack import data_dir
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
 from realmforge_tools.generate.textures import placeholder_block_texture
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
-from realmforge_tools.schema.block import GENERATED_FLAG_KINDS, ITEMLESS_KINDS, BlockDef
+from realmforge_tools.schema.block import GENERATED_FLAG_KINDS, ITEMLESS_KINDS, BlockDef, OreDef
 from realmforge_tools.schema.brick_family import FamilyBlockDef, member_id
 from realmforge_tools.schema.realm import FRAME_LOOKS, PORTAL_ANIMATIONS
 
@@ -76,8 +77,8 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     files[java_file_path(java_root, GENERATED_PACKAGE, "GeneratedBlocks")] = _registrations(content)
 
     assets = paths.mod_generated / "resources" / "assets" / MOD_ID
-    tags: dict[str, list[str]] = {}
-    item_tags: dict[str, list[str]] = {}
+    tags: dict[str, set[str]] = {}
+    item_tags: dict[str, set[str]] = {}
     # The frame's bricks, whose textures the sealstone's sides show too (validation: one block of each kind).
     bricks = next((entry.model.id for entry in content.blocks if entry.model.kind == BRICKS_KIND), None)
     sealstone = next((entry.model.id for entry in content.blocks if entry.model.kind == SEALSTONE_KIND), None)
@@ -88,23 +89,25 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         block_id = entry.model.id
         for path, data in _models(entry.model, paths, bricks).items():
             files[assets / path] = data
+        for tag in [*mining_tags(entry.model), *entry.model.tags]:
+            tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
+        for tag in entry.model.item_tags:
+            item_tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
         if entry.model.kind in ITEMLESS_KINDS:
             continue
         files[assets / "items" / f"{block_id}.json"] = dump_json(
             {"model": {"type": "minecraft:model", "model": brick_family.item_model(entry.model)}}
         )
         files[data_dir(paths) / "loot_table" / "blocks" / f"{block_id}.json"] = dump_json(_loot(entry.model))
-        for tag in mining_tags(entry.model):
-            tags.setdefault(tag, []).append(f"{MOD_ID}:{block_id}")
         if entry.model.kind in SHAPE_TAGS:
             tag = SHAPE_TAGS[entry.model.kind]
-            tags.setdefault(tag, []).append(f"{MOD_ID}:{block_id}")
-            item_tags.setdefault(tag, []).append(f"{MOD_ID}:{block_id}")
-    minecraft_data = paths.mod_generated / "resources" / "data" / "minecraft"
+            tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
+            item_tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
+    data = paths.mod_generated / "resources" / "data"
     for registry, members in (("block", tags), ("item", item_tags)):
         for tag, ids in sorted(members.items()):
-            path = tag.removeprefix("minecraft:")
-            files[minecraft_data / "tags" / registry / f"{path}.json"] = dump_json({"values": sorted(ids)})
+            namespace, path = tag.split(":", 1)
+            files[data / namespace / "tags" / registry / f"{path}.json"] = dump_json({"values": sorted(ids)})
 
     qa_java = paths.qa_generated / "java"
     files[java_file_path(qa_java, QA_GENERATED_PACKAGE, "GeneratedBlockExpectations")] = _expectations(
@@ -214,7 +217,9 @@ def _portal_pane(axis: str) -> dict[str, object]:
 def _loot(block: BlockDef) -> dict[str, object]:
     """One copy of the block, unless an explosion destroyed it, as vanilla's own simple blocks drop; a block with the
     ``generated`` flag only when the flag is false, so a frame a trip built drops nothing. A double slab drops two, each
-    on its own chance in an explosion, as vanilla's."""
+    on its own chance in an explosion, as vanilla's. An ore drops its item (``_ore_loot``)."""
+    if block.ore is not None:
+        return _ore_loot(block, block.ore)
     if block.kind == "slab":
         return _slab_loot(block)
     conditions: list[dict[str, object]] = [{"condition": "minecraft:survives_explosion"}]
@@ -233,6 +238,44 @@ def _loot(block: BlockDef) -> dict[str, object]:
                 "bonus_rolls": 0.0,
                 "conditions": conditions,
                 "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:{block.id}"}],
+                "rolls": 1.0,
+            }
+        ],
+        "random_sequence": loot_table(block),
+    }
+
+
+def _ore_loot(block: BlockDef, ore: OreDef) -> dict[str, object]:
+    """Vanilla's loot table of an ore (``iron_ore.json``): the block itself with Silk Touch, otherwise its item, more of
+    it with Fortune, each on its own chance in an explosion."""
+    silk_touch = {
+        "condition": "minecraft:match_tool",
+        "predicate": {
+            "predicates": {
+                "minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]
+            }
+        },
+    }
+    functions: list[dict[str, object]] = []
+    if ore.fortune:
+        functions.append(
+            {
+                "enchantment": "minecraft:fortune",
+                "formula": "minecraft:ore_drops",
+                "function": "minecraft:apply_bonus",
+            }
+        )
+    functions.append({"function": "minecraft:explosion_decay"})
+    children = [
+        {"type": "minecraft:item", "conditions": [silk_touch], "name": f"{MOD_ID}:{block.id}"},
+        {"type": "minecraft:item", "functions": functions, "name": ore.drops},
+    ]
+    return {
+        "type": "minecraft:block",
+        "pools": [
+            {
+                "bonus_rolls": 0.0,
+                "entries": [{"type": "minecraft:alternatives", "children": children}],
                 "rolls": 1.0,
             }
         ],
@@ -269,6 +312,12 @@ def _float(value: float) -> str:
     return f"{float(value)!r}F"
 
 
+def _xp(ore: OreDef) -> str:
+    """An ore's experience as vanilla writes it in ``Blocks``: a range, or one number."""
+    lowest, highest = ore.xp
+    return f"ConstantInt.of({lowest})" if lowest == highest else f"UniformInt.of({lowest}, {highest})"
+
+
 def _registrations(content: Content) -> bytes:
     fields: list[str] = []
     tabs: dict[str, list[str]] = {}
@@ -296,6 +345,13 @@ def _registrations(content: Content) -> bytes:
             register = (
                 f"BLOCKS.registerBlock({string_literal(block.id)},\n"
                 f"                    {factory},\n"
+                f"                    {properties})"
+            )
+        elif block.ore is not None:
+            # Vanilla's class of its ores, which drops the experience.
+            register = (
+                f"BLOCKS.registerBlock({string_literal(block.id)},\n"
+                f"                    properties -> new DropExperienceBlock({_xp(block.ore)}, properties),\n"
                 f"                    {properties})"
             )
         elif block.kind == "simple":
@@ -328,6 +384,7 @@ def _registrations(content: Content) -> bytes:
         + "            }\n"
         for tab, constants in sorted(tabs.items())
     )
+    ores = [entry.model.ore for entry in content.blocks if entry.model.ore is not None]
     source = (
         header(Path(__file__), SOURCES) + f"package {GENERATED_PACKAGE};\n"
         "\n"
@@ -337,6 +394,10 @@ def _registrations(content: Content) -> bytes:
             if any(e.model.kind not in ("simple", *SHAPE_CLASSES) for e in content.blocks)
             else ""
         )
+        + "".join(
+            f"import net.minecraft.util.valueproviders.{name};\n"
+            for name in sorted({_xp(ore).split(".")[0] for ore in ores})
+        )
         + "import net.minecraft.world.item.BlockItem;\n"
         "import net.minecraft.world.level.block.Block;\n"
         + "".join(
@@ -344,6 +405,7 @@ def _registrations(content: Content) -> bytes:
             for name in sorted(
                 {
                     "SoundType",
+                    *(["DropExperienceBlock"] if ores else []),
                     *(
                         SHAPE_CLASSES[k]
                         for k in {e.model.kind for e in content.blocks} & SHAPE_CLASSES.keys()
@@ -385,34 +447,56 @@ def _registrations(content: Content) -> bytes:
     return source.encode("utf-8")
 
 
+def _strings(values: list[str]) -> str:
+    return f"List.of({', '.join(string_literal(value) for value in values)})"
+
+
+def _ore_expectation(ore: OreDef | None) -> str:
+    if ore is None:
+        return "null"
+    return (
+        f"new OreExpectation({string_literal(ore.drops)}, {str(ore.fortune).lower()}, {ore.xp[0]}, {ore.xp[1]},\n"
+        f"                            {string_literal(ore.smelts_to or '')}, {_float(ore.smelting_xp or 0)})"
+    )
+
+
 def _expectations(content: Content) -> bytes:
     rows = []
     for entry in content.blocks:
         block = entry.model
-        tags = ", ".join(string_literal(tag) for tag in mining_tags(block))
         rows.append(
             "            new BlockExpectation(\n"
             f"                    {string_literal(f'{MOD_ID}:{block.id}')},\n"
             f"                    {string_literal(translation_key(block.id))},\n"
             f"                    {_float(block.hardness)}, {_float(block.blast_resistance)}, {str(block.requires_tool).lower()},\n"
-            f"                    List.of({tags}),\n"
-            f"                    {string_literal(loot_table(block))})"
+            f"                    {_strings(mining_tags(block))}, {_strings(block.tags)}, {_strings(block.item_tags)},\n"
+            f"                    {string_literal(loot_table(block))}, {_ore_expectation(block.ore)})"
         )
     blocks = "List.of(\n" + ",\n".join(rows) + ")" if rows else "List.of()"
     source = (
         header(Path(__file__), SOURCES) + f"package {QA_GENERATED_PACKAGE};\n"
         "\n"
         "import java.util.List;\n"
+        "import org.jspecify.annotations.Nullable;\n"
         "\n"
         "/** What {@code content/blocks/} says about every block, so GameTests can check that the game agrees. */\n"
         "public final class GeneratedBlockExpectations {\n"
         "    /**\n"
         "     * Expected state of one block. Ids are full resource locations, e.g. {@code realmforge:vaultstone}; the tags\n"
-        "     * are the vanilla mining tags it is in, and its block item has the block's id. A block without an item has\n"
-        "     * an empty loot table.\n"
+        "     * are the vanilla mining tags it is in, the block tags and the item tags its YAML names, and its block item\n"
+        "     * has the block's id. A block without an item has an empty loot table, and one that is no ore a null ore.\n"
         "     */\n"
         "    public record BlockExpectation(String id, String translationKey, float hardness, float blastResistance,\n"
-        "            boolean requiresTool, List<String> miningTags, String lootTable) {\n"
+        "            boolean requiresTool, List<String> miningTags, List<String> tags, List<String> itemTags,\n"
+        "            String lootTable, @Nullable OreExpectation ore) {\n"
+        "    }\n"
+        "\n"
+        "    /**\n"
+        "     * What an ore gives: the item it drops, whether Fortune multiplies it, its experience points, and what a\n"
+        "     * furnace makes of its block (empty for nothing) for how much experience.\n"
+        "     */\n"
+        "    public record OreExpectation(String drops, boolean fortune, int lowestXp, int highestXp, String smeltsTo,\n"
+        "            float smeltingXp) {\n"
         "    }\n"
         "\n"
         f"    public static final List<BlockExpectation> BLOCKS = {blocks};\n"

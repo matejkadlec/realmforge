@@ -225,7 +225,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   `content/effects/` (C3c): attribute modifiers and damage or healing over time from their caster's stats, remembering
   who applied them. The first realm exists (W2a): Undervault, the stone realm (`realmforge:stone`), one giant cave of
   four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
-  RLM-619: vanilla's Stone Bricks blocks and recipes), sealed until the player's own unlock advancement `realmforge:realm/stone`
+  RLM-619: vanilla's Stone Bricks blocks and recipes), and with Vaultstone Iron, Gold and Emerald Ore as blocks (a
+  block's `ore`, RLM-896) that nothing generates yet (RLM-897), sealed until the player's own unlock advancement `realmforge:realm/stone`
   (`content/realms/`, access requirements in the dimension rules), with no mob crossing into or out of it but through a
   realm portal, and every respawn in Overworld. Vanilla's Nether portals are dead (RLM-773, ADR 0089,
   `world/NetherPortals`): none lights, a standing one lets nothing through, and the player reads why. Undervault is

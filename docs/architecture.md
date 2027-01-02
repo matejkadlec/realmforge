@@ -404,7 +404,7 @@ Java class, the way vanilla handles loot functions. The types are entries of sta
 
 | `content/` | Generated | Loaded as |
 | --- | --- | --- |
-| `items/` (exists), `stats/` (exists: attributes, [8.1](#81-the-attribute-set)), `blocks/` (exists: blocks with their items, loot tables, mining tags and recipes; a block's kind picks its class, below), `effects/` (exists: status effects, [11.4](#114-status-effects)), `mobs/` (exists: entity types of an archetype with their attributes, loot tables, tags and placeholder GeckoLib models, [14.2](#142-custom-mobs)), `sounds/` (exists: our sound events `realmforge:<category>.<subject>.<name>` playing vanilla sounds by reference with their own pitch and volume, [ADR 0007](decisions/0007-asset-pipeline.md); `GeneratedSounds` belongs to `core`), `particles/` (exists: our particle types, greyscale frames that a spawn's colour tints, with how they move; `GeneratedParticles` belongs to `spell`, [11.3](#113-spell-entities)) | `Generated*.java` registrations; models, blockstates, textures (placeholders until art exists), lang, `sounds.json`; QA expectations | static registries |
+| `items/` (exists), `stats/` (exists: attributes, [8.1](#81-the-attribute-set)), `blocks/` (exists: blocks with their items, loot tables, tags and recipes; a block's kind picks its class, below), `effects/` (exists: status effects, [11.4](#114-status-effects)), `mobs/` (exists: entity types of an archetype with their attributes, loot tables, tags and placeholder GeckoLib models, [14.2](#142-custom-mobs)), `sounds/` (exists: our sound events `realmforge:<category>.<subject>.<name>` playing vanilla sounds by reference with their own pitch and volume, [ADR 0007](decisions/0007-asset-pipeline.md); `GeneratedSounds` belongs to `core`), `particles/` (exists: our particle types, greyscale frames that a spawn's colour tints, with how they move; `GeneratedParticles` belongs to `spell`, [11.3](#113-spell-entities)) | `Generated*.java` registrations; models, blockstates, textures (placeholders until art exists), lang, `sounds.json`; QA expectations | static registries |
 | `races/`, `classes/`, `spells/`, `spell_looks/`, `spell_models/`, `spell_trajectories/`, `spell_schools/`, `stat_rules/`, `curves/`, `chapters/`, `dimensions/`, `realms/`, `bosses/`, `dungeons/`, `netherite_upgrades/` | `data/realmforge/realmforge/<registry>/<id>.json`, lang, `ResourceKey` constants where needed, QA expectations | datapack registries |
 | `spell_looks/` (also), `particles/` (also) | a look's material `assets/realmforge/textures/spell/material/<look>.png` (its art from `art/textures/material/<look>.png`, or a placeholder of soft patches in the look's colours until it has one); a particle's sprite set `assets/realmforge/particles/<id>.json` and its frames `textures/particle/<id>_<n>.png` (`generate/spell_visuals.py`) | textures; the particle atlas |
 | `spell_schools/` (also) | `data/realmforge/damage_type/<school>.json` (death messages `death.attack.realmforge.<school>`), the tag entries in `#minecraft:bypasses_cooldown` and, for magic schools, `#minecraft:bypasses_armor` and `#realmforge:is_magic`, for physical ones `#neoforge:is_physical` ([9.1](#91-damage-pipeline)); the school's power and resistance are stats in `content/stats/` that it names | vanilla damage types, tags |
@@ -440,7 +440,16 @@ names, loot, tags, rooms, the QA expectations) sees ordinary blocks; `generate/b
 models, their placeholder textures and all their recipes (crafting table, stonecutter, furnace) exactly as vanilla's
 Stone Bricks have them. The stairs, slab and wall are vanilla's classes in vanilla's tags `#minecraft:stairs`, `slabs`
 and `walls`. Validation refuses a custom stone (a simple block of `minecraft:natural_blocks` that a pickaxe mines)
-without `brick_family`; an ore says `false`.
+without `brick_family`; an ore is none and has no family.
+
+**Ores** (RLM-896). `ore` in a block's YAML makes it an ore as vanilla's are: the block is vanilla's `DropExperienceBlock`
+with the `xp` range, written straight into `GeneratedBlocks` (no block kind: vanilla's class does everything), its loot
+table has the shape of vanilla's `iron_ore.json` (the block with Silk Touch, otherwise `drops`, multiplied by Fortune
+unless `fortune: false`), and `smelts_to` adds `recipe/<result>_from_smelting_<block>.json` and
+`<result>_from_blasting_<block>.json`. `stone` names the block the ore is set in, for its texture. The first three are
+Undervault's Vaultstone Iron, Gold and Emerald Ore: vanilla's drops, hardness 3, no tool tier (Matěj, 2026-10-26).
+**Tags of a block.** `tags` and `item_tags` add a block and its item to tags of any namespace
+(`data/<namespace>/tags/block/`, `tags/item/`), one file per tag whoever names it; only `minecraft:` tags are validated.
 
 **Block kinds.** A block in `content/blocks/` is `simple` (a full block) unless its `kind` names behavior that is game
 code: `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,

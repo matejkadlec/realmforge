@@ -39,6 +39,9 @@
     "realmforge:vaultstone_brick_slab",
     "realmforge:vaultstone_brick_stairs",
     "realmforge:vaultstone_brick_wall",
-    "realmforge:vaultstone_bricks"
+    "realmforge:vaultstone_bricks",
+    "realmforge:vaultstone_emerald_ore",
+    "realmforge:vaultstone_gold_ore",
+    "realmforge:vaultstone_iron_ore"
   ]
 }

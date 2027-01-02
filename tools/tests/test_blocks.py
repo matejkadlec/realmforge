@@ -43,7 +43,7 @@ def generate(repo: RepoPaths) -> dict[str, bytes]:
     return {repo.rel(path): data for path, data in generate_all(content, repo).items()}
 
 
-def test_repository_blocks_are_undervaults_stones_their_bricks_the_portal_materials_and_workstations() -> (
+def test_repository_blocks_are_undervaults_stones_their_bricks_ores_the_portal_materials_and_workstations() -> (
     None
 ):
     content, universe = load_and_validate(RepoPaths())
@@ -67,7 +67,9 @@ def test_repository_blocks_are_undervaults_stones_their_bricks_the_portal_materi
     # RLM-241: the Ancient merchants' workstations, job sites that do nothing else (the agent's hardness, open until
     # the deferred playtest RLM-647).
     workstations = {"ancient_casting": 5, "ancient_workbench": 5}
-    assert hardness == stones | materials | bricks | workstations
+    # Matěj, 2026-10-26 (RLM-450): the ores set in Vaultstone mine as fast as vanilla's (RLM-896).
+    ores = {"vaultstone_iron_ore": 3, "vaultstone_gold_ore": 3, "vaultstone_emerald_ore": 3}
+    assert hardness == stones | materials | bricks | workstations | ores
     assert universe.contains("minecraft:block", "realmforge:vaultstone")
     assert universe.contains("minecraft:item", "realmforge:vaultstone")
 
@@ -353,3 +355,182 @@ def test_a_block_without_an_item_has_no_creative_tab(repo: RepoPaths) -> None:
         and "a realm_portal block has no item, so no creative_tabs and no recipe" in p
         for p in problems_for(repo)
     )
+
+
+ORE = (
+    "id: test_ore\n"
+    "name: {en_us: Test Ore}\n"
+    "hardness: 3\n"
+    "tool: pickaxe\n"
+    "requires_tool: true\n"
+    "ore:\n"
+    "  stone: realmforge:vaultstone\n"
+    "  drops: minecraft:raw_iron\n"
+    "  xp: [1, 4]\n"
+    "  smelts_to: minecraft:iron_ingot\n"
+    "  smelting_xp: 0.7\n"
+    "tags: [minecraft:iron_ores, realmforge:test_ores]\n"
+    "item_tags: [minecraft:iron_ores, 'c:test/ores']\n"
+    "creative_tabs: [minecraft:natural_blocks]\n"
+)
+
+
+def test_repository_ores_are_vanillas_set_in_vaultstone() -> None:
+    content, _ = load_and_validate(RepoPaths())
+    ores = {e.model.id: e.model for e in content.blocks if e.model.ore is not None}
+    # Vanilla's own numbers (Blocks.java, data/minecraft/recipe/<item>_from_smelting_<ore>.json).
+    assert {
+        id_: (block.ore.drops, block.ore.xp, block.ore.smelts_to, block.ore.smelting_xp)
+        for id_, block in ores.items()
+    } == {
+        "vaultstone_iron_ore": ("minecraft:raw_iron", [0, 0], "minecraft:iron_ingot", 0.7),
+        "vaultstone_gold_ore": ("minecraft:raw_gold", [0, 0], "minecraft:gold_ingot", 1.0),
+        "vaultstone_emerald_ore": ("minecraft:emerald", [3, 7], "minecraft:emerald", 1.0),
+    }
+    for id_, block in ores.items():
+        tag = f"minecraft:{id_.removeprefix('vaultstone_')}s"
+        assert block.tags == block.item_tags == [tag]
+        assert block.ore.stone == "realmforge:vaultstone" and block.ore.fortune
+        # Any pickaxe mines them, and they bring no Bricks (Matěj, 2026-10-26, RLM-450).
+        assert block.tool_tier is None and not block.is_stone
+
+
+def test_an_ore_becomes_vanillas_ore_block_loot_recipes_and_tags(repo: RepoPaths) -> None:
+    write(repo.content / "blocks" / "test_ore.yaml", ORE)
+    files = generate(repo)
+    java = files[JAVA].decode()
+    assert (
+        'BLOCKS.registerBlock("test_ore",\n'
+        "                    properties -> new DropExperienceBlock(UniformInt.of(1, 4), properties),\n"
+    ) in java
+    for imported in (
+        "world.level.block.DropExperienceBlock",
+        "util.valueproviders.UniformInt",
+        "util.valueproviders.ConstantInt",
+    ):
+        assert java.count(f"import net.minecraft.{imported};") == 1
+    # The structure of vanilla's loot_table/blocks/iron_ore.json.
+    silk_touch = {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}
+    assert json.loads(files[f"{DATA}/realmforge/loot_table/blocks/test_ore.json"]) == {
+        "type": "minecraft:block",
+        "pools": [
+            {
+                "bonus_rolls": 0.0,
+                "entries": [
+                    {
+                        "type": "minecraft:alternatives",
+                        "children": [
+                            {
+                                "type": "minecraft:item",
+                                "conditions": [
+                                    {
+                                        "condition": "minecraft:match_tool",
+                                        "predicate": {"predicates": {"minecraft:enchantments": [silk_touch]}},
+                                    }
+                                ],
+                                "name": "realmforge:test_ore",
+                            },
+                            {
+                                "type": "minecraft:item",
+                                "functions": [
+                                    {
+                                        "enchantment": "minecraft:fortune",
+                                        "formula": "minecraft:ore_drops",
+                                        "function": "minecraft:apply_bonus",
+                                    },
+                                    {"function": "minecraft:explosion_decay"},
+                                ],
+                                "name": "minecraft:raw_iron",
+                            },
+                        ],
+                    }
+                ],
+                "rolls": 1.0,
+            }
+        ],
+        "random_sequence": "realmforge:blocks/test_ore",
+    }
+    for kind, ticks in (("smelting", 200), ("blasting", 100)):
+        recipe = f"{DATA}/realmforge/recipe/iron_ingot_from_{kind}_test_ore.json"
+        assert json.loads(files[recipe]) == {
+            "type": f"minecraft:{kind}",
+            "category": "misc",
+            "cookingtime": ticks,
+            "experience": 0.7,
+            "group": "iron_ingot",
+            "ingredient": "realmforge:test_ore",
+            "result": {"id": "minecraft:iron_ingot"},
+        }
+
+    def tag(path: str) -> list[str]:
+        return json.loads(files[f"{DATA}/{path}.json"])["values"]
+
+    # Two ores in one tag share its file, sorted; a tag of another namespace gets a file of its own there.
+    both = ["realmforge:test_ore", "realmforge:vaultstone_iron_ore"]
+    assert tag("minecraft/tags/block/iron_ores") == tag("minecraft/tags/item/iron_ores") == both
+    assert tag("realmforge/tags/block/test_ores") == tag("c/tags/item/test/ores") == ["realmforge:test_ore"]
+    assert f"{DATA}/realmforge/tags/item/test_ores.json" not in files
+    assert "realmforge:test_ore" in tag("minecraft/tags/block/mineable/pickaxe")
+    assert (
+        'List.of("minecraft:mineable/pickaxe"), List.of("minecraft:iron_ores", "realmforge:test_ores"), '
+        'List.of("minecraft:iron_ores", "c:test/ores"),\n'
+        '                    "realmforge:blocks/test_ore", new OreExpectation("minecraft:raw_iron", true, 1, 4,\n'
+        '                            "minecraft:iron_ingot", 0.7F))'
+    ) in files[EXPECTATIONS].decode()
+
+
+def test_an_ore_may_leave_out_fortune_experience_and_smelting(repo: RepoPaths) -> None:
+    plain = ORE.replace("  xp: [1, 4]\n", "  fortune: false\n")
+    plain = plain.replace("  smelts_to: minecraft:iron_ingot\n  smelting_xp: 0.7\n", "")
+    write(repo.content / "blocks" / "test_ore.yaml", plain)
+    files = generate(repo)
+    assert (
+        "new DropExperienceBlock(ConstantInt.of(0), properties)"
+        in files[JAVA].decode().split('"test_ore"')[1]
+    )
+    pool = json.loads(files[f"{DATA}/realmforge/loot_table/blocks/test_ore.json"])["pools"][0]
+    assert pool["entries"][0]["children"][1]["functions"] == [{"function": "minecraft:explosion_decay"}]
+    assert not any("recipe/" in path and "test_ore" in path for path in files)
+
+
+def test_a_block_without_ores_needs_no_ore_imports(repo: RepoPaths) -> None:
+    for path in (repo.content / "blocks").glob("*_ore.yaml"):
+        path.unlink()
+    java = generate(repo)[JAVA].decode()
+    assert "DropExperienceBlock" not in java and "valueproviders" not in java
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (("realmforge:vaultstone", "realmforge:vaultston"), "ore.stone: unknown id 'realmforge:vaultston'"),
+        (("minecraft:raw_iron", "minecraft:raw_irn"), "ore.drops: unknown id 'minecraft:raw_irn'"),
+        (("minecraft:iron_ingot", "minecraft:iron_ingt"), "ore.smelts_to: unknown id 'minecraft:iron_ingt'"),
+        (("[1, 4]", "[4, 1]"), "xp is [lowest, highest]"),
+        (("[1, 4]", "[4]"), "at least 2 items"),
+        (("[1, 4]", "[0, 11]"), "less than or equal to 10"),
+        (("  smelting_xp: 0.7\n", ""), "smelts_to and smelting_xp come together"),
+        (
+            ("tags: [minecraft:iron_ores", "tags: [minecraft:iron_ore"),
+            "tags.0: unknown tag '#minecraft:iron_ore'",
+        ),
+        (("item_tags: [minecraft:iron_ores", "item_tags: [minecraft:iron_ore"), "item_tags.0: unknown tag"),
+        (("tags: [minecraft:iron_ores,", "tags: [realmforge:test_ores,"), "duplicate entries"),
+        (("requires_tool: true\n", ""), "an ore needs tool: pickaxe and requires_tool: true"),
+        (("tool: pickaxe\n", "tool: shovel\n"), "an ore needs tool: pickaxe and requires_tool: true"),
+        (("hardness: 3\n", "hardness: 3\nbrick_family: true\n"), "an ore has no brick_family"),
+        (("hardness: 3\n", "hardness: 3\nkind: dungeon_portal\n"), "only a simple block is an ore"),
+    ],
+)
+def test_invalid_ores_are_rejected(repo: RepoPaths, change: tuple[str, str], expected: str) -> None:
+    assert change[0] in ORE
+    write(repo.content / "blocks" / "test_ore.yaml", ORE.replace(*change, 1))
+    assert any("test_ore.yaml" in p and expected in p for p in problems_for(repo)), problems_for(repo)
+
+
+def test_a_block_without_an_item_has_no_item_tags(repo: RepoPaths) -> None:
+    portal = repo.content / "blocks" / "realm_portal.yaml"
+    portal.write_text(
+        portal.read_text(encoding="utf-8") + "item_tags: [minecraft:iron_ores]\n", encoding="utf-8"
+    )
+    assert any("a realm_portal block has no item, so no item_tags" in p for p in problems_for(repo))

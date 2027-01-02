@@ -2,7 +2,8 @@
 
 A block with its block item: hardness, blast resistance, the tool that mines it, its sound and map colour, and an
 optional crafting recipe. It drops itself when mined with the right tool. Generates its registration, blockstate,
-models, loot table, mining tags, lang entry, recipe and (for now) placeholder textures. A kind without an item (the realm
+models, loot table, mining tags, lang entry, recipe and (for now) placeholder textures. An ore (``ore``, RLM-896) drops
+another item and experience instead, as vanilla's ores do, and may smelt into something. A kind without an item (the realm
 portal's portal block) has no block item, no loot table and no recipe. A stone's one entry also makes its whole Bricks
 family (``brick_family``, ``schema/brick_family.py``).
 
@@ -13,11 +14,17 @@ provides; the kind also decides the blockstate and model.
 
 from __future__ import annotations
 
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 
 from pydantic import Field, model_validator
 
-from realmforge_tools.schema.common import ContentId, LocalizedText, StrictModel, UniqueResourceIds
+from realmforge_tools.schema.common import (
+    ContentId,
+    LocalizedText,
+    ResourceId,
+    StrictModel,
+    UniqueResourceIds,
+)
 from realmforge_tools.schema.recipe import RecipeDef
 
 # The tool that mines a block at full speed; each is vanilla's block tag minecraft:mineable/<tool>.
@@ -78,15 +85,56 @@ REALM_PORTAL_KINDS = ("gatewright_bricks", "gatewright_sealstone", "realm_portal
 GENERATED_FLAG_KINDS = ("gatewright_bricks", "gatewright_sealstone")
 # Kinds without a block item: no item, no loot table, no recipe and no creative tab.
 ITEMLESS_KINDS = ("realm_portal",)
-# The creative tab of the realms' terrain. A simple block in it that a pickaxe mines is a custom stone, which says
+# The creative tab of the realms' terrain. A simple block in it that a pickaxe mines, but no ore, is a custom stone,
+# which says
 # whether it has a Bricks family (``brick_family``).
 NATURAL_BLOCKS_TAB = "minecraft:natural_blocks"
 # The hardness of a block nothing can break, as vanilla's bedrock and portals.
 UNBREAKABLE = -1.0
+# The most experience points vanilla's DropExperienceBlock takes (its codec: 0 to 10).
+MAX_ORE_XP = 10
+
+
+class OreDef(StrictModel):
+    """What makes a block an ore: it drops an item and experience instead of itself, as vanilla's ores do."""
+
+    stone: ResourceId = Field(
+        description="The block the ore is set in, ours or vanilla's, e.g. realmforge:vaultstone. Validated as a block."
+    )
+    drops: ResourceId = Field(
+        description="The item it drops when mined without Silk Touch, which gets the block. Validated as an item."
+    )
+    fortune: bool = Field(
+        default=True, description="Whether Fortune multiplies the drop, by vanilla's ore formula."
+    )
+    xp: list[Annotated[int, Field(ge=0, le=MAX_ORE_XP)]] = Field(
+        default=[0, 0],
+        min_length=2,
+        max_length=2,
+        description="The experience points it gives when mined without Silk Touch: [lowest, highest], [0, 0] for none.",
+    )
+    smelts_to: ResourceId | None = Field(
+        default=None,
+        description="Optional: the item a furnace and a blast furnace make from the block's item. Needs smelting_xp.",
+    )
+    smelting_xp: float | None = Field(
+        default=None,
+        ge=0,
+        allow_inf_nan=False,
+        description="The experience points of smelting one: iron 0.7, gold and emerald 1.0. Needs smelts_to.",
+    )
+
+    @model_validator(mode="after")
+    def _ranges(self) -> OreDef:
+        if self.xp[0] > self.xp[1]:
+            raise ValueError("xp is [lowest, highest], so the first is not more than the second")
+        if (self.smelts_to is None) != (self.smelting_xp is None):
+            raise ValueError("smelts_to and smelting_xp come together")
+        return self
 
 
 class BlockDef(StrictModel):
-    """A block that drops itself, with its block item."""
+    """A block with its block item: it drops itself, or as an ore what ``ore`` says."""
 
     id: ContentId
     name: LocalizedText = Field(description="Display name.")
@@ -140,8 +188,26 @@ class BlockDef(StrictModel):
             "Custom stones only: true makes the stone's whole Bricks family from this one entry, as vanilla's Stone has "
             "it (Bricks, Cracked Bricks, Brick Stairs, Brick Slab, Brick Wall, Chiseled Bricks, Mossy Bricks) with "
             "every recipe and the stonecutter's. A simple block a pickaxe mines in minecraft:natural_blocks must say "
-            "true, or false when it has no Bricks (an ore)."
+            "true, or false when it has no Bricks. An ore never has one and leaves it out."
         ),
+    )
+    ore: OreDef | None = Field(
+        default=None,
+        description=(
+            "Ores only: what the block drops instead of itself, its experience and what it smelts into. An ore is a "
+            "simple block with tool: pickaxe and requires_tool: true."
+        ),
+    )
+    tags: UniqueResourceIds = Field(
+        default_factory=list,
+        description=(
+            "Block tags it joins beside its mining tags, e.g. minecraft:iron_ores. A minecraft: tag must be one of "
+            "vanilla's; others are taken as written. No duplicates."
+        ),
+    )
+    item_tags: UniqueResourceIds = Field(
+        default_factory=list,
+        description="Item tags its block item joins, checked as tags are. No duplicates.",
     )
 
     @model_validator(mode="after")
@@ -152,10 +218,19 @@ class BlockDef(StrictModel):
             raise ValueError("a block nothing breaks needs no tool")
         if self.kind in ITEMLESS_KINDS and (self.creative_tabs or self.recipe is not None):
             raise ValueError(f"a {self.kind} block has no item, so no creative_tabs and no recipe")
+        if self.kind in ITEMLESS_KINDS and self.item_tags:
+            raise ValueError(f"a {self.kind} block has no item, so no item_tags")
         if self.tool is None and (self.requires_tool or self.tool_tier is not None):
             raise ValueError("requires_tool and tool_tier need a tool")
         if self.tool_tier is not None and not self.requires_tool:
             raise ValueError("a tool_tier only matters when requires_tool is true")
+        if self.ore is not None:
+            if self.kind != "simple":
+                raise ValueError(f"only a simple block is an ore, not a {self.kind}")
+            if self.tool != "pickaxe" or not self.requires_tool:
+                raise ValueError("an ore needs tool: pickaxe and requires_tool: true")
+            if self.brick_family:
+                raise ValueError("an ore has no brick_family")
         if self.brick_family and self.kind != "simple":
             raise ValueError(f"only a simple block has a brick_family, not a {self.kind}")
         if self.brick_family is None and self.is_stone:
@@ -167,5 +242,11 @@ class BlockDef(StrictModel):
 
     @property
     def is_stone(self) -> bool:
-        """Whether the block is a custom stone: a simple block of the realms' terrain that a pickaxe mines."""
-        return self.kind == "simple" and self.tool == "pickaxe" and NATURAL_BLOCKS_TAB in self.creative_tabs
+        """Whether the block is a custom stone: a simple block of the realms' terrain that a pickaxe mines, but no
+        ore."""
+        return (
+            self.kind == "simple"
+            and self.ore is None
+            and self.tool == "pickaxe"
+            and NATURAL_BLOCKS_TAB in self.creative_tabs
+        )

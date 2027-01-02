@@ -2993,7 +2993,8 @@ def _check_dimension_rules(content: Content, universe: IdUniverse) -> list[Probl
 def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
     """A block's item takes the block's id, so no item may have it too; its creative tabs exist; a kind the game uses
     one block of (the dungeon exit, the realm portal's) has one block at most; the realm portal's three kinds come
-    together, since a portal needs its frame, its sealstone and its portal block."""
+    together, since a portal needs its frame, its sealstone and its portal block; an ore's stone is a block, its drop and
+    what it smelts into are items; a vanilla tag it joins exists, a tag of another namespace is taken as written."""
     problems: list[Problem] = []
     portal_kinds = {
         entry.model.kind: entry.source for entry in content.blocks if entry.model.kind in REALM_PORTAL_KINDS
@@ -3037,6 +3038,23 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
                         entry.source, f"creative_tabs.{i}", _unknown(tab, CREATIVE_TAB_REGISTRY, universe)
                     )
                 )
+        if block.ore is not None:
+            for field, registry, id_ in (
+                ("stone", BLOCK_REGISTRY, block.ore.stone),
+                ("drops", ITEM_REGISTRY, block.ore.drops),
+                ("smelts_to", ITEM_REGISTRY, block.ore.smelts_to),
+            ):
+                if id_ is not None and not universe.contains(registry, id_):
+                    problems.append(Problem(entry.source, f"ore.{field}", _unknown(id_, registry, universe)))
+        for field, registry, tags in (
+            ("tags", BLOCK_REGISTRY, block.tags),
+            ("item_tags", ITEM_REGISTRY, block.item_tags),
+        ):
+            for i, tag in enumerate(tags):
+                if tag.startswith("minecraft:") and not universe.contains_tag(registry, tag):
+                    problems.append(
+                        Problem(entry.source, f"{field}.{i}", _unknown_tag(tag, registry, universe))
+                    )
     return problems
 
 
@@ -3109,8 +3127,12 @@ def _unknown_ingredient(ingredient: str, universe: IdUniverse) -> str | None:
     tag = ingredient.removeprefix("#")
     if universe.contains_tag(ITEM_REGISTRY, tag):
         return None
-    message = f"unknown tag {ingredient!r} in registry {ITEM_REGISTRY}"
-    close = difflib.get_close_matches(tag, universe.tags.get(ITEM_REGISTRY, set()), n=3)
+    return _unknown_tag(tag, ITEM_REGISTRY, universe)
+
+
+def _unknown_tag(tag: str, registry: str, universe: IdUniverse) -> str:
+    message = f"unknown tag {'#' + tag!r} in registry {registry}"
+    close = difflib.get_close_matches(tag, universe.tags.get(registry, set()), n=3)
     if close:
         message += f" (did you mean: {', '.join('#' + match for match in close)}?)"
     return message
