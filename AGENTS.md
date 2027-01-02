@@ -72,7 +72,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   and Fall Resistance by damage type tag, which Apotheosis's reduction affixes give (RLM-233), and the combat core (F5: spell schools, crit, dodge, resistances, our armor formula, combat text, the QA training dummy), and
   hostile mobs get levels near the nearest player's, floored per realm (W1, RLM-303), scaled by curves. The first
   custom mobs exist (W3): Undervault's Hewn, the Hewn Sentinel (melee, of one of three gems it may drop) and the
-  Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, with the Rubble Slime and the Hewn Hound the only monsters that spawn naturally in Undervault (RLM-618), wandering as vanilla's mobs do, with
+  Hewn Chanter (a caster of Stoneform that kites), from `content/mobs/`, with the Rubble Slime, the Hewn Hound and the Boulder Lurker the only monsters that spawn naturally in Undervault (RLM-618), wandering as vanilla's mobs do, with
   their own GeckoLib models and textures (`art/models/entity/`, Matěj's picks of 2026-12-28, RLM-743, ADR 0083; Astone's
   too), and since RLM-350 the Rubble Slime, vanilla's slime as a cube of stone pieces (archetype `slime`), and our own sound events from `content/sounds/`, which since RLM-621
   play our own ElevenLabs sounds (`art/sounds/`, ADR 0079: ambient, hurt, death, step and a melee swing's attack
@@ -84,10 +84,12 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   sounds are placeholders (RLM-939, RLM-938) and it drops nothing yet (RLM-988). A mob may rush or leap along a fixed line (RLM-932, the spell effect
   `realmforge:lunge`, `spell/Lunges`), which hits whom it touches or lands on and may stun the mob itself at the end or at a wall;
   forced grey dust marks that line, and the ring of any custom mob's area spell, while it casts. A mob's model may stand
-  on four legs (RLM-933, `model.rig: quadruped`; the Hewn Hound's), with animations of its
+  on four legs (RLM-933, `model.rig: quadruped`; the Hewn Hound's and the Boulder Lurker's), with animations of its
   own: a bite, a crouch and a curl for its casts, a leap or a roll for its lunge. A mob on four legs may lurk (RLM-934,
-  `idle: lurk`; so far only the test boulder): it lies curled up like a rock until a player comes near or a hit wakes it,
-  and lies down again once it has had no target for a while. Bosses run on the boss framework (W5a, RLM-490): a
+  `idle: lurk`): it lies curled up like a rock until a player comes near or a hit wakes it,
+  and lies down again once it has had no target for a while. The Boulder Lurker (RLM-936) does: living rock of Mottlestone,
+  the slowest mob of Undervault, that rolls at a target 4 to 12 blocks away and lies stunned after, longer at a wall; its
+  look and sounds are placeholders (RLM-940, RLM-938). Bosses run on the boss framework (W5a, RLM-490): a
   boss's body is a custom mob of archetype `boss` and its fight an entry of `content/bosses/` (phases named in the boss
   bar, entered by health or by time, abilities and `on_enter` spells through the spell engine, a short unhurt phase
   change, an arena that resets it, a fixed level, never a despawn, a ring that marks where an area lands, a stun or a

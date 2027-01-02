@@ -144,7 +144,8 @@ mine caves in. The tremors come from below, from the seal chamber nobody has rea
 - **The Cairnfolk** (beat 7): quest text in v0.1.0 and v0.2.0. Their houses and Keykeepers come in M4 (RLM-448).
 - **Quest 5, "Overcome the Obedient"** (beat 8; v0.1.0; renamed 27 October): defeat 10 Hewn Sentinels and 10 Hewn
   Chanters. Both are in the game now (W3) and stay Undervault's most common mobs. The Hewn Hound hunts
-  there too, in packs (RLM-935). More Undervault mobs come later: the Stone Snail and the Stone Bat (RLM-430, M4).
+  there too, in packs (RLM-935), and the Boulder Lurker lies in wait among the rocks (RLM-936). More
+  Undervault mobs come later: the Stone Snail and the Stone Bat (RLM-430, M4).
 - **The tremors** (beat 9): story only in M2. The real ambient tremor (a short camera shake and dust from the ceiling,
   no blocks broken) comes later (RLM-431, M4).
 

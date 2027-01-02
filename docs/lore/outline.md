@@ -239,6 +239,8 @@ gems, ruby, sapphire and topaz, which the Cairnfolk call the signet's marks.
   thief to them.
 - **Rubble Slimes** serve nobody and were carved by nobody: loose chunks of the realm's living rock that hop through
   the cave and break into smaller ones (RLM-350).
+- **Boulder Lurkers:** not all of the realm's stone was carved. Some of it lives by itself and is older than the Hewn:
+  the Boulder Lurkers lie among the rocks like rocks until something walks by (RLM-936).
 - **Halcyar, the Dust-Crowned** and his six **Plinth Knights** stand in a hall of welcome of Skyhearth's white and
   gold stone, built for whoever would one day come for the keeper's trial; nobody came, not in thousands of years.
 - **The keeper, the Stonebound,** is bound into the stone seal at the end of the stone arena: terse, formal, speaking

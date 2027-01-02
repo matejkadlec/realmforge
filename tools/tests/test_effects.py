@@ -307,11 +307,11 @@ def test_no_effects_still_compile(repo: RepoPaths) -> None:
     ):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     drop_class_kits(repo.content)
-    # The Hewn cast, or enrage with, some of them (RLM-754), and Astone's boulder and the Hound's
-    # pounce spare their tag.
+    # The Hewn cast, or enrage with, some of them (RLM-754), and Astone's boulder, the Hound's pounce and the
+    # Lurker's roll spare their tag.
     for file in [*(repo.content / "mobs").glob("*.yaml"), *(repo.content / "bosses").glob("*.yaml")]:
         file.unlink()
-    for name in ("astone_boulder", "hound_pounce"):
+    for name in ("astone_boulder", "hound_pounce", "lurker_roll"):
         (repo.content / "spells" / f"{name}.yaml").unlink()
     drop_mob_ranks(repo)
     drop_unused_mob_art(repo)
