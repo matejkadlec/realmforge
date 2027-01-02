@@ -69,6 +69,9 @@ import net.minecraft.world.phys.Vec3;
 public final class RoomKitGameTests {
     /** Where the rooms are placed, one after another: beside the ones {@code /qa room} shows. */
     private static final BlockPos ORIGIN = QaRooms.ORIGIN.west(256);
+    /** The rooms whose chests draw their own places (RLM-1052), with how many a run may keep. */
+    private static final Map<String, Set<Integer>> SHELF_CHESTS = Map.of("cat_bend_ossuary", Set.of(1, 2),
+            "cat_side_embalmers_room", Set.of(1));
     /** What joins its neighbours beside data markers ({@code generate/gametest.py}). */
     private static final String BESIDE_MARKERS = "kit/beside_markers";
     /** Mistakes one failure names. */
@@ -253,7 +256,9 @@ public final class RoomKitGameTests {
      * A room shown for a look and saved keeps its markers and its doorway, and what was changed; shown for a look, it
      * holds none of them. A decoration is saved too when nobody stands in the room, as after a restart, and a room
      * shown in its place does not get it: the level loads its entities later than its blocks. A room whose file was
-     * built anew since is not saved (RLM-785): the new file's markers may lie elsewhere.
+     * built anew since is not saved (RLM-785): the new file's markers may lie elsewhere. Only one room is shown at a
+     * time and this test waits with its own over many ticks, so no other test may show one: what else needs a shown
+     * room is a step of this test, like the draws of the rooms' chests.
      */
     @QaGameTest(timeoutTicks = 1200)
     public static void aShownRoomIsSavedWithItsMarkers(GameTestHelper helper) {
@@ -302,6 +307,7 @@ public final class RoomKitGameTests {
                     QaRooms.show(level, room, QaRooms.Mode.PLAYED);
                     helper.assertTrue(QaRooms.save(level, shown), "nothing was saved");
                     helper.assertValueEqual(entities(saved), 0, "decorations of the room before");
+                    showsAndSavesDraws(helper, level);
                     QaRooms.clear(level, QaRooms.ORIGIN);
                 })
                 .thenSucceed();
@@ -344,10 +350,7 @@ public final class RoomKitGameTests {
      */
     @QaGameTest(timeoutTicks = 400)
     public static void chestsOnShelvesChangePlacesWithTheSeed(GameTestHelper helper) {
-        ServerLevel level = QaRooms.level(helper.getLevel()).orElseThrow();
-        Map<String, Set<Integer>> counts = Map.of("cat_bend_ossuary", Set.of(1, 2),
-                "cat_side_embalmers_room", Set.of(1));
-        counts.forEach((name, allowed) -> {
+        SHELF_CHESTS.forEach((name, allowed) -> {
             QaRoom room = QaRoom.read(QaRoom.files().get(name));
             Set<BlockPos> places = new HashSet<>();
             Set<Integer> seen = new HashSet<>();
@@ -363,6 +366,14 @@ public final class RoomKitGameTests {
             if (name.equals("cat_bend_ossuary")) {
                 helper.assertTrue(places.stream().allMatch(pos -> pos.getY() > 1), "a chest on the floor: " + places);
             }
+        });
+        helper.succeed();
+    }
+
+    /** Shown, a room holds the chests its seed draws; saved, it holds every place again, also the ones left empty. */
+    private static void showsAndSavesDraws(GameTestHelper helper, ServerLevel level) {
+        for (String name : SHELF_CHESTS.keySet()) {
+            QaRoom room = QaRoom.read(QaRoom.files().get(name));
             for (long seed = 0; seed < 5; seed++) {
                 QaRooms.show(level, room, QaRooms.Mode.PLAYED, RandomSource.create(seed));
                 Set<BlockPos> shown = new HashSet<>();
@@ -371,7 +382,6 @@ public final class RoomKitGameTests {
                         .forEach(shown::add);
                 helper.assertValueEqual(shown, drawnChests(room, seed), name + "'s chests as shown");
             }
-            // A save holds every place again, also the ones the draw left empty.
             QaRooms.Shown last = QaRooms.shown(level).orElseThrow();
             helper.assertTrue(QaRooms.save(level, last), "nothing was saved");
             Map<BlockPos, BlockState> saved = QaRoom.read(level.getServer().getWorldPath(LevelResource.GENERATED_DIR)
@@ -380,9 +390,7 @@ public final class RoomKitGameTests {
                     room.blocks().get(spot.pos()), "what " + name + " saves at " + spot.pos().toShortString()));
             last.dropped().forEach(swap -> helper.assertValueEqual(
                     level.getBlockState(QaRooms.ORIGIN.offset(swap.pos())), swap.state(), "what stays after the save"));
-        });
-        QaRooms.clear(level, QaRooms.ORIGIN);
-        helper.succeed();
+        }
     }
 
     /** Where a room's chests stand once the draw with this seed has dropped the others. */
