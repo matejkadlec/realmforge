@@ -47,7 +47,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(2.5439, 5.0312));
+            new CustomMobSpec.Hands(2.5439, 5.0312), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CustomMob>> ASTONE =
             ENTITY_TYPES.registerEntityType("astone",
@@ -68,7 +68,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(GeneratedSpells.STONE_WARD, GeneratedSpells.STONEFORM), Optional.of(new KiteRules(2.0, 1.5)),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(1.1908, 3.0));
+            new CustomMobSpec.Hands(1.1908, 3.0), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CasterMob>> HEWN_CHANTER =
             ENTITY_TYPES.registerEntityType("hewn_chanter",
@@ -89,7 +89,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(new CustomMobSpec.Variant("sapphire", 1), new CustomMobSpec.Variant("ruby", 1), new CustomMobSpec.Variant("topaz", 1)), Optional.of(CustomMobSpec.Enrage.of("realmforge:enraged", 0.3, 2)),
-            new CustomMobSpec.Hands(1.5155, 3.0));
+            new CustomMobSpec.Hands(1.5155, 3.0), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> HEWN_SENTINEL =
             ENTITY_TYPES.registerEntityType("hewn_sentinel",
@@ -110,7 +110,7 @@ public final class GeneratedMobs {
             Optional.of(new CustomMobSpec.Ranged(12.0)),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(0.7578, 1.9375));
+            new CustomMobSpec.Hands(0.7578, 1.9375), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CustomMob>> ILLUSIONER =
             ENTITY_TYPES.registerEntityType("illusioner",
@@ -131,7 +131,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(GeneratedSpells.ILLUSIONER_BOLT), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(0.7578, 1.9375));
+            new CustomMobSpec.Hands(0.7578, 1.9375), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CasterMob>> ILLUSIONER_IMAGE =
             ENTITY_TYPES.registerEntityType("illusioner_image",
@@ -154,6 +154,27 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(0.52F, 0.52F)
                             .spawnDimensionsScale(4.0F).clientTrackingRange(10).notInPeaceful());
 
+    /** {@code realmforge:test_boulder} from {@code content/mobs/test_boulder.yaml}: melee, "Test Boulder". */
+    private static final CustomMobSpec TEST_BOULDER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+            new CustomMobSpec.Sounds(Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(40, 0.0,
+                    List.of(new CustomMobSpec.Ability(GeneratedSpells.TEST_ROLL, 4.0, 12.0, 120))),
+            Optional.empty(),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(1.125, 0.5938), CustomMobSpec.Rig.QUADRUPED);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> TEST_BOULDER =
+            ENTITY_TYPES.registerEntityType("test_boulder",
+                    (type, level) -> new MeleeMob(type, level, TEST_BOULDER_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(1.8F, 1.6F)
+                            .clientTrackingRange(8));
+
     /** {@code realmforge:test_brawler} from {@code content/mobs/test_brawler.yaml}: melee, "Test Brawler". */
     private static final CustomMobSpec TEST_BRAWLER_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
             new CustomMobSpec.Sounds(Optional.empty(),
@@ -167,12 +188,33 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(1.299, 2.625));
+            new CustomMobSpec.Hands(1.299, 2.625), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> TEST_BRAWLER =
             ENTITY_TYPES.registerEntityType("test_brawler",
                     (type, level) -> new MeleeMob(type, level, TEST_BRAWLER_SPEC),
                     MobCategory.MONSTER, builder -> builder.sized(1.2F, 2.6F)
+                            .clientTrackingRange(8));
+
+    /** {@code realmforge:test_hound} from {@code content/mobs/test_hound.yaml}: melee, "Test Hound". */
+    private static final CustomMobSpec TEST_HOUND_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL,
+            new CustomMobSpec.Sounds(Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(), false,
+                    Optional.empty()),
+            Optional.empty(),
+            new CustomMobSpec.Melee(20, 0.0,
+                    List.of(new CustomMobSpec.Ability(GeneratedSpells.TEST_LUNGE_LEAP, 4.0, 12.0, 120))),
+            Optional.empty(),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(1.625, 1.0312), CustomMobSpec.Rig.QUADRUPED);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> TEST_HOUND =
+            ENTITY_TYPES.registerEntityType("test_hound",
+                    (type, level) -> new MeleeMob(type, level, TEST_HOUND_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(0.9F, 1.3F)
                             .clientTrackingRange(8));
 
     /** {@code realmforge:test_hurler} from {@code content/mobs/test_hurler.yaml}: melee, "Test Hurler". */
@@ -188,7 +230,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(1.299, 2.625));
+            new CustomMobSpec.Hands(1.299, 2.625), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> TEST_HURLER =
             ENTITY_TYPES.registerEntityType("test_hurler",
@@ -209,7 +251,7 @@ public final class GeneratedMobs {
             Optional.of(new CustomMobSpec.Ranged(10.0)),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(0.9202, 2.4062));
+            new CustomMobSpec.Hands(0.9202, 2.4062), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CustomMob>> TEST_ORACLE =
             ENTITY_TYPES.registerEntityType("test_oracle",
@@ -230,7 +272,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(1.6238, 3.1875));
+            new CustomMobSpec.Hands(1.6238, 3.1875), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CustomMob>> TEST_TITAN =
             ENTITY_TYPES.registerEntityType("test_titan",
@@ -251,7 +293,7 @@ public final class GeneratedMobs {
             Optional.empty(),
             List.of(GeneratedSpells.TEST_NPC_BOLT), Optional.empty(),
             List.of(), Optional.empty(),
-            new CustomMobSpec.Hands(1.6238, 3.1875));
+            new CustomMobSpec.Hands(1.6238, 3.1875), CustomMobSpec.Rig.BIPED);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CasterMob>> TEST_TITAN_IMAGE =
             ENTITY_TYPES.registerEntityType("test_titan_image",
@@ -261,7 +303,7 @@ public final class GeneratedMobs {
 
     /** Every mob above but the slimes, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BRAWLER, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BOULDER, TEST_BRAWLER, TEST_HOUND, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
 
     /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */
     public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =
@@ -334,11 +376,27 @@ public final class GeneratedMobs {
                 .add(Attributes.FOLLOW_RANGE, 16.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.3)
                 .build());
+        event.put(TEST_BOULDER.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 100.0)
+                .add(Attributes.ATTACK_DAMAGE, 3.0)
+                .add(Attributes.ARMOR, 0.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
+                .build());
         event.put(TEST_BRAWLER.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 100.0)
                 .add(Attributes.ATTACK_DAMAGE, 3.0)
                 .add(Attributes.ARMOR, 0.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
+                .build());
+        event.put(TEST_HOUND.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 100.0)
+                .add(Attributes.ATTACK_DAMAGE, 3.0)
+                .add(Attributes.ARMOR, 0.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 16.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
                 .build());

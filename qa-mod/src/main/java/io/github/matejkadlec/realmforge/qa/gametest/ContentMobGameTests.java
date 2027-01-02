@@ -103,6 +103,7 @@ public final class ContentMobGameTests {
                     expected.deathParticles(), id + " death particles");
             helper.assertValueEqual(spec.hands(), new CustomMobSpec.Hands(expected.handsAhead(), expected.handsUp()),
                     id + " hands");
+            helper.assertValueEqual(spec.rig().name().toLowerCase(Locale.ROOT), expected.rig(), id + " rig");
             helper.assertValueEqual(spec.enrage().map(rule -> rule.effect().toString()).orElse(""),
                     expected.enrageEffect(), id + " enrages with");
             helper.assertValueEqual(spec.enrage().map(CustomMobSpec.Enrage::level).orElse(0), expected.enrageLevel(),

@@ -1060,11 +1060,13 @@ class _TimedCastDef(StrictModel):
     sound: ResourceId | None = Field(
         default=None, description="A sound event the caster makes when the cast begins, e.g. its chant."
     )
-    animation: Literal["raise", "slam"] | None = Field(
+    animation: Literal["raise", "slam", "crouch", "curl"] | None = Field(
         default=None,
-        description="How a custom mob or boss moves its arms while it casts (its model's animation): raise (the "
-        "default) lifts them forward and up, the hands before its forehead; slam beats its fists up and down, one slam "
-        "every 0.75 s, the time a channel of the same interval ticks at (a quake). Players' casts ignore it.",
+        description="How a custom mob or boss moves while it casts (its model's animation), by its model's rig. A "
+        "biped's: raise (its default) lifts its arms forward and up, the hands before its forehead; slam beats its "
+        "fists up and down, one slam every 0.75 s, the time a channel of the same interval ticks at (a quake). A "
+        "quadruped's (RLM-933): crouch (its default) lowers its body, front legs folded and head down; curl folds its "
+        "legs into its body and tucks its head under it. Players' casts ignore it.",
     )
     player_animation: ResourceId | None = Field(
         default=None,

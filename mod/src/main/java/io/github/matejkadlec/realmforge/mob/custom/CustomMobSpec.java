@@ -2,6 +2,7 @@ package io.github.matejkadlec.realmforge.mob.custom;
 
 import io.github.matejkadlec.realmforge.mob.ai.KiteRules;
 import io.github.matejkadlec.realmforge.spell.Spell;
+import io.github.matejkadlec.realmforge.spell.SpellCast;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
@@ -23,10 +24,11 @@ import net.minecraft.resources.ResourceKey;
  * @param variants its kinds, one rolled when it spawns; empty for a mob of one kind
  * @param enrage the effect it gives itself once when its health falls low (RLM-754); empty for none
  * @param hands where its raised hands are while it casts, from its model: a projectile its spell forms grows there
+ * @param rig the bones of its model, which say what animations it has
  */
 public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> deathParticles, Melee melee,
         Optional<Ranged> ranged, List<ResourceKey<Spell>> spells, Optional<KiteRules> kiting,
-        List<Variant> variants, Optional<Enrage> enrage, Hands hands) {
+        List<Variant> variants, Optional<Enrage> enrage, Hands hands, Rig rig) {
     /** What a custom mob does while it has no target. */
     public enum Idle {
         /** Wanders around, as vanilla's mobs do, at the Zombified Piglin's speed ({@code mob/ai/Wandering}). */
@@ -110,13 +112,38 @@ public record CustomMobSpec(Idle idle, Sounds sounds, Optional<Identifier> death
     }
 
     /**
-     * Where a mob's hands are while it casts with its arms raised, at the end of its arms (generate/mobs.py works it
-     * out from the model), facing south: a projectile its spell forms grows there ({@code spell/SpellVisuals}).
+     * Where a mob's hands are while it casts with its arms raised, at the end of its arms, or a quadruped's the middle
+     * of its head's front face (generate/mobs.py works it out from the model), facing south: a projectile its spell forms grows there ({@code spell/SpellVisuals}).
      *
      * @param ahead blocks in front of its middle
      * @param up blocks above its feet
      */
     public record Hands(double ahead, double up) {
+    }
+
+    /** The bones of a custom mob's model ({@code model.rig}, RLM-933), and with them the casts it can show. */
+    public enum Rig {
+        /** Two arms and two legs. */
+        BIPED(SpellCast.Animation.RAISE, SpellCast.Animation.SLAM),
+        /** Four legs and no hands. Only its model has {@code move.lunge} and {@code misc.curled}. */
+        QUADRUPED(SpellCast.Animation.CROUCH, SpellCast.Animation.CURL);
+
+        private final SpellCast.Animation usual;
+        private final SpellCast.Animation other;
+
+        Rig(SpellCast.Animation usual, SpellCast.Animation other) {
+            this.usual = usual;
+            this.other = other;
+        }
+
+        /**
+         * What a model of this rig plays for a spell with {@code animation}: that one if it has it, else its usual one.
+         * Validation keeps a mob's own spells to its rig's animations or none, which is {@link SpellCast.Animation#RAISE};
+         * {@code /qa spell cast} has it cast any.
+         */
+        public SpellCast.Animation shown(SpellCast.Animation animation) {
+            return animation == other ? other : usual;
+        }
     }
 
     public CustomMobSpec {

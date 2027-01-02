@@ -98,7 +98,10 @@ def test_a_mobs_own_art_takes_the_placeholders_place(repo: RepoPaths) -> None:
     assert f"{ASSETS}/geckolib/animations/entity/hewn_brute.animation.json" in files
     ahead, up = raised_hands(30, 6)
     assert (ahead, up) == (round(24 * math.sin(math.radians(120)) / 16, 4), round((30 + 24 * 0.5) / 16, 4))
-    assert f"new CustomMobSpec.Hands({ahead!r}, {up!r}))" in files[REGISTRATIONS].decode()
+    assert (
+        f"new CustomMobSpec.Hands({ahead!r}, {up!r}), CustomMobSpec.Rig.BIPED)"
+        in files[REGISTRATIONS].decode()
+    )
     assert f"{ahead!r}, {up!r}," in files[EXPECTATIONS].decode()
 
 

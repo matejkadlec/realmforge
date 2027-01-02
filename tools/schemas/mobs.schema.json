@@ -227,7 +227,7 @@
             }
           ],
           "default": null,
-          "description": "Every mob with arms names it, a slime has none. How high above its feet the middle of its hands is while its arms hang down, in model pixels (16 a block). A projectile that its spell forms grows there once the arms are raised.",
+          "description": "Every mob with arms names it, a slime and a quadruped have none. How high above its feet the middle of its hands is while its arms hang down, in model pixels (16 a block). A projectile that its spell forms grows there once the arms are raised.",
           "title": "Hand Height"
         }
       },
@@ -402,15 +402,17 @@
             }
           ],
           "default": null,
-          "description": "Its own model and textures, art/models/entity/<id>.geo.json and <id>.png (or <id>_<variant>.png for each variant), take the placeholder's place. Beside it only build stays."
+          "description": "Its own model and textures, art/models/entity/<id>.geo.json and <id>.png (or <id>_<variant>.png for each variant), take the placeholder's place. Beside it only rig and build stay."
         },
         "build": {
           "default": "humanoid",
-          "description": "humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a tall head; golem: a broad body with shells on its front and back, long thick arms and a big head. The arms of a golem, also of one with art, swing less as it walks.",
+          "description": "A biped's: humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a tall head; golem: a broad body with shells on its front and back, long thick arms and a big head. The arms of a golem, also of one with art, swing less as it walks. A quadruped names one of: hound: a long lean body on high legs, its muzzle before its chest; boulder: a big rounded body on short thick legs, its small head low. A quadruped with art moves as its build does: a hound trots and leaps stretched out, a boulder treads heavily and rolls.",
           "enum": [
             "humanoid",
             "slim",
-            "golem"
+            "golem",
+            "hound",
+            "boulder"
           ],
           "title": "Build",
           "type": "string"
@@ -461,6 +463,16 @@
           "description": "The moss of mossy_bricks, \"#RRGGBB\".",
           "pattern": "^#[0-9A-Fa-f]{6}$",
           "title": "Moss",
+          "type": "string"
+        },
+        "rig": {
+          "default": "biped",
+          "description": "The bones its animations turn (RLM-933), all children of its body. biped: head, left_arm, right_arm, left_leg, right_leg; quadruped: head, front_left_leg, front_right_leg, back_left_leg, back_right_leg, without hands. A model may have more bones (a tail, a jaw).",
+          "enum": [
+            "biped",
+            "quadruped"
+          ],
+          "title": "Rig",
           "type": "string"
         },
         "surface": {

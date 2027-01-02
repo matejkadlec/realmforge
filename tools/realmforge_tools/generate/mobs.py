@@ -4,11 +4,14 @@ QA mod's expectations (the names: the lang files, lang.py). Architecture 14.2.
 A mob's model and textures are its own, from ``art/models/entity/`` (``model.art`` in its YAML, ``art/mob_models.py``,
 RLM-743), another mob's (``model.like``, RLM-822: no file of its own, the client looks the other's up in
 ``GeneratedMobs.LOOKS``), or placeholders until it has them. The placeholder model fills the mob's hitbox in the build
-its YAML picks (``humanoid``, ``slim`` or ``golem``), with the bones the archetypes animate (``head``, ``body``,
+its YAML picks (``humanoid``, ``slim`` or ``golem``; a quadruped's ``hound`` or ``boulder``), with the bones the archetypes animate (``head``, ``body``,
 ``left_arm``, ``right_arm``, ``left_leg``, ``right_leg``), in the Bedrock geometry format GeckoLib reads; its texture
 paints each box by the YAML's surface, eyes and colours, one texture per variant. The animations are generated for both:
 the ones the archetypes play (``misc.idle``, ``move.walk``, ``attack.swing``, ``attack.cast``, ``attack.slam``). A mob's
 spec says where its raised hands are while it casts, so a projectile that its spell forms grows there.
+
+A quadruped (``model.rig``, RLM-933) has four legs and no arms, animations of its own (``generate/quadrupeds.py``), and
+forms its projectiles in front of its face.
 
 A slime (RLM-350) has pieces instead of limbs, the bones of its own model, which ``slime_animations`` moves, and a list
 of its own beside the other mobs' (``GeneratedMobs.SLIMES``), as its class is vanilla's slime.
@@ -19,20 +22,24 @@ from __future__ import annotations
 import hashlib
 import math
 from collections.abc import Iterator
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from realmforge_tools.art import mob_models
-from realmforge_tools.art.mob_models import BONES
+from realmforge_tools.art.mob_models import BONES_BY_RIG, MobModel
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.formats.png import Rgba, encode_rgba
+from realmforge_tools.generate import quadrupeds
 from realmforge_tools.generate.datapack import data_dir, percent_to_fraction, seconds_to_ticks
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
+from realmforge_tools.generate.quadrupeds import LOOK, keyframes
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.schema.common import LocalizedText
 from realmforge_tools.schema.mob import (
+    BIPED,
     BOSS,
+    QUADRUPED,
     SLIME,
     SLIME_SIZES,
     DropDef,
@@ -79,12 +86,13 @@ LOOTING = "minecraft:looting"
 @dataclass(frozen=True)
 class Look:
     """A mob's model and textures as the game gets them, its own or a placeholder's, and where its raised hands are
-    (``raised_hands``; a slime has none). ``middles`` is where a mob's own model has each bone's cubes."""
+    (``raised_hands``; a quadruped's face, and a slime has none). ``model`` is the model as the animations of a slime
+    and a quadruped read it; a biped's need none."""
 
     geometry: dict[str, object]
     textures: dict[str, bytes]
     hands: tuple[float, float]
-    middles: dict[str, tuple[float, float, float]] = field(default_factory=dict)
+    model: MobModel | None = None
 
 
 def look_id(mob: MobDef) -> str:
@@ -96,21 +104,37 @@ def look(mob: MobDef, paths: RepoPaths) -> Look:
     """The look of ``mob``: its own art (``art/models/entity/``) with ``model.art``, else its placeholder."""
     if mob.model.art is not None:
         art = mob_models.read(paths, mob)
+        if mob.archetype == SLIME:
+            hands = (0.0, 0.0)
+        elif mob.model.rig == QUADRUPED:
+            hands = face(art)
+        else:
+            hands = raised_hands(art.shoulder, mob.model.art.hand_height or 0)
         return Look(
             art.geometry,
             {name: mob_models.texture(paths, name, art.texture_size) for name in mob_textures(mob)},
-            (0, 0) if mob.archetype == SLIME else raised_hands(art.shoulder, mob.model.art.hand_height or 0),
-            art.middles,
+            hands,
+            art,
         )
     model = placeholder_model(mob)
+    geometry = model.geometry(mob.id)
+    parsed = mob_models.parse(geometry, rig=QUADRUPED) if mob.model.rig == QUADRUPED else None
     return Look(
-        model.geometry(mob.id),
+        geometry,
         {
             mob_texture(mob, variant): placeholder_texture(mob, model, variant)
             for variant in mob.variants or [None]
         },
-        model.hands(),
+        model.hands() if parsed is None else face(parsed),
+        parsed,
     )
+
+
+def face(model: MobModel) -> tuple[float, float]:
+    """Where a quadruped, which has no hands, holds what its spell forms: the middle of its head's front face, in blocks
+    in front of its middle and above its feet."""
+    ahead, up = model.face()
+    return round(ahead / PIXELS_PER_BLOCK, 4), round(up / PIXELS_PER_BLOCK, 4)
 
 
 def raised_hands(shoulder: float, hand_height: float) -> tuple[float, float]:
@@ -130,12 +154,14 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         entry.model.id: look(entry.model, paths) for entry in content.mobs if entry.model.model.like is None
     }
     hands = {entry.model.id: looks[look_id(entry.model)].hands for entry in content.mobs}
+    by_id = {entry.model.id: entry.model for entry in content.mobs}
+    rigs = {entry.model.id: by_id[look_id(entry.model)].model.rig for entry in content.mobs}
     files = {
         java_file_path(paths.mod_generated / "java", GENERATED_PACKAGE, "GeneratedMobs"): _registrations(
-            content, hands
+            content, hands, rigs
         ),
         java_file_path(paths.qa_generated / "java", QA_GENERATED_PACKAGE, "GeneratedMobExpectations"): (
-            _expectations(content, hands)
+            _expectations(content, hands, rigs)
         ),
     }
     loot_dir = data_dir(paths) / "loot_table" / "entities"
@@ -150,7 +176,7 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             looks[mob.id].geometry
         )
         files[assets / "geckolib" / "animations" / "entity" / f"{mob.id}.animation.json"] = dump_json(
-            slime_animations(looks[mob.id].middles) if mob.archetype == SLIME else animations(mob)
+            _animations(mob, looks[mob.id])
         )
         for name, texture in looks[mob.id].textures.items():
             files[assets / "textures" / "entity" / f"{name}.png"] = texture
@@ -274,11 +300,12 @@ class Cube:
 @dataclass(frozen=True)
 class PlaceholderModel:
     """A statue-like model that fills a mob's hitbox: legs, body and head stacked to its height, arms at the body's
-    sides."""
+    sides; or a quadruped's, its body on four legs and its head in front."""
 
     cubes: tuple[Cube, ...]
     pivots: dict[str, tuple[float, float, float]]
     texture_size: int
+    rig: str = BIPED
 
     def hands(self) -> tuple[float, float]:
         """Where the raised hands are (``raised_hands``): the middle of each arm's last cube-width, half the arm's
@@ -289,8 +316,12 @@ class PlaceholderModel:
     def geometry(self, mob: str) -> dict[str, object]:
         top = max(cube.origin[1] + cube.size[1] for cube in self.cubes) / PIXELS_PER_BLOCK
         width = max(abs(cube.origin[0]) + cube.size[0] for cube in self.cubes) * 2 / PIXELS_PER_BLOCK
+        if self.rig == QUADRUPED:
+            # It is longer than it is wide.
+            ends = (end for cube in self.cubes for end in (cube.origin[2], cube.origin[2] + cube.size[2]))
+            width = max(width, max(abs(end) for end in ends) * 2 / PIXELS_PER_BLOCK)
         bones = []
-        for bone in BONES:
+        for bone in BONES_BY_RIG[self.rig]:
             data: dict[str, object] = {"name": bone, "pivot": list(self.pivots[bone])}
             if bone != "body":
                 data["parent"] = "body"
@@ -339,12 +370,14 @@ def placeholder_model(mob: MobDef) -> PlaceholderModel:
     ``TEXTURE_SIZES`` they fit."""
     height = round(mob.size.height * PIXELS_PER_BLOCK)
     across = mob.size.width * PIXELS_PER_BLOCK
-    build = {"humanoid": _humanoid, "slim": _slim, "golem": _golem}[mob.model.build]
+    build = {"humanoid": _humanoid, "slim": _slim, "golem": _golem, "hound": _hound, "boulder": _boulder}[
+        mob.model.build
+    ]
     cubes, pivots = build(height, across, mob.id, mob.model.arm_thickness)
     for size in TEXTURE_SIZES:
         packed = _pack(cubes, size)
         if packed is not None:
-            return PlaceholderModel(tuple(packed), pivots, size)
+            return PlaceholderModel(tuple(packed), pivots, size, mob.model.rig)
     raise ValueError(f"the placeholder model of {mob.id} does not fit a {TEXTURE_SIZES[-1]}px texture")
 
 
@@ -454,6 +487,74 @@ def _golem(height: int, across: float, mob: str, arms: int | None) -> tuple[list
                 x = -shell[0] / 2 + 1 + (digest[0] % (shell[0] - 2))
                 length = min(shell_y, 2 + digest[1] % 3)
                 cubes.append(Cube("body", (x, shell_y - length, z), (1, length, 1), material="moss"))
+    return cubes, pivots
+
+
+def _four_legs(
+    leg: tuple[int, int, int], apart: float, front: float, back: float
+) -> tuple[list[Cube], Pivots]:
+    """Four legs from the ground up, each turning about the middle of its top: ``apart`` pixels from the middle to each
+    one's outer side, the front pair's front at ``front`` and the back pair's back at ``back`` (z, the front below 0)."""
+    width, height, depth = leg
+    cubes, pivots = [], {}
+    for end, z in (("front", front), ("back", back - depth)):
+        for side, x in (("left", apart - width), ("right", -apart)):
+            bone = f"{end}_{side}_leg"
+            cubes.append(Cube(bone, (x, 0, z), leg))
+            pivots[bone] = (x + width / 2, height, z + depth / 2)
+    return cubes, pivots
+
+
+def _hound(height: int, across: float, mob: str, arms: int | None) -> tuple[list[Cube], Pivots]:
+    """A lean body about one and a half times as long as the mob is tall, its chest deeper than its loins, on four legs
+    half the mob's height, and a head with a long muzzle carried in front of the chest. It is longer than its hitbox."""
+    legs = round(height / 2)
+    length = round(height * 1.5)
+    chest = (max(4, round(across * 0.27) * 2), max(3, round(height * 0.38)), round(length * 0.45))
+    loins = (chest[0] - 2, max(2, chest[1] - 2), length - chest[2])
+    head = (chest[0] - 1, max(3, round(height * 0.3)), max(3, round(height * 0.28)))
+    muzzle = (max(1, head[0] // 2), max(1, head[1] // 2), max(2, round(height * 0.26)))
+    front = -length / 2
+    # It sinks into the chest by a pixel, so a nod opens no gap.
+    face = front + 1 - head[2]
+    head_y = height - head[1]
+    thick = max(2, chest[0] // 3)
+    limbs, pivots = _four_legs((thick, legs, thick + 1), chest[0] / 2 - 1.25, front + 1.5, length / 2 - 0.5)
+    cubes = [
+        Cube("body", (-chest[0] / 2, legs, front), chest),
+        Cube("body", (-loins[0] / 2, legs, front + chest[2]), loins),
+        Cube("head", (-head[0] / 2, head_y, face), head),
+        Cube("head", (-muzzle[0] / 2, head_y, face - muzzle[2]), muzzle),
+        *limbs,
+    ]
+    pivots |= {"body": (0, legs + chest[1] / 2, 0), "head": (0, head_y + head[1] / 2, front)}
+    return cubes, pivots
+
+
+def _boulder(height: int, across: float, mob: str, arms: int | None) -> tuple[list[Cube], Pivots]:
+    """A big rounded body of three stacked boxes, the middle one the widest, that fills the hitbox, on four short thick
+    legs a fifth of the height, and a small head low at its front."""
+    legs = max(2, round(height / 5))
+    wide = max(8, round(across / 2) * 2)
+    narrow = max(6, round(wide * 0.36) * 2)
+    cap = max(1, round((height - legs) * 0.28))
+    middle = height - legs - 2 * cap
+    head = (max(4, round(wide * 0.18) * 2), max(3, round(height * 0.27)), (wide - narrow) // 2 + 5)
+    thick = max(2, round(wide * 0.25))
+    # Its back end is a pixel inside the lower box, its front four pixels ahead of the middle one.
+    head_z = -wide / 2 - 4
+    limbs, pivots = _four_legs((thick, legs, thick), narrow / 2 - 0.5, -narrow / 2 + 0.5, narrow / 2 - 0.5)
+    cubes = [
+        Cube("body", (-wide / 2, legs + cap, -wide / 2), (wide, middle, wide)),
+        Cube("body", (-narrow / 2, legs, -narrow / 2), (narrow, cap, narrow)),
+        Cube("body", (-narrow / 2, height - cap, -narrow / 2), (narrow, cap, narrow)),
+        Cube("head", (-head[0] / 2, legs + 1, head_z), head),
+        *limbs,
+    ]
+    pivots |= {
+        "body": (0, legs + (height - legs) / 2, 0),
+        "head": (0, legs + 1 + head[1] / 2, head_z + head[2]),
+    }
     return cubes, pivots
 
 
@@ -713,17 +814,8 @@ def placeholder_texture(mob: MobDef, model: PlaceholderModel, variant: MobVarian
     return encode_rgba(size, size, [pixels.get((x, y), clear) for y in range(size) for x in range(size)])
 
 
-def _keyframes(*frames: tuple[float, tuple[float, float, float]]) -> dict[str, list[float]]:
-    return {f"{time:g}" if time % 1 else f"{time:.1f}": list(rotation) for time, rotation in frames}
-
-
 def _swing(amplitude: float) -> dict[str, list[float]]:
-    return _keyframes((0.0, (amplitude, 0, 0)), (0.5, (-amplitude, 0, 0)), (1.0, (amplitude, 0, 0)))
-
-
-# The head follows the mob's look in every animation that always plays (idle or walk): GeckoLib's molang queries give
-# its pitch and its yaw from the body, and GeckoLib negates x and y rotations as Bedrock's format does.
-_LOOK = {"rotation": ["query.head_x_rotation", "query.head_y_rotation", 0]}
+    return keyframes((0.0, (amplitude, 0, 0)), (0.5, (-amplitude, 0, 0)), (1.0, (amplitude, 0, 0)))
 
 
 def _cast_arm(side: int) -> dict[str, object]:
@@ -731,7 +823,7 @@ def _cast_arm(side: int) -> dict[str, object]:
     looked bad and level too far in front), turned in toward the other hand (``side`` 1 for the left arm, -1 for the
     right), and swaying while the stone forms."""
     return {
-        "rotation": _keyframes(
+        "rotation": keyframes(
             (0.0, (-CAST_RAISE, 0, -12 * side)),
             (0.5, (-CAST_RAISE - 7, 0, -16 * side)),
             (1.0, (-CAST_RAISE, 0, -12 * side)),
@@ -744,7 +836,7 @@ def _slam_arm() -> dict[str, object]:
     medium speed, unlike a throw): from just in front of the legs up over the head, then down hard, the fist striking
     as the slam's time ends."""
     return {
-        "rotation": _keyframes(
+        "rotation": keyframes(
             (0.0, (-15, 0, 0)), (round(SLAM_SECONDS * 0.55, 4), (-165, 0, 0)), (SLAM_SECONDS, (-15, 0, 0))
         )
     }
@@ -756,8 +848,19 @@ def _swing_time(mob: MobDef) -> float:
     return seconds_to_ticks(melee_of(mob).attack_interval_seconds / 2) / 20
 
 
+def _animations(mob: MobDef, its: Look) -> dict[str, object]:
+    """The animations of ``mob``, whose own look is ``its``: a slime's, a quadruped's or a biped's."""
+    if its.model is None:
+        return animations(mob)
+    if mob.archetype == SLIME:
+        return slime_animations(its.model.middles)
+    if mob.model.rig == QUADRUPED:
+        return quadrupeds.animations(its.model, mob.model.build, _swing_time(mob))
+    return animations(mob)
+
+
 def animations(mob: MobDef) -> dict[str, object]:
-    """The animations, by the names the archetypes play (GeckoLib's DefaultAnimations): a slow sway while
+    """A biped's animations, by the names the archetypes play (GeckoLib's DefaultAnimations): a slow sway while
     it stands, a stiff walk (the long arms of a golem swing less), both fists hammering down for a melee hit over half
     the time between two hits, both arms raised toward the forehead while it casts, and both fists slamming up and down
     while it casts a spell whose animation is slam."""
@@ -770,15 +873,15 @@ def animations(mob: MobDef) -> dict[str, object]:
                 "loop": True,
                 "animation_length": 4.0,
                 "bones": {
-                    "body": {"rotation": _keyframes((0.0, (0, 0, 0)), (2.0, (0, 0, 1.5)), (4.0, (0, 0, 0)))},
-                    "head": _LOOK,
+                    "body": {"rotation": keyframes((0.0, (0, 0, 0)), (2.0, (0, 0, 1.5)), (4.0, (0, 0, 0)))},
+                    "head": LOOK,
                 },
             },
             "move.walk": {
                 "loop": True,
                 "animation_length": 1.0,
                 "bones": {
-                    "head": _LOOK,
+                    "head": LOOK,
                     "left_leg": {"rotation": _swing(25)},
                     "right_leg": {"rotation": _swing(-25)},
                     "left_arm": {"rotation": _swing(-arm_swing)},
@@ -789,7 +892,7 @@ def animations(mob: MobDef) -> dict[str, object]:
                 "animation_length": swing,
                 "bones": {
                     arm: {
-                        "rotation": _keyframes(
+                        "rotation": keyframes(
                             (0.0, (0, 0, 0)),
                             (round(swing * 0.4, 4), (-150, 0, 0)),
                             (round(swing * 0.7, 4), (10, 0, 0)),
@@ -802,12 +905,12 @@ def animations(mob: MobDef) -> dict[str, object]:
             "attack.cast": {
                 "loop": True,
                 "animation_length": 1.0,
-                "bones": {"head": _LOOK, "left_arm": _cast_arm(1), "right_arm": _cast_arm(-1)},
+                "bones": {"head": LOOK, "left_arm": _cast_arm(1), "right_arm": _cast_arm(-1)},
             },
             "attack.slam": {
                 "loop": True,
                 "animation_length": SLAM_SECONDS,
-                "bones": {"head": _LOOK, "left_arm": _slam_arm(), "right_arm": _slam_arm()},
+                "bones": {"head": LOOK, "left_arm": _slam_arm(), "right_arm": _slam_arm()},
             },
         },
     }
@@ -831,13 +934,13 @@ def slime_animations(middles: dict[str, tuple[float, float, float]]) -> dict[str
 
     def moving(frames: list[tuple[float, float]]) -> dict[str, object]:
         return {
-            piece: {"position": _keyframes(*((time, out(piece, pixels)) for time, pixels in frames))}
+            piece: {"position": keyframes(*((time, out(piece, pixels)) for time, pixels in frames))}
             for piece in pieces
         }
 
     idle = {
         piece: {
-            "position": _keyframes(
+            "position": keyframes(
                 (0.0, still), (round(0.7 + 0.35 * (index % 5), 2), out(piece, 0.35)), (3.0, still)
             )
         }
@@ -906,7 +1009,7 @@ def _spell_constant(spell: str) -> str:
     return f"GeneratedSpells.{constant_name(spell.split(':', 1)[1])}"
 
 
-def _spec(mob: MobDef, hands: tuple[float, float], spells_by_id: dict[str, SpellDef]) -> str:
+def _spec(mob: MobDef, hands: tuple[float, float], rig: str, spells_by_id: dict[str, SpellDef]) -> str:
     if mob.archetype == SLIME:
         return _slime_spec(mob)
     caster = mob.caster
@@ -943,7 +1046,7 @@ def _spec(mob: MobDef, hands: tuple[float, float], spells_by_id: dict[str, Spell
         f"            {_ranged(mob)},\n"
         f"            List.of({spells}), {kiting},\n"
         f"            List.of({variants}), {_enrage(mob)},\n"
-        f"            new CustomMobSpec.Hands({_double(ahead)}, {_double(up)}))"
+        f"            new CustomMobSpec.Hands({_double(ahead)}, {_double(up)}), CustomMobSpec.Rig.{rig.upper()})"
     )
 
 
@@ -1020,13 +1123,13 @@ def _spells(content: Content) -> dict[str, SpellDef]:
     return {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
 
 
-def _registrations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
+def _registrations(content: Content, hands: dict[str, tuple[float, float]], rigs: dict[str, str]) -> bytes:
     mobs = [entry.model for entry in content.mobs]
     spells = _spells(content)
     fields = "".join(
         f"    /** {{@code {mob_id(entry.model.id)}}} from {{@code {entry.source}}}: {_comment(entry.model)}. */\n"
         f"    private static final {_spec_class(entry.model)} {constant_name(entry.model.id)}_SPEC = "
-        f"{_spec(entry.model, hands[entry.model.id], spells)};\n"
+        f"{_spec(entry.model, hands[entry.model.id], rigs[entry.model.id], spells)};\n"
         "\n"
         f"    public static final DeferredHolder<EntityType<?>, EntityType<{_entity_class(entry.model)}>> "
         f"{constant_name(entry.model.id)} =\n"
@@ -1126,7 +1229,7 @@ def _string(value: str | None) -> str:
     return string_literal(value if value is not None else "")
 
 
-def _expectation(mob: MobDef, hands: tuple[float, float], spells_by_id: dict[str, SpellDef]) -> str:
+def _expectation(mob: MobDef, hands: tuple[float, float], rig: str, spells_by_id: dict[str, SpellDef]) -> str:
     values = mob.attributes
     caster = mob.caster
     spells = ", ".join(string_literal(spell) for spell in (caster.spells if caster is not None else []))
@@ -1169,7 +1272,7 @@ def _expectation(mob: MobDef, hands: tuple[float, float], spells_by_id: dict[str
         f"                    {string_literal(mob_loot_table(mob.id))},\n"
         f"                    {_drops(mob.loot, '                            ')},\n"
         f"                    List.of({chr(10) + variants if variants else ''}),\n"
-        f"                    {_double(ahead)}, {_double(up)},\n"
+        f"                    {_double(ahead)}, {_double(up)}, {string_literal(rig)},\n"
         f"                    {_string(mob.enrage.effect if mob.enrage else None)}, "
         f"{_double(percent_to_fraction(mob.enrage.below_health_percent) if mob.enrage else 0)}, "
         f"{mob.enrage.level if mob.enrage else 0})"
@@ -1197,10 +1300,10 @@ def _slime_expectation(mob: MobDef) -> str:
     )
 
 
-def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> bytes:
+def _expectations(content: Content, hands: dict[str, tuple[float, float]], rigs: dict[str, str]) -> bytes:
     spells = _spells(content)
     rows = [
-        _expectation(entry.model, hands[entry.model.id], spells)
+        _expectation(entry.model, hands[entry.model.id], rigs[entry.model.id], spells)
         for entry in content.mobs
         if entry.model.archetype != SLIME
     ]
@@ -1239,8 +1342,8 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "\n"
         "    /**\n"
         "     * Expected state of one mob: its entity type, attributes at level 1, behaviour, sounds and loot, and where its\n"
-        "     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), and the\n"
-        "     * effect it gives itself once below a share of its health (RLM-754).\n"
+        "     * hands hold a projectile its spell forms (blocks in front of its middle and above its feet), its\n"
+        "     * model's rig, and the effect it gives itself once below a share of its health (RLM-754).\n"
         "     */\n"
         "    public record MobExpectation(String id, String descriptionId, String archetype, float width, float height,\n"
         "            double maxHealth, double attackDamage, double armor, double movementSpeed, double followRange,\n"
@@ -1249,7 +1352,7 @@ def _expectations(content: Content, hands: dict[str, tuple[float, float]]) -> by
         "            String hurtSound, String deathSound, String stepSound, boolean silentSteps, String attackSound,\n"
         "            String deathParticles,\n"
         "            List<String> tags, String lootTable, List<DropExpectation> loot, List<VariantExpectation> variants,\n"
-        "            double handsAhead, double handsUp, String enrageEffect, double enrageBelow,\n"
+        "            double handsAhead, double handsUp, String rig, String enrageEffect, double enrageBelow,\n"
         "            int enrageLevel) {\n"
         "    }\n"
         "\n"

@@ -169,15 +169,24 @@ Chanter and Astone.
   art/models/draw/rubble_slime.py [sheet.png]`, which writes both files and, when named, a review sheet.
 - **As they are:** `rf gen` copies the geometry and the pixels. The textures keep their own colours, so never run
   `rf art clean` on them.
-- **Six bones**, which the generated animations turn: `body`, and its children `head`, `left_arm`, `right_arm`,
-  `left_leg` and `right_leg`, each with the pivot it turns about. More bones are fine. Cubes may be rotated. A slime
+- **The bones of its rig** (`model.rig` in the YAML), which the generated animations turn, each with the pivot it turns
+  about. Both rigs have a `body`, and its children:
+  - `biped`, the default: `head`, `left_arm`, `right_arm`, `left_leg` and `right_leg`;
+  - `quadruped` (RLM-933): `head`, `front_left_leg`, `front_right_leg`, `back_left_leg` and `back_right_leg`, each leg
+    turning about the middle of its top, and the `body` about its middle, which a `boulder` rolls about.
+- **More bones** (a tail, a jaw, shell plates) are fine: no animation turns them. Cubes may be rotated. A slime
   (archetype `slime`) has a `body` and, as its children, as many pieces as it likes, each a bone with any name, which
   part as it jumps; its model is the slime of size 2, 16 pixels across, and has no `hand_height`.
 - **Box UVs** inside the texture, whose size the geometry's `texture_width` and `texture_height` name. Every pixel is
   opaque or clear. A variant's texture uses the same layout.
 - **`hand_height`** in the YAML is how high the middle of the hands is while the arms hang down, in model pixels above
   the feet: a projectile that a spell forms grows there once the arms are raised. No cube of the model says which part
-  is the hand (the first of an arm is often its shoulder), so the YAML does.
+  is the hand (the first of an arm is often its shoulder), so the YAML does. A quadruped has no hands and names none:
+  its projectiles form at the middle of the front face of its head's foremost cube, its muzzle's.
+- **A quadruped's `build`** (`hound` or `boulder`) says how it moves: a hound trots and leaps stretched out, a boulder
+  takes short heavy steps and rolls. Its poses are worked out from the model's cubes without their own rotations
+  (`tools/realmforge_tools/generate/quadrupeds.py`): the curl lays the legs and the head inside the body, so the body
+  has to be big enough to hide them.
 - The model stands on y = 0, faces -z (Blockbench's north) and is about as tall as the mob's `size.height`. The hitbox
   does not come from it.
 - `uv run rf validate` refuses a missing or wrong file, and one that no mob names. Look at a mob in the game with

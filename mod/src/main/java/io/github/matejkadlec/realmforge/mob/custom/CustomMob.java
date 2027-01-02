@@ -80,12 +80,14 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Clients see a cast of a cast-time or channelled spell in progress through a synced value ({@link #castAnimation}),
  * which plays the model's animation the spell names for as long as the cast runs, whichever archetype casts: its arms
- * raised ({@code attack.cast}), or its fists slamming up and down ({@code attack.slam}). A projectile its spell forms
- * grows in its raised hands, where its spec says they are ({@link SpellVisuals.Hands}).
+ * raised ({@code attack.cast}), or its fists slamming up and down ({@code attack.slam}); a quadruped
+ * ({@link CustomMobSpec.Rig}) crouches ({@code attack.crouch}) or curls up ({@code attack.curl}). A projectile its spell
+ * forms grows in its raised hands, or before a quadruped's face, where its spec says ({@link SpellVisuals.Hands}).
  *
  * <p>What a cast will do to the ground is marked while it runs, in dark grey dust, so a player can step out of it: the
  * ring of an area ({@link #landing}), or the line a lunge goes along ({@link #lungePath}). During the lunge itself its AI
- * step waits, and clients know of it through another synced value ({@link #isLunging}).
+ * step waits, and clients know of it through another synced value ({@link #isLunging}), for which a quadruped plays
+ * {@code move.lunge}.
  *
  * <ul>
  *   <li><b>Variants:</b> a mob with variants rolls one by weight when it is created on the server, saves it and
@@ -129,7 +131,9 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
     private static final SpellCast.Animation[] ANIMATIONS = SpellCast.Animation.values();
     private static final Map<SpellCast.Animation, RawAnimation> CAST_LOOPS = Arrays.stream(ANIMATIONS).collect(
             Collectors.toUnmodifiableMap(Function.identity(),
-                    animation -> RawAnimation.begin().thenLoop(animation.modelAnimation())));
+                    animation -> animation.held() ? RawAnimation.begin().thenPlayAndHold(animation.modelAnimation())
+                            : RawAnimation.begin().thenLoop(animation.modelAnimation())));
+    private static final RawAnimation LUNGE = RawAnimation.begin().thenLoop("move.lunge");
     private final CustomMobSpec spec;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     /** Where a guard stands: the spot where it first stood on the ground. */
@@ -212,7 +216,7 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         return castAnimation().isPresent();
     }
 
-    /** How it moves its arms for the cast-time or channelled spell in progress, if any, on the server and on clients. */
+    /** How it moves for the cast-time or channelled spell in progress, if any, on the server and on clients. */
     public Optional<SpellCast.Animation> castAnimation() {
         int value = entityData.get(CAST_ANIMATION);
         return value > 0 && value <= ANIMATIONS.length ? Optional.of(ANIMATIONS[value - 1]) : Optional.empty();
@@ -381,7 +385,7 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
             entityData.set(LUNGING, isLunging());
             entityData.set(CAST_ANIMATION, (byte) Spells.currentCast(this)
                     .flatMap(cast -> Spells.get(registryAccess(), cast.spell()))
-                    .map(spell -> spell.value().cast().animation().ordinal() + 1)
+                    .map(spell -> spec.rig().shown(spell.value().cast().animation()).ordinal() + 1)
                     .orElse(0).intValue());
             if (isAlive()) {
                 markCast(level);
@@ -499,6 +503,10 @@ public abstract class CustomMob extends Monster implements GeoEntity, SpellVisua
         controllers.add(new AnimationController<CustomMob>("Cast", test -> test.animatable().castAnimation()
                 .map(animation -> test.setAndContinue(CAST_LOOPS.get(animation)))
                 .orElse(PlayState.STOP)));
+        if (spec.rig() == CustomMobSpec.Rig.QUADRUPED) {
+            controllers.add(new AnimationController<CustomMob>("Lunge",
+                    test -> test.animatable().isLunging() ? test.setAndContinue(LUNGE) : PlayState.STOP));
+        }
     }
 
     /** The archetype's animation controllers for its attacks, besides walking and idling. */

@@ -161,6 +161,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         # The lunge effect (RLM-932): a rush and a leap.
         "test_lunge_rush",
         "test_lunge_leap",
+        # A quadruped's curl (RLM-933).
+        "test_roll",
         # The blink effect (RLM-821).
         "test_oracle_blink",
         # The summon effect (RLM-818): two Hewn Sentinels; and its decoys (RLM-822).
@@ -504,7 +506,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_HURL, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
         "TEST_LACERATE, TEST_LUNGE_LEAP, TEST_LUNGE_RUSH, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
-        "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
+        "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_ROLL, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
         "TEST_STANCE_A, TEST_STANCE_B, TEST_STOMP, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
         "TEST_TWIN_FIRE, "
         "TEST_TWIN_FROST, TEST_VICTORY_RUSH, "
@@ -817,7 +819,7 @@ def test_a_quake_slams_and_its_area_has_a_grey_ring(repo: RepoPaths) -> None:
         ({"type": "instant", "animation": "slam"}, "Extra inputs are not permitted"),
         (
             {"type": "cast_time", "duration_seconds": 1, "animation": "dance"},
-            "Input should be 'raise' or 'slam'",
+            "Input should be 'raise', 'slam', 'crouch' or 'curl'",
         ),
     ],
 )

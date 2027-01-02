@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# The quadruped rig's test (RLM-933): a stone hound that bites and leaps at a target 4 to 12 blocks away. Its leap names
+# no animation, so it crouches for it, as a quadruped does. Not gameplay content; the GameTests in the QA mod fight it.
+id: test_hound
+name: {en_us: Test Hound}
+archetype: melee
+size: {width: 0.9, height: 1.3}
+attributes:
+  max_health: 100
+  attack_damage: 3
+  movement_speed: 0.3
+melee:
+  attack_interval_seconds: 1
+  abilities:
+    - {spell: realmforge:test_lunge_leap, min_range: 4, max_range: 12, cooldown_seconds: 6}
+loot:
+  - {item: minecraft:diamond}
+model: {rig: quadruped, build: hound, surface: speckled, eyes: dot, color: "#7C7A78"}

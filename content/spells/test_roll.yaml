@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# The quadruped rig's test (RLM-933): its caster curls up while it casts, then rolls along a fixed line, 2 blocks beyond
+# the spot its target stood on when the cast began. Not gameplay content; the GameTests in the QA mod cast it.
+id: test_roll
+name: {en_us: Test Roll}
+description: {en_us: "Rolls along a line, dealing {damage} damage to every enemy within {radius} block of it."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:ground_point, range: 16}
+cast: {type: cast_time, duration_seconds: 1, animation: curl}
+cooldown_seconds: 4
+npc_only: true
+effects:
+  - type: realmforge:lunge
+    speed: 12
+    overshoot_blocks: 2
+    contact:
+      radius: 1
+      effects:
+        - {type: realmforge:damage, amount: 2, attack_damage_percent: 20}

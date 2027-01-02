@@ -216,28 +216,40 @@ public record SpellCast(Type type, int durationTicks, int intervalTicks, boolean
     }
 
     /**
-     * How a custom mob or boss moves its arms while it casts, its model's animation ({@code generate/mobs.py} writes
-     * both into every custom mob's animations).
+     * How a custom mob or boss moves while it casts, its model's animation. A biped's model has the first two, a
+     * quadruped's the last two (RLM-933; {@code generate/mobs.py} and {@code generate/quadrupeds.py} write them); a
+     * spell that names none is {@link #RAISE}, for which a quadruped crouches ({@code CustomMobSpec.Rig}).
      */
     public enum Animation implements StringRepresentable {
         /** Its arms raised forward and up, the hands before its forehead, where a projectile it forms grows. */
-        RAISE("raise", "attack.cast"),
+        RAISE("raise", "attack.cast", false),
         /** Its fists beating up and down, a slam every 0.75 s, the interval a quake ticks at. */
-        SLAM("slam", "attack.slam");
+        SLAM("slam", "attack.slam", false),
+        /** A quadruped's body lowered, its front legs folded and its head down. */
+        CROUCH("crouch", "attack.crouch", true),
+        /** A quadruped's legs folded into its body and its head tucked under it. */
+        CURL("curl", "attack.curl", true);
 
         public static final Codec<Animation> CODEC = StringRepresentable.fromEnum(Animation::values);
 
         private final String serializedName;
         private final String modelAnimation;
+        private final boolean held;
 
-        Animation(String serializedName, String modelAnimation) {
+        Animation(String serializedName, String modelAnimation, boolean held) {
             this.serializedName = serializedName;
             this.modelAnimation = modelAnimation;
+            this.held = held;
         }
 
         /** The model's animation it plays, e.g. {@code attack.cast}. */
         public String modelAnimation() {
             return modelAnimation;
+        }
+
+        /** Whether the model takes a pose and keeps it until the cast ends, instead of repeating the animation. */
+        public boolean held() {
+            return held;
         }
 
         @Override

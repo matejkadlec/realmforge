@@ -1,11 +1,14 @@
 package io.github.matejkadlec.realmforge.qa.client.mobshots;
 
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
 import io.github.matejkadlec.realmforge.generated.GeneratedMobs;
 import io.github.matejkadlec.realmforge.generated.GeneratedSpells;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMob;
 import io.github.matejkadlec.realmforge.mob.custom.CustomMobSpec;
 import io.github.matejkadlec.realmforge.mob.custom.SlimeMob;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
+import io.github.matejkadlec.realmforge.spell.Spell;
 import io.github.matejkadlec.realmforge.spell.SpellAim;
 import io.github.matejkadlec.realmforge.spell.SpellCaster;
 import io.github.matejkadlec.realmforge.spell.Spells;
@@ -23,6 +26,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -46,7 +50,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * every custom mob in front of the player's eyes in turn, each of its variants, and saves it to {@code
  * run/client/screenshots/<label>-mob-<mob>[-<variant>]-<view>.png}: standing from the front, from both sides, half
  * turned and from the back, then (the first variant alone, as the others share its model) walking past, swinging its
- * arms for a hit, and casting the spells of {@link #SPELLS} with what forms in its hands. Then it quits. The poses play
+ * arms for a hit, and casting the spells of {@link #SPELLS} with what forms in its hands; a quadruped (RLM-933) biting,
+ * then from its side crouching for a leap and curling up for a roll, each with the lunge after it, and curled up
+ * ({@code misc.curled}). Then it quits. The poses play
  * at a quarter of the game's speed, so a slow headless client still draws them. {@code REALMFORGE_QA_MOB_SHOTS_MOBS}, a
  * regular expression, takes only the mobs whose ids match. The scene {@code glow} is the Illusioner with Glowing
  * (RLM-1008), in the open and behind a wall, and a glowing slime. The last scene, {@code decoys}, is the test titan among its
@@ -72,6 +78,10 @@ public final class QaMobShots {
     private static final List<Map.Entry<String, Float>> VIEWS = List.of(Map.entry("front", 180F),
             Map.entry("half", 225F), Map.entry("left", 90F), Map.entry("right", 270F), Map.entry("back", 0F));
     private static final float HALF = 225F;
+    private static final float EAST = 270F;
+    /** How far away a quadruped stands, in blocks: it is longer than it is tall. */
+    private static final double QUADRUPED_DISTANCE = 4;
+    private static final RawAnimation CURLED = RawAnimation.begin().thenLoop("misc.curled");
     /** The spells a mob is shot casting, by its id. */
     private static final Map<String, List<String>> SPELLS = Map.of("hewn_chanter", List.of("stoneform"), "astone",
             List.of("astone_boulder", "astone_quake"), "illusioner",
@@ -180,7 +190,8 @@ public final class QaMobShots {
                 continue;
             }
             // Far enough for the whole mob: the view is 1.4 times as tall as the distance. The poses raise the arms.
-            double distance = type.getHeight() * 1.5;
+            boolean quadruped = quadruped(minecraft, type);
+            double distance = quadruped ? QUADRUPED_DISTANCE : type.getHeight() * 1.5;
             List<String> variants = variants(minecraft, type);
             for (String variant : variants) {
                 String name = variant.isEmpty() ? id : id + "-" + variant;
@@ -192,7 +203,13 @@ public final class QaMobShots {
                 }
                 tick += 2;
             }
-            tick = poses(minecraft, type, id, variants.getFirst(), type.getHeight() * 2, tick);
+            tick = poses(minecraft, type, id, variants.getFirst(), quadruped ? QUADRUPED_DISTANCE + 1
+                    : type.getHeight() * 2, tick);
+            if (quadruped) {
+                tick = lunge(minecraft, type, id, "crouch", GeneratedSpells.TEST_LUNGE_LEAP, 24, tick);
+                tick = lunge(minecraft, type, id, "curl", GeneratedSpells.TEST_ROLL, 36, tick);
+                tick = curled(minecraft, type, id, tick);
+            }
         }
         for (var holder : GeneratedMobs.SLIMES) {
             if (holder.getId().getPath().matches(only)) {
@@ -316,6 +333,53 @@ public final class QaMobShots {
         }
         steps.add(new Step(tick, () -> minecraft.player.connection.sendCommand("tick rate 20")));
         return tick + 1;
+    }
+
+    /** A quadruped from its side casting {@code spell} at a spot 5 blocks ahead, then lunging there. */
+    private int lunge(Minecraft minecraft, EntityType<? extends CustomMob> type, String id, String name,
+            ResourceKey<Spell> spell, int length, int tick) {
+        steps.add(new Step(tick, () -> {
+            minecraft.player.connection.sendCommand("tick rate 5");
+            show(minecraft, type, "", -3, QUADRUPED_DISTANCE + 2);
+            // As it walks: its lunge needs its AI, and nothing of its own may turn it.
+            server(minecraft, mob -> {
+                mob.setNoAi(false);
+                mob.goalSelector.removeAllGoals(goal -> true);
+                mob.targetSelector.removeAllGoals(goal -> true);
+            });
+        }));
+        steps.add(new Step(tick + 1, () -> turnShown(minecraft, EAST)));
+        tick += TURN_TICKS;
+        steps.add(new Step(tick, () -> server(minecraft, mob -> SpellCaster.cast(mob,
+                Spells.get(mob.registryAccess(), spell).orElseThrow(), 1, SpellAim.at(mob.position().add(5, 0, 0))))));
+        tick = frames(minecraft, id + "-" + name, tick, 2, length);
+        steps.add(new Step(tick, () -> minecraft.player.connection.sendCommand("tick rate 20")));
+        return tick + 1;
+    }
+
+    /** A quadruped curled up, which no mob of the content plays by itself: the client alone has it do so. */
+    private int curled(Minecraft minecraft, EntityType<? extends CustomMob> type, String id, int tick) {
+        steps.add(new Step(tick, () -> show(minecraft, type, "", 0, QUADRUPED_DISTANCE)));
+        steps.add(new Step(tick + TURN_TICKS, () -> server(minecraft, mob -> {
+            int shownId = mob.getId();
+            minecraft.execute(() -> {
+                if (minecraft.level.getEntity(shownId) instanceof CustomMob seen) {
+                    seen.getAnimatableInstanceCache().<CustomMob>getManagerForId(shownId).addController(
+                            new AnimationController<>("QaCurled", test -> test.setAndContinue(CURLED)));
+                }
+            });
+        })));
+        tick += TURN_TICKS;
+        for (Map.Entry<String, Float> view : VIEWS) {
+            steps.add(new Step(tick + 1, () -> turnShown(minecraft, view.getValue())));
+            tick += TURN_TICKS;
+            steps.add(new Step(tick, () -> shoot(minecraft, id + "-curled-" + view.getKey())));
+        }
+        return tick + 2;
+    }
+
+    private static boolean quadruped(Minecraft minecraft, EntityType<? extends CustomMob> type) {
+        return type.create(minecraft.level, EntitySpawnReason.COMMAND).spec().rig() == CustomMobSpec.Rig.QUADRUPED;
     }
 
     /** A frame every {@code every} ticks for {@code length} ticks after {@code tick}; returns the tick after them. */
