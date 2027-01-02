@@ -34,7 +34,7 @@ from realmforge_tools.rooms.kit import (
     scripts,
     stairway,
 )
-from realmforge_tools.rooms.kit.cells import light_level
+from realmforge_tools.rooms.kit.cells import RoomCells, light_level
 from realmforge_tools.rooms.kit.checks import check_room
 from realmforge_tools.rooms.kit.materials import block
 from realmforge_tools.rooms.kit.room import opposite
@@ -356,6 +356,18 @@ def test_dark_corners_are_found(universe: IdUniverse) -> None:
     assert "spawn in the dark" in problems(room, universe)
     assert light_level(state("minecraft:candle[candles=3,lit=true]")) == 9
     assert light_level(state("minecraft:candle[candles=3,lit=false]")) == 0
+
+
+def test_a_banner_is_cloth(universe: IdUniverse) -> None:
+    """One walks past it and light falls through its cell, and nothing stands on it."""
+    banner = "minecraft:red_wall_banner[facing=east]"
+    room = hall()
+    room.put((1, 4, 6), banner)
+    room.put((1, 1, 3), banner)
+    assert problems(room, universe) == ""
+    cells = RoomCells.of(room.structure())
+    for pos in ((1, 4, 6), (1, 1, 3)):
+        assert cells.passable(pos) and cells.lets_light(pos) and not cells.holds(pos)
 
 
 def test_a_floor_nobody_reaches_is_found(universe: IdUniverse) -> None:
