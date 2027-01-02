@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/stone_arena/arena_stair_spiral.py: edit the script
+pools: []
+tags:
+  - "stairs"
+  - "curved"
+weight: 1
+source:
+  file: "arena_stair_spiral.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

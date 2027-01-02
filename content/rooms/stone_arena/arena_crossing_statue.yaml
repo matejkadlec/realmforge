@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/stone_arena/arena_crossing_statue.py: edit the script
+pools: []
+tags:
+  - "hallway"
+  - "crossing"
+weight: 1
+source:
+  file: "arena_crossing_statue.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true
