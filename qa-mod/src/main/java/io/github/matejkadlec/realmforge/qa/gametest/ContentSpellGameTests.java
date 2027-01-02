@@ -226,7 +226,10 @@ public final class ContentSpellGameTests {
         };
     }
 
-    /** A lunge (RLM-932): how near each of its parts reaches and how many effects it has, and those effects in order. */
+    /**
+     * A lunge (RLM-932): how near each of its parts reaches and how many effects it has, the tag it spares when it has
+     * one, and those effects in order.
+     */
     private static EffectExpectation lunge(String type, LungeEffect lunge) {
         Map<String, Double> numbers = new HashMap<>(Map.of("speed", lunge.speed(), "overshoot_blocks",
                 lunge.overshootBlocks(), "lift_blocks", lunge.liftBlocks(), "end_effects",
@@ -247,7 +250,9 @@ public final class ContentSpellGameTests {
             numbers.put("blocked_effects", (double) blocked.size());
             own.addAll(blocked);
         });
-        return new EffectExpectation(type, Map.copyOf(numbers), Map.of(),
+        Map<String, String> names = lunge.spares().map(tag -> Map.of("spares", tag.location().toString()))
+                .orElse(Map.of());
+        return new EffectExpectation(type, Map.copyOf(numbers), names,
                 own.stream().map(ContentSpellGameTests::effect).toList());
     }
 

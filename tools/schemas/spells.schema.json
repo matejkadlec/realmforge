@@ -1960,6 +1960,21 @@
           "title": "Overshoot Blocks",
           "type": "number"
         },
+        "spares": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An entity type tag, e.g. realmforge:stone_creatures: neither contact nor landing acts on an entity in it, so a pack does not hurt itself.",
+          "title": "Spares"
+        },
         "speed": {
           "description": "How fast the caster goes, in blocks per second, at most 60.",
           "exclusiveMinimum": 0,

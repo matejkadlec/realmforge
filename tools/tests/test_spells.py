@@ -126,6 +126,8 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         "illusioner_silence",
         # The Hewn Chanter's (W3, RLM-33); the rest are the engine's tests.
         "stoneform",
+        # The Hewn Hound's (RLM-935).
+        "hound_pounce",
         "stone_ward",
         "test_blink",
         "test_bolt",
@@ -497,7 +499,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
     assert (
         "ALL = List.of(ARCANE_MISSILES, ASTONE_BOULDER, ASTONE_CRACKED_STONE, ASTONE_QUAKE, ASTONE_ROCKFALL, "
         "ASTONE_SHOCKWAVE, BATTLE_SHOUT, BATTLE_STANCE, BLIZZARD, BLOODTHIRST, CHARGE, CONE_OF_COLD, DEEP_WOUNDS, EXECUTE, FIREBALL, FROST_NOVA, "
-        "FROSTBITE, FROSTBOLT, ICE_BARRIER, ICE_LANCE, ICY_VEINS, "
+        "FROSTBITE, FROSTBOLT, HOUND_POUNCE, ICE_BARRIER, ICE_LANCE, ICY_VEINS, "
         "ILLUSIONER_BLINK, ILLUSIONER_BOLT, ILLUSIONER_MIRROR_IMAGES, ILLUSIONER_RALLY, ILLUSIONER_SILENCE, "
         "IMPROVED_FROSTBOLT, OVERPOWER, RECKLESS_STRIKE, REND, "
         "SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "

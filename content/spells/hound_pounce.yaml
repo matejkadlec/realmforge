@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# The Hewn Hound's pounce (RLM-935): it crouches for 0.6 s with a snarl, while grey dust marks the line to the spot its
+# target stood on when the crouch began, then leaps there and bites whoever still stands within 1.25 blocks. A step aside
+# dodges it. One and a half of its bite's damage. It spares the stone creatures of Undervault, or a pack that leaps at
+# one spot would hurt itself.
+id: hound_pounce
+name: {en_us: Pounce}
+description: {en_us: "Leaps at a spot and deals {damage} damage to every enemy within {radius} blocks of where it lands."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:ground_point, range: 8}
+cast:
+  type: cast_time
+  duration_seconds: 0.6
+  animation: crouch
+  sound: realmforge:entity.hewn_hound.pounce
+cooldown_seconds: 6
+npc_only: true
+effects:
+  - type: realmforge:lunge
+    speed: 14
+    lift_blocks: 1
+    spares: realmforge:stone_creatures
+    landing:
+      radius: 1.25
+      effects:
+        - {type: realmforge:damage, amount: 0, attack_damage_percent: 150}

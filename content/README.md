@@ -356,7 +356,7 @@ Rules:
   vanilla's, and `step: silent` walks without a sound; a melee mob's or boss's `attack` plays as it swings for a hit
   (RLM-621), and a caster or a ranged boss, which never swings, may not name one; `death_particles` names the block it
   breaks apart into when it dies (its body gone at once); `tags` puts it in entity type tags, ours (`realmforge:stone_creatures`, which a projectile
-  may spare) or vanilla's (`minecraft:illager`, whose members are its allies, RLM-827). Each entry of `loot` drops on its own: an `item`, its `count` (`min` to `max`, 1 by default; a `min` of 0
+  or a lunge may spare) or vanilla's (`minecraft:illager`, whose members are its allies, RLM-827). Each entry of `loot` drops on its own: an `item`, its `count` (`min` to `max`, 1 by default; a `min` of 0
   sometimes gives none, as vanilla's witch drops 0 to 2 glowstone dust), its `chance_percent` (100 by default), and what
   each level of Looting adds: `looting_count` more at most (0 to that many) and `looting_chance_percent` to the chance.
   Two or more `variants` (`id`, `weight`, `loot`, and a placeholder's `accent`) give a mob kinds rolled at spawn, each
@@ -946,7 +946,8 @@ Rules:
   point and `overshoot_blocks` beyond it, 0 by default, at most 24 blocks and 3 seconds in all and never through a wall;
   with `lift_blocks`, at most 8, it leaps, that high at the top; `contact: {radius, effects}` acts once on every enemy it comes
   near on the way, `landing: {radius, effects}` on every enemy round where it ends, `end_effects` on the mob itself at the end of
-  its line and `blocked_effects`, `end_effects` by default, instead when a wall stopped it short; the line is marked while
+  its line and `blocked_effects`, `end_effects` by default, instead when a wall stopped it short; `spares`, an entity type tag
+  whose creatures neither part touches: the Hewn Hound's pounce spares the stone creatures, RLM-935; the line is marked while
   the mob casts);
   `realmforge:gain_resource` (RLM-543: `resource`, `amount` and `per_level` the caster gains, whatever the spell targets;
   players only; a class's spell gains the class's resource); `realmforge:summon` (RLM-818: `count` mobs, 1 to 8, of
