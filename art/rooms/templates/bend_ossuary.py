@@ -1,7 +1,7 @@
 """A blind corner lined with shelves: two tiers of them run round the outside of the turn, from one doorway to the other.
 
-Whoever comes in sees the shelves first and the way out last, behind a square pier with a light in its edge. Where the two
-runs of shelves meet, in the corner everybody walks towards, something may stand before them.
+Whoever comes in sees the shelves first and the way out last, behind a square pier with a light in its edge. The floor
+before the shelves stays clear: whatever there is to find here lies on the boards.
 """
 
 from __future__ import annotations
@@ -54,7 +54,6 @@ def template(look: Look, name: str = NAME) -> Room:
     room.spot("west_shelf", "prop", (1, FLOOR + 1, 5), "east")
     room.spot("corner_shelf", "prop", (1, FLOOR + 1, 3), "east")
     room.spot("north_shelf", "prop", (5, FLOOR + 1, 1), "south")
-    room.spot("corner", "chest", (2, FLOOR, 2), "south")
     cameras(room)
     room.cut = 4
     return room
@@ -78,7 +77,7 @@ def floor(room: Room, look: Look) -> None:
 def cameras(room: Room) -> None:
     eye = FLOOR + WAYS.EYE
     room.camera("turn", (5.5, eye, 9.6), (3.2, 2.4, 1.0))
-    room.camera("corner", (6.6, eye, 6.6), (1.2, 2.4, 1.2))
+    room.camera("corner", (7.4, eye + 0.4, 7.4), (1.2, 2.7, 1.2), 80)
     room.camera("other-way", (9.6, eye, 5.5), (1.0, 2.4, 3.6))
     room.camera("pier", (3.0, eye, 3.0), (9.0, 2.6, 9.0))
 

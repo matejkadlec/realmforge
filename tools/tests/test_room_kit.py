@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import math
 from pathlib import Path
 
@@ -528,6 +529,43 @@ def room_script(root: Path, *lines: str, folder: str = "gaol") -> Path:
     added = "".join(f"    {line}\n" for line in lines)
     script.write_text(SCRIPT.replace("    return room\n", f"{added}    return room\n"), encoding="utf-8")
     return script
+
+
+def shelf(height: int) -> Room:
+    """The hall with a chest on a board at the north wall, its feet ``height`` blocks over the floor."""
+    room = hall()
+    room.put((6, height, 2), f"{STONE}_slab[type=top]")
+    room.chest((6, height + 1, 2), "south")
+    return room
+
+
+def test_a_chest_on_a_shelf_opens_from_below(universe: IdUniverse) -> None:
+    """RLM-1052: a player reaches three blocks up, unless something is in the way."""
+    assert problems(shelf(1), universe) == ""
+    assert problems(shelf(3), universe) == ""
+    assert "no player gets in front of it, on its south side" in problems(shelf(4), universe)
+    blocked = shelf(3)
+    blocked.put((6, 3, 3), STONE)
+    assert "no player gets in front of it" in problems(blocked, universe)
+
+
+def test_a_rooms_own_chance_tables_stand_in_its_json(tmp_path: Path, universe: IdUniverse) -> None:
+    """So ``/qa room show`` draws as a run does; a room taken in keeps its tables and gets its new places."""
+    script = room_script(tmp_path, 'room.chest((2, 1, 2), "south")', CONTENT)
+    built = scripts.build(script, universe)
+    for path, data in built.files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    drawn = json.loads(script.with_suffix(".json").read_text(encoding="utf-8"))["containers"]
+    place = {"pos": [2, 1, 2], "kind": "chest", "instead": {"Name": "minecraft:air"}}
+    assert drawn == {"spots": [place], "chests": [25, 75]}
+    room = scripts.run(script)
+    room.chest((3, 1, 2), "south")
+    saved = tmp_path / "saved.nbt"
+    saved.write_bytes(write_structure(room.structure()))
+    assert scripts.adopt(script, saved, universe, "one more") == []
+    drawn = json.loads(script.with_suffix(".json").read_text(encoding="utf-8"))["containers"]
+    assert drawn == {"spots": [place, {**place, "pos": [3, 1, 2]}], "chests": [25, 75]}
 
 
 def rooms_build(root: Path, *options: str, monkeypatch: pytest.MonkeyPatch, universe: IdUniverse) -> int:

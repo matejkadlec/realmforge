@@ -66,7 +66,8 @@ template loads it with `load("templates/_ways")`.
 | `stone_arena/arena_*` | seventeen templates in the look of the stone arena, where whoever wants Undervault's seal proves their strength: the catacombs' stones with Gatewright Bricks for the bands, borders and piers (`_look.py`; Matěj's choice, RLM-1016); the last six and eleven of the older ones, none of them a fight yet; banners, stone weapons, plain figures and the challengers' marks are in `_things.py` |
 
 The halls, strongrooms and Prisoner's Kingdom's corridors, bend, lobby, shrine, gatehouse and turning stair (a chest on
-its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826), each dungeon's on spots of its own. None lies
+its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826), each dungeon's on spots of its own. The catacombs' ossuary and embalmers' room have chests on
+their shelves, in another place each run (RLM-1052), and the arena's gate and round crossing hold none (Matěj). None lies
 behind bars that nobody can cross (Matěj, RLM-814): a shut cell holds only scenery.
 
 `pictures/` holds a few screenshots of each room as its pull request showed it, small and for looking only: nothing reads

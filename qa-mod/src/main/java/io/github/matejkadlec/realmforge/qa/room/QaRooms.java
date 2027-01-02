@@ -3,6 +3,7 @@ package io.github.matejkadlec.realmforge.qa.room;
 import io.github.matejkadlec.realmforge.dungeon.instance.ChestFacing;
 import io.github.matejkadlec.realmforge.dungeon.instance.InstanceDimension;
 import io.github.matejkadlec.realmforge.dungeon.instance.PlotGrid;
+import io.github.matejkadlec.realmforge.dungeon.instance.RoomPlacement;
 import io.github.matejkadlec.realmforge.qa.RealmforgeQa;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -42,7 +44,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code altar}, the Dungeon Exit for the {@code exit}, and nothing for the others. A template shown by
  * itself ({@code art/rooms/templates/}) holds a marker on every spot it
  * keeps for a dungeon, which shows as what may stand there: a chest, a barrel, a spawner that spawns nothing, or a pot
- * for a prop (RLM-816). Saving puts the markers and the doorway's jigsaw back first.
+ * for a prop (RLM-816). A room with chance tables of its own for its chests and barrels shows one draw of them, another
+ * each time (RLM-1052). Saving puts the markers, the doorway's jigsaw and the dropped containers back first.
  */
 public final class QaRooms {
     /** Where a shown room's lowest corner lies. */
@@ -81,8 +84,9 @@ public final class QaRooms {
      *
      * @param rebuilt whether {@code room} is not the one that was placed: after a restart it is read from its file, which
      *                was built anew since. Its markers and its size say nothing about what stands there then.
+     * @param dropped the chests and barrels the room is shown without, each with the block in its place
      */
-    public record Shown(QaRoom room, Mode mode, boolean rebuilt) {
+    public record Shown(QaRoom room, Mode mode, boolean rebuilt, List<RoomPlacement.Swap> dropped) {
     }
 
     /** Where a player was before they looked at rooms. */
@@ -99,12 +103,23 @@ public final class QaRooms {
         return Optional.ofNullable(level.getDataStorage().get(ShownRoom.TYPE)).flatMap(ShownRoom::shown);
     }
 
-    /** Places a room anew where rooms are shown, in place of the last one and of whatever was changed in it. */
+    /** {@link #show(ServerLevel, QaRoom, Mode, RandomSource)} with another draw each time. */
     public static void show(ServerLevel level, QaRoom room, Mode mode) {
+        show(level, room, mode, level.getRandom());
+    }
+
+    /**
+     * Places a room anew where rooms are shown, in place of the last one and of whatever was changed in it. Of the chests
+     * and barrels a room draws from by its own chance tables, it keeps what {@code random} draws, as a run does; with its
+     * markers it shows them all.
+     */
+    public static void show(ServerLevel level, QaRoom room, Mode mode, RandomSource random) {
         clear(level, ORIGIN);
         place(level, room, ORIGIN);
+        List<RoomPlacement.Swap> dropped = mode == Mode.MARKERS ? List.of() : room.containers().draw(random);
         if (mode != Mode.MARKERS) {
             putStandIns(level, room, ORIGIN);
+            drop(level, dropped);
         }
         if (mode == Mode.OPEN) {
             for (BlockPos pos : BlockPos.betweenClosed(ORIGIN.above(room.openFrom()),
@@ -115,7 +130,11 @@ public final class QaRooms {
         // Nobody steps out of a doorway into the void.
         room.doors().forEach(door -> door.cells().forEach(pos ->
                 level.setBlock(ORIGIN.offset(pos).relative(door.side()), Blocks.BARRIER.defaultBlockState(), QUIET)));
-        level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode, false)));
+        level.getDataStorage().set(ShownRoom.TYPE, new ShownRoom(new Shown(room, mode, false, dropped)));
+    }
+
+    private static void drop(ServerLevel level, List<RoomPlacement.Swap> dropped) {
+        dropped.forEach(swap -> level.setBlock(ORIGIN.offset(swap.pos()), swap.state(), QUIET));
     }
 
     /** Places a room's template as it is, its markers and jigsaws included. */
@@ -181,14 +200,19 @@ public final class QaRooms {
     /**
      * Saves the shown room as it stands to {@code <world>/generated/realmforge_qa/structure/room/<name>.nbt}, where
      * {@code rf rooms adopt} takes it from. A room shown with stand-ins gets its markers and its jigsaw back for the
-     * save, each in the cell the script gave it; so a room whose file was built anew since ({@link Shown#rebuilt}) must
+     * save, each in the cell the script gave it, and every dropped chest and barrel whose place is as the draw left it; so a room whose file was built anew since ({@link Shown#rebuilt}) must
      * not be saved.
      */
     public static boolean save(ServerLevel level, Shown shown) {
         QaRoom room = shown.room();
         load(level, ORIGIN);
+        // Where somebody built in the place of a dropped one, what they built counts.
+        List<RoomPlacement.Swap> dropped = shown.dropped().stream()
+                .filter(swap -> level.getBlockState(ORIGIN.offset(swap.pos())) == swap.state()).toList();
         if (shown.mode() == Mode.PLAYED) {
-            List<BlockPos> cells = placeholders(room, ORIGIN).stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
+            List<BlockPos> cells = new ArrayList<>();
+            placeholders(room, ORIGIN).forEach(info -> cells.add(info.pos()));
+            dropped.forEach(swap -> cells.add(ORIGIN.offset(swap.pos())));
             StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true);
             for (BlockPos cell : cells) {
                 room.template().placeInWorld(level, ORIGIN, ORIGIN, settings.copy()
@@ -206,6 +230,7 @@ public final class QaRooms {
         boolean saved = manager.save(id);
         if (shown.mode() == Mode.PLAYED) {
             putStandIns(level, room, ORIGIN);
+            drop(level, dropped);
         }
         return saved;
     }

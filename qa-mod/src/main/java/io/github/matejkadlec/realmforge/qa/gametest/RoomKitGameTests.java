@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -50,6 +52,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -66,6 +69,9 @@ import net.minecraft.world.phys.Vec3;
 public final class RoomKitGameTests {
     /** Where the rooms are placed, one after another: beside the ones {@code /qa room} shows. */
     private static final BlockPos ORIGIN = QaRooms.ORIGIN.west(256);
+    /** The rooms whose chests draw their own places (RLM-1052), with how many a run may keep. */
+    private static final Map<String, Set<Integer>> SHELF_CHESTS = Map.of("cat_bend_ossuary", Set.of(1, 2),
+            "cat_side_embalmers_room", Set.of(1));
     /** What joins its neighbours beside data markers ({@code generate/gametest.py}). */
     private static final String BESIDE_MARKERS = "kit/beside_markers";
     /** Mistakes one failure names. */
@@ -250,7 +256,9 @@ public final class RoomKitGameTests {
      * A room shown for a look and saved keeps its markers and its doorway, and what was changed; shown for a look, it
      * holds none of them. A decoration is saved too when nobody stands in the room, as after a restart, and a room
      * shown in its place does not get it: the level loads its entities later than its blocks. A room whose file was
-     * built anew since is not saved (RLM-785): the new file's markers may lie elsewhere.
+     * built anew since is not saved (RLM-785): the new file's markers may lie elsewhere. Only one room is shown at a
+     * time and this test waits with its own over many ticks, so no other test may show one: what else needs a shown
+     * room is a step of this test, like the draws of the rooms' chests.
      */
     @QaGameTest(timeoutTicks = 1200)
     public static void aShownRoomIsSavedWithItsMarkers(GameTestHelper helper) {
@@ -299,9 +307,102 @@ public final class RoomKitGameTests {
                     QaRooms.show(level, room, QaRooms.Mode.PLAYED);
                     helper.assertTrue(QaRooms.save(level, shown), "nothing was saved");
                     helper.assertValueEqual(entities(saved), 0, "decorations of the room before");
+                    showsAndSavesDraws(helper, level);
                     QaRooms.clear(level, QaRooms.ORIGIN);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The founder's face is a trapdoor that stands upright (RLM-1051): it still does, and the crystal on his signet still
+     * grows, when the blocks round them change, as no redstone is near.
+     */
+    @QaGameTest
+    public static void theFoundersFaceStaysUp(GameTestHelper helper) {
+        ServerLevel level = QaRooms.level(helper.getLevel()).orElseThrow();
+        BlockPos face = ORIGIN.offset(8, 6, 10);
+        BlockPos spark = ORIGIN.offset(9, 7, 10);
+        for (String name : List.of("cat_crossing_statue", "arena_crossing_statue")) {
+            QaRooms.place(level, QaRoom.read(QaRoom.files().get(name)), ORIGIN);
+            for (BlockPos pos : List.of(face, spark)) {
+                for (Direction side : Direction.values()) {
+                    if (level.getBlockState(pos.relative(side)).isAir()) {
+                        level.setBlock(pos.relative(side), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                        level.setBlock(pos.relative(side), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    }
+                }
+                level.updateNeighborsAt(pos, Blocks.STONE);
+                level.neighborChanged(pos, Blocks.STONE, null);
+            }
+            BlockState state = level.getBlockState(face);
+            helper.assertTrue(state.is(Blocks.IRON_TRAPDOOR) && state.getValue(TrapDoorBlock.OPEN)
+                    && !state.getValue(TrapDoorBlock.POWERED), "the founder's face in " + name + " is " + state);
+            helper.assertTrue(level.getBlockState(spark).is(Blocks.AMETHYST_CLUSTER),
+                    "on his signet in " + name + " is " + level.getBlockState(spark));
+            QaRooms.clear(level, ORIGIN);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The chests of the two rooms that draw their own places (RLM-1052): the ossuary has one or two on its shelves and
+     * none on the floor, the embalmers' room one; the same seed gives the same places, and each place comes up.
+     */
+    @QaGameTest(timeoutTicks = 400)
+    public static void chestsOnShelvesChangePlacesWithTheSeed(GameTestHelper helper) {
+        SHELF_CHESTS.forEach((name, allowed) -> {
+            QaRoom room = QaRoom.read(QaRoom.files().get(name));
+            Set<BlockPos> places = new HashSet<>();
+            Set<Integer> seen = new HashSet<>();
+            for (long seed = 0; seed < 500; seed++) {
+                Set<BlockPos> chests = drawnChests(room, seed);
+                helper.assertTrue(allowed.contains(chests.size()), name + " keeps " + chests + " with seed " + seed);
+                helper.assertValueEqual(drawnChests(room, seed), chests, name + "'s chests, seed " + seed + " again");
+                places.addAll(chests);
+                seen.add(chests.size());
+            }
+            helper.assertValueEqual(seen, allowed, "how many chests " + name + " keeps over the seeds");
+            helper.assertValueEqual(places.size(), room.containers().spots().size(), "places used in " + name);
+            if (name.equals("cat_bend_ossuary")) {
+                helper.assertTrue(places.stream().allMatch(pos -> pos.getY() > 1), "a chest on the floor: " + places);
+            }
+        });
+        helper.succeed();
+    }
+
+    /** Shown, a room holds the chests its seed draws; saved, it holds every place again, also the ones left empty. */
+    private static void showsAndSavesDraws(GameTestHelper helper, ServerLevel level) {
+        for (String name : SHELF_CHESTS.keySet()) {
+            QaRoom room = QaRoom.read(QaRoom.files().get(name));
+            for (long seed = 0; seed < 5; seed++) {
+                QaRooms.show(level, room, QaRooms.Mode.PLAYED, RandomSource.create(seed));
+                Set<BlockPos> shown = new HashSet<>();
+                room.blocks().keySet().stream()
+                        .filter(pos -> level.getBlockState(QaRooms.ORIGIN.offset(pos)).is(Blocks.CHEST))
+                        .forEach(shown::add);
+                helper.assertValueEqual(shown, drawnChests(room, seed), name + "'s chests as shown");
+            }
+            QaRooms.Shown last = QaRooms.shown(level).orElseThrow();
+            helper.assertTrue(QaRooms.save(level, last), "nothing was saved");
+            Map<BlockPos, BlockState> saved = QaRoom.read(level.getServer().getWorldPath(LevelResource.GENERATED_DIR)
+                    .resolve("realmforge_qa/structure/room/" + name + ".nbt")).blocks();
+            room.containers().spots().forEach(spot -> helper.assertValueEqual(saved.get(spot.pos()),
+                    room.blocks().get(spot.pos()), "what " + name + " saves at " + spot.pos().toShortString()));
+            last.dropped().forEach(swap -> helper.assertValueEqual(
+                    level.getBlockState(QaRooms.ORIGIN.offset(swap.pos())), swap.state(), "what stays after the save"));
+        }
+    }
+
+    /** Where a room's chests stand once the draw with this seed has dropped the others. */
+    private static Set<BlockPos> drawnChests(QaRoom room, long seed) {
+        Set<BlockPos> kept = new HashSet<>();
+        room.blocks().forEach((pos, state) -> {
+            if (state.is(Blocks.CHEST)) {
+                kept.add(pos);
+            }
+        });
+        room.containers().draw(RandomSource.create(seed)).forEach(swap -> kept.remove(swap.pos()));
+        return kept;
     }
 
     /** {@code /qa room save} after a restart, with the room's file as it was and with another one in its place. */

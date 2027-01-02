@@ -164,6 +164,13 @@ about **6 containers per 2 spawners** in a run, for every dungeon.
   carries another container, so no hole and no floating chest; air where it stands in the room, and
   always at a chest marker.
 
+**A chest that changes its place** (RLM-1052) needs nothing more: the room holds a chest in every place one may stand
+in, and its own table says how many a run keeps. The same seed gives the same places. The catacombs have two such rooms:
+
+- **The ossuary** (`cat_bend_ossuary`): five places on its boards, 1 chest at 70 % and 2 at 30 %, none on the floor.
+- **The embalmers' room** (`cat_side_embalmers_room`): three places on its boards and the one on the floor, always 1
+  chest, so the floor's gives way to a shelf's; its barrel follows the dungeon type's table.
+
 The test dungeon's tables (`content/dungeons/test_dungeon.yaml`):
 
 | Rooms | Chests | Barrels |

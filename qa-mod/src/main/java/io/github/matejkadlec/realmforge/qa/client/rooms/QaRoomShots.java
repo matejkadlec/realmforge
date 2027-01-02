@@ -51,6 +51,8 @@ public final class QaRoomShots {
     static final String ENVIRONMENT_VARIABLE = "REALMFORGE_QA_ROOM_SHOTS";
     static final String VIEWS_VARIABLE = "REALMFORGE_QA_ROOM_SHOTS_VIEWS";
     static final String WATCH_VARIABLE = "REALMFORGE_QA_ROOM_SHOTS_WATCH";
+    /** The seed a room's own chance tables draw its chests and barrels from, 0 unless set. */
+    static final String SEED_VARIABLE = "REALMFORGE_QA_ROOM_SHOTS_SEED";
 
     /** Ticks a room gets to reach the client before its first view. */
     private static final int ROOM_TICKS = 40;
@@ -171,6 +173,11 @@ public final class QaRoomShots {
             }
         }
         return times;
+    }
+
+    private static long seed() {
+        String seed = System.getenv(SEED_VARIABLE);
+        return seed == null || seed.isBlank() ? 0 : Long.parseLong(seed.strip());
     }
 
     private static int watchMinutes() {
@@ -302,7 +309,7 @@ public final class QaRoomShots {
             view(minecraft, player);
             return;
         }
-        command(player, "qa room show " + shot.room().name() + (shot.above() ? " open" : ""));
+        command(player, "qa room show " + shot.room().name() + " seed " + seed() + (shot.above() ? " open" : ""));
         command(player, shot.above() ? "effect give @s minecraft:night_vision infinite 0 true"
                 : "effect clear @s minecraft:night_vision");
         firstView = true;

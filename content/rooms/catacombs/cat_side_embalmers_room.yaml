@@ -5,6 +5,8 @@ tags:
   - "combat"
   - "curved"
 weight: 1
+containers:
+  chests: {1: 100}
 source:
   file: "cat_side_embalmers_room.nbt"
   format: nbt

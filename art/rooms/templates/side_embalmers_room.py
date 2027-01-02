@@ -54,16 +54,19 @@ def template(look: Look, name: str = NAME) -> Room:
 
 
 def frames(room: Room, look: Look) -> None:
-    """The niches: a post on either side, a lintel over them and a board across."""
+    """The niches: a post on either side, a lintel over them and a board across. Between the posts the
+    lintel is cut back from below, so the lid of a chest on the board opens."""
     for z in NICHES:
         for side in (z - 2, z + 2):
             room.fill(box((1, FLOOR, side), (1, BOARD + 1, side)), look.pillar.full)
         room.fill(box((1, BOARD + 2, z - 2), (1, BOARD + 2, z + 2)), look.wall_trim)
+        room.fill(box((1, BOARD + 2, z - 1), (1, BOARD + 2, z + 1)), look.trim.stair("west", "top"))
         room.fill(box((1, BOARD - 2, z - 1), (1, BOARD - 2, z + 1)), look.trim.full)
         WAYS.shelf(room, look, box((1, BOARD, z - 1), (1, BOARD, z + 1)))
     for x in (4, 9):
         room.fill(box((x, FLOOR, 1), (x, BOARD + 1, 1)), look.pillar.full)
     room.fill(box((4, BOARD + 2, 1), (9, BOARD + 2, 1)), look.wall_trim)
+    room.fill(box((5, BOARD + 2, 1), (8, BOARD + 2, 1)), look.trim.stair("north", "top"))
     room.fill(box((5, BOARD - 2, 1), (8, BOARD - 2, 1)), look.trim.full)
     WAYS.shelf(room, look, box((5, BOARD, 1), (8, BOARD, 1)))
 

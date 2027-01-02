@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.qa.command;
 
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -16,6 +17,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 
 /**
  * {@code /qa room}: the hand-designed rooms of {@code art/rooms/} from inside (RLM-781).
@@ -66,7 +68,12 @@ final class RoomCommands {
                                 builder))
                         .executes(context -> show(context, QaRooms.Mode.PLAYED))
                         .then(Commands.literal("markers").executes(context -> show(context, QaRooms.Mode.MARKERS)))
-                        .then(Commands.literal("open").executes(context -> show(context, QaRooms.Mode.OPEN)))));
+                        .then(Commands.literal("open").executes(context -> show(context, QaRooms.Mode.OPEN)))
+                        // The same seed draws the same chests and barrels, for the screenshots.
+                        .then(Commands.literal("seed").then(Commands.argument("seed", LongArgumentType.longArg())
+                                .executes(context -> showSeed(context, QaRooms.Mode.PLAYED))
+                                .then(Commands.literal("open")
+                                        .executes(context -> showSeed(context, QaRooms.Mode.OPEN)))))));
     }
 
     private static int list(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -77,17 +84,24 @@ final class RoomCommands {
 
     private static int show(CommandContext<CommandSourceStack> context, QaRooms.Mode mode)
             throws CommandSyntaxException {
-        return show(context, StringArgumentType.getString(context, "name"), mode);
+        return show(context, StringArgumentType.getString(context, "name"), mode, level(context).getRandom());
+    }
+
+    private static int showSeed(CommandContext<CommandSourceStack> context, QaRooms.Mode mode)
+            throws CommandSyntaxException {
+        return show(context, StringArgumentType.getString(context, "name"), mode,
+                RandomSource.create(LongArgumentType.getLong(context, "seed")));
     }
 
     private static int next(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         List<String> names = List.copyOf(files().keySet());
         int last = QaRooms.shown(level(context)).map(shown -> names.indexOf(shown.room().name())).orElse(-1);
-        return show(context, names.get((last + 1) % names.size()), QaRooms.Mode.PLAYED);
+        return show(context, names.get((last + 1) % names.size()), QaRooms.Mode.PLAYED,
+                level(context).getRandom());
     }
 
-    private static int show(CommandContext<CommandSourceStack> context, String name, QaRooms.Mode mode)
-            throws CommandSyntaxException {
+    private static int show(CommandContext<CommandSourceStack> context, String name, QaRooms.Mode mode,
+            RandomSource random) throws CommandSyntaxException {
         Path file = files().get(name);
         if (file == null) {
             throw UNKNOWN.create(name);
@@ -95,7 +109,7 @@ final class RoomCommands {
         CommandSourceStack source = context.getSource();
         ServerLevel level = level(context);
         QaRoom room = QaRoom.read(file);
-        QaRooms.show(level, room, mode);
+        QaRooms.show(level, room, mode, random);
         if (source.getPlayer() != null) {
             QaRooms.enter(source.getPlayer(), level, room);
         }

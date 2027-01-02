@@ -59,7 +59,7 @@ from realmforge_tools.generate.javagen import header, java_file_path, string_lit
 from realmforge_tools.generate.set_pieces import template_id, variants
 from realmforge_tools.project import DATA_VERSION, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.rooms.connectors import Connector, connectors, door_name
-from realmforge_tools.rooms.containers import KINDS, Candidate, Kind, candidates
+from realmforge_tools.rooms.containers import KINDS, Candidate, Kind, candidates, draw_data, weights
 from realmforge_tools.rooms.containers import chests as room_chests
 from realmforge_tools.rooms.dress import reachable_hazards
 from realmforge_tools.rooms.generator import EMPTY_POOL, GENERATED_DIR, paths
@@ -247,41 +247,12 @@ def container_data(room: RoomEntry, dungeon: DungeonTypeDef) -> dict[str, Any] |
     """The room's ``containers`` in the entry: the candidates of each kind a table decides, and the tables as weights
     by count (index 0: none stays); None when no table decides any of them."""
     found: list[Candidate] = room.derived("container_candidates", candidates)
-    tables = {}
+    tables: dict[Kind, dict[int, int]] = {}
     for kind in KINDS:
         table = container_table(room, dungeon, kind)
         if table is not None and any(candidate.kind == kind for candidate in found):
             tables[kind] = table
-    if not tables:
-        return None
-    data: dict[str, Any] = {
-        "spots": [
-            {
-                "pos": list(candidate.pos),
-                "kind": candidate.kind,
-                "instead": block_state_data(candidate.instead),
-            }
-            | ({"reward": True} if candidate.reward else {})
-            for candidate in found
-            if candidate.kind in tables
-        ]
-    }
-    for kind, table in tables.items():
-        data[f"{kind}s"] = weights(table)
-    return data
-
-
-def weights(table: dict[int, int]) -> list[int]:
-    """A chance table as the game reads it: the chance of each count, by count from 0."""
-    return [table.get(count, 0) for count in range(max(table) + 1)]
-
-
-def block_state_data(state: BlockState) -> dict[str, Any]:
-    """A block state as vanilla's BlockState codec reads it."""
-    data: dict[str, Any] = {"Name": state.name}
-    if state.properties:
-        data["Properties"] = dict(state.properties)
-    return data
+    return draw_data(found, tables) if tables else None
 
 
 def wall_structure(walls: WallsDef, door: Sequence[int]) -> Structure:

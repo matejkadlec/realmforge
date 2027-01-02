@@ -56,7 +56,10 @@ def template(look: Look, name: str = NAME) -> Room:
 
 def vaults(room: Room, look: Look) -> None:
     """A tunnel along each side and a small groin vault over each corner; a rib where one begins."""
-    WAYS.tunnel(room, look, box((1, 4, 7), (9, 5, 9)), 8.5, 4.4, 1.5, 1.4, (3, 7), "x")
+    # Where the first flight comes down into it, the lowest one has neither a haunch nor a rib: the wall over the steps
+    # ends in a straight edge, and nothing hangs into the view of whoever walks down (Matěj's picture, RLM-1052).
+    mouth = box((1, 4, 7), (3, 5, 7))
+    WAYS.tunnel(room, look, box((1, 4, 7), (9, 5, 9)) - mouth, 8.5, 4.4, 1.5, 1.4, (7,), "x")
     WAYS.tunnel(room, look, box((1, 7, 4), (3, 8, 6)), 2.5, 7.4, 1.5, 1.4, (4,))
     WAYS.groin(room, look, box((1, 7, 1), (3, 8, 3)), (2.5, 2.5), 1.5, 7.6, 1.2)
     WAYS.tunnel(room, look, box((4, 9, 1), (6, 10, 3)), 2.5, 9.4, 1.5, 1.4, (4,), "x")
@@ -82,6 +85,7 @@ def cameras(room: Room) -> None:
     room.camera("first-corner", (2.5, 2 + eye, 6.2), (2.6, 5.6, 1.0))
     room.camera("landing", (1.8, MID + eye, 3.2), (8.0, 8.0, 1.8))
     room.camera("top", (8.4, TOP + eye, 1.6), (8.4, 8.0, 9.6))
+    room.camera("first-flight", (2.4, MID + eye, 2.0), (2.5, 4.4, 9.0))
     room.camera("way-down", (7.6, TOP + eye, 1.8), (1.6, 4.6, 2.2))
 
 

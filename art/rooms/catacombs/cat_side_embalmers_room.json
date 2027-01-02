@@ -57,5 +57,57 @@
       "fov": 70
     }
   ],
-  "cut": 4
+  "cut": 4,
+  "containers": {
+    "spots": [
+      {
+        "pos": [
+          11,
+          1,
+          12
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          1,
+          4,
+          5
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          1,
+          4,
+          9
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          7,
+          4,
+          1
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      }
+    ],
+    "chests": [
+      0,
+      100
+    ]
+  }
 }

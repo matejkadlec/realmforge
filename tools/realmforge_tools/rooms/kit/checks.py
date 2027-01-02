@@ -16,13 +16,15 @@ spawn in), and the kit's own:
   the doorways' way, and a spawner's far enough from them that nothing waits on the doorstep;
 - every spawner (``Room.spawner``) spawns in the light, gets two mobs or more out in its first wave on average
   (``spawners.py``), stands as far from the doorways as its spot must, and can be broken by a player who gets next to it;
-- every chest and barrel stands on something and can be opened from the front.
+- every chest and barrel stands on something and can be opened from the front, one on a high shelf by a player who stands
+  below it (``SHELF_REACH``).
 """
 
 from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterable, Sequence
+from itertools import takewhile
 
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.rooms.block_states import DIRECTIONS, is_full
@@ -52,6 +54,8 @@ NAMESPACES = ("minecraft", "realmforge")
 FORBIDDEN = HAZARDS
 # The mobs a spawner's first wave must bring, on average (``spawners.first_wave``).
 FIRST_WAVE = 2.0
+# Blocks a player's feet may be below a chest or a barrel they open: theirs is the floor, the chest stands on a shelf.
+SHELF_REACH = 3
 # Unreachable cells side by side that count as a floor somebody forgot, not as the top of a tomb.
 ISLAND = 9
 # Full blocks one sees through: they close no wall against the void.
@@ -300,8 +304,7 @@ def _containers(structure: Structure, cells: RoomCells) -> list[tuple[str, str]]
             problems.append((where, "stands on nothing"))
         facing = state.get("facing") or ""
         if facing in DIRECTIONS:
-            dx, dz = DIRECTIONS[facing]
-            if not {(x + dx, y, z + dz), (x + dx, y - 1, z + dz)} & reached:
+            if not _in_front(cells, (x, y, z), facing) & reached:
                 problems.append((where, f"no player gets in front of it, on its {facing} side"))
         elif not _beside((x, y, z)) & reached:
             problems.append((where, "no player gets next to it"))
@@ -309,6 +312,15 @@ def _containers(structure: Structure, cells: RoomCells) -> list[tuple[str, str]]
         if state.name != BARREL and is_full(above) and not above.endswith(_CLEAR_SUFFIXES):
             problems.append((where, f"cannot be opened under {above}"))
     return problems
+
+
+def _in_front(cells: RoomCells, pos: Pos, facing: str) -> set[Pos]:
+    """The cells a player opens a container from: the one before its front and, as long as nothing is in the way, up to
+    ``SHELF_REACH`` below that."""
+    dx, dz = DIRECTIONS[facing]
+    front = (pos[0] + dx, pos[1], pos[2] + dz)
+    below = [(front[0], front[1] - down, front[2]) for down in range(SHELF_REACH + 1)]
+    return {front, *takewhile(cells.passable, below)}
 
 
 def _nearest(pos: Pos, entries: Sequence[Pos]) -> int:

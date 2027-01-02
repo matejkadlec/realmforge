@@ -90,6 +90,9 @@ def cameras(room: Room) -> None:
     room.camera("arrival", (8.5, eye, 15.6), (8.5, 4.6, 8.0))
     room.camera("round", (3.4, eye, 13.0), (9.0, 4.6, 6.0))
     room.camera("corner", (6.0, eye, 5.0), (1.6, 2.6, 1.6))
+    room.camera("figure-front", (6.6, 6.0, 13.6), (8.7, 5.2, 8.5))
+    room.camera("figure-side", (14.0, 6.0, 8.0), (8.8, 5.2, 8.8))
+    room.camera("figure-back", (10.8, 6.2, 3.2), (8.5, 5.0, 8.5))
     room.camera("vault", (3.2, eye, 3.2), (9.5, 7.4, 9.5))
 
 

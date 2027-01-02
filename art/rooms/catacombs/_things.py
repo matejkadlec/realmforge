@@ -64,6 +64,10 @@ BOOTS = "minecraft:polished_andesite_stairs[facing=north,half=bottom]"
 HOOD = f"{STAIRS}[facing=north,half=bottom]"
 SIGNET = "minecraft:ochre_froglight"
 NOSE = "minecraft:stone_button[face=wall,facing=south,powered=false]"
+FACE = "minecraft:iron_trapdoor[facing=south,half=bottom,open=true,powered=false,waterlogged=false]"
+"""The small figure's face: a trapdoor that stands upright before the head, its four holes like a helmet's. Nothing with
+a redstone signal may stand beside it, or it folds down."""
+SPARK = "minecraft:amethyst_cluster[facing=up,waterlogged=false]"
 TURNS = {"south": 0, "west": 1, "north": 2, "east": 3}
 """Clockwise turns from the way the founder is written down, facing south."""
 
@@ -72,8 +76,9 @@ def founder(room: Room, foot: Pos, facing: str, height: int) -> None:
     """The founder, a Gatewright with a signet raised to the light: 5 blocks high, or the 8 of the treasury's apse.
 
     ``foot`` is the cell the figure stands on, under its back; it is three wide, one more block deep towards
-    ``facing`` and, with the nose, two. Where nothing stands behind it, a mantle closes the back. Nothing near it may
-    show cells, bars or cages (``docs/lore/practices.md``).
+    ``facing`` and, with its face, two. Where nothing stands behind it, a mantle closes the back. Nothing near it may
+    show cells, bars or cages; the small one's face is the one exception, Matěj's own (``docs/lore/practices.md``,
+    RLM-1051).
     """
     figure, shoulders = {5: (_founder_small(), 2), 8: (_founder_tall(), 5)}[height]
     mantle = _mantle(shoulders)
@@ -109,7 +114,8 @@ def _founder_tall() -> dict[Pos, str]:
 
 
 def _founder_small() -> dict[Pos, str]:
-    """The same figure five high, for a plinth: boots, robe, chest, head, hood."""
+    """The same figure five high, for a plinth: boots, robe, chest, head, hood, and Matěj's face and signet of RLM-1051:
+    he holds the light out before his shoulder, on half a block, and a crystal grows from it."""
     figure = {(x, y, 0): STONE for x in (-1, 0, 1) for y in range(3)}
     for x, inward in ((-1, "east"), (1, "west")):
         figure[x, 0, 1] = BOOTS
@@ -122,9 +128,10 @@ def _founder_small() -> dict[Pos, str]:
         (0, 3, 0): STONE,
         (0, 3, 1): "minecraft:smooth_stone",
         (0, 4, 1): HOOD,
-        (1, 3, 1): "minecraft:stone_brick_wall",
-        (1, 4, 1): SIGNET,
-        (0, 3, 2): NOSE,
+        (0, 3, 2): FACE,
+        (1, 2, 2): "minecraft:stone_brick_slab[type=top]",
+        (1, 3, 2): SIGNET,
+        (1, 4, 2): SPARK,
     }
     return figure
 

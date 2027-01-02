@@ -5,6 +5,8 @@ tags:
   - "hallway"
   - "curved"
 weight: 1
+containers:
+  chests: {1: 70, 2: 30}
 source:
   file: "cat_bend_ossuary.nbt"
   format: nbt

@@ -53,7 +53,6 @@ def template(look: Look, name: str = NAME) -> Room:
     room.spot("gate_west", "prop", (2, FLOOR, 4), "south")
     room.spot("gate_east", "prop", (12, FLOOR, 4), "south")
     room.spot("facing_wall", "prop", (2, FLOOR, 16), "north")
-    room.spot("east_wall", "barrel", (13, FLOOR, 11), "west")
     cameras(room)
     room.cut = 6
     return room

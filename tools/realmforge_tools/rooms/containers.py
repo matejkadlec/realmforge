@@ -15,8 +15,9 @@ too, but in the room that ends a run it is the reward chest, which no draw drops
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from realmforge_tools.rooms.check import CHEST_MARKER, LOOT_TABLE, REWARD_MARKER, markers
 from realmforge_tools.rooms.structure import AIR, BlockState, Pos, Structure, count_chests
@@ -66,6 +67,39 @@ def candidates(structure: Structure) -> list[Candidate]:
         elif kind is not None:
             found.append(Candidate(pos, kind, _instead(pos, blocks, spots)))
     return found
+
+
+def draw_data(found: Iterable[Candidate], tables: Mapping[Kind, Mapping[int, int]]) -> dict[str, Any]:
+    """The candidates of the kinds that have a chance table, and the tables as weights by count, as the game reads them
+    (``RoomContainers``): in a dungeon type's entry, and in a designed room's ``.json`` for ``/qa room show``."""
+    data: dict[str, Any] = {
+        "spots": [
+            {
+                "pos": list(candidate.pos),
+                "kind": candidate.kind,
+                "instead": block_state_data(candidate.instead),
+            }
+            | ({"reward": True} if candidate.reward else {})
+            for candidate in found
+            if candidate.kind in tables
+        ]
+    }
+    for kind, table in tables.items():
+        data[f"{kind}s"] = weights(table)
+    return data
+
+
+def weights(table: Mapping[int, int]) -> list[int]:
+    """A chance table as the game reads it: the chance of each count, by count from 0."""
+    return [table.get(count, 0) for count in range(max(table) + 1)]
+
+
+def block_state_data(state: BlockState) -> dict[str, Any]:
+    """A block state as vanilla's BlockState codec reads it."""
+    data: dict[str, Any] = {"Name": state.name}
+    if state.properties:
+        data["Properties"] = dict(state.properties)
+    return data
 
 
 def chest_markers(structure: Structure) -> set[Pos]:

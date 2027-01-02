@@ -60,7 +60,6 @@ def template(look: Look, name: str = NAME, doors: int = 4) -> Room:
     plinths(room, look)
     for x, z in ((MIDDLE, 3), (MIDDLE, 15), (3, MIDDLE), (15, MIDDLE), (MIDDLE, MIDDLE)):
         hanging_lantern(room, (x, 5, z), look.lantern, look.chain, look.ribs.full)
-    room.spot("northwest_side", "barrel", (3, FLOOR, 5), "south")
     cameras(room)
     room.cut = 5
     return room

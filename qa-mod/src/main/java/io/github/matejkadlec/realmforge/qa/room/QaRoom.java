@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import io.github.matejkadlec.realmforge.dungeon.plan.RoomContainers;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -50,10 +52,11 @@ import net.minecraft.world.phys.Vec3;
  * @param doors    its doorways, in the order of their cells
  * @param views    the cameras the room's script names
  * @param cut      the height from which on the view from above leaves the room out, when the script names one
+ * @param containers what a run draws from its chests and barrels, when the room has chance tables of its own
  * @param digest   the SHA-256 of its template's file, which tells whether the file was built anew since
  */
 public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<BlockPos, BlockState> blocks,
-        List<Door> doors, List<View> views, OptionalInt cut, String digest) {
+        List<Door> doors, List<View> views, OptionalInt cut, RoomContainers containers, String digest) {
     /** The repository's {@code art/rooms}, which {@code qa-mod/build.gradle} hands to every dev run. */
     public static final String FOLDER_PROPERTY = "realmforge_qa.rooms";
     /** A standing player's eyes above their feet. */
@@ -149,6 +152,7 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
             doors.sort(Comparator.comparing(Door::pos));
             List<View> views = new ArrayList<>();
             OptionalInt cut = OptionalInt.empty();
+            RoomContainers containers = RoomContainers.NONE;
             Path json = viewsOf(file);
             if (Files.isRegularFile(json)) {
                 JsonObject data = JsonParser.parseString(Files.readString(json)).getAsJsonObject();
@@ -160,8 +164,12 @@ public record QaRoom(String name, Vec3i size, StructureTemplate template, Map<Bl
                 if (data.has("cut")) {
                     cut = OptionalInt.of(data.get("cut").getAsInt());
                 }
+                if (data.has("containers")) {
+                    containers = RoomContainers.CODEC.parse(JsonOps.INSTANCE, data.get("containers")).getOrThrow();
+                }
             }
-            return new QaRoom(nameOf(file), template.getSize(), template, blocks, doors, views, cut, sha256(bytes));
+            return new QaRoom(nameOf(file), template.getSize(), template, blocks, doors, views, cut, containers,
+                    sha256(bytes));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
