@@ -1,10 +1,11 @@
-"""The Wayfarer's Compass, 16 x 16, once per step of its hand's turn (RLM-319; Matěj's pick of 2027-01-01).
+"""The Wayfarer's Compass, 16 x 16, once per step of its hand's turn (RLM-319; Matěj's picks of 2027-01-01 and -02).
 
 A wooden bowl with a golden rim, seen from above at a slant as a compass lies in a hand, so it is no clock; the wood
 and the ember hand tell it from vanilla's compasses. The hand is two pixels thick and glows only towards the end that
-points, so the direction is clear at the item's real size. The case is as wide as the picture, which puts its middle
-between two pixels and keeps the hand centred. ``_00`` points straight up and the others follow clockwise, 32 to a
-turn, which the item model definition picks between as vanilla's compass does (``generate/items.py``).
+points, so the direction is clear at the item's real size. The case is 14 x 12, as big as vanilla's compass, with free
+space all around (RLM-1046); its even width puts its middle between two pixels and keeps the hand centred. ``_00``
+points straight up and the others follow clockwise, 32 to a turn, which the item model definition picks between as
+vanilla's compass does (``generate/items.py``).
 
     uv run rf art draw wayfarers_compass
 """
@@ -21,17 +22,19 @@ from realmforge_tools.schema.item import needle_frames
 SIZE = 16
 GOLD, WOOD, EMBER = ramp("icon gold"), ramp("icon wood"), ramp("icon fire")[2:]
 EDGE = "#0e0808"  # the palette's "icon edge"
+# The bowl's first column and the one after its last, its dark outline aside.
+LEFT, RIGHT = 2, 14
 # By the distance from the middle line, 0 for the column next to it: the rim's first row and its last one.
-TOP, FRONT = (1, 1, 1, 1, 2, 2, 3), (10, 10, 10, 10, 10, 9, 8)
+TOP, FRONT = (3, 3, 3, 4, 4, 5), (10, 10, 10, 9, 9, 8)
 # The face's rows, and how many columns each has on either side of the middle line.
-FACE = {2: 4, 3: 5, 4: 6, 5: 6, 6: 6, 7: 6, 8: 5, 9: 4}
+FACE = {4: 3, 5: 5, 6: 5, 7: 5, 8: 5, 9: 3}
 # The tone of the gold by column, lit from the left, and how much darker each row of the wooden wall is than it.
-LIGHT, WALL = (4, 5, 5, 4, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1), (2, 1, 1)
-GLINT = ((5, 1), (6, 1))
+LIGHT, WALL = (4, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 1), (2, 1)
+GLINT = ((5, 3), (6, 3))
 # The hand turns about this point; the face is seen at a slant, so up and down are shorter than sideways.
-MIDDLE, SLANT = (8, 6), 0.7
+MIDDLE, SLANT = (8, 6.8), 0.7
 # How far the hand reaches from the middle, before and behind it, and how wide it is.
-POINT, START, TAIL, WIDTH = 5.1, -0.9, -3, 2.15
+POINT, START, TAIL, WIDTH = 4.1, -0.9, -2.5, 2.1
 
 
 def put(picture, x, y, colour):
@@ -39,15 +42,15 @@ def put(picture, x, y, colour):
 
 
 def case():
-    """The bowl: the golden rim, the three rows of wall under its front, and the face sunk into it."""
+    """The bowl: the golden rim, the two rows of wall under its front, and the face sunk into it."""
     picture = dwp.blank(SIZE, SIZE)
-    for x in range(1, SIZE - 1):
-        d, light = column(x), LIGHT[x - 1]
+    for x in range(LEFT, RIGHT):
+        d, light = column(x), LIGHT[x - LEFT]
         for y in range(TOP[d], FRONT[d] + 1):
             tone = light
             if y == FRONT[d]:
                 tone = min(5, light + (x < 11))
-            elif y <= 3 and d < 6:
+            elif d < 5:
                 tone = max(2, light - 1)
             put(picture, x, y, GOLD[5 if (x, y) in GLINT else tone])
         for row, darker in enumerate(WALL, FRONT[d] + 1):
