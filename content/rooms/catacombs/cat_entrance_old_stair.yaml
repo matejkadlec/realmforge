@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/catacombs/cat_entrance_old_stair.py: edit the script
+pools: []
+tags:
+  - "entrance"
+  - "dead_end"
+weight: 1
+source:
+  file: "cat_entrance_old_stair.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

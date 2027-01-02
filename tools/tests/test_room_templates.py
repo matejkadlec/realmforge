@@ -44,19 +44,28 @@ from realmforge_tools.validate import universe_with_content
 
 STONE = "minecraft:stone"
 TEMPLATES = (
+    "bend_ossuary",
     "bend_round",
+    "corridor_alcoves",
     "corridor_broken",
     "corridor_cells",
     "corridor_vaulted",
     "crossing_dome",
+    "crossing_statue",
     "dead_end_shrine",
     "entrance_gatehouse",
+    "entrance_old_stair",
     "entrance_stairhead",
     "hall_pillars",
     "junction_t",
+    "lobby_antechamber",
     "lobby_gate",
+    "side_embalmers_room",
+    "side_family_crypt",
+    "stair_spiral",
     "stair_straight",
     "stair_turning",
+    "treasure_reliquary",
     "treasure_strongroom",
 )
 LOOKS = sorted(
@@ -64,19 +73,28 @@ LOOKS = sorted(
     for path in (REPO_ROOT / scripts.ROOM_SCRIPTS).glob("*/_look*.py")
 )
 SPOTS = {
+    "bend_ossuary": {"prop": 3, "chest": 1},
     "bend_round": {"prop": 1, "barrel": 1},
+    "corridor_alcoves": {"prop": 6, "barrel": 1},
     "corridor_broken": {"prop": 3},
     "corridor_cells": {"prop": 4, "barrel": 1},
     "corridor_vaulted": {"prop": 2, "barrel": 1},
     "crossing_dome": {"prop": 5},
+    "crossing_statue": {"prop": 5},
     "dead_end_shrine": {"chest": 1, "prop": 1},
     "entrance_gatehouse": {"prop": 2, "barrel": 1},
+    "entrance_old_stair": {"prop": 4, "barrel": 1},
     "entrance_stairhead": {"prop": 2},
     "hall_pillars": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
     "junction_t": {"prop": 2},
+    "lobby_antechamber": {"prop": 4, "barrel": 1, "chest": 1},
     "lobby_gate": {"prop": 4, "barrel": 1},
+    "side_embalmers_room": {"chest": 2, "barrel": 2, "prop": 4, "spawner": 2},
+    "side_family_crypt": {"chest": 2, "barrel": 1, "prop": 4, "spawner": 2},
+    "stair_spiral": {"prop": 2},
     "stair_straight": {"prop": 2},
     "stair_turning": {"prop": 1, "chest": 1},
+    "treasure_reliquary": {"chest": 5, "barrel": 2, "prop": 3},
     "treasure_strongroom": {"chest": 7, "barrel": 1, "prop": 3},
 }
 SEEN_THROUGH = ("corridor_cells",)
@@ -359,7 +377,9 @@ def test_nothing_worth_having_lies_in_a_shut_cell(length: int, universe: IdUnive
         assert "no player gets next to it" in problems(room, universe)
 
 
-@pytest.mark.parametrize("name", ["entrance_stairhead", "stair_straight", "stair_turning"])
+@pytest.mark.parametrize(
+    "name", ["entrance_old_stair", "entrance_stairhead", "stair_spiral", "stair_straight", "stair_turning"]
+)
 def test_a_stair_climbs_six_blocks(name: str) -> None:
     room = template(name).template(QUARTZ)
     heights = {door.pos[1] for door in connectors(room.structure())}
@@ -367,7 +387,7 @@ def test_a_stair_climbs_six_blocks(name: str) -> None:
     assert max(heights) - min(heights) == 6
 
 
-@pytest.mark.parametrize("name", ["entrance_gatehouse", "entrance_stairhead"])
+@pytest.mark.parametrize("name", ["entrance_gatehouse", "entrance_old_stair", "entrance_stairhead"])
 def test_a_run_begins_in_an_entrance(name: str) -> None:
     assert [marker for marker, _ in template(name).template(QUARTZ).markers] == ["entrance"]
 
@@ -394,3 +414,87 @@ def test_the_turning_stair_opens_upwards_into_the_hall() -> None:
     for x in range(1, 5):
         assert room.open((x, 5, 8))
         assert (room[(x, 6, 8)].get("facing"), room[(x, 6, 8)].get("half")) == ("south", "top")
+
+
+# --- the founder, and the catacombs' rooms (RLM-1015) ---------------------------------------------------------------
+
+STEPS = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
+
+
+def test_the_statues_crossing_keeps_its_plinth_free() -> None:
+    crossing = template("crossing_statue")
+    shown, empty = crossing.template(QUARTZ), crossing.template(QUARTZ, figure=False)
+    x, y, z = empty.spots["plinth"].pos
+    column = {(x, y + up, z) for up in range(5)}
+    assert open_cells(empty) - open_cells(shown) == column
+    assert all(empty.open((x, y + up, z)) for up in range(6)), "six open cells over the plinth"
+
+
+def founder(facing: str, height: int, wall: bool = False) -> dict[Pos, str]:
+    """The cells a founder fills in an empty room, from the one he stands on, with their blocks."""
+    room = Room("founders", (11, 13, 11), rock=STONE)
+    room.carve(box((1, 1, 1), (9, 11, 9)))
+    if wall:
+        dx, dz = STEPS[facing]
+        behind = {(5 - dx + dz * i, y, 5 - dz + dx * i) for i in range(-4, 5) for y in range(1, 12)}
+        room.fill(behind, STONE)
+    before = open_cells(room)
+    load("catacombs/_things").founder(room, (5, 1, 5), facing, height)
+    return {(x - 5, y - 1, z - 5): str(room[x, y, z]) for x, y, z in before - open_cells(room)}
+
+
+@pytest.mark.parametrize("height", [5, 8])
+@pytest.mark.parametrize("facing", STEPS)
+def test_the_founder_stands_as_high_as_asked_and_faces_the_way_asked(facing: str, height: int) -> None:
+    figure = founder(facing, height)
+    dx, dz = STEPS[facing]
+    assert {y for _, y, _ in figure} == set(range(height))
+    signet = [pos for pos, state in figure.items() if state == "minecraft:ochre_froglight"]
+    # In his left hand, as in the treasury: to the right of whoever looks up at him.
+    assert signet == [(dx + dz, height - 1, dz - dx)]
+    nose = [pos for pos, state in figure.items() if "button" in state]
+    assert nose == [(2 * dx, height - 2, 2 * dz)] and f"facing={facing}" in figure[nose[0]]
+
+
+def test_the_tall_founder_is_the_treasurys() -> None:
+    """The figure Matěj loved (RLM-750), stone for stone, but for the back of the hood: the dome hides it there."""
+    treasury = load("undervault/treasure_treasury").build()
+    figure = founder("south", 8, wall=True)
+    assert figure.pop((0, 7, 0))
+    assert len(figure) > 30
+    for (x, y, z), state in figure.items():
+        assert str(treasury[12 + x, 4 + y, 2 + z]) == state, (x, y, z)
+
+
+CATACOMBS = {
+    "cat_entrance_old_stair": ({"entrance", "dead_end"}, 0, 1),
+    "cat_corridor_alcoves": ({"hallway", "straight"}, 0, 1),
+    "cat_bend_ossuary": ({"hallway", "curved"}, 1, 0),
+    "cat_stair_spiral": ({"stairs", "curved"}, 0, 0),
+    "cat_crossing_statue": ({"hallway", "crossing"}, 0, 0),
+    "cat_lobby_antechamber": ({"hallway", "t_junction"}, 0, 1),
+    "cat_side_embalmers_room": ({"combat", "curved"}, 1, 1),
+    "cat_side_family_crypt": ({"combat", "straight"}, 1, 0),
+    "cat_treasure_reliquary": ({"treasure", "dead_end"}, 3, 1),
+    "cat_corridor_broken": ({"hallway", "straight"}, 0, 0),
+    "cat_bend_round": ({"hallway", "curved"}, 0, 1),
+    "cat_junction_t": ({"hallway", "t_junction"}, 0, 0),
+    "cat_dead_end_shrine": ({"hallway", "dead_end"}, 1, 0),
+    "cat_stair_straight": ({"stairs", "straight"}, 0, 0),
+    "cat_stair_turning": ({"stairs", "curved"}, 0, 0),
+}
+"""The catacombs' ways and quiet rooms: their tags, chests and barrels."""
+
+
+@pytest.mark.parametrize("name", CATACOMBS)
+def test_a_quiet_room_of_the_catacombs(name: str) -> None:
+    tags, chests, barrels = CATACOMBS[name]
+    room = load(f"catacombs/{name}").build()
+    sidecar = room.sidecar
+    assert sidecar is not None and list(sidecar.pools) == [] and set(sidecar.tags) == tags
+    placed = [b.state.name for b in room.structure().blocks]
+    assert (placed.count("minecraft:chest"), placed.count("minecraft:barrel")) == (chests, barrels)
+    assert "minecraft:spawner" not in placed
+    assert {marker for marker, _ in room.markers} <= {"entrance"}, (
+        "nothing to fight, and nothing left to fill"
+    )

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/catacombs/cat_treasure_reliquary.py: edit the script
+pools: []
+tags:
+  - "treasure"
+  - "dead_end"
+weight: 1
+source:
+  file: "cat_treasure_reliquary.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true
