@@ -43,7 +43,7 @@ public final class ResourceCommands {
                     .serialize(Identifier.CODEC.listOf().fieldOf("value")).copyOnDeath().build());
 
     private static final List<DeferredHolder<ResourceType, ResourceType>> RESOURCES =
-            List.of(ResourceTypes.MANA, ResourceTypes.RAGE);
+            List.of(ResourceTypes.MANA, ResourceTypes.RAGE, ResourceTypes.ENERGY);
 
     private ResourceCommands() {
     }

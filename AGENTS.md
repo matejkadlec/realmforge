@@ -211,7 +211,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   it moves (moving never interrupts, ADR 0039, ADR 0047), interrupted by death, a dimension change or logout, with no
   melee during a cast, and synced to clients as cast payloads; at an entity, a ground point or a direction, with damage,
   heals, projectiles, areas, status effects, teleports, dashes and knockback; rage that hits fill and that drops 5 a
-  second once out of combat (RLM-594), procs that never trigger procs, and mobs choosing their target (their current
+  second once out of combat (RLM-594), energy, a pool of 100 that regains 10 a second and that no class uses yet
+  (RLM-854), procs that never trigger procs, and mobs choosing their target (their current
   target, a random or the farthest player). A spell's look comes from the spell visuals kit (RLM-439: RLM-639,
   RLM-640, RLM-641, ADR 0073, ADR 0075, ADR 0077, ADR 0080): looks (frost, fire, arcane, stone, physical), models, trajectories and particles are
   content of their own (`content/spell_looks/`, `spell_models/`, `spell_trajectories/`, `particles/`), which a spell

@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Engine test (RLM-854): test_bolt for 25 energy, the resource no class uses yet. Not gameplay content; the GameTests in
+# the QA mod cast it.
+id: test_energy_bolt
+name: {en_us: Test Energy Bolt}
+description: {en_us: "Hurls a bolt of fire at an enemy for {damage} damage."}
+school: realmforge:fire
+scales_with: spell_power
+targeting: {type: realmforge:enemy, range: 16}
+cast: {type: instant}
+cost: {resource: realmforge:energy, amount: 25}
+cooldown_seconds: 3
+max_level: 3
+effects:
+  - {type: realmforge:damage, amount: 6, per_level: 2, spell_power_percent: 100}

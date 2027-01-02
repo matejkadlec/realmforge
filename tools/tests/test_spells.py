@@ -137,6 +137,7 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         "test_chill",
         "test_cleanse",
         "test_drain",
+        "test_energy_bolt",
         "test_forward_missile",
         "test_homing_bolt",
         "test_ignite",
@@ -219,7 +220,7 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
             "nothing grows with the level at max_level 1 \\(cost\\)",
         ),
         ({"cost": {"resource": "realmforge:mana", "amount": 0}}, "a cost of 0 is no cost"),
-        ({"cost": {"resource": "realmforge:energy", "amount": 5}}, "realmforge:mana"),
+        ({"cost": {"resource": "realmforge:focus", "amount": 5}}, "realmforge:mana"),
         ({"targeting": {"type": "realmforge:enemy", "range": 200}}, "less than or equal to 128"),
         ({"targeting": {"type": "realmforge:enemy", "range": 0}}, "greater than 0"),
         ({"targeting": {"type": "realmforge:self", "range": 5}}, "Extra inputs are not permitted"),
@@ -266,6 +267,13 @@ def test_per_level_values_grow_from_level_one() -> None:
     assert [model.effects[0].amount_at(level) for level in (1, 2, 3)] == [6, 8, 10]
     assert model.cost is not None
     assert model.cost.amount_at(3) == 20
+
+
+@pytest.mark.parametrize("resource", ["realmforge:mana", "realmforge:rage", "realmforge:energy"])
+def test_a_spell_may_cost_every_resource_type(resource: str) -> None:
+    model = spell_model(cost={"resource": resource, "amount": 25})
+    assert model.cost is not None
+    assert model.cost.resource == resource
 
 
 def test_timed_casts() -> None:
@@ -547,7 +555,7 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "IMPROVED_FROSTBOLT, LURKER_ROLL, OVERPOWER, RECKLESS_STRIKE, REND, "
         "SHATTER, SHIELD_BASH, SLAM, STONE_WARD, STONEFORM, TEST_BLINK, TEST_BLOODTHIRST, TEST_BOLT, TEST_CHARGE, TEST_CHILL, "
         "TEST_CLEANSE, "
-        "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
+        "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_ENERGY_BOLT, TEST_EXECUTE, "
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_HURL, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
         "TEST_LACERATE, TEST_LEAP_BACK, TEST_LUNGE_LEAP, TEST_LUNGE_RUSH, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "

@@ -865,7 +865,7 @@
     },
     "CostDef": {
       "additionalProperties": false,
-      "description": "What a cast costs: an amount of a resource (mana or rage), growing per spell level like the effects; a channel's\nfor each second, and optionally an amount up front when it begins.",
+      "description": "What a cast costs: an amount of a resource (mana, rage or energy), growing per spell level like the effects; a\nchannel's for each second, and optionally an amount up front when it begins.",
       "properties": {
         "amount": {
           "description": "The amount at spell level 1.",
@@ -908,7 +908,8 @@
           "description": "The resource the cast costs.",
           "enum": [
             "realmforge:mana",
-            "realmforge:rage"
+            "realmforge:rage",
+            "realmforge:energy"
           ],
           "title": "Resource",
           "type": "string"
@@ -1519,7 +1520,8 @@
           "description": "The resource the caster gains, e.g. realmforge:rage.",
           "enum": [
             "realmforge:mana",
-            "realmforge:rage"
+            "realmforge:rage",
+            "realmforge:energy"
           ],
           "title": "Resource",
           "type": "string"

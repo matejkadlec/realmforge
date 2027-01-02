@@ -21,12 +21,13 @@ final class ResourceBarStyle {
     }
 
     /**
-     * Every resource type's colours, by the type's id: a new resource (energy, later) is one more entry (Matěj,
-     * 2026-10-24).
+     * Every resource type's colours, by the type's id: a new resource is one more entry (Matěj, 2026-10-24), as energy
+     * was (RLM-854).
      */
     static final Map<Identifier, Colors> COLORS = Map.of(
             Realmforge.id("mana"), new Colors(0x1E90FF, 0x0B3D85),
-            Realmforge.id("rage"), new Colors(0xF5241B, 0x780C08));
+            Realmforge.id("rage"), new Colors(0xF5241B, 0x780C08),
+            Realmforge.id("energy"), new Colors(0xF2C81E, 0x7A5F08));
     /** A resource without an entry yet: gray. */
     static final Colors FALLBACK = new Colors(0x9A9A9A, 0x4A4A4A);
     static final int BORDER = 0x000000;

@@ -13,8 +13,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * The resource pools in the {@code realmforge:combat} attachment (architecture 7, 11.5). Each resource type says how
  * big a holder's pool is and what it regains every second ({@link ResourceType}): mana is Max Mana big, starts full the
  * first time its maximum is above 0 (a new Mage, a mana item) and regains Mana Regeneration every second (Matěj,
- * 2026-10-14); rage is 100 big, starts empty, fills from hits and decays out of combat ({@link Rage}). Logical server
- * only.
+ * 2026-10-14); rage is 100 big, starts empty, fills from hits and decays out of combat ({@link Rage}); energy is 100
+ * big, starts full and regains 10 every second (RLM-854). Logical server only.
  */
 public final class Resources {
     /** One second. */

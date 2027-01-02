@@ -285,10 +285,11 @@
       "description": "How the class gains and loses rage; a rage class sets it, any other leaves it out."
     },
     "resource": {
-      "description": "The resource its spells cost: realmforge:mana or realmforge:rage.",
+      "description": "The resource its spells cost: realmforge:mana, realmforge:rage or realmforge:energy.",
       "enum": [
         "realmforge:mana",
-        "realmforge:rage"
+        "realmforge:rage",
+        "realmforge:energy"
       ],
       "title": "Resource",
       "type": "string"

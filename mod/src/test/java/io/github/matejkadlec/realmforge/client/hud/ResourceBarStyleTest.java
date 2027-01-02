@@ -13,7 +13,8 @@ class ResourceBarStyleTest {
     void eachResourceHasItsColoursInOneTable() {
         assertEquals(new ResourceBarStyle.Colors(0x1E90FF, 0x0B3D85), ResourceBarStyle.colors(Realmforge.id("mana")));
         assertEquals(new ResourceBarStyle.Colors(0xF5241B, 0x780C08), ResourceBarStyle.colors(Realmforge.id("rage")));
-        assertEquals(ResourceBarStyle.FALLBACK, ResourceBarStyle.colors(Realmforge.id("energy")),
+        assertEquals(new ResourceBarStyle.Colors(0xF2C81E, 0x7A5F08), ResourceBarStyle.colors(Realmforge.id("energy")));
+        assertEquals(ResourceBarStyle.FALLBACK, ResourceBarStyle.colors(Realmforge.id("focus")),
                 "a resource without an entry is gray until it gets one");
         for (ResourceBarStyle.Colors colors : ResourceBarStyle.COLORS.values()) {
             assertTrue(brightness(colors.edge()) < brightness(colors.fill()), "the leading edge is darker");

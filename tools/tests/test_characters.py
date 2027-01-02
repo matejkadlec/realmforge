@@ -174,8 +174,21 @@ def test_race_and_class_bonuses_add_their_percents(repo: RepoPaths) -> None:
 
 
 def test_class_resource_is_a_known_type(repo: RepoPaths) -> None:
-    write(repo.content / "classes" / "rogue.yaml", CLASS.replace("realmforge:rage", "realmforge:energy"))
+    write(repo.content / "classes" / "rogue.yaml", CLASS.replace("realmforge:rage", "realmforge:focus"))
     assert_problem(repo, "resource")
+
+
+def test_a_class_may_use_energy(repo: RepoPaths) -> None:
+    """RLM-854: energy is the third resource type, and like mana it takes no rage numbers."""
+    write(repo.content / "races" / "elf.yaml", RACE.replace("[realmforge:warrior]", "[realmforge:rogue]"))
+    rogue = (
+        CLASS.replace(RAGE, "").replace("realmforge:rage", "realmforge:energy") + "starting_kit:\n" + BREAD
+    )
+    write(repo.content / "classes" / "rogue.yaml", rogue)
+    rogue_json = json.loads(
+        generate(repo)["mod/src/generated/resources/data/realmforge/realmforge/class/rogue.json"]
+    )
+    assert rogue_json["resource"] == "realmforge:energy"
 
 
 def test_a_rage_class_sets_its_rage_numbers(repo: RepoPaths) -> None:
