@@ -79,8 +79,8 @@ def run(paths: RepoPaths, script: Path) -> dict[str, Image]:
     colours = {color.rgb for color in approved.palette(paths).colors}
     for target, image in images.items():
         kind, _, art_id = target.partition("/")
-        # Whether a block's texture may have holes depends on its kind: validation, which has the content, says so.
-        why = approved.unfit(kind, art_id, image, colours, see_through=kind == approved.BLOCK)
+        # How large a block's texture is and whether it may have holes depend on its kind: validation, which has the content, says so.
+        why = approved.unfit(kind, art_id, image, colours)
         if why is not None:
             raise DrawError(f"{script.name}: {target} {why}")
     return images

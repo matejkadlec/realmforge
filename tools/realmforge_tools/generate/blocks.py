@@ -1,10 +1,11 @@
 """Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot tables
 (the block drops itself, an ore its item), the vanilla mining tags and the block's own tags, and the QA mod's
 expectations (architecture 6.2). A block's kind decides its Java class, its blockstate and its models, and whether it has
-an item and a loot table. Logs, slabs, stairs, fences, fence gates and a Bricks family's walls are vanilla's own classes,
-models and tags (``block_shapes.py``); any other kind than simple comes from ``world/BlockKinds``, which the feature
-owning the kind fills. What an axe makes of a log is a NeoForge data map, and the wood types of the fence gates
-(``set``) are ``GeneratedWoodTypes``.
+an item and a loot table. Logs, slabs, stairs, fences, fence gates, a wood's doors, buttons, signs and shelves and a
+Bricks family's walls are vanilla's own classes, models and tags (``block_shapes.py``); any other kind than simple comes
+from ``world/BlockKinds``, which the feature owning the kind fills. What an axe makes of a log is a NeoForge data map, and
+the wood types of the kinds with a ``set`` are ``GeneratedWoodTypes``. A sign's entry registers its block on walls too (``BlockDef.wall_id``), and
+signs and shelves join vanilla's block entity types.
 
 A block's texture is its tile from the approved art (``art/textures/block/<id>.png``, ``art/approved.py``) where its
 kind takes one, a placeholder until then. The realm portal's are made here: the frame's looks from the bricks' tile
@@ -20,9 +21,17 @@ from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.generate import block_shapes, brick_family, portal_frame, portal_textures
 from realmforge_tools.generate.datapack import data_dir
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
-from realmforge_tools.generate.textures import placeholder_block_texture
+from realmforge_tools.generate.textures import placeholder_block_texture, placeholder_texture
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
-from realmforge_tools.schema.block import GENERATED_FLAG_KINDS, ITEMLESS_KINDS, BlockDef, OreDef
+from realmforge_tools.schema.block import (
+    FLAT_ITEM_KINDS,
+    GENERATED_FLAG_KINDS,
+    ITEMLESS_KINDS,
+    WALL_KINDS,
+    WOOD_SOUNDS,
+    BlockDef,
+    OreDef,
+)
 from realmforge_tools.schema.brick_family import FamilyBlockDef
 from realmforge_tools.schema.realm import FRAME_LOOKS, PORTAL_ANIMATIONS
 
@@ -48,22 +57,67 @@ SOURCES = "content/blocks/"
 # Vanilla's block classes of the shapes (``schema/block.py`` SHAPE_KINDS, and a Bricks family's wall), and vanilla's
 # block and item tag of each that has one: a wall, a fence and a gate connect only to blocks of the tags.
 SHAPE_CLASSES = {
+    "button": "ButtonBlock",
+    "door": "DoorBlock",
     "fence": "FenceBlock",
     "fence_gate": "FenceGateBlock",
+    "hanging_sign": "CeilingHangingSignBlock",
     "pillar": "RotatedPillarBlock",
+    "pressure_plate": "PressurePlateBlock",
+    "shelf": "ShelfBlock",
+    "sign": "StandingSignBlock",
     "slab": "SlabBlock",
     "stairs": "StairBlock",
+    "trapdoor": "TrapDoorBlock",
     "wall": "WallBlock",
 }
+# A sign's block on walls.
+WALL_CLASSES = {"sign": "WallSignBlock", "hanging_sign": "WallHangingSignBlock"}
 SHAPE_TAGS = {
+    "button": "minecraft:wooden_buttons",
+    "door": "minecraft:wooden_doors",
     "fence": "minecraft:fences",
     "fence_gate": "minecraft:fence_gates",
+    "hanging_sign": "minecraft:ceiling_hanging_signs",
+    "pressure_plate": "minecraft:wooden_pressure_plates",
+    "shelf": "minecraft:wooden_shelves",
+    "sign": "minecraft:standing_signs",
     "slab": "minecraft:slabs",
     "stairs": "minecraft:stairs",
+    "trapdoor": "minecraft:wooden_trapdoors",
     "wall": "minecraft:walls",
 }
+# The item tag of the shapes whose item is in another one than the block.
+SHAPE_ITEM_TAGS = {"hanging_sign": "minecraft:hanging_signs", "sign": "minecraft:signs"}
+WALL_TAGS = {"hanging_sign": "minecraft:wall_hanging_signs", "sign": "minecraft:wall_signs"}
 # The shapes vanilla calls solid whatever their form, for fluids and pathfinding.
-SOLID_SHAPES = ("fence", "fence_gate", "wall")
+SOLID_SHAPES = ("fence", "fence_gate", "hanging_sign", "pressure_plate", "sign", "wall")
+# What else vanilla says of its wooden blocks of a kind (``Blocks``, oak's).
+SHAPE_PROPERTIES = {
+    "button": ("noCollision()", "pushReaction(PushReaction.DESTROY)"),
+    "door": ("noOcclusion()", "pushReaction(PushReaction.DESTROY)"),
+    "hanging_sign": ("noCollision()",),
+    "pressure_plate": ("noCollision()", "pushReaction(PushReaction.DESTROY)"),
+    "sign": ("noCollision()",),
+    "trapdoor": ("noOcclusion()", "isValidSpawn(Blocks::never)"),
+}
+# Shapes without the bass of their wood under a note block, as vanilla's.
+SILENT_SHAPES = ("button",)
+# How long vanilla's wooden buttons stay pressed, in ticks.
+BUTTON_TICKS = 30
+# The block items of the shapes that need more than a plain one: how Java makes it from ``{block}``, the sign's block on
+# walls ``{wall}`` and ``properties``, and what it adds to the properties.
+SHAPE_ITEMS = {
+    "door": ("DoubleHighBlockItem({block}.get(), properties)", ""),
+    "hanging_sign": ("HangingSignItem({block}.get(), {wall}.get(), properties)", ".stacksTo(16)"),
+    "shelf": (
+        "BlockItem({block}.get(), properties)",
+        ".component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)",
+    ),
+    "sign": ("SignItem({block}.get(), {wall}.get(), properties)", ".stacksTo(16)"),
+}
+# Vanilla's block entity type of each shape that has a block entity.
+BLOCK_ENTITY_TYPES = {"hanging_sign": "HANGING_SIGN", "shelf": "SHELF", "sign": "SIGN"}
 
 
 def translation_key(block_id: str) -> str:
@@ -123,7 +177,32 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         if entry.model.kind in SHAPE_TAGS:
             tag = SHAPE_TAGS[entry.model.kind]
             tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
-            item_tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
+            item_tag = SHAPE_ITEM_TAGS.get(entry.model.kind, tag)
+            item_tags.setdefault(item_tag, set()).add(f"{MOD_ID}:{block_id}")
+        if entry.model.wall_id is not None:
+            for tag in [*mining_tags(entry.model), WALL_TAGS[entry.model.kind]]:
+                tags.setdefault(tag, set()).add(f"{MOD_ID}:{entry.model.wall_id}")
+        if entry.model.kind in FLAT_ITEM_KINDS:
+            files[assets / "models" / "item" / f"{block_id}.json"] = dump_json(
+                {
+                    "parent": "minecraft:item/generated",
+                    "textures": {"layer0": block_shapes.item_model(block_id, entry.model.kind)},
+                }
+            )
+            files[assets / "textures" / "item" / f"{block_id}.png"] = approved.placeholder_or_approved(
+                paths, approved.ITEM, block_id, placeholder_texture(f"{MOD_ID}:{block_id}")
+            )
+        for kind, picture in approved.SIGN_PICTURES.items():
+            if entry.model.kind == picture.block_kind and entry.model.set is not None:
+                name = entry.model.set
+                files[assets / "textures" / picture.folder / f"{name}.png"] = (
+                    approved.placeholder_or_approved(
+                        paths,
+                        kind,
+                        name,
+                        placeholder_block_texture(f"{MOD_ID}:{kind}/{name}", picture.width, picture.height),
+                    )
+                )
     data = paths.mod_generated / "resources" / "data"
     strippables = {
         f"{MOD_ID}:{entry.model.id}": {"stripped_block": entry.model.strips_to}
@@ -170,17 +249,25 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
       see-through animated texture (``portal_textures``: the frames under each other and a ``.png.mcmeta``).
     - pillar: vanilla's log, with its side ``<id>`` and its ends ``<id>_top``, or with ``texture_of`` that block's side
       on every face.
-    - slab, stairs, fence, fence_gate, wall: vanilla's shapes with the texture of the block they are made of
-      (``block_shapes.models``).
+    - slab, stairs, fence, fence_gate, button, pressure_plate, wall: vanilla's shapes with the texture of the block they
+      are made of (``block_shapes.models``).
+    - door, trapdoor, shelf: vanilla's shapes with textures of their own (``approved.BLOCK_TEXTURES``).
+    - sign, hanging_sign: nothing but the particles of ``particles_of``, for both of its blocks; the block entity draws
+      the sign from the pictures of its wood (``approved.SIGN_PICTURES``).
     """
     block_id = block.id
     model = f"{MOD_ID}:block/{block_id}"
     files: dict[str, bytes] = {}
     if block.kind in SHAPE_CLASSES:
-        files = block_shapes.models(block_id, block.kind, _made_of(block))
-        for name in approved.block_textures(block):
+        files = block_shapes.models(block_id, block.kind, _made_of(block), _path(block.particles_of))
+        if block.wall_id is not None:
+            files[f"blockstates/{block.wall_id}.json"] = block_shapes.wall_blockstate(block_id)
+        for name, tile in approved.block_textures(block).items():
             files[f"textures/block/{name}.png"] = approved.placeholder_or_approved(
-                paths, approved.BLOCK, name, placeholder_block_texture(f"{MOD_ID}:{name}")
+                paths,
+                approved.BLOCK,
+                name,
+                placeholder_block_texture(f"{MOD_ID}:{name}", tile.size, tile.size),
             )
         return files
     if block.kind == "realm_portal":
@@ -250,7 +337,12 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
 
 def _made_of(block: BlockDef) -> str | None:
     """The id of the block whose texture a shape shows (``texture_of``), or None when it has its own."""
-    return None if block.texture_of is None else block.texture_of.removeprefix(f"{MOD_ID}:")
+    return _path(block.texture_of)
+
+
+def _path(id_: str | None) -> str | None:
+    """The id of a block of ours without its namespace."""
+    return None if id_ is None else id_.removeprefix(f"{MOD_ID}:")
 
 
 def _portal_pane(axis: str) -> dict[str, object]:
@@ -264,7 +356,7 @@ def _portal_pane(axis: str) -> dict[str, object]:
 def _loot(block: BlockDef) -> dict[str, object]:
     """One copy of the block, unless an explosion destroyed it, as vanilla's own simple blocks drop; a block with the
     ``generated`` flag only when the flag is false, so a frame a trip built drops nothing. A double slab drops two, each
-    on its own chance in an explosion, as vanilla's. An ore drops its item (``_ore_loot``)."""
+    on its own chance in an explosion, as vanilla's. A door drops one, from its lower half. An ore drops its item (``_ore_loot``)."""
     if block.ore is not None:
         return _ore_loot(block, block.ore)
     if block.kind == "slab":
@@ -278,13 +370,22 @@ def _loot(block: BlockDef) -> dict[str, object]:
                 "properties": {GENERATED: "false"},
             }
         )
+    drop: dict[str, object] = {"type": "minecraft:item", "name": f"{MOD_ID}:{block.id}"}
+    if block.kind == "door":
+        drop["conditions"] = [
+            {
+                "block": f"{MOD_ID}:{block.id}",
+                "condition": "minecraft:block_state_property",
+                "properties": {"half": "lower"},
+            }
+        ]
     return {
         "type": "minecraft:block",
         "pools": [
             {
                 "bonus_rolls": 0.0,
                 "conditions": conditions,
-                "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:{block.id}"}],
+                "entries": [drop],
                 "rolls": 1.0,
             }
         ],
@@ -367,14 +468,73 @@ def _xp(ore: OreDef) -> str:
 
 def _shape_factory(block: BlockDef) -> str:
     """How Java makes a block of one of vanilla's shapes: its class, for stairs from the state of the block they are
-    made of, for a fence gate with its wood."""
+    made of, for the kinds with a ``set`` with its wood or its block set."""
     name = SHAPE_CLASSES[block.kind]
     if block.kind == "stairs":
         full = constant_name(_made_of(block) or "")
         return f"properties -> new {name}({full}.get().defaultBlockState(), properties)"
-    if block.kind == "fence_gate":
-        return f"properties -> new {name}(GeneratedWoodTypes.{constant_name(block.set or '')}, properties)"
+    if block.set is not None:
+        wood = f"GeneratedWoodTypes.{constant_name(block.set)}"
+        if block.kind in ("door", "trapdoor", "button", "pressure_plate"):
+            wood += ".setType()"
+        if block.kind == "button":
+            wood += f", {BUTTON_TICKS}"
+        return f"properties -> new {name}({wood}, properties)"
     return f"{name}::new"
+
+
+def _wall_block(block: BlockDef, source: str, properties: str) -> str:
+    """The field of a sign's block on walls: it breaks into the sign's item and has its name, as vanilla's."""
+    constant = constant_name(block.id)
+    wood = f"GeneratedWoodTypes.{constant_name(block.set or '')}"
+    return (
+        f"    /** {{@code {MOD_ID}:{block.wall_id}}}, the block {{@link #{constant}}} is on a wall, from "
+        f"{{@code {source}}}. */\n"
+        f"    public static final DeferredBlock<Block> {constant_name(block.wall_id or '')} =\n"
+        f"            BLOCKS.registerBlock({string_literal(block.wall_id or '')},\n"
+        f"                    properties -> new {WALL_CLASSES[block.kind]}({wood}, properties),\n"
+        f"                    {properties}\n"
+        f"                    .overrideLootTable({constant}.get().getLootTable())\n"
+        f"                    .overrideDescription({constant}.get().getDescriptionId()));\n"
+    )
+
+
+def _item(block: BlockDef) -> str:
+    """How Java registers a block's item."""
+    constant = constant_name(block.id)
+    if block.kind not in SHAPE_ITEMS:
+        return f"ITEMS.registerSimpleBlockItem({constant})"
+    new, extra = SHAPE_ITEMS[block.kind]
+    made = new.format(block=constant, wall=constant_name(block.wall_id or ""))
+    return (
+        f"ITEMS.registerItem({string_literal(block.id)},\n"
+        f"            properties -> new {made},\n"
+        f"            properties -> properties.useBlockDescriptionPrefix(){extra})"
+    )
+
+
+def _block_entities(content: Content) -> str:
+    """The Java method that adds the signs, both blocks of each, and the shelves to vanilla's block entity types; empty
+    without any."""
+    blocks: dict[str, list[str]] = {}
+    for entry in content.blocks:
+        block = entry.model
+        if block.kind in BLOCK_ENTITY_TYPES:
+            ids = [block.id] if block.wall_id is None else [block.id, block.wall_id]
+            blocks.setdefault(BLOCK_ENTITY_TYPES[block.kind], []).extend(constant_name(id_) for id_ in ids)
+    if not blocks:
+        return ""
+    calls = "".join(
+        f"        event.modify(BlockEntityType.{type_}, {', '.join(f'{name}.get()' for name in names)});\n"
+        for type_, names in sorted(blocks.items())
+    )
+    return (
+        "\n"
+        "    /** Signs and shelves are block entities of vanilla's types, which know their blocks. */\n"
+        "    private static void addToBlockEntityTypes(BlockEntityTypeAddBlocksEvent event) {\n"
+        + calls
+        + "    }\n"
+    )
 
 
 def _wood_types(sets: list[str]) -> bytes:
@@ -427,11 +587,13 @@ def _registrations(content: Content) -> bytes:
             properties += "\n                    .requiresCorrectToolForDrops()"
         if block.kind in ITEMLESS_KINDS:
             properties += "\n                    .noLootTable()"
-        if block.sound == "wood":
+        if block.sound in WOOD_SOUNDS and block.kind not in SILENT_SHAPES:
             # Under a note block, as every wood of vanilla's.
             properties += "\n                    .instrument(NoteBlockInstrument.BASS)"
         if block.kind in SOLID_SHAPES:
             properties += "\n                    .forceSolidOn()"
+        for call in SHAPE_PROPERTIES.get(block.kind, ()):
+            properties += f"\n                    .{call}"
         if block.kind in SHAPE_CLASSES:
             register = (
                 f"BLOCKS.registerBlock({string_literal(block.id)},\n"
@@ -459,11 +621,13 @@ def _registrations(content: Content) -> bytes:
             f"    public static final DeferredBlock<Block> {constant} =\n"
             f"            {register};\n"
         )
+        if block.wall_id is not None:
+            field += "\n" + _wall_block(block, entry.source, properties)
         if block.kind not in ITEMLESS_KINDS:
             field += (
                 f"\n"
                 f"    /** The block item of {{@link #{constant}}}. */\n"
-                f"    public static final DeferredItem<BlockItem> {constant}_ITEM = ITEMS.registerSimpleBlockItem({constant});\n"
+                f"    public static final DeferredItem<BlockItem> {constant}_ITEM = {_item(block)};\n"
             )
         fields.append(field)
         for tab in block.creative_tabs:
@@ -476,6 +640,8 @@ def _registrations(content: Content) -> bytes:
         for tab, constants in sorted(tabs.items())
     )
     ores = [entry.model.ore for entry in content.blocks if entry.model.ore is not None]
+    kinds = {entry.model.kind for entry in content.blocks}
+    block_entities = _block_entities(content)
     source = (
         header(Path(__file__), SOURCES) + f"package {GENERATED_PACKAGE};\n"
         "\n"
@@ -485,33 +651,46 @@ def _registrations(content: Content) -> bytes:
             if any(e.model.kind not in ("simple", *SHAPE_CLASSES) for e in content.blocks)
             else ""
         )
+        + ("import net.minecraft.core.component.DataComponents;\n" if "shelf" in kinds else "")
         + "".join(
             f"import net.minecraft.util.valueproviders.{name};\n"
             for name in sorted({_xp(ore).split(".")[0] for ore in ores})
         )
-        + "import net.minecraft.world.item.BlockItem;\n"
-        "import net.minecraft.world.level.block.Block;\n"
+        + "".join(
+            f"import net.minecraft.world.item.{name};\n"
+            for name in sorted(
+                {"BlockItem", *(SHAPE_ITEMS[k][0].split("(")[0] for k in kinds & SHAPE_ITEMS.keys())}
+            )
+        )
+        + ("import net.minecraft.world.item.component.ItemContainerContents;\n" if "shelf" in kinds else "")
+        + "import net.minecraft.world.level.block.Block;\n"
         + "".join(
             f"import net.minecraft.world.level.block.{name};\n"
             for name in sorted(
                 {
                     "SoundType",
+                    *(["Blocks"] if "trapdoor" in kinds else []),
+                    *(WALL_CLASSES[k] for k in kinds & WALL_KINDS.keys()),
                     *(["DropExperienceBlock"] if ores else []),
-                    *(
-                        SHAPE_CLASSES[k]
-                        for k in {e.model.kind for e in content.blocks} & SHAPE_CLASSES.keys()
-                    ),
+                    *(SHAPE_CLASSES[k] for k in kinds & SHAPE_CLASSES.keys()),
                 }
             )
         )
+        + ("import net.minecraft.world.level.block.entity.BlockEntityType;\n" if block_entities else "")
         + (
             "import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;\n"
-            if any(entry.model.sound == "wood" for entry in content.blocks)
+            if any(entry.model.sound in WOOD_SOUNDS for entry in content.blocks)
             else ""
         )
         + "import net.minecraft.world.level.material.MapColor;\n"
-        "import net.neoforged.bus.api.IEventBus;\n"
-        "import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;\n"
+        + (
+            "import net.minecraft.world.level.material.PushReaction;\n"
+            if any("PushReaction" in call for kind in kinds for call in SHAPE_PROPERTIES.get(kind, ()))
+            else ""
+        )
+        + "import net.neoforged.bus.api.IEventBus;\n"
+        + ("import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;\n" if block_entities else "")
+        + "import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;\n"
         "import net.neoforged.neoforge.registries.DeferredBlock;\n"
         "import net.neoforged.neoforge.registries.DeferredItem;\n"
         "import net.neoforged.neoforge.registries.DeferredRegister;\n"
@@ -529,7 +708,12 @@ def _registrations(content: Content) -> bytes:
         "        BLOCKS.register(modEventBus);\n"
         "        ITEMS.register(modEventBus);\n"
         "        modEventBus.addListener(GeneratedBlocks::addToCreativeTabs);\n"
-        "    }\n"
+        + (
+            "        modEventBus.addListener(GeneratedBlocks::addToBlockEntityTypes);\n"
+            if block_entities
+            else ""
+        )
+        + "    }\n"
         "\n"
         "    private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {\n"
         "        switch (event.getTabKey().identifier().toString()) {\n"
@@ -537,8 +721,7 @@ def _registrations(content: Content) -> bytes:
         + "            default -> {\n"
         "            }\n"
         "        }\n"
-        "    }\n"
-        "}\n"
+        "    }\n" + block_entities + "}\n"
     )
     return source.encode("utf-8")
 

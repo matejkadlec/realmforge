@@ -3,11 +3,20 @@
     "realmforge:stripped_vaultwood",
     "realmforge:stripped_vaultwood_log",
     "realmforge:vaultwood",
+    "realmforge:vaultwood_button",
+    "realmforge:vaultwood_door",
     "realmforge:vaultwood_fence",
     "realmforge:vaultwood_fence_gate",
+    "realmforge:vaultwood_hanging_sign",
     "realmforge:vaultwood_log",
     "realmforge:vaultwood_planks",
+    "realmforge:vaultwood_pressure_plate",
+    "realmforge:vaultwood_shelf",
+    "realmforge:vaultwood_sign",
     "realmforge:vaultwood_slab",
-    "realmforge:vaultwood_stairs"
+    "realmforge:vaultwood_stairs",
+    "realmforge:vaultwood_trapdoor",
+    "realmforge:vaultwood_wall_hanging_sign",
+    "realmforge:vaultwood_wall_sign"
   ]
 }

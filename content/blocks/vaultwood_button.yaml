@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak button in Vaultwood, which no map shows either.
+id: vaultwood_button
+name:
+  en_us: Vaultwood Button
+kind: button
+texture_of: realmforge:vaultwood_planks
+set: vaultwood
+hardness: 1
+blast_resistance: 0.5
+tool: axe
+sound: wood
+map_color: none
+item_tags:
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+  - minecraft:redstone_blocks
+recipe:
+  ingredients: [realmforge:vaultwood_planks]
+  category: redstone
+  group: wooden_button

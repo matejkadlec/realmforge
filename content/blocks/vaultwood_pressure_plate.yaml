@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak pressure plate in Vaultwood.
+id: vaultwood_pressure_plate
+name:
+  en_us: Vaultwood Pressure Plate
+kind: pressure_plate
+texture_of: realmforge:vaultwood_planks
+set: vaultwood
+hardness: 1
+blast_resistance: 0.5
+tool: axe
+sound: wood
+map_color: color_light_gray
+item_tags:
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+  - minecraft:redstone_blocks
+recipe:
+  pattern: ["##"]
+  key:
+    "#": realmforge:vaultwood_planks
+  category: redstone
+  group: wooden_pressure_plate

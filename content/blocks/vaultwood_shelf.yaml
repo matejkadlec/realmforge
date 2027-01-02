@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak shelf in Vaultwood: it holds three items, or a whole hotbar with redstone and two more.
+id: vaultwood_shelf
+name:
+  en_us: Vaultwood Shelf
+kind: shelf
+particles_of: realmforge:stripped_vaultwood_log
+hardness: 4
+blast_resistance: 3
+tool: axe
+sound: shelf
+map_color: color_light_gray
+item_tags:
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:functional_blocks
+recipe:
+  pattern: ["###", "   ", "###"]
+  key:
+    "#": realmforge:stripped_vaultwood_log
+  count: 6
+  category: misc
+  group: shelf

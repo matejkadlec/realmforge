@@ -9,7 +9,7 @@ candidates of an image generator, cleaned with ``uv run rf art clean <candidate>
 ==========  ===================================  =====================================================
 Kind        File                                 Becomes
 ==========  ===================================  =====================================================
-``item``    ``art/textures/item/<item>.png``     the item's texture, 16 x 16; an item with a needle has 32,
+``item``    ``art/textures/item/<item>.png``     the item's texture, 16 x 16, a door's or sign's too; an item with a needle has 32,
                                                  ``<item>_00.png`` to ``_31.png`` (RLM-319)
 ``spell``   ``art/textures/spell/<spell>.png``   the spell's icon, the GUI sprite ``spell/<id>``: 22 x 22, which
                                                  fills its slot, or 16 x 16 on the slot's ground (RLM-701)
@@ -22,9 +22,14 @@ Two more kinds are the tiles of an armor look's worn textures, which ``generate/
 (``art/textures/armor_trim/<look>.png``, its trim, which needs the cloth), both 16 x 16 and tileable.
 
 ``block`` (``art/textures/block/<block>.png``, 16 x 16 and tileable, RLM-301) is a block's tile: a simple block's
-texture on every side, a log's side (``<block>.png``) and its ends (``<block>_top.png``, RLM-905), and for the Gatewright
-Bricks the tile every look of the realm portal's frame is made from (``generate/portal_frame.py``). ``BLOCK_TEXTURES``
-says which textures a kind takes; blocks of other kinds draw their own or show another block's.
+texture on every side, a log's side (``<block>.png``) and its ends (``<block>_top.png``, RLM-905), a door's halves
+(``<block>_top.png``, ``<block>_bottom.png``) and a trapdoor, which may have holes (RLM-906), a shelf on vanilla's layout
+of 32 x 32 (RLM-907), and for the Gatewright Bricks the tile every look of the realm portal's frame is made from
+(``generate/portal_frame.py``). ``BLOCK_TEXTURES`` says which textures a kind takes; blocks of other kinds draw their own or show another block's.
+
+``sign``, ``hanging_sign`` (64 x 32, on the layout of vanilla's sign models) and ``hanging_sign_gui`` (16 x 16, what one
+writes on) are the pictures of a wood's signs, ``art/textures/<kind>/<set>.png`` after the ``set`` of its blocks
+(``SIGN_PICTURES``, RLM-907). They may have transparent pixels.
 
 ``material`` (``art/textures/material/<look>.png``, 16 x 16 and tileable, RLM-440) is a spell look's material: the
 one tile every model of the look is drawn with (``generate/spell_visuals.py``, ADR 0073). A look without one keeps
@@ -58,7 +63,7 @@ from realmforge_tools.content import Content
 from realmforge_tools.formats.png import PngError, Rgba, decode_rgba, encode_rgba
 from realmforge_tools.problems import Problem
 from realmforge_tools.project import RepoPaths
-from realmforge_tools.schema.block import BlockDef
+from realmforge_tools.schema.block import FLAT_ITEM_KINDS, BlockDef
 from realmforge_tools.schema.item import needle_frames
 from realmforge_tools.yamlio import YamlLoadError, load_yaml_text
 
@@ -66,25 +71,49 @@ APPROVED_DIR = Path("art") / "textures"
 ITEM, SPELL, EFFECT, GUI = "item", "spell", "effect", "gui"
 ARMOR, ARMOR_TRIM = "armor", "armor_trim"
 BLOCK = "block"
+SIGN, HANGING_SIGN, HANGING_SIGN_GUI = "sign", "hanging_sign", "hanging_sign_gui"
 MATERIAL = "material"
 COVER = "cover"
 
 
 @dataclass(frozen=True)
 class BlockTexture:
-    """A texture a block takes: what its name adds to the block's id, and whether it may have transparent pixels."""
+    """A texture a block takes: what its name adds to the block's id, whether it may have transparent pixels, and its
+    width and height."""
 
     suffix: str = ""
     see_through: bool = False
+    size: int = 16
 
 
 # The textures each block kind takes: a full cube with one tile on every side, the realm portal frame's bricks, whose
-# looks are made from it, and a log's side and ends. The other kinds' textures are drawn or composed by their
-# generators, or are another block's (``texture_of``).
+# looks are made from it, a log's side and ends, a door's halves, a trapdoor and a shelf. The other kinds'
+# textures are drawn or composed by their generators, or are another block's (``texture_of``).
 BLOCK_TEXTURES: dict[str, tuple[BlockTexture, ...]] = {
     "simple": (BlockTexture(),),
     "gatewright_bricks": (BlockTexture(),),
     "pillar": (BlockTexture(), BlockTexture("_top")),
+    "door": (BlockTexture("_top", see_through=True), BlockTexture("_bottom", see_through=True)),
+    "trapdoor": (BlockTexture(see_through=True),),
+    "shelf": (BlockTexture(size=32),),
+}
+
+
+@dataclass(frozen=True)
+class SignPicture:
+    """A picture of a wood's signs: the kind of block that needs it, its size, and where the game looks for it under
+    ``assets/realmforge/textures/`` (``Sheets``, ``HangingSignEditScreen``)."""
+
+    block_kind: str
+    width: int
+    height: int
+    folder: str
+
+
+SIGN_PICTURES: dict[str, SignPicture] = {
+    SIGN: SignPicture("sign", 64, 32, "entity/signs"),
+    HANGING_SIGN: SignPicture("hanging_sign", 64, 32, "entity/signs/hanging"),
+    HANGING_SIGN_GUI: SignPicture("hanging_sign", 16, 16, "gui/hanging_signs"),
 }
 ICON_SIZE = 16
 # A drawn spell icon fills its 24 x 24 slot inside the frame (RLM-701). One of ICON_SIZE is a sprite on the slot's ground,
@@ -120,11 +149,14 @@ _SIZES: dict[str, tuple[tuple[int, int], ...]] = {
     EFFECT: ((EFFECT_ICON_SIZE, EFFECT_ICON_SIZE), (ICON_SIZE, ICON_SIZE)),
     ARMOR: ((ICON_SIZE, ICON_SIZE),),
     ARMOR_TRIM: ((ICON_SIZE, ICON_SIZE),),
-    BLOCK: ((ICON_SIZE, ICON_SIZE),),
+    BLOCK: tuple(
+        (size, size) for size in sorted({t.size for textures in BLOCK_TEXTURES.values() for t in textures})
+    ),
+    **{kind: ((picture.width, picture.height),) for kind, picture in SIGN_PICTURES.items()},
     MATERIAL: ((ICON_SIZE, ICON_SIZE),),
     COVER: ((COVER_SIZE, COVER_SIZE),),
 }
-KINDS = (ITEM, SPELL, EFFECT, GUI, ARMOR, ARMOR_TRIM, BLOCK, MATERIAL, COVER)
+KINDS = (ITEM, SPELL, EFFECT, GUI, ARMOR, ARMOR_TRIM, BLOCK, *SIGN_PICTURES, MATERIAL, COVER)
 # The kinds whose textures are tiles: every pixel opaque.
 TILE_KINDS = (ARMOR, ARMOR_TRIM, BLOCK, MATERIAL, COVER)
 # The kinds whose textures keep their own colours, outside the project palette (ADR 0084).
@@ -248,13 +280,18 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
             name
             for entry in content.items
             for name in (needle_frames(entry.model.id) if entry.model.needle else (entry.model.id,))
-        },
+        }
+        | {entry.model.id for entry in content.blocks if entry.model.kind in FLAT_ITEM_KINDS},
         SPELL: {entry.model.id for entry in content.spells},
         EFFECT: {entry.model.id for entry in content.effects},
         GUI: set(GUI_SPRITES),
         ARMOR: looks,
         ARMOR_TRIM: looks,
         BLOCK: set(blocks),
+        **{
+            kind: {e.model.set for e in content.blocks if e.model.set and e.model.kind == picture.block_kind}
+            for kind, picture in SIGN_PICTURES.items()
+        },
         MATERIAL: {entry.model.id for entry in content.spell_looks},
         COVER: {entry.model.look for entry in content.effects if entry.model.look == "stone"},
     }
@@ -279,7 +316,14 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
                 ARMOR_TRIM: "armor look",
                 MATERIAL: "spell look",
                 COVER: "cover look",
+                **{picture: "wood (set) with such a sign" for picture in SIGN_PICTURES},
             }.get(kind, kind)
+            takes = sorted(name for name in blocks if name in (f"{art_id}_top", f"{art_id}_bottom"))
+            if kind == BLOCK and takes:
+                found.append(
+                    Problem(rel, "", f"the block {art_id!r} takes {' and '.join(takes)}, not one tile")
+                )
+                continue
             if kind == BLOCK and art_id in {entry.model.id for entry in content.blocks}:
                 found.append(
                     Problem(
@@ -306,18 +350,20 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
                 colours = {color.rgb for color in load_gpl(paths.root / DEFAULT_PALETTE).colors}
             except (OSError, PaletteError) as e:
                 return [*found, Problem(paths.rel(paths.root / DEFAULT_PALETTE), "", f"cannot be read: {e}")]
-        see_through = kind == BLOCK and blocks[art_id].see_through
-        why = unfit(kind, art_id, art, colours, see_through=see_through)
+        why = unfit(kind, art_id, art, colours, blocks[art_id] if kind == BLOCK else None)
         if why is not None:
             found.append(Problem(rel, "", why))
     return found
 
 
-def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb], *, see_through: bool = False) -> str | None:
+def unfit(
+    kind: str, art_id: str, art: Image, colours: set[Rgb], block: BlockTexture | None = None
+) -> str | None:
     """Why ``art`` cannot be the texture ``<kind>/<art_id>``, or None when it can: its size, half-transparent pixels,
     colours outside ``colours`` (the project palette's; a window's picture keeps its own), a tile with a transparent
-    pixel unless it may be ``see_through``."""
-    sizes = _sizes(kind, art_id)
+    pixel. What a block's texture may be depends on its ``block`` texture; without one it may be what any of them may."""
+    sizes = ((block.size, block.size),) if block is not None else _sizes(kind, art_id)
+    see_through = kind == BLOCK and (block is None or block.see_through)
     if (art.width, art.height) not in sizes:
         wanted = " or ".join(f"{width} x {height}" for width, height in sizes)
         return f"is {art.width} x {art.height}; this texture is {wanted}"

@@ -4,6 +4,7 @@ import io.github.matejkadlec.realmforge.Realmforge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,22 +30,35 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.gamerules.GameRules;
 
 /**
- * The Vaultwood building blocks (RLM-905) behave as their oak counterparts, twice as hard, except that nothing burns
+ * The Vaultwood blocks (RLM-905, RLM-906, RLM-907) behave as their oak counterparts, twice as hard, except that nothing burns
  * them, as the Nether's wood (Matěj, 2026-12-31). {@link ContentBlockGameTests} checks every block's name, resistance,
  * tags and drop.
  */
 public final class VaultwoodGameTests {
     /** Each block and its oak counterpart. */
-    private static final Map<String, Block> OAK = Map.of(
-            "vaultwood_log", Blocks.OAK_LOG,
-            "vaultwood", Blocks.OAK_WOOD,
-            "stripped_vaultwood_log", Blocks.STRIPPED_OAK_LOG,
-            "stripped_vaultwood", Blocks.STRIPPED_OAK_WOOD,
-            "vaultwood_planks", Blocks.OAK_PLANKS,
-            "vaultwood_slab", Blocks.OAK_SLAB,
-            "vaultwood_stairs", Blocks.OAK_STAIRS,
-            "vaultwood_fence", Blocks.OAK_FENCE,
-            "vaultwood_fence_gate", Blocks.OAK_FENCE_GATE);
+    static final Map<String, Block> OAK = Map.ofEntries(
+            Map.entry("vaultwood_log", Blocks.OAK_LOG),
+            Map.entry("vaultwood", Blocks.OAK_WOOD),
+            Map.entry("stripped_vaultwood_log", Blocks.STRIPPED_OAK_LOG),
+            Map.entry("stripped_vaultwood", Blocks.STRIPPED_OAK_WOOD),
+            Map.entry("vaultwood_planks", Blocks.OAK_PLANKS),
+            Map.entry("vaultwood_slab", Blocks.OAK_SLAB),
+            Map.entry("vaultwood_stairs", Blocks.OAK_STAIRS),
+            Map.entry("vaultwood_fence", Blocks.OAK_FENCE),
+            Map.entry("vaultwood_fence_gate", Blocks.OAK_FENCE_GATE),
+            Map.entry("vaultwood_door", Blocks.OAK_DOOR),
+            Map.entry("vaultwood_trapdoor", Blocks.OAK_TRAPDOOR),
+            Map.entry("vaultwood_button", Blocks.OAK_BUTTON),
+            Map.entry("vaultwood_pressure_plate", Blocks.OAK_PRESSURE_PLATE),
+            Map.entry("vaultwood_sign", Blocks.OAK_SIGN),
+            Map.entry("vaultwood_wall_sign", Blocks.OAK_WALL_SIGN),
+            Map.entry("vaultwood_hanging_sign", Blocks.OAK_HANGING_SIGN),
+            Map.entry("vaultwood_wall_hanging_sign", Blocks.OAK_WALL_HANGING_SIGN),
+            Map.entry("vaultwood_shelf", Blocks.OAK_SHELF));
+    /** What fire leaves alone in oak too, so burning oak beside it proves nothing. */
+    private static final Set<String> OAK_FIRE_LEAVES = Set.of("vaultwood_door", "vaultwood_trapdoor", "vaultwood_button",
+            "vaultwood_pressure_plate", "vaultwood_sign", "vaultwood_wall_sign", "vaultwood_hanging_sign",
+            "vaultwood_wall_hanging_sign");
     private static final Map<String, String> STRIPPED =
             Map.of("vaultwood_log", "stripped_vaultwood_log", "vaultwood", "stripped_vaultwood");
     /** Enough fire ticks that oak beside the fire burns away for certain: 1 in 15 a tick. */
@@ -63,6 +77,13 @@ public final class VaultwoodGameTests {
             BlockState state = block.defaultBlockState();
             helper.assertValueEqual(state.getSoundType(), oak.defaultBlockState().getSoundType(), id + " sound");
             helper.assertValueEqual(state.instrument(), oak.defaultBlockState().instrument(), id + " instrument");
+            BlockState oakState = oak.defaultBlockState();
+            helper.assertValueEqual(state.getPistonPushReaction(), oakState.getPistonPushReaction(), id + " and a piston");
+            helper.assertValueEqual(state.canOcclude(), oakState.canOcclude(), id + " hides what is behind it");
+            helper.assertValueEqual(state.getCollisionShape(helper.getLevel(), BlockPos.ZERO).toAabbs(),
+                    oakState.getCollisionShape(helper.getLevel(), BlockPos.ZERO).toAabbs(), id + " collision");
+            helper.assertValueEqual(new ItemStack(block).getMaxStackSize(), new ItemStack(oak).getMaxStackSize(),
+                    id + " stack size");
             helper.assertTrue(new ItemStack(Items.IRON_AXE).getDestroySpeed(state) > 1, id + ": an axe is its tool");
         });
         helper.succeed();
@@ -171,7 +192,7 @@ public final class VaultwoodGameTests {
     public static void noVaultwoodIsFuel(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         OAK.forEach((id, oak) -> {
-            ItemStack stack = new ItemStack(item(id));
+            ItemStack stack = new ItemStack(block(id));
             helper.assertValueEqual(stack.getBurnTime(RecipeType.SMELTING, level.fuelValues()), 0, id + " burn time");
             helper.assertFalse(stack.is(ItemTags.LOGS_THAT_BURN), id + " makes no charcoal");
             helper.assertTrue(new ItemStack(oak).getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0,
@@ -194,6 +215,9 @@ public final class VaultwoodGameTests {
         rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1, level.getServer());
         try {
             OAK.forEach((id, oak) -> {
+                if (OAK_FIRE_LEAVES.contains(id)) {
+                    return;
+                }
                 helper.assertTrue(survivesFire(helper, block(id)), "fire leaves " + id + " alone");
                 helper.assertFalse(survivesFire(helper, oak), "the same fire burns " + oak);
             });
@@ -223,15 +247,15 @@ public final class VaultwoodGameTests {
         return survived;
     }
 
-    private static void assertCrafted(GameTestHelper helper, int width, Item made, int count, Item... grid) {
+    static void assertCrafted(GameTestHelper helper, int width, Item made, int count, Item... grid) {
         BrickFamilyGameTests.assertMade(helper, BrickFamilyGameTests.crafted(helper, width, grid), made, count);
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         return BuiltInRegistries.ITEM.getOptional(Realmforge.id(id)).orElseThrow();
     }
 
-    private static Block block(String id) {
+    static Block block(String id) {
         return BuiltInRegistries.BLOCK.getOptional(Realmforge.id(id)).orElseThrow();
     }
 }
