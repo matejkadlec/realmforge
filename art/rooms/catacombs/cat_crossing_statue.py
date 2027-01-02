@@ -1,4 +1,4 @@
-"""The catacombs: where four ways meet round the founder. He holds his signet up as he did when he sealed the gate, and
+"""The catacombs: where four ways meet round the founder. He holds his signet up to the light as in the treasury, and
 candles still burn at his feet."""
 
 from __future__ import annotations
