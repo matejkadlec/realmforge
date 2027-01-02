@@ -3884,11 +3884,10 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   mottlestone (4.5) patches, glowstone in the ceiling, vaultstone blobs in the siltstone under the floor (about a third
   of the two below y 40, so siltstone stays about twice as common), gravel and tuff blobs from y 6 to 60 (about 4.5 % of
   the rock at y 10 to 40; where they cut the floor they show as patches, RLM-895), ancient debris only in the siltstone
-  and vaultstone under the floor (never exposed, at most y 46, two large and three small veins per chunk), vanilla's
-  iron, gold and emerald ores at every height (their deepslate ores in the ceiling's coreslate; no coal or diamond, RLM-449) and the Nether's bone fossils, whose walk down stops at
+  and vaultstone under the floor (never exposed, at most y 46, two large and three small veins per chunk), our
+  Vaultstone Iron, Gold and Emerald Ore at every height (RLM-897; no coal or diamond, RLM-449) and the Nether's bone fossils, whose walk down stops at
   the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). Its dimension type
-  links
-  at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
+  links at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. A GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the
   walls) and generates the chunks at the origin, another counts their ores, `RealmStoneGameTests` measures the
   stones under the floor in 64 chunks, and `RealmCaveGameTests` measures the caves

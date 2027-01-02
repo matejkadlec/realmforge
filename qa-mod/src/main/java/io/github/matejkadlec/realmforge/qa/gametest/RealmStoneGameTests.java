@@ -32,7 +32,8 @@ import org.slf4j.Logger;
 /**
  * What lies under Undervault's floor (RLM-895; Matěj, 2026-10-19: "add Gravel and Tuff both to spawn on the floor level
  * and below the floor level"; "add another kind of stone to spawn below the floor"): siltstone with about half as much
- * vaultstone in it, blobs of gravel and tuff that also show on the floor, and the ancient debris.
+ * vaultstone in it, blobs of gravel and tuff that also show on the floor, and the ancient debris; and the amount of our
+ * ores, which lie in vaultstone alone at every height (RLM-897).
  *
  * <p>Measured in 64 generated chunks away from the realm's origin, where no other test builds.
  */
@@ -52,6 +53,13 @@ public final class RealmStoneGameTests {
     private static final int DEBRIS_TO_Y = 46;
     /** Ancient debris per chunk before RLM-895, the mean over 384 chunks; Matěj's ore table (RLM-449) fixes the amount. */
     private static final double OLD_DEBRIS_PER_CHUNK = 3.72;
+    /**
+     * Vanilla's iron, gold and emerald ore per chunk before RLM-897, when they replaced every stone of the realm, the
+     * mean over 576 chunks; the amount is Matěj's (RLM-449).
+     */
+    private static final double OLD_IRON_PER_CHUNK = 63.5;
+    private static final double OLD_GOLD_PER_CHUNK = 39.8;
+    private static final double OLD_EMERALD_PER_CHUNK = 39.2;
 
     private RealmStoneGameTests() {
     }
@@ -128,16 +136,49 @@ public final class RealmStoneGameTests {
         helper.succeed();
     }
 
+    /** Our ores keep the amount vanilla's had in the realm, 0.9 to 1.2 times it each. Logs the amounts. */
+    @QaGameTest(timeoutTicks = 400)
+    public static void theOresKeepTheirAmount(GameTestHelper helper) {
+        ServerLevel realm = generate(helper);
+        Map<Block, Integer> ores = new HashMap<>();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (ChunkAccess chunk : chunks(realm)) {
+            for (int column = 0; column < 256; column++) {
+                int x = chunk.getPos().getMinBlockX() + column / 16;
+                int z = chunk.getPos().getMinBlockZ() + column % 16;
+                for (int y = 1; y < 127; y++) {
+                    ores.merge(chunk.getBlockState(pos.set(x, y, z)).getBlock(), 1, Integer::sum);
+                }
+            }
+        }
+        Map<Block, Double> before = Map.of(GeneratedBlocks.VAULTSTONE_IRON_ORE.get(), OLD_IRON_PER_CHUNK,
+                GeneratedBlocks.VAULTSTONE_GOLD_ORE.get(), OLD_GOLD_PER_CHUNK,
+                GeneratedBlocks.VAULTSTONE_EMERALD_ORE.get(), OLD_EMERALD_PER_CHUNK);
+        before.forEach((ore, old) -> {
+            double perChunk = ores.getOrDefault(ore, 0) / (double) CHUNKS;
+            String measured = String.format(Locale.ROOT, "%s: %.1f per chunk over %d chunks, %.1f before", ore, perChunk,
+                    CHUNKS, old);
+            LOGGER.info("Undervault's {}", measured);
+            helper.assertTrue(perChunk >= 0.9 * old && perChunk <= 1.2 * old, "as much ore as before: " + measured);
+        });
+        helper.succeed();
+    }
+
     /**
-     * Ores sit in Undervault's own stones: no feature that places an ore replaces gravel or tuff. Checked on the
-     * features, not on the blocks around an ore: a neighbouring chunk's gravel may close in on an ore afterwards.
+     * Iron, gold and emerald ore replace vaultstone alone (Matěj, 2026-12-31: ores "only for Vaultstone now"), and no
+     * feature that places an ore replaces gravel or tuff. Checked on the features, not on the blocks around an ore: a
+     * neighbouring chunk's gravel may close in on an ore afterwards.
      */
     @QaGameTest
-    public static void noOreReplacesGravelOrTuff(GameTestHelper helper) {
+    public static void oresReplaceOnlyTheirStones(GameTestHelper helper) {
         Biome biome = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME)
                 .getValueOrThrow(ResourceKey.create(Registries.BIOME, Realmforge.id("undervault")));
         Set<Block> stones = Set.of(GeneratedBlocks.VAULTSTONE.get(), GeneratedBlocks.MOTTLESTONE.get(), Blocks.GRAVEL,
                 Blocks.TUFF);
+        Set<Block> ours = Set.of(GeneratedBlocks.VAULTSTONE_IRON_ORE.get(), GeneratedBlocks.VAULTSTONE_GOLD_ORE.get(),
+                GeneratedBlocks.VAULTSTONE_EMERALD_ORE.get());
+        List<Block> otherStones = List.of(GeneratedBlocks.MOTTLESTONE.get(), GeneratedBlocks.SILTSTONE.get(),
+                GeneratedBlocks.CORESLATE.get());
         RandomSource random = RandomSource.create(0);
         Set<Block> ores = new HashSet<>();
         for (HolderSet<PlacedFeature> step : biome.getGenerationSettings().features()) {
@@ -154,11 +195,18 @@ public final class RealmStoneGameTests {
                         helper.assertFalse(target.target.test(block.defaultBlockState(), random),
                                 feature.getRegisteredName() + " replaces " + block);
                     }
+                    if (ours.contains(target.state.getBlock())) {
+                        for (Block block : otherStones) {
+                            helper.assertFalse(target.target.test(block.defaultBlockState(), random),
+                                    feature.getRegisteredName() + " replaces " + block);
+                        }
+                    }
                 }
             }
         }
-        helper.assertTrue(ores.containsAll(List.of(Blocks.IRON_ORE, Blocks.GOLD_ORE, Blocks.EMERALD_ORE,
-                Blocks.ANCIENT_DEBRIS)), "the biome's ores were checked: " + ores);
+        Set<Block> expected = new HashSet<>(ours);
+        expected.addAll(List.of(Blocks.ANCIENT_DEBRIS, Blocks.GLOWSTONE)); // the ceiling's glowstone comes in ore veins too
+        helper.assertValueEqual(ores, expected, "what the biome's ore features place beside its rocks");
         helper.succeed();
     }
 

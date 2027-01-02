@@ -376,11 +376,12 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **Every custom stone has Bricks** (Matěj, 2026-11-04, RLM-619), named after it as Vaultstone Bricks are, with the
     whole Stone Bricks family of vanilla: stairs, slab, wall, chiseled, cracked and mossy, by vanilla's recipes and as
     hard as the stone. It goes for every later stone too.
-  - **Blocks to come:** ores set in Undervault's stones, the gem ores included, 3 (deepslate's; RLM-266, RLM-433);
+  - **The ores set in Vaultstone** (RLM-896): Vaultstone Iron, Gold and Emerald Ore, 3 (deepslate's).
+  - **Blocks to come:** the gem ores, 3 as well (RLM-433);
     the Vaultwood set twice its oak counterparts, and the Vaultgrass Block and a Vaultdirt twice vanilla's grass block
     and dirt (RLM-268).
   - **Vanilla's and other mods' blocks** that generate in Undervault keep their own hardness: glowstone, ancient
-    debris, gravel, tuff, and the vanilla ores until RLM-266 sets ores into Undervault's stones.
+    debris, gravel and tuff.
 - **Light and life:** glowstone near the ceiling, as in the Nether; grassy pockets where things grow; special oases
   with water.
 - **Materials:**
@@ -393,10 +394,15 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     | Ancient Debris | only below the walkable floor | medium |
     | Coal, Diamond | none: they stay Overworld's | |
 
-    The first numbers, per chunk (`content/worldgen/`): iron 16 veins of up to 9, gold and emerald 10 each, at every
-    height; ancient debris three small and two large veins (RLM-895: a third small one, because more of them now meet a
-    cave, keeps the amount), about twice the Nether's rate: beds don't explode here, so nobody farms it with them. Until RLM-266 sets ores into Undervault's stones they are vanilla's ore blocks, their
-    deepslate ores in the ceiling's Coreslate;
+    Iron, gold and emerald lie in Vaultstone alone, as its own ores (Matěj, 2026-12-31: ores "only for Vaultstone
+    now"; RLM-897): in the walls, the floor, the blobs of Vaultstone under the floor and the lowest part of the
+    ceiling, and none in Siltstone, Mottlestone or Coreslate.
+
+    The numbers, per chunk (`content/worldgen/`): iron 56 veins of up to 9, gold and emerald 36 each, at every height.
+    Only the part of a vein that meets Vaultstone becomes ore, so they give about as many blocks as the 16, 10 and 10
+    veins of vanilla's ores did that replaced every stone: about 64, 40 and 40. Ancient debris: three small and two large
+    veins (RLM-895: a third small one, because more of them now meet a cave, keeps the amount), about twice the Nether's
+    rate: beds don't explode here, so nobody farms it with them;
   - **Vaultstone copies the netherite template** (Matěj, 2026-10-25, RLM-447): 7 diamonds, 1 Vaultstone and 1
     Netherite Upgrade Smithing Template make 2 templates, in vanilla's shape, with Vaultstone in netherrack's place;
   - at least 3 new ores or gems for gear, weapons and curios, one of them the crystal the light-beam puzzles use
