@@ -8,7 +8,7 @@ size: {width: 1.8, height: 1.6}
 attributes:
   max_health: 100
   attack_damage: 3
-  movement_speed: 0.2
+  movement_speed: 0.25
 melee:
   attack_interval_seconds: 2
   abilities:

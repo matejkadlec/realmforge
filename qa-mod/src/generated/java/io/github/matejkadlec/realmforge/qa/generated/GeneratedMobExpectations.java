@@ -182,7 +182,7 @@ public final class GeneratedMobExpectations {
                     "melee",
                     1.8F, 1.6F,
                     100.0, 3.0, 0.0,
-                    0.2, 16.0, 0.0,
+                    0.25, 16.0, 0.0,
                     "stroll",
                     40, 0.0, 0.0,
                     List.of(new AbilityExpectation("realmforge:test_roll", 4.0, 12.0, 120)),
