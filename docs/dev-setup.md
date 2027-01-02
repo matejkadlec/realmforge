@@ -324,6 +324,7 @@ there while the game runs. The handoff gives the commands
   sides (`middle-<side>`), from every corner (`corner-<corner>`), straight up (`up`), the cameras the room's script
   names, and from above with the ceiling off (`above`); then it quits (RLM-781). A room takes about 50 seconds.
   `REALMFORGE_QA_ROOM_SHOTS_VIEWS=<regular expression>` takes only the views whose names match.
+  `REALMFORGE_QA_ROOM_SHOTS_SEED=<number>` picks the draw of a room with chance tables of its own (0 unless set).
   `REALMFORGE_QA_ROOM_SHOTS_WATCH=<minutes>` keeps the client open: it shoots a room again as soon as `rf rooms build`
   has written it anew, also when only a camera or the cut changed, and quits when none has changed for that long. A view
   the client had drawn nothing of after 200 ticks, as on a busy machine, is an error in the log: take it again. Headless:

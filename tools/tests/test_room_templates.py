@@ -24,6 +24,7 @@ from realmforge_tools.rooms.connectors import (
     door_name,
     door_size,
 )
+from realmforge_tools.rooms.containers import candidates
 from realmforge_tools.rooms.kit import (
     QUARTZ,
     Family,
@@ -39,7 +40,7 @@ from realmforge_tools.rooms.kit import (
 )
 from realmforge_tools.rooms.kit.checks import SPOT_MARKERS, check_room
 from realmforge_tools.rooms.kit.materials import block
-from realmforge_tools.rooms.structure import AIR, JIGSAW, Pos
+from realmforge_tools.rooms.structure import AIR, JIGSAW, BlockState, Pos
 from realmforge_tools.validate import universe_with_content
 
 STONE = "minecraft:stone"
@@ -79,7 +80,7 @@ LOOKS = sorted(
     for path in (REPO_ROOT / scripts.ROOM_SCRIPTS).glob("*/_look*.py")
 )
 SPOTS = {
-    "bend_ossuary": {"prop": 3, "chest": 1},
+    "bend_ossuary": {"prop": 3},
     "bend_round": {"prop": 1, "barrel": 1},
     "corridor_alcoves": {"prop": 6, "barrel": 1},
     "corridor_banners": {"prop": 6, "barrel": 1},
@@ -87,13 +88,13 @@ SPOTS = {
     "corridor_cells": {"prop": 4, "barrel": 1},
     "corridor_vaulted": {"prop": 2, "barrel": 1},
     "crossing_dome": {"prop": 5},
-    "crossing_plinths": {"prop": 4, "barrel": 1},
+    "crossing_plinths": {"prop": 4},
     "crossing_statue": {"prop": 5},
     "dead_end_shrine": {"chest": 1, "prop": 1},
     "entrance_gatehouse": {"prop": 2, "barrel": 1},
     "entrance_old_stair": {"prop": 4, "barrel": 1},
     "entrance_stairhead": {"prop": 2},
-    "gate_proving": {"prop": 3, "barrel": 1},
+    "gate_proving": {"prop": 3},
     "hall_pillars": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
     "junction_t": {"prop": 2},
     "lobby_antechamber": {"prop": 4, "barrel": 1, "chest": 1},
@@ -480,10 +481,35 @@ def test_the_founder_stands_as_high_as_asked_and_faces_the_way_asked(facing: str
     dx, dz = STEPS[facing]
     assert {y for _, y, _ in figure} == set(range(height))
     signet = [pos for pos, state in figure.items() if state == "minecraft:ochre_froglight"]
-    # In his left hand, as in the treasury: to the right of whoever looks up at him.
-    assert signet == [(dx + dz, height - 1, dz - dx)]
-    nose = [pos for pos, state in figure.items() if "button" in state]
-    assert nose == [(2 * dx, height - 2, 2 * dz)] and f"facing={facing}" in figure[nose[0]]
+    # On his left, as in the treasury: to the right of whoever looks up at him.
+    left = (dz, -dx)
+    if height == 8:
+        assert signet == [(dx + left[0], 7, dz + left[1])]
+    else:
+        assert signet == [(2 * dx + left[0], 3, 2 * dz + left[1])]
+    face = figure[2 * dx, height - 2, 2 * dz]
+    assert ("iron_trapdoor" if height == 5 else "stone_button") in face and f"facing={facing}" in face
+
+
+def test_the_small_founder_has_the_face_and_the_signet_of_the_screenshots() -> None:
+    """RLM-1051, block by block, without the torch."""
+    figure = founder("south", 5)
+    face = BlockState.parse(figure[0, 3, 2])
+    assert (face.name, face.get("open"), face.get("powered")) == ("minecraft:iron_trapdoor", "true", "false")
+    assert figure[0, 3, 1] == "minecraft:smooth_stone"
+    assert figure[1, 2, 2] == "minecraft:stone_brick_slab[type=top]"
+    assert figure[1, 3, 2] == "minecraft:ochre_froglight"
+    assert figure[1, 4, 2].startswith("minecraft:amethyst_cluster[facing=up")
+    assert not {(1, 3, 1), (1, 4, 1)} & figure.keys(), "where he held it before"
+    assert not [block for block in figure.values() if "torch" in block or "button" in block]
+
+
+def test_both_dungeons_have_the_same_founder() -> None:
+    figures = []
+    for name in ("catacombs/cat_crossing_statue", "stone_arena/arena_crossing_statue"):
+        room = load(name).build()
+        figures.append([str(room[c]) for c in sorted(box((7, 3, 7), (9, 7, 10)))])
+    assert figures[0] == figures[1]
 
 
 def test_the_tall_founder_is_the_treasurys() -> None:
@@ -499,11 +525,11 @@ def test_the_tall_founder_is_the_treasurys() -> None:
 CATACOMBS = {
     "cat_entrance_old_stair": ({"entrance", "dead_end"}, 0, 1),
     "cat_corridor_alcoves": ({"hallway", "straight"}, 0, 1),
-    "cat_bend_ossuary": ({"hallway", "curved"}, 1, 0),
+    "cat_bend_ossuary": ({"hallway", "curved"}, 5, 0),
     "cat_stair_spiral": ({"stairs", "curved"}, 0, 0),
     "cat_crossing_statue": ({"hallway", "crossing"}, 0, 0),
     "cat_lobby_antechamber": ({"hallway", "t_junction"}, 0, 1),
-    "cat_side_embalmers_room": ({"combat", "curved"}, 1, 1),
+    "cat_side_embalmers_room": ({"combat", "curved"}, 4, 1),
     "cat_side_family_crypt": ({"combat", "straight"}, 1, 0),
     "cat_treasure_reliquary": ({"treasure", "dead_end"}, 3, 1),
     "cat_corridor_broken": ({"hallway", "straight"}, 0, 0),
@@ -513,7 +539,7 @@ CATACOMBS = {
     "cat_stair_straight": ({"stairs", "straight"}, 0, 0),
     "cat_stair_turning": ({"stairs", "curved"}, 0, 0),
 }
-"""The catacombs' ways and quiet rooms: their tags, chests and barrels."""
+"""The catacombs' ways and quiet rooms: their tags, chests and barrels, each place a chest may stand in counted."""
 
 
 @pytest.mark.parametrize("name", CATACOMBS)
@@ -538,10 +564,10 @@ def quiet(dungeon: str, name: str, tags: set[str], chests: int, barrels: int) ->
 # --- the stone arena's rooms (RLM-1018) -----------------------------------------------------------------------------
 
 ARENA = {
-    "arena_gate_proving": ({"entrance", "dead_end"}, 0, 1),
+    "arena_gate_proving": ({"entrance", "dead_end"}, 0, 0),
     "arena_corridor_banners": ({"hallway", "straight"}, 0, 0),
     "arena_stair_grand": ({"stairs", "straight"}, 0, 0),
-    "arena_crossing_plinths": ({"hallway", "crossing"}, 0, 1),
+    "arena_crossing_plinths": ({"hallway", "crossing"}, 0, 0),
     "arena_side_armory": ({"combat", "curved"}, 1, 1),
     "arena_side_trophy_hall": ({"combat", "straight"}, 1, 0),
     "arena_corridor_vaulted": ({"hallway", "straight"}, 0, 0),
@@ -561,6 +587,43 @@ OF_THE_CATACOMBS = ("candle", "amethyst", "stained_glass", "tuff")
 """Parts of the names of what only the catacombs have: lights for the dead, crystals, coffins."""
 
 
+def drawn(name: str) -> tuple[dict[Pos, str], dict[int, int]]:
+    """Where a room's chests may stand, each with the block under it, and how many of them a run keeps."""
+    room = load(f"catacombs/{name}").build()
+    assert room.sidecar is not None and room.sidecar.containers is not None
+    kept = room.sidecar.containers.chests
+    assert kept is not None
+    places = [c for c in candidates(room.structure()) if c.kind == "chest"]
+    assert all(str(c.instead) == "minecraft:air" for c in places), "a board without a chest is empty"
+    return {(x, y, z): str(room[x, y - 1, z]) for x, y, z in (c.pos for c in places)}, dict(kept)
+
+
+def test_the_ossuarys_chests_stand_on_its_shelves() -> None:
+    """RLM-1052: none on the floor, one in every run and sometimes two; about five skulls, and empty places."""
+    places, kept = drawn("cat_bend_ossuary")
+    assert set(places) <= set(load("templates/bend_ossuary").SHELVES)
+    assert all("slab" in board and "type=top" in board for board in places.values())
+    assert set(kept) == {1, 2} and kept[1] > kept[2] > 0
+    room = load("catacombs/cat_bend_ossuary").build()
+    blocks = [block.state.name for block in room.structure().blocks]
+    assert blocks.count("minecraft:skeleton_skull") == 5
+
+
+def test_the_embalmers_chest_stands_on_a_board_or_on_the_floor() -> None:
+    """RLM-1052: exactly one a run, as before, so the one on the floor gives way."""
+    places, kept = drawn("cat_side_embalmers_room")
+    assert kept == {1: 100}
+    assert sorted("slab" in board for board in places.values()) == [False, True, True, True]
+
+
+@pytest.mark.parametrize("name", ["catacombs/cat_stair_spiral", "stone_arena/arena_stair_spiral"])
+def test_nothing_hangs_over_the_foot_of_the_winding_stair(name: str) -> None:
+    """Matěj's picture (RLM-1052): the wall over the first flight ends in a straight edge."""
+    room = load(name).build()
+    assert all(room.open(c) for c in box((1, 4, 7), (3, 5, 7)) | {(3, 4, 8), (3, 5, 8), (3, 4, 9)})
+    assert not any(room.open((x, 6, 7)) for x in (1, 2, 3))
+
+
 def test_every_room_of_the_stone_arena_is_tested_here() -> None:
     folder = REPO_ROOT / scripts.ROOM_SCRIPTS / "stone_arena"
     assert {p.stem for p in folder.glob("[!_]*.py")} == set(ARENA)
@@ -570,7 +633,9 @@ def test_every_room_of_the_stone_arena_is_tested_here() -> None:
 def test_a_quiet_room_of_the_stone_arena(name: str) -> None:
     room = quiet("stone_arena", name, *ARENA[name])
     blocks = [block.state.name for block in room.structure().blocks]
-    assert not [block for block in blocks if any(part in block for part in OF_THE_CATACOMBS)]
+    theirs = [block for block in blocks if any(part in block for part in OF_THE_CATACOMBS)]
+    # The founder is the same figure in both, with the crystal on his signet (RLM-1051).
+    assert theirs == (["minecraft:amethyst_cluster"] if name == "arena_crossing_statue" else [])
     banners = {block for block in blocks if block.endswith("_banner")}
     assert banners <= {"minecraft:red_wall_banner"}, "one colour for the whole dungeon"
 
@@ -591,6 +656,21 @@ def test_the_arenas_look_is_the_catacombs_with_gatewright_bricks() -> None:
     assert changed == {"name", "wall_trim", "floor_border", "pillar"}
     for material in (arena.wall_trim, arena.floor_border, arena.pillar.full):
         assert names(material) == {"realmforge:gatewright_bricks"}
+
+
+def test_a_weapon_stands_free() -> None:
+    """RLM-1031: one stood inside the wall of the bend, and the kit said nothing."""
+    weapon = load("stone_arena/_things").weapon
+    for foot, height in (((0, 1, 5), 3), ((5, 1, 5), 6)):
+        room = Room("weapons", (11, 7, 11), rock=STONE)
+        room.carve(box((1, 1, 1), (9, 5, 9)))
+        before = dict(room.blocks)
+        with pytest.raises(ValueError, match=r"no axe stands at .* in its way"):
+            weapon(room, foot, "axe", "south", height)
+        assert room.blocks == before, "nothing is left of it"
+    bend = load("stone_arena/arena_bend_round").build()
+    shafts = {b.pos for b in bend.structure().blocks if b.state.name == "minecraft:stone_brick_wall"}
+    assert shafts == {(x, y, 2) for x in (2, 4) for y in (1, 2)}
 
 
 @pytest.mark.parametrize("facing", STEPS)

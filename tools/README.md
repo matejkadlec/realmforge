@@ -363,6 +363,7 @@ one there. Promises of one room, such as the free circle round a boss, are tests
 | `cut` | the height from which on the view from above leaves the room out, when the script names one | `room.cut` |
 | `out_of_reach` | the boxes players see but are not meant to walk to, when there are any | `room.out_of_reach` |
 | `spawners` | each spawner's place, mob and first wave, when there are any | the kit |
+| `containers` | the places a run draws chests and barrels from, and how many stay, when the room has chance tables of its own | `room.content(..., containers=...)` |
 
 Nobody edits it by hand while the script builds the room. Once the script is `RETIRED` it no longer says where players are
 not meant to walk, so `out_of_reach` is then edited in the `.json`: a box by its two corners, both included, and the
@@ -397,8 +398,12 @@ reason.
   a fight ends ([what players break](../docs/design/instance-block-rules.md)).
 - **A chest or a barrel** is the real block, empty: a run makes it Lootr's container with the room's loot table. A single
   chest and a barrel may be dropped by the dungeon type's chance tables (`rooms/containers.py`); a trapped chest always
-  stays. Each stands on something, a player reaches the cell in front of it (any side of an upright barrel), and no full
-  block lies on a chest, which could not open then.
+  stays. Each stands on something, a player reaches the cell in front of it (any side of an upright barrel), or stands up
+  to three blocks below that cell with nothing between, as before a shelf, and no full block lies on a chest, which could
+  not open then.
+- **A chest in another place each run** (RLM-1052): put one in every place it may stand in, and say with
+  `room.content(..., containers={"chests": {1: 70, 2: 30}})` how many of them a run keeps, in percent
+  ([container loot](../docs/design/container-loot.md#how-many-containers-a-room-keeps)).
 
 **Templates and looks** (RLM-816,
 [ADR 0091](../docs/decisions/0091-our-dungeons-rooms-come-from-shared-templates-with-a-look-each.md)). Dungeons share
@@ -469,7 +474,8 @@ in all four directions.
 
 **In the game** (dev client, QA mod): `/qa room show <name>` puts you into a room in creative, `/qa room next` into the
 next one, `/qa room list` names them and `/qa room leave` brings you back. `show <name> markers` keeps the markers and the
-jigsaw visible, `show <name> open` takes the ceiling off.
+jigsaw visible, `show <name> open` takes the ceiling off. A room with chance tables of its own shows one draw of its chests and barrels,
+another each time; `show <name> seed <n>` always shows the same one, and `markers` shows every place. A save holds them all.
 
 **Changing a room by hand:** change it after `/qa room show <name>`, then `/qa room save` writes it to the world, its
 markers back in place. The world keeps the room as you left it, also after a restart: `/qa room enter` goes back into it,

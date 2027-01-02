@@ -4631,16 +4631,17 @@ tell a dungeon's story are designed as code ([ADR 0082](decisions/0082-agents-de
   builder knows.
 - **Designed rooms** (RLM-781): `art/rooms/<dungeon>/<room>.py` builds a room with the room kit
   (`tools/realmforge_tools/rooms/kit/`), and `rf rooms build` writes its template and a `.json` (its cameras, the
-  cut of the view from above, where players are not meant to walk, its spawners' first waves) beside it
+  cut of the view from above, where players are not meant to walk, its spawners' first waves, and what a run draws its
+  chests and barrels from when the room has chance tables of its own) beside it
   ([tools/README](../tools/README.md#the-room-kit)). A room whose script calls
   `Room.content` is in the game: the build also writes its template and its sidecar into `content/rooms/<dungeon>/`
-  (RLM-825), as for the rooms of Prisoner's Kingdom and the catacombs, which are in no pool yet. The kit checks
+  (RLM-825), as for the rooms of Prisoner's Kingdom, the catacombs and the stone arena, which are in no pool yet. The kit checks
   them more strictly than the rooms above: at most 48 blocks per axis, a closed shell but for the doorways, only
   vanilla's blocks and ours, no TNT, lava or dispensers, every floor lit and every floor reachable from the doorway
   unless the script names it as out of reach, and `rooms/check.py`'s rules. A spawner of the kit (RLM-819) carries
   `custom_spawn_rules` for any light, without which a monster's own rules keep it empty in a lit room, and must bring
   two mobs or more in its first wave on average, a number the kit works out from the room and the mob's size
-  (`kit/spawners.py`) and `RoomKitGameTests` measures; every chest and barrel can be opened from its front. In the QA mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with
+  (`kit/spawners.py`) and `RoomKitGameTests` measures; every chest and barrel can be opened from its front, on a shelf up to three blocks above the player's feet. In the QA mod, `qa/room/QaRooms` shows one in the instance dimension far off the plots, with
   stand-ins for its markers, and saves it from there. A stand-in chest faces the middle of its room, by the rule of a
   run's chests at markers (`dungeon/instance/ChestFacing`, RLM-789, RLM-736): the open side that leads most towards the
   middle, with its back to the wall behind it. A template is placed without block updates, so the kit works out the
@@ -6034,8 +6035,9 @@ that agents can read. So far:
   without a portal or a timer; without a seed a random one is drawn and named
   ([15.3](#153-generation-pure-first-then-minecraft), [15.5](#155-instances)); inside a run, `/qa dungeon ending`
   (RLM-744) moves you into the room that ends it;
-- `/qa room show <name> [markers|open]`, `next`, `list`, `enter`, `save` and `leave` (RLM-781): walk through a
-  designed room in creative, go on to the next one, come back to it as it was left, or save it with its changes
+- `/qa room show <name> [markers|open|seed <n>]`, `next`, `list`, `enter`, `save` and `leave` (RLM-781): walk through a
+  designed room in creative (one with chance tables of its own shows another draw of its chests and barrels each time,
+  or the seed's), go on to the next one, come back to it as it was left, or save it with its changes
   ([15.4](#154-rooms));
 - `/qa stats set <stat> <value> [<players>]`, `/qa stats reset|show` (F4b: points for a primary stat, percent for a
   share; `reset` puts the base value of every one of our stats, `GeneratedStats.ALL` with the primaries, back to its

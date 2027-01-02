@@ -17,5 +17,4 @@ def build() -> Room:
     for x in (2, 12):
         THINGS.banner(room, (x, 5, 4), "south")
     THINGS.mark(room, "hammer", "south", (8, 8, 18))
-    room.barrel("east_wall")
     return room

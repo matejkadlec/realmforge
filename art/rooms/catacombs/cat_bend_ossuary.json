@@ -17,16 +17,16 @@
     {
       "name": "corner",
       "eye": [
-        6.6,
-        2.62,
-        6.6
+        7.4,
+        3.02,
+        7.4
       ],
       "at": [
         1.2,
-        2.4,
+        2.7,
         1.2
       ],
-      "fov": 70
+      "fov": 80
     },
     {
       "name": "other-way",
@@ -57,5 +57,69 @@
       "fov": 70
     }
   ],
-  "cut": 4
+  "cut": 4,
+  "containers": {
+    "spots": [
+      {
+        "pos": [
+          1,
+          2,
+          5
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          3,
+          2,
+          1
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          1,
+          4,
+          5
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          1,
+          4,
+          6
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      },
+      {
+        "pos": [
+          6,
+          4,
+          1
+        ],
+        "kind": "chest",
+        "instead": {
+          "Name": "minecraft:air"
+        }
+      }
+    ],
+    "chests": [
+      0,
+      70,
+      30
+    ]
+  }
 }

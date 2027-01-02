@@ -2,7 +2,8 @@
 
 ``art/rooms/<dungeon>/<room>.py`` has a function ``build() -> Room``. Building it writes two files beside it: ``<room>.nbt``,
 the template, and ``<room>.json``, what the template cannot say: its cameras for the screenshots, where players are
-not meant to walk and how many mobs each spawner's first wave brings. Both are the script's output and are committed, so
+not meant to walk, how many mobs each spawner's first wave brings and, when the room has chance tables of its own, which
+of its chests and barrels a run draws from. Both are the script's output and are committed, so
 the game and the reviewer read them without Python; ``rf rooms build --check`` (and pytest) holds them to the script.
 
 A room whose script calls ``Room.content`` is in the game: building it also writes ``content/rooms/<dungeon>/<room>.nbt``,
@@ -31,6 +32,7 @@ from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.formats.nbt import Short
 from realmforge_tools.id_universe import IdUniverse
 from realmforge_tools.project import REPO_ROOT, RepoPaths
+from realmforge_tools.rooms.containers import KINDS, Kind, candidates, draw_data
 from realmforge_tools.rooms.importer import sidecar_text
 from realmforge_tools.rooms.kit.checks import check_built, check_content, check_room
 from realmforge_tools.rooms.kit.room import Room
@@ -237,9 +239,16 @@ def _views(room: Room) -> dict[str, object]:
         views["out_of_reach"] = [
             {"from": list(part.low), "to": list(part.high), "why": part.why} for part in room.unreachable
         ]
-    waves = spawner_views(room.structure())
+    structure = room.structure()
+    waves = spawner_views(structure)
     if waves:
         views["spawners"] = waves
+    own = room.sidecar.containers if room.sidecar is not None else None
+    if own is not None:
+        tables: dict[Kind, dict[int, int]] = {
+            kind: table for kind in KINDS if (table := getattr(own, f"{kind}s")) is not None
+        }
+        views["containers"] = draw_data(candidates(structure), tables)
     return views
 
 
@@ -260,13 +269,21 @@ def check_retired(script: Path, universe: IdUniverse) -> list[tuple[str, str]]:
 
 
 def _kept_views(file: Path, structure: Structure) -> bytes | None:
-    """A room's .json with what it says about its spawners in step with the template that now counts, or None when it
-    stays as it is."""
+    """A room's .json with what it says about its spawners and its drawn containers in step with the template that now
+    counts, or None when it stays as it is. How many containers a run keeps stays as it was."""
     views = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+    now = dict(views)
+    now.pop("spawners", None)
     waves = spawner_views(structure)
-    if waves == views.pop("spawners", []):
-        return None
-    return dump_json({**views, "spawners": waves} if waves else views)
+    if waves:
+        now["spawners"] = waves
+    drawn = now.pop("containers", None)
+    if drawn is not None:
+        tables: dict[Kind, dict[int, int]] = {
+            kind: dict(enumerate(drawn[f"{kind}s"])) for kind in KINDS if f"{kind}s" in drawn
+        }
+        now["containers"] = draw_data(candidates(structure), tables)
+    return None if now == views else dump_json(now)
 
 
 def _rewound(structure: Structure, before: Path) -> Structure:

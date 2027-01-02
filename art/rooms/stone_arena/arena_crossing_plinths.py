@@ -16,5 +16,4 @@ def build() -> Room:
     spots = room.spots
     THINGS.figure(room, spots["northwest"].pos, "south")
     THINGS.figure(room, spots["southeast"].pos, "north")
-    room.barrel("northwest_side")
     return room
