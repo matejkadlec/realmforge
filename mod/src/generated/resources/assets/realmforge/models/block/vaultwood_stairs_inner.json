@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "realmforge:block/vaultwood_planks",
+    "side": "realmforge:block/vaultwood_planks",
+    "top": "realmforge:block/vaultwood_planks"
+  }
+}

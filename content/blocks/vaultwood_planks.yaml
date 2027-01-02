@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Any of the four Vaultwood logs makes 4. Through minecraft:planks every vanilla recipe for any planks takes them: sticks,
+# a crafting table, a chest.
+id: vaultwood_planks
+name:
+  en_us: Vaultwood Planks
+hardness: 4
+blast_resistance: 3
+tool: axe
+sound: wood
+map_color: color_light_gray
+tags:
+  - minecraft:planks
+item_tags:
+  - minecraft:planks
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+recipe:
+  ingredients: ["#realmforge:vaultwood_logs"]
+  count: 4
+  category: building
+  group: planks

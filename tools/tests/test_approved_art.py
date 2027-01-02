@@ -208,7 +208,7 @@ def test_an_effect_icon_of_vanillas_size_is_taken_as_it_is(art_repo: RepoPaths) 
             "block/realm_portal.png",
             [ICE] * 256,
             16,
-            "the block 'realm_portal' takes no tile: only a block of kind simple or gatewright_bricks does",
+            "the block 'realm_portal' takes no tile: only a block of kind simple or gatewright_bricks or pillar without texture_of does",
         ),
         ("block/vaultstone.png", [ICE] * 1024, 32, "is 32 x 32; this texture is 16 x 16"),
         # A spell look's material (RLM-440): of a look, a 16 x 16 tile without transparent pixels.

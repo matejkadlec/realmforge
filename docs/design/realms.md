@@ -377,9 +377,12 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     whole Stone Bricks family of vanilla: stairs, slab, wall, chiseled, cracked and mossy, by vanilla's recipes and as
     hard as the stone. It goes for every later stone too.
   - **The ores set in Vaultstone** (RLM-896): Vaultstone Iron, Gold and Emerald Ore, 3 (deepslate's).
+  - **Vaultwood** (RLM-905), the wood of the Vaulttrees: log, wood, both stripped, planks, slab, stairs, fence and fence
+    gate, crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
+    Nether's wood (Matěj, 2026-12-31, RLM-892): it never burns, lava does not light it, a furnace takes none of it as
+    fuel, and it makes no boat. The trees that grow it are still to come (RLM-268).
   - **Blocks to come:** the gem ores, 3 as well (RLM-433);
-    the Vaultwood set twice its oak counterparts, and the Vaultgrass Block and a Vaultdirt twice vanilla's grass block
-    and dirt (RLM-268).
+    the Vaultgrass Block and a Vaultdirt twice vanilla's grass block and dirt (RLM-268).
   - **Vanilla's and other mods' blocks** that generate in Undervault keep their own hardness: glowstone, ancient
     debris, gravel and tuff.
 - **Light and life:** glowstone near the ceiling, as in the Nether; grassy pockets where things grow; special oases

@@ -1,5 +1,5 @@
-"""The Bricks family of a custom stone (``schema/brick_family.py``, RLM-619), as vanilla has it for Stone: the models of
-its stairs, slab and wall, the recipes of the whole family and its placeholder textures.
+"""The Bricks family of a custom stone (``schema/brick_family.py``, RLM-619), as vanilla has it for Stone: the recipes
+of the whole family and its placeholder textures. The models of its stairs, slab and wall are ``block_shapes.py``'s.
 
 Everything follows vanilla 26.1.2's own files for ``stone_bricks``, ``stone_brick_stairs``, ``stone_brick_slab``,
 ``stone_brick_wall``, ``cracked_``, ``chiseled_`` and ``mossy_stone_bricks``: the same shapes, amounts, recipe names,
@@ -12,97 +12,11 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.formats.png import Rgba, decode_rgba, encode_rgba
 from realmforge_tools.generate.textures import SIZE, placeholder_block_texture
 from realmforge_tools.project import MOD_ID
 from realmforge_tools.schema.block import BlockDef
 from realmforge_tools.schema.brick_family import FamilyBlockDef, FamilyPart, member_id
-
-# The y rotation of vanilla's stairs model per facing; the model itself climbs towards the east.
-_STAIRS_TURN = {"east": 0, "north": 270, "south": 90, "west": 180}
-_STAIRS_SHAPES = ("inner_left", "inner_right", "outer_left", "outer_right", "straight")
-_WALL_TURN = {"north": 0, "east": 90, "south": 180, "west": 270}
-
-
-# Models --------------------------------------------------------------------------------------------------------------
-
-
-def item_model(block: BlockDef) -> str:
-    """The model a block's item shows: the block's own, but a wall's item shows a piece of wall of its own model."""
-    return f"{MOD_ID}:block/{block.id}" + ("_inventory" if block.kind == "wall" else "")
-
-
-def models(block: FamilyBlockDef) -> dict[str, bytes]:
-    """The blockstate and block models of a family's stairs, slab or wall, by path under ``assets/realmforge/``."""
-    bricks = f"{MOD_ID}:block/{member_id(block.stone, 'bricks')}"
-    model = f"{MOD_ID}:block/{block.id}"
-    if block.kind == "wall":
-        blockstate: dict[str, Any] = {"multipart": _wall_parts(model)}
-        parents = {
-            "_post": "template_wall_post",
-            "_side": "template_wall_side",
-            "_side_tall": "template_wall_side_tall",
-            "_inventory": "wall_inventory",
-        }
-        textures = {"wall": bricks}
-    else:
-        textures = {"bottom": bricks, "side": bricks, "top": bricks}
-        if block.kind == "slab":
-            variants: dict[str, dict[str, Any]] = {
-                "type=bottom": {"model": model},
-                "type=double": {"model": bricks},
-                "type=top": {"model": f"{model}_top"},
-            }
-            parents = {"": "slab", "_top": "slab_top"}
-        else:
-            variants = _stairs_variants(model)
-            parents = {"": "stairs", "_inner": "inner_stairs", "_outer": "outer_stairs"}
-        blockstate = {"variants": variants}
-    files = {f"blockstates/{block.id}.json": dump_json(blockstate)}
-    for suffix, parent in parents.items():
-        files[f"models/block/{block.id}{suffix}.json"] = dump_json(
-            {"parent": f"minecraft:block/{parent}", "textures": textures}
-        )
-    return files
-
-
-def _stairs_variants(model: str) -> dict[str, dict[str, Any]]:
-    """Vanilla's 40 states of stairs: turned by their facing, upside down for the top half, a corner's left side a
-    quarter turn from its right side."""
-    variants: dict[str, dict[str, Any]] = {}
-    for facing, turn in _STAIRS_TURN.items():
-        for half in ("bottom", "top"):
-            for shape in _STAIRS_SHAPES:
-                y = turn
-                if half == "bottom" and shape.endswith("left"):
-                    y -= 90
-                if half == "top" and shape.endswith("right"):
-                    y += 90
-                y %= 360
-                suffix = "" if shape == "straight" else f"_{shape.split('_')[0]}"
-                variant: dict[str, Any] = {"model": f"{model}{suffix}"}
-                if half == "top":
-                    variant["x"] = 180
-                if y:
-                    variant["y"] = y
-                if len(variant) > 1:
-                    variant["uvlock"] = True
-                variants[f"facing={facing},half={half},shape={shape}"] = variant
-    return variants
-
-
-def _wall_parts(model: str) -> list[dict[str, Any]]:
-    """Vanilla's wall: a post, and a low or tall side towards each neighbour."""
-    parts: list[dict[str, Any]] = [{"apply": {"model": f"{model}_post"}, "when": {"up": "true"}}]
-    for height, suffix in (("low", "_side"), ("tall", "_side_tall")):
-        for side, turn in _WALL_TURN.items():
-            apply: dict[str, Any] = {"model": f"{model}{suffix}", "uvlock": True}
-            if turn:
-                apply["y"] = turn
-            parts.append({"apply": apply, "when": {side: height}})
-    return parts
-
 
 # Recipes -------------------------------------------------------------------------------------------------------------
 

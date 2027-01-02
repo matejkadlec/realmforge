@@ -89,5 +89,7 @@ def recipe_data(
             "key": dict(sorted(recipe.key.items())),
             "pattern": list(recipe.pattern),
         }
+    if recipe.group is not None:
+        data["group"] = recipe.group
     data["result"] = {"id": result} if recipe.count == 1 else {"count": recipe.count, "id": result}
     return data

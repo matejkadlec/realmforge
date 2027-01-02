@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak fence in Vaultwood; it joins every other wooden fence.
+id: vaultwood_fence
+name:
+  en_us: Vaultwood Fence
+kind: fence
+texture_of: realmforge:vaultwood_planks
+hardness: 4
+blast_resistance: 3
+tool: axe
+sound: wood
+map_color: color_light_gray
+tags:
+  - minecraft:wooden_fences
+item_tags:
+  - minecraft:wooden_fences
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+recipe:
+  pattern: ["WSW", "WSW"]
+  key:
+    W: realmforge:vaultwood_planks
+    S: minecraft:stick
+  count: 3
+  category: misc
+  group: wooden_fence

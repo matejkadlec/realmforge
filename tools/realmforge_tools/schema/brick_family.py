@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from realmforge_tools.project import MOD_ID
 from realmforge_tools.schema.block import BlockDef
 from realmforge_tools.schema.common import ContentId, LocalizedText
 
@@ -62,6 +63,7 @@ def members(stone: BlockDef) -> list[FamilyBlockDef]:
             sound=stone.sound,
             map_color=stone.map_color,
             creative_tabs=[BUILDING_BLOCKS_TAB],
+            texture_of=None if kind == "simple" else f"{MOD_ID}:{member_id(stone.id, 'bricks')}",
             stone=stone.id,
             part=part,
         )

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak fence gate in Vaultwood. Its kind puts it in minecraft:fence_gates.
+id: vaultwood_fence_gate
+name:
+  en_us: Vaultwood Fence Gate
+kind: fence_gate
+texture_of: realmforge:vaultwood_planks
+set: vaultwood
+hardness: 4
+blast_resistance: 3
+tool: axe
+sound: wood
+map_color: color_light_gray
+item_tags:
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+recipe:
+  pattern: ["SWS", "SWS"]
+  key:
+    W: realmforge:vaultwood_planks
+    S: minecraft:stick
+  category: redstone
+  group: wooden_fence_gate

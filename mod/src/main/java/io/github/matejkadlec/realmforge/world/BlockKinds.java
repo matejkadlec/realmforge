@@ -9,10 +9,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * The block classes of the block kinds in {@code content/blocks/} other than {@code simple} (architecture 6.2). A
- * kind's behavior is game code in the feature that owns it, above {@code world}, so that feature provides the kind's
- * block here when the mod is constructed, and {@code GeneratedBlocks} creates its blocks through {@link #create} when
- * blocks register.
+ * The block classes of the block kinds in {@code content/blocks/} other than {@code simple} and vanilla's
+ * shapes, which are vanilla's own classes (architecture 6.2). A kind's behavior is game code in the feature that owns
+ * it, above {@code world}, so that feature provides the kind's block here when the mod is constructed, and
+ * {@code GeneratedBlocks} creates its blocks through {@link #create} when blocks register.
  */
 public final class BlockKinds {
     private static final Map<String, Function<BlockBehaviour.Properties, Block>> FACTORIES = new ConcurrentHashMap<>();

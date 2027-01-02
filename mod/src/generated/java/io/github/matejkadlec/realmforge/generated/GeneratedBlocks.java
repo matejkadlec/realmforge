@@ -10,10 +10,14 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -439,6 +443,32 @@ public final class GeneratedBlocks {
     /** The block item of {@link #MOSSY_SILTSTONE_BRICKS}. */
     public static final DeferredItem<BlockItem> MOSSY_SILTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_SILTSTONE_BRICKS);
 
+    /** {@code realmforge:stripped_vaultwood} from {@code content/blocks/stripped_vaultwood.yaml}. */
+    public static final DeferredBlock<Block> STRIPPED_VAULTWOOD =
+            BLOCKS.registerBlock("stripped_vaultwood",
+                    RotatedPillarBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 2.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #STRIPPED_VAULTWOOD}. */
+    public static final DeferredItem<BlockItem> STRIPPED_VAULTWOOD_ITEM = ITEMS.registerSimpleBlockItem(STRIPPED_VAULTWOOD);
+
+    /** {@code realmforge:stripped_vaultwood_log} from {@code content/blocks/stripped_vaultwood_log.yaml}. */
+    public static final DeferredBlock<Block> STRIPPED_VAULTWOOD_LOG =
+            BLOCKS.registerBlock("stripped_vaultwood_log",
+                    RotatedPillarBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 2.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #STRIPPED_VAULTWOOD_LOG}. */
+    public static final DeferredItem<BlockItem> STRIPPED_VAULTWOOD_LOG_ITEM = ITEMS.registerSimpleBlockItem(STRIPPED_VAULTWOOD_LOG);
+
     /** {@code realmforge:vaultstone} from {@code content/blocks/vaultstone.yaml}. */
     public static final DeferredBlock<Block> VAULTSTONE =
             BLOCKS.registerSimpleBlock("vaultstone", properties -> properties
@@ -573,6 +603,97 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTSTONE_IRON_ORE}. */
     public static final DeferredItem<BlockItem> VAULTSTONE_IRON_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_IRON_ORE);
 
+    /** {@code realmforge:vaultwood} from {@code content/blocks/vaultwood.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD =
+            BLOCKS.registerBlock("vaultwood",
+                    RotatedPillarBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(4.0F, 2.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #VAULTWOOD}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD);
+
+    /** {@code realmforge:vaultwood_fence} from {@code content/blocks/vaultwood_fence.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_FENCE =
+            BLOCKS.registerBlock("vaultwood_fence",
+                    FenceBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn());
+
+    /** The block item of {@link #VAULTWOOD_FENCE}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_FENCE_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_FENCE);
+
+    /** {@code realmforge:vaultwood_fence_gate} from {@code content/blocks/vaultwood_fence_gate.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_FENCE_GATE =
+            BLOCKS.registerBlock("vaultwood_fence_gate",
+                    properties -> new FenceGateBlock(GeneratedWoodTypes.VAULTWOOD, properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn());
+
+    /** The block item of {@link #VAULTWOOD_FENCE_GATE}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_FENCE_GATE_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_FENCE_GATE);
+
+    /** {@code realmforge:vaultwood_log} from {@code content/blocks/vaultwood_log.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_LOG =
+            BLOCKS.registerBlock("vaultwood_log",
+                    RotatedPillarBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(4.0F, 2.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #VAULTWOOD_LOG}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_LOG_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_LOG);
+
+    /** {@code realmforge:vaultwood_planks} from {@code content/blocks/vaultwood_planks.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_PLANKS =
+            BLOCKS.registerSimpleBlock("vaultwood_planks", properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #VAULTWOOD_PLANKS}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_PLANKS_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_PLANKS);
+
+    /** {@code realmforge:vaultwood_slab} from {@code content/blocks/vaultwood_slab.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_SLAB =
+            BLOCKS.registerBlock("vaultwood_slab",
+                    SlabBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #VAULTWOOD_SLAB}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_SLAB_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_SLAB);
+
+    /** {@code realmforge:vaultwood_stairs} from {@code content/blocks/vaultwood_stairs.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_STAIRS =
+            BLOCKS.registerBlock("vaultwood_stairs",
+                    properties -> new StairBlock(VAULTWOOD_PLANKS.get().defaultBlockState(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #VAULTWOOD_STAIRS}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_STAIRS_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_STAIRS);
+
     private GeneratedBlocks() {
     }
 
@@ -610,6 +731,8 @@ public final class GeneratedBlocks {
                 event.accept(SILTSTONE_BRICK_WALL_ITEM);
                 event.accept(CHISELED_SILTSTONE_BRICKS_ITEM);
                 event.accept(MOSSY_SILTSTONE_BRICKS_ITEM);
+                event.accept(STRIPPED_VAULTWOOD_ITEM);
+                event.accept(STRIPPED_VAULTWOOD_LOG_ITEM);
                 event.accept(VAULTSTONE_BRICKS_ITEM);
                 event.accept(CRACKED_VAULTSTONE_BRICKS_ITEM);
                 event.accept(VAULTSTONE_BRICK_STAIRS_ITEM);
@@ -617,6 +740,13 @@ public final class GeneratedBlocks {
                 event.accept(VAULTSTONE_BRICK_WALL_ITEM);
                 event.accept(CHISELED_VAULTSTONE_BRICKS_ITEM);
                 event.accept(MOSSY_VAULTSTONE_BRICKS_ITEM);
+                event.accept(VAULTWOOD_ITEM);
+                event.accept(VAULTWOOD_FENCE_ITEM);
+                event.accept(VAULTWOOD_FENCE_GATE_ITEM);
+                event.accept(VAULTWOOD_LOG_ITEM);
+                event.accept(VAULTWOOD_PLANKS_ITEM);
+                event.accept(VAULTWOOD_SLAB_ITEM);
+                event.accept(VAULTWOOD_STAIRS_ITEM);
             }
             case "minecraft:functional_blocks" -> {
                 event.accept(ANCIENT_CASTING_ITEM);
@@ -630,10 +760,14 @@ public final class GeneratedBlocks {
                 event.accept(CORESLATE_ITEM);
                 event.accept(MOTTLESTONE_ITEM);
                 event.accept(SILTSTONE_ITEM);
+                event.accept(STRIPPED_VAULTWOOD_ITEM);
+                event.accept(STRIPPED_VAULTWOOD_LOG_ITEM);
                 event.accept(VAULTSTONE_ITEM);
                 event.accept(VAULTSTONE_EMERALD_ORE_ITEM);
                 event.accept(VAULTSTONE_GOLD_ORE_ITEM);
                 event.accept(VAULTSTONE_IRON_ORE_ITEM);
+                event.accept(VAULTWOOD_ITEM);
+                event.accept(VAULTWOOD_LOG_ITEM);
             }
             default -> {
             }

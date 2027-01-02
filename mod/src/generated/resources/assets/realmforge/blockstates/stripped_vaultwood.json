@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "realmforge:block/stripped_vaultwood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "realmforge:block/stripped_vaultwood"
+    },
+    "axis=z": {
+      "model": "realmforge:block/stripped_vaultwood",
+      "x": 90
+    }
+  }
+}

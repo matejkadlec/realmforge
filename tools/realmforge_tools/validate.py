@@ -68,7 +68,12 @@ from realmforge_tools.schema.apotheosis import (
     ExtraGemBonusDef,
     GemClassDef,
 )
-from realmforge_tools.schema.block import ITEMLESS_KINDS, REALM_PORTAL_KINDS, SINGLE_BLOCK_KINDS
+from realmforge_tools.schema.block import (
+    ITEMLESS_KINDS,
+    REALM_PORTAL_KINDS,
+    SINGLE_BLOCK_KINDS,
+    BlockDef,
+)
 from realmforge_tools.schema.brick_family import FamilyBlockDef
 from realmforge_tools.schema.chapter import advancement_id as chapter_advancement
 from realmforge_tools.schema.character import (
@@ -352,6 +357,10 @@ def universe_with_content(vanilla: IdUniverse, content: Content) -> IdUniverse:
     for entry in content.blocks:
         if entry.model.kind not in ITEMLESS_KINDS:
             universe.add(ITEM_REGISTRY, f"{MOD_ID}:{entry.model.id}")
+        # The tags of our own namespace that blocks and their items are in (RLM-905: realmforge:vaultwood_logs).
+        for registry, tags in ((BLOCK_REGISTRY, entry.model.tags), (ITEM_REGISTRY, entry.model.item_tags)):
+            ours = {tag for tag in tags if tag.startswith(f"{MOD_ID}:")}
+            universe.tags.setdefault(registry, set()).update(ours)
     for entry in content.spell_schools:
         universe.add(DAMAGE_TYPE_REGISTRY, entry.model.damage_type)
     # The damage type tags of physical hits (RLM-233) and magic hits (RLM-537) generate/spell_schools.py writes.
@@ -593,9 +602,11 @@ _NOT_FULL = "a full solid block (a full block missing from SOLID_BLOCKS in rooms
 
 
 def _full_block(content: Content) -> Callable[[str], bool]:
-    """Whether a block is a full solid block: ``is_solid`` by its name, or one of our own simple content blocks, such
-    as Undervault's stones (RLM-473). The structure checks keep ``is_solid`` alone."""
-    ours = {f"{MOD_ID}:{entry.model.id}" for entry in content.blocks if entry.model.kind == "simple"}
+    """Whether a block is a full solid block: ``is_solid`` by its name, or one of our own full content blocks, such
+    as Undervault's stones (RLM-473) and the logs of a wood (RLM-905). The structure checks keep ``is_solid`` alone."""
+    ours = {
+        f"{MOD_ID}:{entry.model.id}" for entry in content.blocks if entry.model.kind in ("simple", "pillar")
+    }
     return lambda name: name in ours or is_solid(name)
 
 
@@ -3047,7 +3058,8 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
     """A block's item takes the block's id, so no item may have it too; its creative tabs exist; a kind the game uses
     one block of (the dungeon exit, the realm portal's) has one block at most; the realm portal's three kinds come
     together, since a portal needs its frame, its sealstone and its portal block; an ore's stone is a block, its drop and
-    what it smelts into are items; a vanilla tag it joins exists, a tag of another namespace is taken as written."""
+    what it smelts into are items; a vanilla tag it joins exists, a tag of another namespace is taken as written; the blocks
+    a shape is made of and a log strips to are ours and fit (``_check_shape``)."""
     problems: list[Problem] = []
     portal_kinds = {
         entry.model.kind: entry.source for entry in content.blocks if entry.model.kind in REALM_PORTAL_KINDS
@@ -3065,6 +3077,7 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
                 )
             )
     items = {entry.model.id: entry.source for entry in content.items}
+    ours = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.blocks}
     kind_blocks: dict[str, str] = {}
     for entry in content.blocks:
         block = entry.model
@@ -3108,6 +3121,36 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
                     problems.append(
                         Problem(entry.source, f"{field}.{i}", _unknown_tag(tag, registry, universe))
                     )
+        problems += _check_shape(entry.source, block, ours)
+    return problems
+
+
+def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> list[Problem]:
+    """``texture_of`` and ``strips_to`` name a block of ours of the right kind: a slab, stairs, a fence and a gate are
+    made of a full block; a pillar shows the side of another pillar that has textures of its own, and strips to another
+    pillar, which keeps the way it lies."""
+    problems: list[Problem] = []
+    for field, id_ in (("texture_of", block.texture_of), ("strips_to", block.strips_to)):
+        if id_ is None:
+            continue
+        target = ours.get(id_)
+        kind = "pillar" if block.kind == "pillar" else "simple"
+        if target is None:
+            problems.append(Problem(source, field, f"{id_} is not a block of ours (content/blocks/)"))
+        elif target.id == block.id:
+            problems.append(Problem(source, field, f"{id_} is the block itself"))
+        elif target.kind != kind:
+            problems.append(
+                Problem(source, field, f"{id_} is of kind {target.kind}, and it has to be a {kind}")
+            )
+        elif field == "texture_of" and target.texture_of is not None:
+            problems.append(
+                Problem(
+                    source,
+                    field,
+                    f"{id_} has no texture of its own: name {target.texture_of}, which it shows",
+                )
+            )
     return problems
 
 
@@ -3129,7 +3172,7 @@ def _check_dungeon_keys(content: Content, universe: IdUniverse) -> list[Problem]
 
 
 def _check_recipes(content: Content, universe: IdUniverse) -> list[Problem]:
-    """Every ingredient of an item's or block's recipe is an item or a vanilla item tag, and a smithing upgrade
+    """Every ingredient of an item's or block's recipe is an item, a vanilla item tag or one of ours, and a smithing upgrade
     starts from another item than the one it makes. A replaced vanilla recipe exists and is replaced once, and makes an
     item."""
     problems: list[Problem] = []

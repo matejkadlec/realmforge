@@ -368,6 +368,20 @@
           "title": "Count",
           "type": "integer"
         },
+        "group": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional: its group in the recipe book, whose recipes share one button, e.g. vanilla's wooden_slab.",
+          "title": "Group"
+        },
         "key": {
           "description": "Character -> the ingredient it stands for, e.g. S: minecraft:stone_bricks or W: '#minecraft:wool'. Every character is used.",
           "minProperties": 1,
@@ -424,6 +438,20 @@
           "minimum": 1,
           "title": "Count",
           "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional: its group in the recipe book, whose recipes share one button, e.g. vanilla's wooden_slab.",
+          "title": "Group"
         },
         "ingredients": {
           "description": "One entry per grid slot it fills (1 to 9), repeated for two of the same: ['#minecraft:wool', '#minecraft:wool', minecraft:iron_ingot].",

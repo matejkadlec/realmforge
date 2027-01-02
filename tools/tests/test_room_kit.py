@@ -139,6 +139,10 @@ def test_fences_and_panes_join_solid_blocks() -> None:
 def test_nothing_joins_a_marker() -> None:
     """A run never places a marker, so an arm towards one would end in the air (RLM-785)."""
     assert not is_full("minecraft:structure_block")
+    assert is_full("realmforge:vaultstone") and is_full("realmforge:vaultwood_log")
+    for shape in ("slab", "stairs", "fence", "fence_gate"):
+        assert not is_full(f"realmforge:vaultwood_{shape}"), shape
+    assert not is_full("realmforge:vaultstone_brick_wall")
     room = marker_room()
     states = {block.pos: block.state for block in room.structure().blocks}
     for pos, side in (((2, 1, 3), "east"), ((4, 1, 3), "west"), ((3, 1, 2), "south"), ((3, 1, 4), "north")):

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realmforge:block/vaultwood_slab"
+    },
+    "type=double": {
+      "model": "realmforge:block/vaultwood_planks"
+    },
+    "type=top": {
+      "model": "realmforge:block/vaultwood_slab_top"
+    }
+  }
+}

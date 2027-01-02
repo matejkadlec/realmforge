@@ -107,7 +107,7 @@ public final class BrickFamilyGameTests {
     }
 
     /** What the crafting table makes of the grid, {@code width} wide, rows from the top; null is an empty slot. */
-    private static ItemStack crafted(GameTestHelper helper, int width, Item... grid) {
+    static ItemStack crafted(GameTestHelper helper, int width, Item... grid) {
         List<ItemStack> stacks = Arrays.stream(grid)
                 .map(item -> item == null ? ItemStack.EMPTY : new ItemStack(item)).toList();
         CraftingInput input = CraftingInput.of(width, grid.length / width, stacks);
@@ -129,7 +129,7 @@ public final class BrickFamilyGameTests {
         return BuiltInRegistries.ITEM.getKey(item);
     }
 
-    private static void assertMade(GameTestHelper helper, ItemStack made, Item item, int count) {
+    static void assertMade(GameTestHelper helper, ItemStack made, Item item, int count) {
         helper.assertTrue(made.is(item) && made.getCount() == count,
                 "the recipe makes " + count + " " + id(item) + ", not " + made);
     }

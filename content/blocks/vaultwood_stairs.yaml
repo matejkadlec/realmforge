@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak stairs in Vaultwood.
+id: vaultwood_stairs
+name:
+  en_us: Vaultwood Stairs
+kind: stairs
+texture_of: realmforge:vaultwood_planks
+hardness: 4
+blast_resistance: 3
+tool: axe
+sound: wood
+map_color: color_light_gray
+tags:
+  - minecraft:wooden_stairs
+item_tags:
+  - minecraft:wooden_stairs
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+recipe:
+  pattern: ["#  ", "## ", "###"]
+  key:
+    "#": realmforge:vaultwood_planks
+  count: 4
+  category: building
+  group: wooden_stairs
