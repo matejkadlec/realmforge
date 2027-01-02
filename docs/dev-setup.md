@@ -26,6 +26,19 @@ on WSL usually has it already: `ls /usr/share/vulkan/icd.d/lvp_icd.json` finds i
 here that needs sudo: `sudo apt install mesa-vulkan-drivers`. Without it the gallery stops with a message naming the
 package.
 
+**A native Ubuntu machine without a display** (a server; checked on 26.04) needs the same tools and a few packages that
+Ubuntu on WSL has or does without:
+
+```bash
+sudo apt install zip unzip xvfb libgl1-mesa-dri mesa-vulkan-drivers libxi6 libxtst6
+```
+
+SDKMAN needs `zip` and `unzip`. Java's window toolkit needs `libxi6` and `libxtst6`: without them the client with the
+whole pack crashes when a world loads (`UnsatisfiedLinkError: ... libXi.so.6`, through Distant Horizons). The client
+runs headless, offline and drawn on the CPU, as in the runs without input of [3.3](#33-in-wsl-quick-checks):
+`xvfb-run -a -s "-screen 0 1280x960x24" ./gradlew runClient -PofflineClient`, with the variable of one of those runs
+set, or it stays on the title screen. There is no sound.
+
 **Which Java runs Gradle.** `gradlew` starts on whatever Java `JAVA_HOME` or `PATH` gives it (17 or newer). The
 Gradle daemon, which compiles the build scripts and runs the build, always runs on Java 25:
 `gradle/gradle-daemon-jvm.properties` (written by `./gradlew updateDaemonJvm --jvm-version=25`) makes Gradle pick an
