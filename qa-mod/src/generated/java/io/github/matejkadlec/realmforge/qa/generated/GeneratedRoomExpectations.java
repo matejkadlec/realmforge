@@ -25,7 +25,7 @@ public final class GeneratedRoomExpectations {
             new RoomExpectation("realmforge:rooms/catacombs/cat_dead_end_shrine", 7, 7, 9, 1, 109),
             new RoomExpectation("realmforge:rooms/catacombs/cat_entrance_old_stair", 11, 13, 21, 1, 682),
             new RoomExpectation("realmforge:rooms/catacombs/cat_hall_pillars", 21, 10, 21, 2, 2214),
-            new RoomExpectation("realmforge:rooms/catacombs/cat_junction_t", 13, 7, 11, 3, 307),
+            new RoomExpectation("realmforge:rooms/catacombs/cat_junction_t", 13, 7, 11, 3, 306),
             new RoomExpectation("realmforge:rooms/catacombs/cat_lobby_antechamber", 15, 9, 17, 3, 988),
             new RoomExpectation("realmforge:rooms/catacombs/cat_side_embalmers_room", 13, 8, 15, 2, 586),
             new RoomExpectation("realmforge:rooms/catacombs/cat_side_family_crypt", 13, 8, 15, 2, 535),

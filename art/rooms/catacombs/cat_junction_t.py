@@ -15,5 +15,6 @@ def build() -> Room:
     room.content(pools=[], tags=["hallway", "t_junction"])
     spots = room.spots
     THINGS.sign(room, 1, "north", (5, 4, 0))
+    THINGS.candles(room, spots["niche"].pos, 4)
     THINGS.crystal(room, spots["north_wall"].pos, 3)
     return room
