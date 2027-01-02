@@ -72,6 +72,7 @@ from realmforge_tools.schema.block import (
     ITEMLESS_KINDS,
     REALM_PORTAL_KINDS,
     SINGLE_BLOCK_KINDS,
+    VAULTGRASS_NEEDS,
     BlockDef,
 )
 from realmforge_tools.schema.brick_family import FamilyBlockDef
@@ -608,7 +609,9 @@ def _full_block(content: Content) -> Callable[[str], bool]:
     """Whether a block is a full solid block: ``is_solid`` by its name, or one of our own full content blocks, such
     as Undervault's stones (RLM-473) and the logs of a wood (RLM-905). The structure checks keep ``is_solid`` alone."""
     ours = {
-        f"{MOD_ID}:{entry.model.id}" for entry in content.blocks if entry.model.kind in ("simple", "pillar")
+        f"{MOD_ID}:{entry.model.id}"
+        for entry in content.blocks
+        if entry.model.kind in ("simple", "pillar", "vaultgrass")
     }
     return lambda name: name in ours or is_solid(name)
 
@@ -3065,7 +3068,8 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
     one block of (the dungeon exit, the realm portal's) has one block at most; the realm portal's three kinds come
     together, since a portal needs its frame, its sealstone and its portal block; an ore's stone is a block, its drop and
     what it smelts into are items; a sign's block on walls has an id no other block has; a vanilla tag it joins exists,
-    a tag of another namespace is taken as written; the blocks
+    a tag of another namespace is taken as written; a plant's loose drop is an item; a grove's ground has the blocks its
+    game code names (``VAULTGRASS_NEEDS``); the blocks
     a shape is made of and a log strips to are ours and fit (``_check_shape``)."""
     problems: list[Problem] = []
     portal_kinds = {
@@ -3132,16 +3136,33 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
                     problems.append(
                         Problem(entry.source, f"{field}.{i}", _unknown_tag(tag, registry, universe))
                     )
+        if block.loose_drop is not None and not universe.contains(ITEM_REGISTRY, block.loose_drop.item):
+            problems.append(
+                Problem(
+                    entry.source, "loose_drop.item", _unknown(block.loose_drop.item, ITEM_REGISTRY, universe)
+                )
+            )
+        if block.kind == "vaultgrass":
+            for id_, kind in VAULTGRASS_NEEDS.items():
+                needed = ours.get(f"{MOD_ID}:{id_}")
+                if needed is None or needed.kind != kind:
+                    problems.append(
+                        Problem(
+                            entry.source, "kind", f"a vaultgrass block needs the block {id_} of kind {kind}"
+                        )
+                    )
         problems += _check_shape(entry.source, block, ours)
     return problems
 
 
 def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> list[Problem]:
-    """``texture_of``, ``strips_to`` and ``particles_of`` name a block of ours of the right kind: a slab, stairs, a
+    """``texture_of``, ``strips_to``, ``particles_of`` and ``short_plant`` name a block of ours of the right kind: a slab, stairs, a
     fence, a gate, a button and a pressure plate are made of a full block, and a sign or shelf breaks into one or a log; a pillar
-    shows the side of another pillar that has textures of its own, and strips to another pillar, which keeps the way it lies."""
+    shows the side of another pillar that has textures of its own, and strips to another pillar, which keeps the way it lies;
+    shears get a plant one block tall from a tall one."""
     problems: list[Problem] = []
     for field, id_ in (
+        ("short_plant", block.short_plant),
         ("texture_of", block.texture_of),
         ("strips_to", block.strips_to),
         ("particles_of", block.particles_of),
@@ -3152,6 +3173,8 @@ def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> lis
         kinds = ("pillar",) if block.kind == "pillar" else ("simple",)
         if field == "particles_of":
             kinds = ("simple", "pillar")
+        if field == "short_plant":
+            kinds = ("plant",)
         if target is None:
             problems.append(Problem(source, field, f"{id_} is not a block of ours (content/blocks/)"))
         elif target.id == block.id:

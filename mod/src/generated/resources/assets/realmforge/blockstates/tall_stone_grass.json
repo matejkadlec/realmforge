@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "realmforge:block/tall_stone_grass_bottom"
+    },
+    "half=upper": {
+      "model": "realmforge:block/tall_stone_grass_top"
+    }
+  }
+}

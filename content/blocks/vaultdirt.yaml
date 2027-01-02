@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# What the Vaultgrass Block is to vanilla's grass, this is to vanilla's dirt (Matěj, 2026-12-31, RLM-892). It is not in
+# minecraft:dirt, so no vanilla plant grows on it. Twice dirt's hardness (Matěj, 2026-10-26, RLM-450).
+id: vaultdirt
+name:
+  en_us: Vaultdirt
+hardness: 1
+blast_resistance: 1
+tool: shovel
+sound: gravel
+map_color: dirt
+tags:
+  - realmforge:grove_soil
+creative_tabs:
+  - minecraft:natural_blocks

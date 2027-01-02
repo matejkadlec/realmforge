@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "realmforge:block/vaultgrass_block_top",
+    "side": "realmforge:block/vaultgrass_block_side",
+    "bottom": "realmforge:block/vaultgrass_block_bottom"
+  }
+}

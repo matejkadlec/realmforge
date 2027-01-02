@@ -461,6 +461,30 @@ public final class GeneratedBlocks {
     /** The block item of {@link #MOSSY_SILTSTONE_BRICKS}. */
     public static final DeferredItem<BlockItem> MOSSY_SILTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_SILTSTONE_BRICKS);
 
+    /** {@code realmforge:stone_bush} from {@code content/blocks/stone_bush.yaml}. */
+    public static final DeferredBlock<Block> STONE_BUSH =
+            BLOCKS.registerBlock("stone_bush",
+                    properties -> BlockKinds.create("plant", properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(0.0F, 0.0F)
+                    .sound(SoundType.GRASS));
+
+    /** The block item of {@link #STONE_BUSH}. */
+    public static final DeferredItem<BlockItem> STONE_BUSH_ITEM = ITEMS.registerSimpleBlockItem(STONE_BUSH);
+
+    /** {@code realmforge:stone_grass} from {@code content/blocks/stone_grass.yaml}. */
+    public static final DeferredBlock<Block> STONE_GRASS =
+            BLOCKS.registerBlock("stone_grass",
+                    properties -> BlockKinds.create("plant", properties),
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_YELLOW)
+                    .strength(0.0F, 0.0F)
+                    .sound(SoundType.GRASS));
+
+    /** The block item of {@link #STONE_GRASS}. */
+    public static final DeferredItem<BlockItem> STONE_GRASS_ITEM = ITEMS.registerSimpleBlockItem(STONE_GRASS);
+
     /** {@code realmforge:stripped_vaultwood} from {@code content/blocks/stripped_vaultwood.yaml}. */
     public static final DeferredBlock<Block> STRIPPED_VAULTWOOD =
             BLOCKS.registerBlock("stripped_vaultwood",
@@ -486,6 +510,42 @@ public final class GeneratedBlocks {
 
     /** The block item of {@link #STRIPPED_VAULTWOOD_LOG}. */
     public static final DeferredItem<BlockItem> STRIPPED_VAULTWOOD_LOG_ITEM = ITEMS.registerSimpleBlockItem(STRIPPED_VAULTWOOD_LOG);
+
+    /** {@code realmforge:tall_stone_grass} from {@code content/blocks/tall_stone_grass.yaml}. */
+    public static final DeferredBlock<Block> TALL_STONE_GRASS =
+            BLOCKS.registerBlock("tall_stone_grass",
+                    properties -> BlockKinds.create("double_plant", properties),
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_YELLOW)
+                    .strength(0.0F, 0.0F)
+                    .sound(SoundType.GRASS));
+
+    /** The block item of {@link #TALL_STONE_GRASS}. */
+    public static final DeferredItem<BlockItem> TALL_STONE_GRASS_ITEM = ITEMS.registerItem("tall_stone_grass",
+            properties -> new DoubleHighBlockItem(TALL_STONE_GRASS.get(), properties),
+            properties -> properties.useBlockDescriptionPrefix());
+
+    /** {@code realmforge:vaultdirt} from {@code content/blocks/vaultdirt.yaml}. */
+    public static final DeferredBlock<Block> VAULTDIRT =
+            BLOCKS.registerSimpleBlock("vaultdirt", properties -> properties
+                    .mapColor(MapColor.DIRT)
+                    .strength(1.0F, 1.0F)
+                    .sound(SoundType.GRAVEL));
+
+    /** The block item of {@link #VAULTDIRT}. */
+    public static final DeferredItem<BlockItem> VAULTDIRT_ITEM = ITEMS.registerSimpleBlockItem(VAULTDIRT);
+
+    /** {@code realmforge:vaultgrass_block} from {@code content/blocks/vaultgrass_block.yaml}. */
+    public static final DeferredBlock<Block> VAULTGRASS_BLOCK =
+            BLOCKS.registerBlock("vaultgrass_block",
+                    properties -> BlockKinds.create("vaultgrass", properties),
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_YELLOW)
+                    .strength(1.2F, 1.2F)
+                    .sound(SoundType.GRASS));
+
+    /** The block item of {@link #VAULTGRASS_BLOCK}. */
+    public static final DeferredItem<BlockItem> VAULTGRASS_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(VAULTGRASS_BLOCK);
 
     /** {@code realmforge:vaultstone} from {@code content/blocks/vaultstone.yaml}. */
     public static final DeferredBlock<Block> VAULTSTONE =
@@ -964,8 +1024,13 @@ public final class GeneratedBlocks {
                 event.accept(CORESLATE_ITEM);
                 event.accept(MOTTLESTONE_ITEM);
                 event.accept(SILTSTONE_ITEM);
+                event.accept(STONE_BUSH_ITEM);
+                event.accept(STONE_GRASS_ITEM);
                 event.accept(STRIPPED_VAULTWOOD_ITEM);
                 event.accept(STRIPPED_VAULTWOOD_LOG_ITEM);
+                event.accept(TALL_STONE_GRASS_ITEM);
+                event.accept(VAULTDIRT_ITEM);
+                event.accept(VAULTGRASS_BLOCK_ITEM);
                 event.accept(VAULTSTONE_ITEM);
                 event.accept(VAULTSTONE_EMERALD_ORE_ITEM);
                 event.accept(VAULTSTONE_GOLD_ORE_ITEM);

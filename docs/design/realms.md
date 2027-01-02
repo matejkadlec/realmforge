@@ -383,7 +383,11 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     gate, door, trapdoor, button and pressure plate (RLM-906), sign, hanging sign and shelf (RLM-907), crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
     Nether's wood (Matěj, 2026-12-31, RLM-892): it never burns, lava does not light it, a furnace takes none of it as
     fuel, and it makes no boat. The trees that grow it are still to come (RLM-268).
-  - **Blocks to come:** the Vaultgrass Block and a Vaultdirt twice vanilla's grass block and dirt (RLM-268).
+  - **The groves' ground and plants** (RLM-908): the Vaultgrass Block and Vaultdirt, twice as hard as vanilla's grass
+    block and dirt (Matěj, 2026-10-26, RLM-450) and to each other what those two are, but apart from them: the grass
+    spreads to Vaultdirt alone, in any light, no hoe tills either, and no Overworld plant grows on them. Stone Grass,
+    Tall Stone Grass and the Stone Bush, a stony dead bush that gives sticks, grow on those two alone, and bone meal
+    brings up only the two grasses. Their textures (RLM-915) and the groves themselves (RLM-268) are still to come.
   - **Vanilla's and other mods' blocks** that generate in Undervault keep their own hardness: glowstone, ancient
     debris, gravel and tuff.
 - **Light and life:** glowstone near the ceiling, as in the Nether; grassy pockets where things grow; special oases

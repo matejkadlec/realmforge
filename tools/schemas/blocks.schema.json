@@ -17,6 +17,36 @@
       "title": "LocalizedText",
       "type": "object"
     },
+    "LooseDropDef": {
+      "additionalProperties": false,
+      "description": "What a plant drops when it breaks without shears.",
+      "properties": {
+        "count": {
+          "description": "How many: [lowest, highest], e.g. [0, 2].",
+          "items": {
+            "maximum": 64,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Count",
+          "type": "array"
+        },
+        "item": {
+          "description": "The item it drops, e.g. minecraft:stick. Validated as an item.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ],
+      "title": "LooseDropDef",
+      "type": "object"
+    },
     "OreDef": {
       "additionalProperties": false,
       "description": "What makes a block an ore: it drops an item and experience instead of itself, as vanilla's ores do.",
@@ -254,7 +284,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A block with its block item: it drops itself, or as an ore what ``ore`` says.",
+  "description": "A block with its block item: it drops itself, as an ore what ``ore`` says, and as a plant itself only for shears.",
   "properties": {
     "blast_resistance": {
       "default": 6.0,
@@ -315,7 +345,7 @@
     },
     "kind": {
       "default": "simple",
-      "description": "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf. One block at most of each kind but simple, dungeon_portal and the shapes.",
+      "description": "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and double_plant (the same, two blocks tall). One block at most of each kind but simple, dungeon_portal, the shapes and the plants.",
       "enum": [
         "simple",
         "dungeon_portal",
@@ -335,10 +365,25 @@
         "pressure_plate",
         "sign",
         "hanging_sign",
-        "shelf"
+        "shelf",
+        "vaultgrass",
+        "plant",
+        "double_plant"
       ],
       "title": "Kind",
       "type": "string"
+    },
+    "loose_drop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LooseDropDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Plants only, optional: what it drops when it breaks without shears, as vanilla's dead bush drops sticks. Without it, nothing."
     },
     "map_color": {
       "default": "stone",
@@ -350,6 +395,7 @@
         "color_light_gray",
         "color_black",
         "terracotta_white",
+        "terracotta_yellow",
         "sand",
         "none",
         "quartz",
@@ -432,6 +478,21 @@
       "description": "Needed by a fence_gate, door, trapdoor, button, pressure_plate, sign and hanging_sign, and only there: the name of its wood, e.g. vaultwood. The blocks of one set share the game's wood type of that name, with the sounds of vanilla's Overworld wood, and its signs the pictures art/textures/sign/<set>.png, hanging_sign/<set>.png and hanging_sign_gui/<set>.png.",
       "title": "Set"
     },
+    "short_plant": {
+      "anyOf": [
+        {
+          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Needed by a double_plant, and only there: the plant of ours it is the tall one of. Shears get two of it, as from vanilla's tall grass.",
+      "title": "Short Plant"
+    },
     "sound": {
       "default": "stone",
       "description": "What breaking, placing and walking on it sound like.",
@@ -445,7 +506,9 @@
         "polished_deepslate",
         "glass",
         "wood",
-        "shelf"
+        "shelf",
+        "grass",
+        "gravel"
       ],
       "title": "Sound",
       "type": "string"

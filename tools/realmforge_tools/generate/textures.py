@@ -69,6 +69,31 @@ def placeholder_block_texture(seed: str, width: int = SIZE, height: int = SIZE) 
     return encode_rgba(width, height, pixels)
 
 
+PLANT_BLADES = 6
+
+
+def placeholder_plant_texture(seed: str, half: str = "") -> bytes:
+    """A 16x16 plant on a transparent ground: a few leaning blades from a hash of ``seed`` (the block's id). ``half`` is
+    the ``top`` or ``bottom`` of a plant two blocks tall, whose two textures join."""
+    height = SIZE if half == "" else 2 * SIZE
+    digest = hashlib.sha256(seed.encode("utf-8")).digest()
+    shades = [_rgb(digest[0] / 256, 0.25, value) for value in (0.50, 0.62, 0.74)]
+    pixels: list[Rgba] = [(0, 0, 0, 0)] * (SIZE * height)
+    for blade in range(PLANT_BLADES):
+        root, length, lean = digest[1 + 3 * blade : 4 + 3 * blade]
+        x = 2 + 2 * blade + root % 2
+        tall = height // 2 + 1 + length % (height // 2 - 2)
+        for up in range(tall):
+            # The blade bends further the higher it gets, up to 2 pixels to either side.
+            column = x + round((lean % 5 - 2) * (up / height) ** 2)
+            pixels[(height - 1 - up) * SIZE + column] = shades[blade % len(shades)]
+    if half == "top":
+        pixels = pixels[: SIZE * SIZE]
+    elif half == "bottom":
+        pixels = pixels[SIZE * SIZE :]
+    return encode_rgba(SIZE, SIZE, pixels)
+
+
 VILLAGER_TEXTURE_SIZE = 64
 # Where vanilla's villager model reads its jacket, the long robe over the body (VillagerModel: texOffs(0, 38), a box
 # of 8 x 20 x 6): a strip of the four sides, 28 wide and 20 tall, under the 6 rows of its top and bottom faces.

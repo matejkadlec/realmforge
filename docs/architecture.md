@@ -467,16 +467,26 @@ into. The first set is Undervault's Vaultwood: twice oak's hardness, oak's blast
 fire (Matěj, RLM-892): no flammability, out of `#minecraft:logs_that_burn`, its items in
 `#minecraft:non_flammable_wood`, so it is no furnace fuel and makes no charcoal.
 
+**A grove's ground and plants** (RLM-908). The kinds `vaultgrass`, `plant` and `double_plant` are classes of ours in
+`world/grove/` (`GroveBlocks` provides them, below), because vanilla's own mix with vanilla's world: a `GrassBlock`
+spreads onto dirt, needs light and grows flowers. The Vaultgrass Block spreads to Vaultdirt in any light and dies under a
+block that is solid and opaque, or under water or lava; bone meal grows Stone Grass and, one time in six where two blocks are free,
+Tall Stone Grass. The plants stand only on the block tag `#realmforge:grove_soil`, those two blocks, which are in none of
+vanilla's tags but `mineable/shovel`: so no hoe or shovel changes them and no vanilla plant grows there. Loot follows
+vanilla's grass block, short and tall grass and dead bush (`_vaultgrass_loot`, `_plant_loot` in `generate/blocks.py`);
+`VaultgrassBlock` names its dirt and grasses through `GeneratedBlocks`, so validation requires them
+(`VAULTGRASS_NEEDS`). Nothing places them in the world yet (RLM-268).
+
 **Tags of a block.** `tags` and `item_tags` add a block and its item to tags of any namespace
 (`data/<namespace>/tags/block/`, `tags/item/`), one file per tag whoever names it; only `minecraft:` tags are validated.
 
 **Block kinds.** A block in `content/blocks/` is `simple` (a full block) unless its `kind` names one of vanilla's shapes
-(above) or behavior that is game code: `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
+(above) or behavior that is game code: a grove's three (above), `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
 `gatewright_sealstone` and `realm_portal` ([15.1](#151-dimensions)). `GeneratedBlocks` belongs to `world`, below the
 features that own most kinds, so it creates such a block through `world/BlockKinds`, a provider the owning feature fills
-when the mod is constructed (`dungeon/portal/DungeonBlocks`, `world/realm/RealmPortalBlocks`); the kind also decides the
+when the mod is constructed (`dungeon/portal/DungeonBlocks`, `world/realm/RealmPortalBlocks`, `world/grove/GroveBlocks`); the kind also decides the
 blockstate and models (`generate/blocks.py`), and `BlockKinds#blocks(kind)` hands the owner its blocks, for a block
-entity type, a point-of-interest type or for placing one. Kinds the game uses one block of (`dungeon_exit`, `boss_altar` and the realm
+entity type, a point-of-interest type or for placing one. Kinds the game uses one block of (`dungeon_exit`, `boss_altar`, `vaultgrass` and the realm
 portal's three) allow one block each. A `dungeon_portal` and a `boss_altar` have two looks, a model and a texture each:
 `open`, and `lit`, whose dark one is `<id>_dark`. `gatewright_bricks` and `gatewright_sealstone` have the blockstate property
 `generated`, which a trip sets on the frames it builds, and their loot tables drop the block only without it, and

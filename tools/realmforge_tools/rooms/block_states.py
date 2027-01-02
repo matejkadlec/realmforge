@@ -30,7 +30,15 @@ ALL_OCTANTS: frozenset[Octant] = frozenset((x, y, z) for x in (0, 1) for y in (0
 
 # Blocks of ours that are no full cube, by name or by the shape their name ends with; every other block of
 # content/blocks/ is one.
-_OURS_OPEN = frozenset({"realmforge:realm_portal", "realmforge:dungeon_exit"})
+_OURS_OPEN = frozenset(
+    {
+        "realmforge:realm_portal",
+        "realmforge:dungeon_exit",
+        "realmforge:stone_grass",
+        "realmforge:tall_stone_grass",
+        "realmforge:stone_bush",
+    }
+)
 _OURS_SHAPES = (
     "_stairs",
     "_slab",
