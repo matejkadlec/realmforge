@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from PIL import Image
 
 from realmforge_tools.generate import generate_all
 from realmforge_tools.problems import ValidationFailed
@@ -65,6 +66,14 @@ def test_the_compass_has_all_its_pictures() -> None:
     drawn = RepoPaths().root / "art" / "textures" / "item"
     pictures = {(drawn / f"{name}.png").read_bytes() for name in needle_frames("wayfarers_compass")}
     assert len(pictures) == NEEDLE_FRAMES
+
+
+def test_the_compass_leaves_room_in_its_slot() -> None:
+    """14 x 12 like vanilla's compass, never the whole slot (RLM-1046), and its hand never reaches out of the case."""
+    drawn = RepoPaths().root / "art" / "textures" / "item"
+    for name in needle_frames("wayfarers_compass"):
+        with Image.open(drawn / f"{name}.png") as picture:
+            assert picture.convert("RGBA").getchannel("A").getbbox() == (1, 2, 15, 14), name
 
 
 def test_the_first_container_is_a_loot_modifier(repo: RepoPaths) -> None:
