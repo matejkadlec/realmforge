@@ -4899,7 +4899,9 @@ window; the player picks a place or the nearest of a whole group, and the needle
 - `realmforge:chapter`: order and the level cap after completion. Content that a chapter unlocks (a dimension, a
   dungeon) names the chapter through the `chapter_completed` requirement.
 - Quests stay in FTB Quests ([ADR 0006](decisions/0006-quests-ftb-quests-generated-from-data.md)) and connect only
-  through its standard reward and task types:
+  through its standard reward and task types. What the player sees is another matter: [the Journal](design/journal.md)
+  and our quest tracker, both v0.2.0's, will read its client classes behind a guard
+  ([ADR 0094](decisions/0094-the-journal-replaces-ftb-quests-window-and-reads-its-classes.md)). The connections:
   - **Quests → our mod:** the last quest of a chapter has an `AdvancementReward` that grants
     `realmforge:chapter/<id>` (an advancement whose only criterion is `minecraft:impossible`, so nothing else grants
     it). Leveling's `AdvancementProgressEvent` listener raises the level cap (C2, [10.2](#102-leveling)). Character XP rewards use a `CommandReward` that
@@ -5240,7 +5242,7 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   smaller. Any node carries a payload, which the screen draws in the node's rectangle, a parent before its children
   (`forEach`), and finds under the mouse (`payloadAt`, filtered to what reacts: a button, a hover area). It is pure
   arithmetic without Minecraft classes, so JUnit covers it (`FlexTest`). The character sheet is its first user;
-  RLM-225's frame and font and the guide (M4, RLM-116) build on it.
+  RLM-225's frame and font and the Journal (RLM-1033) build on it.
 - **What exists (F5, F4b, revised after Matěj's playtest of 2026-10-13):**
   - The combat text layer (`client/hud/CombatTextHud`) draws each `CombatTextPayload` over the entity it is about,
     popping in, rising and fading. A text keeps its entity's id and follows the entity every frame (its interpolated

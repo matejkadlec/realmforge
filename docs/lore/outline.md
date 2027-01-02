@@ -407,7 +407,8 @@ each part with its story and its **In the game** notes: [chapter 1, The Ominous 
 and [chapter 2, The Weight of Stone](chapters/02-the-weight-of-stone.md). Each chapter's last quest grants its chapter
 advancement and raises the level cap. The quest book tells a short version of each, with Maren's lines
 as quest text. In v0.1.0 it also tells the parts that are not in the game yet (each chapter's "In v0.1.0" part), and
-v0.2.0 adds those parts. The full texts go into the in-game guide, much later (Matěj, 2026-11-04).
+v0.2.0 adds those parts. The full texts come with v0.2.0 too, as the story
+pages of [the Journal](../design/journal.md) (RLM-1037; Matěj, 2027-01-02).
 
 Players read a chapter's title with its level range and without a number, "The Ominous Tale (Lv. 1 - 10)" and "The
 Weight of Stone (Lv. 6 - 18)" ([style guide](style.md#text-types), RLM-334).

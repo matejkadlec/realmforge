@@ -4,9 +4,10 @@
     uv run python art/quest-book/journal.py 2-quest     # one of them
 
 A picture is a whole screen of 1920 x 1080 at GUI scale 2, so 960 x 540 GUI pixels. Nothing here is in the game.
-journal/README.md tells what each picture shows, what Matěj decided and what is only proposed.
+journal/README.md tells what each picture shows and what Matěj decided; docs/design/journal.md holds the plan.
 """
 
+import re
 import sys
 from dataclasses import replace
 from multiprocessing import Pool
@@ -23,6 +24,7 @@ from kit import (
     INK,
     LINE,
     LINE_LIGHT,
+    ROOT,
     RUBRIC,
     Screen,
     bar,
@@ -34,6 +36,7 @@ from kit import (
     mark,
     paper,
     rule,
+    scrollbar,
     width,
     wrap,
 )
@@ -44,11 +47,23 @@ from sprites import all_items
 HERE = Path(__file__).resolve().parent / "journal"
 ITEMS = all_items()
 WIDE, HIGH = 960, 540
-W, H = 816, 432  # the window: 85 % of the screen's width, 80 % of its height
-X, Y = (WIDE - W) // 2, (HIGH - H) // 2
 MENU = 172
-LEFT, TOP = X + 9 + MENU + 16, Y + 54  # where a page's content starts
-ROOM, LOW = X + W - 24 - LEFT, Y + H - 22  # how wide it is, and where it ends
+
+
+def measure(full=False):
+    """Set the window's place and size: 85 % of the screen's width and 80 % of its height, or all of it."""
+    global FULL, W, H, X, Y, RIM, LEFT, TOP, ROOM, LOW, MAP_W, LIST_X, LIST_W
+    FULL = full
+    W, H = (WIDE, HIGH) if full else (816, 432)
+    X, Y = (WIDE - W) // 2, (HIGH - H) // 2
+    RIM = 0 if full else 9  # the band of leather around the page, which a full screen leaves out
+    LEFT, TOP = X + RIM + MENU + 16, Y + 54  # where a page's content starts
+    ROOM, LOW = X + W - 24 - LEFT, Y + H - 22  # how wide it is, and where it ends
+    MAP_W = round(ROOM * 0.645)
+    LIST_X, LIST_W = LEFT + MAP_W + 12, ROOM - MAP_W - 12
+
+
+measure()
 TITLE, HEADING, TEXT, SMALL = 18, 14, 12, 10
 CREAM, GOLD_LIGHT, DULL = "#ecd9b0", "#e4b654", "#a08a66"
 LEVEL = 4  # the player's
@@ -182,7 +197,7 @@ GUIDE = (
 
 def menu(screen, page, unfolded):
     """The vertical menu. ``page`` is ``(section, entry)``, ``unfolded`` the sections that show their entries."""
-    x, y, h = X + 9, Y + 9, H - 18
+    x, y, h = X + RIM, Y + RIM, H - 2 * RIM
     screen.put(leather(MENU, h, 5), x, y)
     screen.fill(x, y, MENU, h, "#170d07", 0.45)
     for at, color in ((0, "#1a0f09"), (1, "#bc8830"), (2, "#5c3a14")):
@@ -247,8 +262,11 @@ def _entry(screen, left, at, room, entry, chosen):
 def journal(title, page, unfolded, back=None, pinned=False, seed=4):
     """The screen with the open window: its frame, its menu and the head of its page."""
     screen = Screen(WIDE, HIGH)
-    screen.fill(X + 4, Y + 6, W, H, "#000000", 0.35)
-    screen.put(framed(W, H, seed, lines=False), X, Y)
+    if FULL:
+        screen.put(paper(W, H, seed, rim=False), 0, 0)
+    else:
+        screen.fill(X + 4, Y + 6, W, H, "#000000", 0.35)
+        screen.put(framed(W, H, seed, lines=False), X, Y)
     menu(screen, page, unfolded)
     ribbon(screen, LEFT + ROOM / 2, Y + 16, title)
     if back:
@@ -261,21 +279,25 @@ def journal(title, page, unfolded, back=None, pinned=False, seed=4):
         screen.put(sign, LEFT + ROOM - 46, Y + 24)
     cross = ["##...##", "###.###", ".#####.", "..###..", ".#####.", "###.###", "##...##"]
     screen.put(dwp.sprite(cross, {"#": RUBRIC}), LEFT + ROOM - 26, Y + 26)
-    corners(screen, X, Y, W, H)
+    if not FULL:
+        corners(screen, X, Y, W, H)
     return screen
 
 
 # The quests: a map and a list
 
-MAP_W = 384
-LIST_X, LIST_W = LEFT + MAP_W + 12, ROOM - MAP_W - 12
-SPOTS = (
+SPOTS = (  # on the window's map of 384 x 356; a full screen's is larger and spreads them out
     *((34, 74), (98, 66), (162, 76), (226, 68), (290, 76), (350, 74)),
     *((352, 152), (294, 160), (228, 152), (164, 162), (100, 152), (34, 158)),
     *((34, 236), (98, 244), (162, 234), (226, 244), (290, 236), (350, 242)),
     *((352, 318), (294, 326), (228, 316), (164, 324), (102, 318), (36, 324)),
 )
 ASIDE = ((68, 198), (100, 196), (64, 284))
+
+
+def _spread(points):
+    """Places on the map, moved apart to fill it. The pictures keep their size."""
+    return tuple((x * MAP_W / 384, y * (LOW - TOP) / 356) for x, y in points)
 
 
 def _country(screen):
@@ -286,8 +308,8 @@ def _country(screen):
 
     water = [(130, 0), (122, 30), (134, 60), (128, 100), (150, 124), (200, 112), (262, 110)]
     water += [(284, 110), (262, 160), (262, 190), (262, 230), (280, 290), (262, 352)]
-    land.river(screen, water, 0.6)
-    land.grasses(screen, 12, 20, MAP_W - 24, 320, 60)
+    land.river(screen, _spread(water), 0.6)
+    land.grasses(screen, 12, 20, MAP_W - 24, LOW - TOP - 36, 60)
     for picture, x, y in (
         (land.mountain(), 34, 54),
         (land.mountain(30, 22), 66, 56),
@@ -318,7 +340,7 @@ def _country(screen):
         *((land.pine(), x, y) for x, y in ((20, 290), (30, 284), (16, 300), (316, 206), (374, 288))),
         *((land.oak(), x, y) for x, y in ((182, 50), (306, 196), (324, 128), (198, 290), (134, 124))),
     ):
-        stand(picture, x, y)
+        stand(picture, *_spread([(x, y)])[0])
 
 
 def chapter_map(screen, chosen=None):
@@ -327,11 +349,12 @@ def chapter_map(screen, chosen=None):
     chart = Screen(MAP_W, h, "#f0e2b4")
     chart.put(paper(MAP_W, h, 11), 0, 0)
     _country(chart)
-    road.road(chart, SPOTS, ASIDE)
-    for quest, at in zip((*STORY, *OPTIONAL), (*SPOTS, *ASIDE), strict=True):
+    spots, aside = _spread(SPOTS), _spread(ASIDE)
+    road.road(chart, spots, aside)
+    for quest, at in zip((*STORY, *OPTIONAL), (*spots, *aside), strict=True):
         road.place(chart, quest, *at, chosen=quest.title == chosen)
     if chosen:
-        x, y = SPOTS[[quest.title for quest in STORY].index(chosen)]
+        x, y = spots[[quest.title for quest in STORY].index(chosen)]
         road.label(chart, x, y + 18, f"[{BY_TITLE[chosen].level}] {chosen}", RUBRIC, SMALL)
     screen.fill(LEFT - 2, TOP - 2, MAP_W + 4, h + 4, LINE)
     screen.fill(LEFT - 1, TOP - 1, MAP_W + 2, h + 2, LINE_LIGHT)
@@ -365,9 +388,14 @@ def quests():
     screen.text(x, TOP + 8, LEVELS, TEXT, FAINT)
     screen.text(x + w, TOP + 8, f"{DONE}/{len(QUESTS)}", HEADING, RUBRIC, "rs")
     screen.fill(x, TOP + 13, w, 1, LINE_LIGHT)
-    step = 14.25
+    step = 15.5 if FULL else 14.25
     for i, quest in enumerate(STORY):
         quest_row(screen, x, round(TOP + 18 + i * step), w, quest, tracked=quest.title in TRACKED)
+    if FULL:
+        at = TOP + 18 + len(STORY) * step
+        heading(screen, x, at + 13, w, "Optional")
+        for i, quest in enumerate(OPTIONAL):
+            quest_row(screen, x, round(at + 21 + i * step), w, quest)
     return screen
 
 
@@ -435,19 +463,34 @@ def quest():
 # The story
 
 
+def _crypts():
+    """The approved text of the first chapter's Part 2, as far as the quests have opened it, a paragraph each.
+    Maren's words keep their "> "."""
+    lore = ROOT / "docs/lore/chapters/01-the-ominous-tale.md"
+    part = lore.read_text(encoding="utf-8").split("## Part 2: The Open Crypts")[1]
+    part = part[: part.index("Someone has.") + len("Someone has.")]
+    blocks = []
+    for block in part.strip().split("\n\n"):
+        text = " ".join(line.removeprefix("> ") for line in block.splitlines())
+        text = re.sub(r'"([^"]*)"', "\u201c\\1\u201d", text).replace("'", "\u2019")
+        blocks.append("> " + text if block.startswith("> ") else text)
+    return blocks
+
+
 def story():
     screen = journal("The Open Crypts", ("Story", "The Open Crypts"), {"Pinned", "Story", "Quests"}, seed=6)
-    column = 392
+    column = ROOM - 203
     x = LEFT + 4
     picture = Screen(column, 84, "#f3e3b4")
     picture.fill(0, 0, column, 48, "#dfe3cc")
+    wide = column / 392
     for shape, px, py in (
         (land.mountain(70, 50), 14, 34),
         (land.mountain(50, 34), 72, 46),
         (land.raven(), 150, 10),
-        (land.hill(150, 34), 210, 52),
-        (land.hill(170, 30), -20, 62),
-        (land.hill(160, 26), 120, 66),
+        (land.hill(round(150 * wide), 34), 210, 52),
+        (land.hill(round(170 * wide), 30), -20, 62),
+        (land.hill(round(160 * wide), 26), 120, 66),
         (land.crypt(), 262, 32),
         (land.fortress(), 330, 42),
         *(
@@ -457,48 +500,18 @@ def story():
         *((land.pine(), px, py) for px, py in ((20, 62), (40, 66), (372, 64))),
         (land.oak(), 158, 62),
     ):
-        picture.put(shape, px, py)
+        picture.put(shape, px * wide, py)
     screen.fill(x - 1, TOP - 1, column + 2, 86, LINE)
     screen.image.paste(picture.image, (x * 2, TOP * 2))
-    at = TOP + 103
-    screen.text(x, at + 15, "T", 40, RUBRIC)
-    first = (
-        "he cracks did not stay in the seals. Each one shook the Overworld too, and old crypts that had been shut for"
-        " centuries split open: cellars under abandoned Wayfarer outposts, tombs under the hills. What was buried in"
-        " them walks again."
-    )
-    lines = wrap(first, TEXT, column - 30)
-    for i in range(2):
-        screen.text(x + 28, at + i * 15, lines[i], TEXT, INK)
-    rest = " ".join(lines[2:])
-    at = screen.paragraph(x, at + 30, column, rest, TEXT, INK, 15) + 5
-    at = _said(screen, x, at, column, "“Those tombs were shut for a reason. Mostly for the neighbors’ sake.”")  # noqa: RUF001
-    at = screen.paragraph(
-        x,
-        at,
-        column,
-        "Maren sends you to the nearest crypts: a catacomb where the dead shuffle in rows, a fortress of old bones"
-        " where skeletons keep a watch nobody ordered, a cave where the spiders have had the place to themselves for"
-        " far too long.",
-        TEXT,
-        INK,
-        15,
-    )
-    at = screen.paragraph(
-        x,
-        at + 5,
-        column,
-        "The dead, though, are behaving oddly. In a larger dungeon past the crypts, you find them standing in lines,"
-        " bones stacked neatly by the door, as if someone had been tidying. Someone has.",
-        TEXT,
-        INK,
-        15,
-    )
-    screen.put(rule(column), x, at)
-    screen.put(mark("locked"), x, at + 10)
-    screen.runs(x + 16, at + 19.5, (("The story goes on after ", FAINT), (CHOSEN, BLUE)), TEXT)
+    foot = LOW - 14
+    shown, whole = _tale(screen, x, TOP + 103, column - 10, foot - 6)
+    if shown < whole:
+        scrollbar(screen, x + column - 2, TOP + 94, foot - TOP - 98, 0, shown / whole)
+    screen.put(rule(column), x, foot - 1)
+    screen.put(mark("locked"), x, foot + 7)
+    screen.runs(x + 16, foot + 16.5, (("The story goes on after ", FAINT), (CHOSEN, BLUE)), TEXT)
     start = x + 16 + width("The story goes on after ", TEXT)
-    screen.fill(start, at + 21, width(CHOSEN, TEXT), 1, BLUE, 0.5)
+    screen.fill(start, foot + 18, width(CHOSEN, TEXT), 1, BLUE, 0.5)
 
     x = x + column + 22
     w = LEFT + ROOM - x
@@ -509,7 +522,7 @@ def story():
         if one.state == "open":
             screen.put(arrow(RUBRIC), x + 4, y + 2)
         else:
-            screen.put(mark("done"), x, y)
+            screen.put(mark(one.state), x, y)
         screen.text(x + 16, y + 9.5, title, TEXT, BLUE)
         screen.fill(x + 16, y + 11, width(title, TEXT), 1, BLUE, 0.5)
     heading(screen, x, TOP + 122, w, "In the Guide")
@@ -519,14 +532,30 @@ def story():
     return screen
 
 
-def _said(screen, x, y, w, text):
-    """A line of Maren's, set in and marked in the margin."""
-    lines = wrap(text, TEXT + 1, w - 40)
-    screen.fill(x + 12, y - 10, 2, len(lines) * 16 - 2, RUBRIC, 0.7)
-    for line in lines:
-        screen.text(x + 22, y, line, TEXT + 1, "#5c3a14")
-        y += 16
-    return y + 6
+def _tale(screen, x, y, w, low):
+    """The story's text from ``y`` down to ``low``, the rest below the fold. Returns the lines shown and all lines."""
+    lines = []  # (how far below the last line, how far in, text, size, colour)
+    first, *rest = _crypts()
+    screen.text(x, y + 15, first[0], 40, RUBRIC)
+    beside = wrap(first[1:], TEXT, w - 28)[:2]
+    lines += [(0, 28, beside[0], TEXT, INK), (15, 28, beside[1], TEXT, INK)]
+    after = first[1:].removeprefix(" ".join(beside)).strip()
+    lines += [(15, 0, line, TEXT, INK) for line in wrap(after, TEXT, w)]
+    for block in rest:
+        said = block.startswith("> ")
+        size, inset, color = (TEXT + 1, 22, "#5c3a14") if said else (TEXT, 0, INK)
+        for i, line in enumerate(wrap(block.removeprefix("> "), size, w - inset * 2)):
+            lines.append((15 if i else 21, inset, line, size, color))
+    shown = 0
+    for step, inset, line, size, color in lines:
+        y += step
+        if y > low:
+            break
+        screen.text(x + inset, y, line, size, color)
+        if inset == 22:
+            screen.fill(x + 12, y - 10, 2, 14, RUBRIC, 0.7)
+        shown += 1
+    return shown, len(lines)
 
 
 # A merchant
@@ -708,7 +737,19 @@ def settings():
     screen.fill(field + 21, y, 50, 18, "#5c3a14")
     screen.fill(field + 22, y + 1, 48, 16, "#fff6d2")
     screen.text(field + 46, y + 13.5, "100", HEADING, INK, "ms")
-    screen.text(x + 22, y + 33, "From 50 to 250. 100 is the preferred size.", TEXT, FAINT)
+    screen.text(x + 22, y + 33, "From 50 to 100. Less makes the Journal smaller.", TEXT, FAINT)
+    y += 58
+    checkbox(screen, x, y, size=14)
+    screen.text(x + 22, y + 11, "Full Screen", HEADING, INK)
+    screen.paragraph(
+        x + 22,
+        y + 27,
+        w - 22,
+        "The Journal reaches the screen's edges. Letters and pictures keep their size, so a page shows more.",
+        TEXT,
+        FAINT,
+        14,
+    )
 
     x, w = x + w + 32, ROOM - 376
     heading(screen, x, TOP + 12, w, "On Your Screen")
@@ -797,10 +838,13 @@ PICTURES = {
     "5-guide": guide,
     "6-settings": settings,
     "7-details": details,
+    "8-full-screen": quests,
+    "9-full-screen-story": story,
 }
 
 
 def draw(name):
+    measure(full="full-screen" in name)
     PICTURES[name]().save(HERE / f"{name}.png")
     return name
 

@@ -27,7 +27,7 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
 - **Research:** [docs/research/](docs/research/README.md): reference games (Craft to Exile 2, Advent of Ascension,
   Hytale) with Adopt / Adapt / Avoid recommendations by ID (`RE-9`, `DU-4`, …) that tickets cite.
 - **Design:** [docs/design/](docs/design/README.md): game design documents written from Matěj's decisions (the
-  realms, the realm portal, the in-game guide), each with its open questions for him.
+  realms, the realm portal, the Journal with the in-game guide), each with its open questions for him.
 - **Lore:** [docs/lore/](docs/lore/README.md): the story outline (the Gatewrights, the Wall and its seals, the
   Ithari and Skyhearth, the realms' peoples), the approved chapter texts (`docs/lore/chapters/`: chapter 1, The
   Ominous Tale, and chapter 2, The Weight of Stone), the style guide that every player-facing text follows, and the

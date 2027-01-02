@@ -23,8 +23,8 @@
   [ADR 0086](../../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). In v0.1.0 it can
   be played from start to end, with 12 main quests and the quest book as the only voice ([In v0.1.0](#in-v010)). v0.2.0
   adds the Hewn's Mine, Halcyar's Chamber, the riddles and light beams, and the mirror scenes with Maren's Image.
-  Rubia's quest and Skyhearth come in M3 or later. This full text goes into the in-game guide, much later (Matěj,
-  2026-11-04).
+  Rubia's quest and Skyhearth come in M3 or later. This full text comes with v0.2.0, as the story pages of
+  [the Journal](../../design/journal.md) (RLM-1037; Matěj, 2027-01-02).
 
 ## Part 1: Under the World
 

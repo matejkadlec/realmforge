@@ -370,6 +370,11 @@ Matěj, 2026-12-27 to 2026-12-29 (RLM-7, RLM-688, RLM-746,
   - chapter 2: Undervault's dwarf-like fortress (part of RLM-317), Halcyar's Chamber (RLM-451), and the Hewn's Mine with
     its two mobs, the Hewn Miner and the Hewn Overseer (RLM-429, RLM-428);
   - dungeons: the catacombs' vault, traps and riddles (RLM-752) and the re-skinned imported rooms (RLM-753);
+  - [the Journal](design/journal.md) (Matěj, 2027-01-02, RLM-1032), one window of our own for the story, the quests,
+    the merchants and the in-game guide, in place of FTB Quests' window: the window (RLM-1033), the quests (RLM-1034,
+    after RLM-1033 and the tracker's RLM-861), the maps (RLM-1035), the merchants (RLM-1036, after RLM-407 and
+    RLM-1002) and the story pages (RLM-1037), all three after RLM-1034, the maps and the story also after RLM-38; the
+    guide (RLM-1038, after RLM-1033) with its ores and loot (RLM-1039, after RLM-1038);
   - other systems: paintings (RLM-322), mimics (RLM-366), creature types (RLM-353) and the autowalk key (RLM-355).
 
 The label says only that a part comes after the first step, not that the
@@ -587,10 +592,8 @@ start of the village, villager and trade overhaul, with trades paid in our own c
   mount collection, summon and dismiss (a mount is summoned when used and cannot be lost), ground riding with
   attacks from the mount, flight, and mount tiers 1 to 3. Each tier ships with the chapter that unlocks it, so tier
   1 becomes the reward of a chapter 1 quest at the same time.
-- **The in-game guide** (RLM-116, [guide design](design/guide.md)): our own screen on `J` with nested tabs
-  (Realms, Dungeons, Bosses, Character, Basics), search and chapter locks; each realm lists its ores, each dungeon
-  its notable loot, each boss its full loot table with drop chances. It replaces EMI Loot and EMI Ores, which the
-  26.1.2 port removed, and its entries cover the content of chapters 1 and 2 too (RLM-188).
+- **The guide's entries for chapters 3 and 4:** the guide itself ([guide design](design/guide.md)) moved to v0.2.0 as a
+  section of [the Journal](design/journal.md) (Matěj, 2027-01-02, RLM-1032).
 
 ## M5: Professions and enchanting
 

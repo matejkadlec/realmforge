@@ -129,4 +129,4 @@ given in its session and quoted in RLM-647, the deferred playtest he still owes 
    never levels.
 5. **Placeholder looks** until the art exists (RLM-645): the blocks' placeholder tiles and a checkered robe on
    the villager. The work sounds are vanilla's mason and cleric.
-6. **Guide entries** for both merchants wait for the guide itself (RLM-646, M4).
+6. **Guide entries** for both merchants wait for the guide itself (RLM-646; the guide is v0.2.0's, RLM-1038).
