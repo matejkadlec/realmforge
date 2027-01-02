@@ -269,7 +269,7 @@ Rules:
   `weapon` (a melee weapon, RLM-617: the same two fields and its `weapon_type`, `katana`, `hammer` or `rapier`, which
   sets its Better Combat preset, whether it takes both hands and whether it is sword-like) or
   `head`, `chest`, `legs`, `feet` (armor; `look` required, its equipment asset shared by a set, its worn textures
-  composed from the look's cloth and trim tiles ([art/README.md](../art/README.md), step 4) or, until it has a cloth
+  composed from the look's cloth and trim tiles ([art/README.md](../art/README.md), step 5) or, until it has a cloth
   tile, a placeholder in the items' `color`, which the items of one look share; `equip_sound`, leather's by default); its
   `durability`, an optional `enchantability` (vanilla's enchantment value; unset, the enchanting table refuses it) and
   `repair_with` (an item or a `#`tag that repairs it in an anvil); and its fixed stats, `modifiers` (one per attribute,

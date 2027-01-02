@@ -3,7 +3,7 @@
 # a tick every half second, of the damage Rend fixed from its caster's Attack Damage then (spell/DamageOverTimeEffect).
 # Each caster's Rend keeps its own bleed on a target and a recast replaces what is left with a new one; its ticks
 # ignore armor, as bleeds do in WoW, and are never dodged or blocked. A bleed of its own beside Deep Wounds, so the
-# target shows each with its own timer (Matěj, 2026-11-03). Its icon is Rend's spell icon, as WoW shows a debuff.
+# target shows each with its own timer (Matěj, 2026-11-03). Its icon shows Rend's spell icon, as WoW shows a debuff.
 id: rend
 name: {en_us: Rend}
 category: harmful

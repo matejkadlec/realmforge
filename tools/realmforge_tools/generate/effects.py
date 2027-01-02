@@ -1,4 +1,4 @@
-"""Status effects: the ``MobEffect`` registrations, icons (drawn ones from effect_icons.py, placeholders otherwise), the
+"""Status effects: the ``MobEffect`` registrations, icons (approved art, placeholders otherwise), the
 mob effect tags they are in (``data/<ns>/tags/mob_effect/<path>.json``, RLM-601: ``realmforge:bleeds``) and the QA
 mod's expectations (the names: the lang files, lang.py)."""
 
@@ -11,7 +11,6 @@ from realmforge_tools.art import approved
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.generate.datapack import seconds_to_ticks
-from realmforge_tools.generate.effect_icons import drawn_icon
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
 from realmforge_tools.generate.textures import placeholder_effect_icon
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
@@ -56,8 +55,8 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             )
     for entry in content.effects:
         effect = entry.model
-        # Approved art first (art/textures/effect/, RLM-642), then a drawn icon, then the placeholder disc.
-        drawn = approved.texture(paths, approved.EFFECT, effect.id) or drawn_icon(effect.id)
+        # Approved art first (art/textures/effect/, RLM-642), then the placeholder disc.
+        drawn = approved.texture(paths, approved.EFFECT, effect.id)
         files[icons / f"{effect.id}.png"] = (
             drawn if drawn is not None else placeholder_effect_icon(_rgb(effect.color), effect.category)
         )

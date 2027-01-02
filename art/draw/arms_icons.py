@@ -1,51 +1,26 @@
-"""Seven spell icons of the Arms Warrior, 22 x 22: one bold subject on a painted ground (RLM-701).
+"""The Arms Warrior's spell icons, 22 x 22: one bold subject on a painted ground (RLM-701, RLM-702), and the icons of the
+effects they give, 18 x 18.
 
-Claude drew them on 2026-12-27 as the sample Matěj compared with the generated icons; this is the same set drawn with
-draw-with-python. Light falls from the upper left, a subject fills the square, and red grounds are blood and anger,
-brown is the earth, gold is glory.
+Claude drew the first seven on 2026-12-27 as the sample Matěj compared with the generated icons and took on 2026-12-29
+(RLM-792): Battle Stance, Charge, Execute, Overpower, Rend, Slam and Victory Rush. The other four follow them. Light
+falls from the upper left, a subject fills the square, and red grounds are blood and anger, brown is the earth, gold is
+glory.
 
     uv run rf art draw arms_icons
 """
 
 import math
 
-import dwp
-from dwp import Along, Around, bezier
-from dwp.minecraft import icons
+from dwp import Along, Around, bezier, rgb
 
 from realmforge_tools.art.draw import ramp
+from realmforge_tools.art.icon_kit import EDGE, EFFECT_SIZE, SPELL
 
-SIZE = 22
 STEEL, BONE, BLOOD, HIDE = ramp("icon steel"), ramp("icon bone"), ramp("icon blood"), ramp("icon hide")
 WOOD, GOLD, FIRE, CLOTH = ramp("icon wood"), ramp("icon gold"), ramp("icon fire"), ramp("icon cloth")
 RED_GROUND, BROWN_GROUND, GOLD_GROUND = ramp("ground red"), ramp("ground brown"), ramp("ground gold")
-EDGE = "#0e0808"  # the palette's "icon edge"
 BLOOD_EDGE, FIRE_EDGE = BLOOD[0], CLOTH[0]
-
-
-def part(icon, draw, colours, edge=EDGE):
-    """One material laid over the icon."""
-    return dwp.paste(icon, dwp.relief(SIZE, SIZE, draw, colours, edge, cover=0.42))
-
-
-def ground(colours, x, y, reach, rays=0, seed=1):
-    return icons.ground(
-        SIZE, colours, middle=(x, y), reach=reach, rays=rays, clouds=0.12, bright=0.95, seed=seed
-    )
-
-
-def dots(icon, colour, *places):
-    """Single pixels put where they belong: glowing eyes, drops, sparks."""
-    for x, y in places:
-        icon[y, x] = (*colour, 255)
-    return icon
-
-
-def both_sides(c):
-    """The left half's shapes drawn on both sides of the middle: x counts from the middle outward."""
-    for side in (1, -1):
-        with c.moved(SIZE / 2, 0, size=(side, 1)):
-            yield side
+part, ground, dots, both_sides = SPELL.part, SPELL.ground, SPELL.dots, SPELL.both_sides
 
 
 def battle_stance():
@@ -177,9 +152,9 @@ def overpower():
     return part(part(icon, cuff, GOLD), fist, STEEL)
 
 
-def rend():
+def rend(size=None):
     """A jagged knife over the three cuts it has torn."""
-    icon = ground(RED_GROUND, 10, 12, 0.75)
+    icon = ground(RED_GROUND, 10, 12, 0.75, size=size)
     for shift, length in ((0, 1), (4.6, 1.15), (9.2, 0.9)):
         x = 3 + shift
 
@@ -286,8 +261,164 @@ def victory_rush():
     return part(icon, tip, GOLD)
 
 
+def battle_shout(size=None):
+    """A bearded warrior who roars, the shout ringing from his mouth."""
+
+    def face(c):
+        profile = [
+            (4, 6),
+            (13, 6),
+            (13.4, 8.6),
+            (16, 11.2),
+            (13.6, 12.2),
+            (13.6, 13.6),
+            (8, 13.6),
+            (8, 19),
+            (4, 19),
+        ]
+        c.polygon(profile, Along((5, 7), (14, 14), [0.6, 0.9, 0.7]))
+
+    def mouth(c):
+        c.polygon([(9, 13), (13.6, 13), (13, 17), (9, 17)], 0.0)
+
+    def beard(c):
+        jaw = [
+            (2, 9),
+            (5.4, 9),
+            (7.4, 13),
+            (9.2, 16.4),
+            (13.4, 16.6),
+            (13.6, 19),
+            (10.6, 22),
+            (2.6, 22),
+            (1, 16),
+        ]
+        c.polygon(jaw, Along((2, 12), (12, 21), [0.95, 0.66, 0.38]))
+
+    def helmet(c):
+        dome = bezier((1.6, 9), (0.8, 0), (12, -1.6), (13.8, 6))
+        c.polygon([*dome, (7, 6.4), (5.6, 9.4)], Along((3, 1), (12, 9), [0.99, 0.78, 0.5, 0.3]))
+        c.line([(6, 6.6), (13.8, 6)], 1.3, 0.85)
+
+    def shout(c):
+        for reach, tone in ((3, 0.95), (5.6, 0.7), (8, 0.45)):
+            x = 14 + reach * 0.8
+            c.line([(x - 1, 15 - reach), (x + 0.6, 15), (x - 1, 15 + reach)], 1.4, tone)
+
+    icon = part(ground(RED_GROUND, 15, 14, rays=9, size=size), shout, FIRE, None)
+    icon = part(part(part(icon, face, BONE), mouth, BLOOD, None), beard, WOOD)
+    return dots(part(icon, helmet, STEEL), rgb(EDGE), (10, 8), (11, 8))
+
+
+def bloodthirst():
+    """Bared fangs, and the drop of blood they are after."""
+
+    def maw(c):
+        c.polygon([(0, 0), (22, 0), (22, 22), (0, 22)], 0.0)
+        c.polygon(
+            [(0, 0), (22, 0), (22, 5), (16, 6.6), (11, 5), (6, 6.6), (0, 5)],
+            Along((0, 0), (20, 6), [0.6, 0.46, 0.3]),
+        )
+        c.polygon(
+            [(0, 22), (22, 22), (22, 17.6), (16, 16.4), (11, 18), (6, 16.4), (0, 17.6)],
+            Along((0, 17), (20, 22), [0.44, 0.26]),
+        )
+
+    def fangs(c):
+        for x, top, length, width in (
+            (2.2, 4.8, 4.4, 3),
+            (6.4, 5.6, 9.4, 4),
+            (15.6, 5.6, 9.4, 4),
+            (19.8, 4.8, 4.4, 3),
+        ):
+            c.polygon(
+                [(x - width / 2, top), (x + width / 2, top), (x, top + length)],
+                Along((x - width / 2, 0), (x + width / 2, 0), [0.99, 0.85, 0.5]),
+            )
+        for x, foot, length in ((3.4, 18, 5), (11, 18.4, 3.4), (18.6, 18, 5)):
+            c.polygon(
+                [(x - 1.5, foot), (x + 1.5, foot), (x, foot - length)],
+                Along((x - 1.5, 0), (x + 1.5, 0), [0.92, 0.45]),
+            )
+
+    def drop(c):
+        shape = [
+            *bezier((11, 5), (11.6, 8), (14, 9.4), (14, 11.8)),
+            *bezier((14, 11.8), (14, 15.4), (8, 15.4), (8, 11.8)),
+            *bezier((8, 11.8), (8, 9.4), (10.4, 8), (11, 5)),
+        ]
+        c.polygon(shape, Around(10, 11, 5, [0.99, 0.72, 0.5]))
+
+    icon = part(ground(RED_GROUND, 11, 11), maw, CLOTH, None)
+    return part(part(icon, fangs, BONE), drop, BLOOD)
+
+
+def deep_wounds(size=None):
+    """Three deep slashes, torn by one blow, that bleed."""
+
+    def runs(c):
+        for x, top, foot in ((3.6, 16, 20.4), (10.4, 15, 21), (17.6, 12, 18.6)):
+            c.line([(x, top), (x, foot)], 1.8, 0.66)
+
+    icon = part(ground(RED_GROUND, 11, 10, size=size), runs, BLOOD, BLOOD_EDGE)
+    for x, top, foot in ((-0.6, 2.6, 17), (6, 0.8, 19.4), (12.6, 1.6, 17)):
+
+        def slash(c, x=x, top=top, foot=foot):
+            outer = bezier((x + 8.6, top), (x + 3.4, top + 4), (x + 1, foot - 7), (x + 1.6, foot))
+            inner = bezier((x + 1.6, foot), (x + 5.4, foot - 5), (x + 7.4, top + 7), (x + 8.6, top))
+            c.polygon(outer + inner, Along((x + 1.6, 9), (x + 7, 11), [0.99, 0.72, 0.5]))
+
+        icon = part(icon, slash, CLOTH)
+    return dots(icon, BLOOD[5], (3, 20), (10, 21), (17, 18))
+
+
+def two_handed_weapon_specialization():
+    """A great sword and a war hammer, crossed."""
+
+    def sword(c):
+        c.polygon(
+            [(1.6, 1.4), (6, 2.4), (15.4, 12), (12, 15.4), (2.4, 6)],
+            Along((6, 9), (10, 5), [0.4, 0.66, 0.99]),
+        )
+        c.line([(3, 3), (13, 13)], 0.9, 0.3)
+
+    def guard(c):
+        c.line([(10.6, 17.4), (17.4, 10.6)], 2, Along((10, 17), (17, 10), [0.6, 0.95]))
+
+    def grip(c):
+        c.line([(14.8, 14.8), (19.4, 19.4)], 2.2, 0.5)
+
+    def shaft(c):
+        c.line([(3, 20), (15, 7)], 2.4, Along((8, 12), (10, 14), [0.95, 0.4]))
+
+    def head(c):
+        c.polygon(
+            [(10.4, 4.4), (14.4, 0.8), (21.2, 7.6), (17.6, 11.6)],
+            Along((12, 2), (19, 10), [0.99, 0.72, 0.45, 0.25]),
+        )
+        c.line([(13, 6.8), (16.8, 3.2)], 1, 0.2)
+
+    icon = part(ground(GOLD_GROUND, 11, 11, rays=9), sword, STEEL)
+    icon = part(part(icon, guard, GOLD), grip, WOOD)
+    icon = part(icon, lambda c: c.circle(19.6, 19.6, 1.5, 0.8), GOLD)
+    return part(part(icon, shaft, WOOD), head, STEEL)
+
+
 def draw():
-    return {
-        f"spell/{icon.__name__}": icon()
-        for icon in (battle_stance, charge, execute, overpower, rend, slam, victory_rush)
+    spells = (
+        battle_shout,
+        battle_stance,
+        bloodthirst,
+        charge,
+        deep_wounds,
+        execute,
+        overpower,
+        rend,
+        slam,
+        two_handed_weapon_specialization,
+        victory_rush,
+    )
+    effects = (battle_shout, deep_wounds, rend)
+    return {f"spell/{icon.__name__}": icon() for icon in spells} | {
+        f"effect/{icon.__name__}": icon(EFFECT_SIZE) for icon in effects
     }

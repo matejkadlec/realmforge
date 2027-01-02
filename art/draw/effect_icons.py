@@ -1,49 +1,26 @@
-"""Eight status effect icons, 18 x 18, in the style of the Arms Warrior's spell icons (RLM-754, RLM-701).
+"""The status effect icons that show no spell's subject, 18 x 18, in the style of the Arms Warrior's spell icons
+(RLM-754, RLM-701, RLM-702). An effect that belongs to a spell is drawn with it, in that spell's script.
 
 One bold subject on a painted ground, light from the upper left. The ground tells the kind at a glance: grey is stone,
-blue is magic, red is anger and gold is courage. What an effect takes away is broken, crossed out or falling.
+blue is magic, red is anger and gold is courage. What an effect takes away is broken, crossed out or falling. An immunity is the
+sign of what it wards off on a golden shield.
 
     uv run rf art draw effect_icons
 """
 
 import dwp
+import numpy as np
 from dwp import Along, Around, bezier
-from dwp.minecraft import icons
 
 from realmforge_tools.art.draw import ramp
+from realmforge_tools.art.icon_kit import EDGE, EFFECT
 
-SIZE = 18
 STEEL, STONE, MANA = ramp("icon steel"), ramp("icon stone"), ramp("icon mana")
 GOLD, FIRE, CLOTH, WOOD = ramp("icon gold"), ramp("icon fire"), ramp("icon cloth"), ramp("icon wood")
-HIDE = ramp("icon hide")
+HIDE, ICE, BONE = ramp("icon hide"), ramp("icon ice"), ramp("icon bone")
 RED_GROUND, GOLD_GROUND = ramp("ground red"), ramp("ground gold")
 GREY_GROUND, BLUE_GROUND, BROWN_GROUND = ramp("ground grey"), ramp("ground blue"), ramp("ground brown")
-EDGE = "#0e0808"  # the palette's "icon edge"
-
-
-def part(icon, draw, colours, edge=EDGE):
-    """One material laid over the icon."""
-    return dwp.paste(icon, dwp.relief(SIZE, SIZE, draw, colours, edge, cover=0.42))
-
-
-def ground(colours, x, y, reach=0.75, rays=0, seed=1):
-    return icons.ground(
-        SIZE, colours, middle=(x, y), reach=reach, rays=rays, clouds=0.12, bright=0.9, seed=seed
-    )
-
-
-def dots(icon, colour, *places):
-    """Single pixels put where they belong: glowing eyes, sparks, chips."""
-    for x, y in places:
-        icon[y, x] = (*colour, 255)
-    return icon
-
-
-def both_sides(c):
-    """The left half's shapes drawn on both sides of the middle: x counts from the middle outward."""
-    for side in (1, -1):
-        with c.moved(SIZE / 2, 0, size=(side, 1)):
-            yield side
+part, ground, dots, both_sides = EFFECT.part, EFFECT.ground, EFFECT.dots, EFFECT.both_sides
 
 
 def weight_of_stone():
@@ -266,17 +243,133 @@ def petrified():
     return part(part(ground(GREY_GROUND, 6, 6, rays=0, seed=4), head, STONE), crack, STONE, None)
 
 
+def frozen():
+    """A dark figure locked in a block of ice."""
+
+    def block(c):
+        c.polygon([(1.4, 4), (4, 1.4), (16.6, 1.4), (14, 4)], 0.96)
+        c.polygon([(1.4, 4), (14, 4), (14, 16.8), (1.4, 16.8)], Along((2, 4), (13, 16), [0.84, 0.7, 0.54]))
+        c.polygon([(14, 4), (16.6, 1.4), (16.6, 14), (14, 16.8)], 0.36)
+
+    def figure(c):
+        c.circle(7.8, 7.8, (2.6, 2.8), 0.16)
+        c.polygon([(6.6, 10), (9, 10), (11.6, 11.8), (12, 16), (3.6, 16), (4, 11.8)], 0.16)
+
+    icon = part(part(ground(ramp("ground frost"), 8, 8), block, ICE), figure, ICE, None)
+    return dots(icon, ICE[6], (6, 8), (9, 8), (2, 7), (3, 6), (4, 5), (12, 14), (11, 15))
+
+
+def stunned():
+    """A head that hangs, three stars circling over it."""
+
+    def head(c):
+        c.circle(9, 13.4, (5.6, 5), Along((4, 9), (14, 17), [0.95, 0.72, 0.45]))
+
+    icon = part(ground(GOLD_GROUND, 9, 6, rays=9), head, BONE)
+    eye = dwp.sprite(["k.k", ".k.", "k.k"], {"k": EDGE})
+    icon = dwp.paste(dwp.paste(icon, eye, 5, 12), eye, 10, 12)
+    star = dwp.sprite(
+        ["..w..", ".ww..", "wwwyy", ".wyy.", ".w.y."], {"w": hexed(FIRE[5]), "y": hexed(FIRE[4])}
+    )
+    star = dwp.outline(dwp.paste(np.zeros((7, 7, 4), np.uint8), star, 1, 1), EDGE)
+    for x, y in ((0, 3), (11, 3), (5, 0)):
+        icon = dwp.paste(icon, star, x, y)
+    return icon
+
+
+def cracked_stone():
+    """A rock that breaks open, its heat shining through the cracks."""
+
+    def rock(c):
+        c.polygon(
+            [(1, 10), (3, 4), (8, 1), (14, 2.4), (17, 7.6), (16, 13.6), (11, 17), (4.6, 16)],
+            Along((3, 3), (15, 15), [0.99, 0.78, 0.52, 0.3]),
+        )
+
+    def cracks(c):
+        c.line(
+            [(9.4, 1.6), (7.4, 5), (10, 8), (8, 11.4), (10, 16.4)],
+            1.7,
+            Along((0, 1), (0, 17), [0.7, 0.99, 0.6]),
+        )
+        c.line([(10, 8), (13, 7.4), (16.4, 9.6)], 1.3, 0.8)
+        c.line([(8, 11.4), (4.8, 10.4), (2, 11.8)], 1.3, 0.7)
+
+    return part(part(ground(RED_GROUND, 9, 9, rays=8), rock, STONE), cracks, FIRE, CLOTH[0])
+
+
+def immunity(sign):
+    """A golden shield that bears ``sign``, a picture of rows of letters, on a dark field."""
+
+    def shield(c):
+        for side in both_sides(c):
+            lit = side < 0
+            c.polygon([(0, 0.8), (8, 2.2), (7.8, 9), (5.4, 13.6), (0, 17.2)], 0.9 if lit else 0.5)
+
+    def field(c):
+        for _ in both_sides(c):
+            c.polygon([(0, 2.8), (6, 3.8), (5.9, 8.8), (4, 12.4), (0, 15)], 0.1)
+
+    icon = part(part(ground(GREY_GROUND, 9, 9, rays=7), shield, GOLD), field, GOLD, None)
+    rows, colours = sign
+    return dwp.paste(icon, dwp.sprite(rows, colours), 9 - len(rows[0]) // 2, 5)
+
+
+def hexed(colour):
+    return "#" + "".join(f"{int(part):02x}" for part in colour)
+
+
+def frozen_immunity():
+    """The snow crystal on the shield."""
+    rows = ["w..w..w", ".w.w.w.", "..wbw..", "wwbwbww", "..wbw..", ".w.w.w.", "w..w..w"]
+    return immunity((rows, {"w": hexed(ICE[6]), "b": hexed(ICE[4])}))
+
+
+def stun_immunity():
+    """The star of a stun on the shield."""
+    rows = ["...w...", "..www..", "wwwyyyy", ".wwyyy.", "..wyy..", ".wy.yo.", ".y...o."]
+    return immunity((rows, {"w": hexed(FIRE[5]), "y": hexed(FIRE[4]), "o": hexed(FIRE[3])}))
+
+
+def petrified_immunity():
+    """The stone face on the shield."""
+    rows = [".llmm..", "lllmmd.", "lkkmkk.", "lllmmd.", ".lmmd..", ".lkkd..", "..md..."]
+    return immunity((rows, {"l": hexed(STONE[5]), "m": hexed(STONE[4]), "d": hexed(STONE[3]), "k": EDGE}))
+
+
+def silenced_immunity():
+    """The open mouth on the shield."""
+    rows = [".ll.mm.", "lllmmmm", "lkkkkkm", "mkwwwkd", "mmkkkdd", ".mmddd.", "..ddd.."]
+    colours = {"l": CLOTH[5], "m": CLOTH[4], "d": CLOTH[3], "w": BONE[5]}
+    return immunity((rows, {letter: hexed(colour) for letter, colour in colours.items()} | {"k": EDGE}))
+
+
+def disarmed_immunity():
+    """The whole sword on the shield."""
+    rows = ["...w...", "...ws..", "...ws..", "...ws..", "...ws..", ".ggggg.", "...b...", "...b..."]
+    colours = {"w": STEEL[6], "s": STEEL[3], "g": GOLD[5], "b": WOOD[4]}
+    return immunity((rows, {letter: hexed(colour) for letter, colour in colours.items()}))
+
+
 def draw():
     return {
         f"effect/{icon.__name__}": icon()
         for icon in (
+            cracked_stone,
             dampened,
             disarmed,
+            disarmed_immunity,
             enraged,
+            frozen,
+            frozen_immunity,
             petrified,
+            petrified_immunity,
             rallied,
             silenced,
+            silenced_immunity,
             stone_ward,
+            stun_immunity,
+            stunned,
             weight_of_stone,
         )
     }

@@ -272,8 +272,8 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   four school icons are drawn, and the spellbook's window is an open book with two pages (RLM-700) that writes in
   the typeface Philosopher, with its tabs hanging under it as icons or names (RLM-694, ADR 0084; `Lettering` and
   `TabBar` are for our other windows too); the other item and gear icons are A1's second part (RLM-643). Our pictures
-  are drawn by scripts in `art/draw/` (RLM-701, rule 14): the first are seven of the Arms Warrior's spell icons,
-  22 x 22, which fill their slots; the other icons follow (RLM-702).
+  are drawn by scripts in `art/draw/` (RLM-701, rule 14): every M1 player spell's icon, 22 x 22, which
+  fills its slot, and every status effect's, 18 x 18, where a spell's effect shows that spell's icon (RLM-702).
   The rooms that tell a dungeon's story are designed by agents as scripts with the room kit (RLM-781, ADR 0082;
   [tools/README](tools/README.md#the-room-kit)): `REALMFORGE_QA_ROOM_SHOTS` takes screenshots of them from inside, and
   `/qa room show <name>` puts Matěj into one. The first two, Undervault's seal chamber and treasury (RLM-750), wait in

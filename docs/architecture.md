@@ -2246,10 +2246,9 @@ multiplied operations; one per attribute, as `MobEffect` keeps one) and its `per
 amount per tick at the first level and an interval from 0.25 to 10 s. `generate/effects.py` writes `GeneratedEffects`
 (a `DeferredRegister<MobEffect>`, which `effect/EffectFeature` registers; NeoForge registers attributes before status
 effects, so a modifier finds its attribute, ours included), an 18 by 18 icon in `textures/mob_effect/<id>.png` (its
-approved art from `art/textures/effect/`: Frozen's, RLM-588, RLM-591, and Rend's and Deep Wounds', their spells' icons
-as WoW shows a debuff, RLM-601; or one drawn in pixel rows in
-`generate/effect_icons.py`: Battle Shout's and Ice Barrier's, C4; or a placeholder disc in the effect's colour with an
-arrow up or down), the name
+approved art from `art/textures/effect/`, which every effect but the test ones has, RLM-754, RLM-702: an effect that
+belongs to a spell shows that spell's icon, as WoW shows a debuff, RLM-601, drawn from the same shapes at its own size;
+or a placeholder disc in the effect's colour with an arrow up or down), the name
 `effect.realmforge.<id>`, the mob effect tags of its `tags` (`data/<ns>/tags/mob_effect/<path>.json`, RLM-601) and
 `GeneratedEffectExpectations`, which `ContentEffectGameTests` checks, tags included. Each is an
 `effect/StatusEffect`: vanilla's modifiers, multiplied by the amplifier + 1, and an `effect/Periodic` that ticks at the
