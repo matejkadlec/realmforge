@@ -1,9 +1,10 @@
 """Blocks: Java registrations (the block and its block item), blockstates, block and item models, textures, loot tables
 (the block drops itself, an ore its item), the vanilla mining tags and the block's own tags, and the QA mod's
-expectations (architecture 6.2). A block's kind decides its Java class (a kind other than simple comes from
-``world/BlockKinds``, which the feature owning the kind fills), its blockstate and its models, and whether it has an
-item and a loot table. The stairs, slab and wall of a custom stone's Bricks family are vanilla's own classes, models
-and tags (``brick_family.py``).
+expectations (architecture 6.2). A block's kind decides its Java class, its blockstate and its models, and whether it has
+an item and a loot table. Logs, slabs, stairs, fences, fence gates and a Bricks family's walls are vanilla's own classes,
+models and tags (``block_shapes.py``); any other kind than simple comes from ``world/BlockKinds``, which the feature
+owning the kind fills. What an axe makes of a log is a NeoForge data map, and the wood types of the fence gates
+(``set``) are ``GeneratedWoodTypes``.
 
 A block's texture is its tile from the approved art (``art/textures/block/<id>.png``, ``art/approved.py``) where its
 kind takes one, a placeholder until then. The realm portal's are made here: the frame's looks from the bricks' tile
@@ -16,13 +17,13 @@ from pathlib import Path
 from realmforge_tools.art import approved
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
-from realmforge_tools.generate import brick_family, portal_frame, portal_textures
+from realmforge_tools.generate import block_shapes, brick_family, portal_frame, portal_textures
 from realmforge_tools.generate.datapack import data_dir
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
 from realmforge_tools.generate.textures import placeholder_block_texture
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.schema.block import GENERATED_FLAG_KINDS, ITEMLESS_KINDS, BlockDef, OreDef
-from realmforge_tools.schema.brick_family import FamilyBlockDef, member_id
+from realmforge_tools.schema.brick_family import FamilyBlockDef
 from realmforge_tools.schema.realm import FRAME_LOOKS, PORTAL_ANIMATIONS
 
 # The blockstate property of GENERATED_FLAG_KINDS: true on the blocks of a frame a trip built.
@@ -44,10 +45,25 @@ GENERATED_PACKAGE = f"{JAVA_PACKAGE}.generated"
 QA_GENERATED_PACKAGE = f"{QA_JAVA_PACKAGE}.generated"
 SOURCES = "content/blocks/"
 
-# Vanilla's block classes of a Bricks family's shapes, and vanilla's block and item tag of each: a wall connects only to
-# blocks of the tag.
-SHAPE_CLASSES = {"slab": "SlabBlock", "stairs": "StairBlock", "wall": "WallBlock"}
-SHAPE_TAGS = {"slab": "minecraft:slabs", "stairs": "minecraft:stairs", "wall": "minecraft:walls"}
+# Vanilla's block classes of the shapes (``schema/block.py`` SHAPE_KINDS, and a Bricks family's wall), and vanilla's
+# block and item tag of each that has one: a wall, a fence and a gate connect only to blocks of the tags.
+SHAPE_CLASSES = {
+    "fence": "FenceBlock",
+    "fence_gate": "FenceGateBlock",
+    "pillar": "RotatedPillarBlock",
+    "slab": "SlabBlock",
+    "stairs": "StairBlock",
+    "wall": "WallBlock",
+}
+SHAPE_TAGS = {
+    "fence": "minecraft:fences",
+    "fence_gate": "minecraft:fence_gates",
+    "slab": "minecraft:slabs",
+    "stairs": "minecraft:stairs",
+    "wall": "minecraft:walls",
+}
+# The shapes vanilla calls solid whatever their form, for fluids and pathfinding.
+SOLID_SHAPES = ("fence", "fence_gate", "wall")
 
 
 def translation_key(block_id: str) -> str:
@@ -96,7 +112,12 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
         if entry.model.kind in ITEMLESS_KINDS:
             continue
         files[assets / "items" / f"{block_id}.json"] = dump_json(
-            {"model": {"type": "minecraft:model", "model": brick_family.item_model(entry.model)}}
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": block_shapes.item_model(block_id, entry.model.kind),
+                }
+            }
         )
         files[data_dir(paths) / "loot_table" / "blocks" / f"{block_id}.json"] = dump_json(_loot(entry.model))
         if entry.model.kind in SHAPE_TAGS:
@@ -104,6 +125,19 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
             item_tags.setdefault(tag, set()).add(f"{MOD_ID}:{block_id}")
     data = paths.mod_generated / "resources" / "data"
+    strippables = {
+        f"{MOD_ID}:{entry.model.id}": {"stripped_block": entry.model.strips_to}
+        for entry in content.blocks
+        if entry.model.strips_to is not None
+    }
+    if strippables:
+        # Added to NeoForge's own values, which are vanilla's logs.
+        files[data / "neoforge" / "data_maps" / "block" / "strippables.json"] = dump_json(
+            {"values": strippables}
+        )
+    wood_sets = sorted({entry.model.set for entry in content.blocks if entry.model.set is not None})
+    if wood_sets:
+        files[java_file_path(java_root, GENERATED_PACKAGE, "GeneratedWoodTypes")] = _wood_types(wood_sets)
     for registry, members in (("block", tags), ("item", item_tags)):
         for tag, ids in sorted(members.items()):
             namespace, path = tag.split(":", 1)
@@ -134,13 +168,21 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
       (``animation=<animation>,axis=x``: the model ``<texture>_ns``, ``axis=z``: ``<texture>_ew``, as vanilla's nether
       portal), tinted on the client (tint index 0) with the colour of the realm it opens onto, from a greyscale,
       see-through animated texture (``portal_textures``: the frames under each other and a ``.png.mcmeta``).
-    - slab, stairs, wall: vanilla's shapes with the texture of their family's Bricks (``brick_family.models``).
+    - pillar: vanilla's log, with its side ``<id>`` and its ends ``<id>_top``, or with ``texture_of`` that block's side
+      on every face.
+    - slab, stairs, fence, fence_gate, wall: vanilla's shapes with the texture of the block they are made of
+      (``block_shapes.models``).
     """
     block_id = block.id
     model = f"{MOD_ID}:block/{block_id}"
     files: dict[str, bytes] = {}
-    if isinstance(block, FamilyBlockDef) and block.kind in SHAPE_CLASSES:
-        return brick_family.models(block)
+    if block.kind in SHAPE_CLASSES:
+        files = block_shapes.models(block_id, block.kind, _made_of(block))
+        for name in approved.block_textures(block):
+            files[f"textures/block/{name}.png"] = approved.placeholder_or_approved(
+                paths, approved.BLOCK, name, placeholder_block_texture(f"{MOD_ID}:{name}")
+            )
+        return files
     if block.kind == "realm_portal":
         variants: dict[str, dict[str, str]] = {}
         for animation in PORTAL_ANIMATIONS:
@@ -200,10 +242,15 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
     )
     files[f"textures/block/{block_id}.png"] = (
         approved.placeholder_or_approved(paths, approved.BLOCK, block_id, placeholder)
-        if block.kind in approved.BLOCK_TILE_KINDS
+        if block.kind in approved.BLOCK_TEXTURES
         else placeholder
     )
     return files
+
+
+def _made_of(block: BlockDef) -> str | None:
+    """The id of the block whose texture a shape shows (``texture_of``), or None when it has its own."""
+    return None if block.texture_of is None else block.texture_of.removeprefix(f"{MOD_ID}:")
 
 
 def _portal_pane(axis: str) -> dict[str, object]:
@@ -318,10 +365,56 @@ def _xp(ore: OreDef) -> str:
     return f"ConstantInt.of({lowest})" if lowest == highest else f"UniformInt.of({lowest}, {highest})"
 
 
+def _shape_factory(block: BlockDef) -> str:
+    """How Java makes a block of one of vanilla's shapes: its class, for stairs from the state of the block they are
+    made of, for a fence gate with its wood."""
+    name = SHAPE_CLASSES[block.kind]
+    if block.kind == "stairs":
+        full = constant_name(_made_of(block) or "")
+        return f"properties -> new {name}({full}.get().defaultBlockState(), properties)"
+    if block.kind == "fence_gate":
+        return f"properties -> new {name}(GeneratedWoodTypes.{constant_name(block.set or '')}, properties)"
+    return f"{name}::new"
+
+
+def _wood_types(sets: list[str]) -> bytes:
+    """``GeneratedWoodTypes``: a wood type, with its block set type, per ``set``."""
+    fields = "".join(
+        f"    /** The wood {{@code {MOD_ID}:{name}}}. */\n"
+        f"    public static final WoodType {constant_name(name)} = register({string_literal(f'{MOD_ID}:{name}')});\n\n"
+        for name in sets
+    )
+    source = (
+        header(Path(__file__), SOURCES) + f"package {GENERATED_PACKAGE};\n"
+        "\n"
+        "import net.minecraft.world.level.block.state.properties.BlockSetType;\n"
+        "import net.minecraft.world.level.block.state.properties.WoodType;\n"
+        "\n"
+        "/**\n"
+        " * The woods the blocks of {@code content/blocks/} name in {@code set}, with the sounds and rules of vanilla's\n"
+        " * Overworld wood. {@link GeneratedBlocks} loads this class when blocks register.\n"
+        " */\n"
+        "public final class GeneratedWoodTypes {\n" + fields + "    private GeneratedWoodTypes() {\n"
+        "    }\n"
+        "\n"
+        "    private static WoodType register(String name) {\n"
+        "        return WoodType.register(new WoodType(name, BlockSetType.register(new BlockSetType(name))));\n"
+        "    }\n"
+        "}\n"
+    )
+    return source.encode("utf-8")
+
+
 def _registrations(content: Content) -> bytes:
     fields: list[str] = []
     tabs: dict[str, list[str]] = {}
-    for entry in content.blocks:
+    # Stairs are made from the state of their full block, so a block the YAML writes as stairs registers after every other
+    # (a family's Bricks already stand before its stairs).
+    blocks = sorted(
+        content.blocks,
+        key=lambda entry: entry.model.kind == "stairs" and not isinstance(entry.model, FamilyBlockDef),
+    )
+    for entry in blocks:
         block = entry.model
         constant = constant_name(block.id)
         properties = (
@@ -334,17 +427,15 @@ def _registrations(content: Content) -> bytes:
             properties += "\n                    .requiresCorrectToolForDrops()"
         if block.kind in ITEMLESS_KINDS:
             properties += "\n                    .noLootTable()"
-        if block.kind == "wall":
-            # As vanilla's walls: solid to fluids and pathfinding whatever their shape.
+        if block.sound == "wood":
+            # Under a note block, as every wood of vanilla's.
+            properties += "\n                    .instrument(NoteBlockInstrument.BASS)"
+        if block.kind in SOLID_SHAPES:
             properties += "\n                    .forceSolidOn()"
-        if isinstance(block, FamilyBlockDef) and block.kind in SHAPE_CLASSES:
-            factory = f"{SHAPE_CLASSES[block.kind]}::new"
-            if block.kind == "stairs":
-                bricks = constant_name(member_id(block.stone, "bricks"))
-                factory = f"properties -> new StairBlock({bricks}.get().defaultBlockState(), properties)"
+        if block.kind in SHAPE_CLASSES:
             register = (
                 f"BLOCKS.registerBlock({string_literal(block.id)},\n"
-                f"                    {factory},\n"
+                f"                    {_shape_factory(block)},\n"
                 f"                    {properties})"
             )
         elif block.ore is not None:
@@ -412,6 +503,11 @@ def _registrations(content: Content) -> bytes:
                     ),
                 }
             )
+        )
+        + (
+            "import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;\n"
+            if any(entry.model.sound == "wood" for entry in content.blocks)
+            else ""
         )
         + "import net.minecraft.world.level.material.MapColor;\n"
         "import net.neoforged.bus.api.IEventBus;\n"

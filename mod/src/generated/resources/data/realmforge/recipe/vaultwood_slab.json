@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": "realmforge:vaultwood_planks"
+  },
+  "pattern": [
+    "###"
+  ],
+  "group": "wooden_slab",
+  "result": {
+    "count": 6,
+    "id": "realmforge:vaultwood_slab"
+  }
+}

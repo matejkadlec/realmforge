@@ -43,7 +43,7 @@ def generate(repo: RepoPaths) -> dict[str, bytes]:
     return {repo.rel(path): data for path, data in generate_all(content, repo).items()}
 
 
-def test_repository_blocks_are_undervaults_stones_their_bricks_ores_the_portal_materials_and_workstations() -> (
+def test_repository_blocks_are_undervaults_stones_bricks_ores_planks_portal_materials_and_workstations() -> (
     None
 ):
     content, universe = load_and_validate(RepoPaths())
@@ -69,7 +69,9 @@ def test_repository_blocks_are_undervaults_stones_their_bricks_ores_the_portal_m
     workstations = {"ancient_casting": 5, "ancient_workbench": 5}
     # Matěj, 2026-10-26 (RLM-450): the ores set in Vaultstone mine as fast as vanilla's (RLM-896).
     ores = {"vaultstone_iron_ore": 3, "vaultstone_gold_ore": 3, "vaultstone_emerald_ore": 3}
-    assert hardness == stones | materials | bricks | workstations | ores
+    # Matěj, 2026-10-26 (RLM-450): Vaultwood twice as hard as oak (RLM-905; tests/test_block_shapes.py).
+    wood = {"vaultwood_planks": 4}
+    assert hardness == stones | materials | bricks | workstations | ores | wood
     assert universe.contains("minecraft:block", "realmforge:vaultstone")
     assert universe.contains("minecraft:item", "realmforge:vaultstone")
 
@@ -208,9 +210,9 @@ def test_a_boss_altar_has_a_lit_and_a_dark_look(repo: RepoPaths) -> None:
     assert any("boss_altar" in problem for problem in problems_for(repo))
 
 
-def test_simple_blocks_alone_need_no_block_kinds(repo: RepoPaths) -> None:
+def test_simple_blocks_and_vanillas_shapes_need_no_block_kinds(repo: RepoPaths) -> None:
     for path in (repo.content / "blocks").glob("*.yaml"):
-        if "kind:" in path.read_text(encoding="utf-8"):
+        if "kind:" in path.read_text(encoding="utf-8") and "vaultwood" not in path.name:
             path.unlink()
     write(repo.content / "blocks" / "test_rock.yaml", BLOCK)
     assert "BlockKinds" not in generate(repo)[JAVA].decode()

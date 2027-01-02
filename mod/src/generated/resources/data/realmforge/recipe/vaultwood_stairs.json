@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": "realmforge:vaultwood_planks"
+  },
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "group": "wooden_stairs",
+  "result": {
+    "count": 4,
+    "id": "realmforge:vaultwood_stairs"
+  }
+}

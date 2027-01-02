@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "realmforge:block/vaultwood_log_top",
+    "side": "realmforge:block/vaultwood_log"
+  }
+}

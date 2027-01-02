@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "minecraft:stick",
+    "W": "realmforge:vaultwood_planks"
+  },
+  "pattern": [
+    "WSW",
+    "WSW"
+  ],
+  "group": "wooden_fence",
+  "result": {
+    "count": 3,
+    "id": "realmforge:vaultwood_fence"
+  }
+}

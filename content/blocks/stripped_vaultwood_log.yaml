@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# What an axe makes of a Vaultwood Log.
+id: stripped_vaultwood_log
+name:
+  en_us: Stripped Vaultwood Log
+kind: pillar
+hardness: 4
+blast_resistance: 2
+tool: axe
+sound: wood
+map_color: color_light_gray
+tags:
+  - realmforge:vaultwood_logs
+  - minecraft:logs
+item_tags:
+  - realmforge:vaultwood_logs
+  - minecraft:logs
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+  - minecraft:natural_blocks

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# The trunk of a Vaulttree, a tree turned to stone (Matěj, 2026-10-19, RLM-268). Every Vaultwood block is twice as hard as
+# its oak counterpart (Matěj, 2026-10-26, RLM-450), with oak's blast resistance. It behaves as the Nether's wood (Matěj,
+# 2026-12-31, RLM-892): it never burns, lava does not light it and a furnace takes none of it, so it is in minecraft:logs
+# but not in logs_that_burn, and its items are in non_flammable_wood. Its pictures come with RLM-915.
+id: vaultwood_log
+name:
+  en_us: Vaultwood Log
+kind: pillar
+strips_to: realmforge:stripped_vaultwood_log
+hardness: 4
+blast_resistance: 2
+tool: axe
+sound: wood
+map_color: stone
+tags:
+  - realmforge:vaultwood_logs
+  - minecraft:logs
+item_tags:
+  - realmforge:vaultwood_logs
+  - minecraft:logs
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+  - minecraft:natural_blocks

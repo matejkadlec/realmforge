@@ -28,8 +28,10 @@ Octant = tuple[int, int, int]
 """A corner of a block: 0 or 1 on x (west, east), y (bottom, top) and z (north, south)."""
 ALL_OCTANTS: frozenset[Octant] = frozenset((x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1))
 
-# Blocks of ours that are no full cube; every other block of content/blocks/ is one.
+# Blocks of ours that are no full cube, by name or by the shape their name ends with; every other block of
+# content/blocks/ is one.
 _OURS_OPEN = frozenset({"realmforge:realm_portal", "realmforge:dungeon_exit"})
+_OURS_SHAPES = ("_stairs", "_slab", "_wall", "_fence", "_fence_gate")
 # What the game takes away before anybody sees the room: a data marker is named like a full block, and is none.
 _NEVER_PLACED = "minecraft:structure_block"
 # Full cubes a wall, a fence or a pane never joins (Block#isExceptionForConnection), beside every kind of leaves.
@@ -89,7 +91,7 @@ def is_full(name: str) -> bool:
     if name == _NEVER_PLACED:
         return False
     if name.startswith("realmforge:"):
-        return name not in _OURS_OPEN
+        return name not in _OURS_OPEN and not name.endswith(_OURS_SHAPES)
     # A copper grate is a full cube with holes one sees through; it holds water, so it is none of the solid ones there.
     return (is_solid(name) and not name.endswith("_leaves")) or name.endswith("_grate")
 

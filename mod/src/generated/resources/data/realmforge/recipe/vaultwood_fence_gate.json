@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "S": "minecraft:stick",
+    "W": "realmforge:vaultwood_planks"
+  },
+  "pattern": [
+    "SWS",
+    "SWS"
+  ],
+  "group": "wooden_fence_gate",
+  "result": {
+    "id": "realmforge:vaultwood_fence_gate"
+  }
+}

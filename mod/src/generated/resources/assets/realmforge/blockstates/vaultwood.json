@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "realmforge:block/vaultwood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "realmforge:block/vaultwood"
+    },
+    "axis=z": {
+      "model": "realmforge:block/vaultwood",
+      "x": 90
+    }
+  }
+}

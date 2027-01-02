@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "#realmforge:vaultwood_logs"
+  ],
+  "group": "planks",
+  "result": {
+    "count": 4,
+    "id": "realmforge:vaultwood_planks"
+  }
+}

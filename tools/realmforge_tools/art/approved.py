@@ -22,8 +22,9 @@ Two more kinds are the tiles of an armor look's worn textures, which ``generate/
 (``art/textures/armor_trim/<look>.png``, its trim, which needs the cloth), both 16 x 16 and tileable.
 
 ``block`` (``art/textures/block/<block>.png``, 16 x 16 and tileable, RLM-301) is a block's tile: a simple block's
-texture on every side, and for the Gatewright Bricks the tile every look of the realm portal's frame is made from
-(``generate/portal_frame.py``). Blocks of other kinds draw their own textures (``BLOCK_TILE_KINDS``).
+texture on every side, a log's side (``<block>.png``) and its ends (``<block>_top.png``, RLM-905), and for the Gatewright
+Bricks the tile every look of the realm portal's frame is made from (``generate/portal_frame.py``). ``BLOCK_TEXTURES``
+says which textures a kind takes; blocks of other kinds draw their own or show another block's.
 
 ``material`` (``art/textures/material/<look>.png``, 16 x 16 and tileable, RLM-440) is a spell look's material: the
 one tile every model of the look is drawn with (``generate/spell_visuals.py``, ADR 0073). A look without one keeps
@@ -57,6 +58,7 @@ from realmforge_tools.content import Content
 from realmforge_tools.formats.png import PngError, Rgba, decode_rgba, encode_rgba
 from realmforge_tools.problems import Problem
 from realmforge_tools.project import RepoPaths
+from realmforge_tools.schema.block import BlockDef
 from realmforge_tools.schema.item import needle_frames
 from realmforge_tools.yamlio import YamlLoadError, load_yaml_text
 
@@ -66,9 +68,24 @@ ARMOR, ARMOR_TRIM = "armor", "armor_trim"
 BLOCK = "block"
 MATERIAL = "material"
 COVER = "cover"
-# The block kinds whose texture is one tile: a full cube with it on every side, and the realm portal frame's bricks,
-# whose looks are made from it. The other kinds' textures are drawn or composed by their generators.
-BLOCK_TILE_KINDS = ("simple", "gatewright_bricks")
+
+
+@dataclass(frozen=True)
+class BlockTexture:
+    """A texture a block takes: what its name adds to the block's id, and whether it may have transparent pixels."""
+
+    suffix: str = ""
+    see_through: bool = False
+
+
+# The textures each block kind takes: a full cube with one tile on every side, the realm portal frame's bricks, whose
+# looks are made from it, and a log's side and ends. The other kinds' textures are drawn or composed by their
+# generators, or are another block's (``texture_of``).
+BLOCK_TEXTURES: dict[str, tuple[BlockTexture, ...]] = {
+    "simple": (BlockTexture(),),
+    "gatewright_bricks": (BlockTexture(),),
+    "pillar": (BlockTexture(), BlockTexture("_top")),
+}
 ICON_SIZE = 16
 # A drawn spell icon fills its 24 x 24 slot inside the frame (RLM-701). One of ICON_SIZE is a sprite on the slot's ground,
 # as every spell icon was before; it works until its picture is drawn anew (RLM-702).
@@ -113,6 +130,13 @@ TILE_KINDS = (ARMOR, ARMOR_TRIM, BLOCK, MATERIAL, COVER)
 # The kinds whose textures keep their own colours, outside the project palette (ADR 0084).
 OWN_COLOUR_KINDS = (GUI,)
 TRANSPARENT: Rgba = (0, 0, 0, 0)
+
+
+def block_textures(block: BlockDef) -> dict[str, BlockTexture]:
+    """The textures ``block`` takes, by name; none for a block that shows another one's."""
+    if block.texture_of is not None:
+        return {}
+    return {f"{block.id}{texture.suffix}": texture for texture in BLOCK_TEXTURES.get(block.kind, ())}
 
 
 def approved_dir(paths: RepoPaths) -> Path:
@@ -216,6 +240,9 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
         for entry in content.items
         if entry.model.gear is not None and entry.model.gear.look is not None
     }
+    blocks = {
+        name: texture for entry in content.blocks for name, texture in block_textures(entry.model).items()
+    }
     known: dict[str, set[str]] = {
         ITEM: {
             name
@@ -227,7 +254,7 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
         GUI: set(GUI_SPRITES),
         ARMOR: looks,
         ARMOR_TRIM: looks,
-        BLOCK: {entry.model.id for entry in content.blocks if entry.model.kind in BLOCK_TILE_KINDS},
+        BLOCK: set(blocks),
         MATERIAL: {entry.model.id for entry in content.spell_looks},
         COVER: {entry.model.look for entry in content.effects if entry.model.look == "stone"},
     }
@@ -258,8 +285,8 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
                     Problem(
                         rel,
                         "",
-                        f"the block {art_id!r} takes no tile: only a block of kind "
-                        f"{' or '.join(BLOCK_TILE_KINDS)} does, the others' textures are drawn by the pipeline",
+                        f"the block {art_id!r} takes no tile: only a block of kind {' or '.join(BLOCK_TEXTURES)} without "
+                        "texture_of does, the others' textures are drawn by the pipeline or are another block's",
                     )
                 )
                 continue
@@ -279,16 +306,17 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
                 colours = {color.rgb for color in load_gpl(paths.root / DEFAULT_PALETTE).colors}
             except (OSError, PaletteError) as e:
                 return [*found, Problem(paths.rel(paths.root / DEFAULT_PALETTE), "", f"cannot be read: {e}")]
-        why = unfit(kind, art_id, art, colours)
+        see_through = kind == BLOCK and blocks[art_id].see_through
+        why = unfit(kind, art_id, art, colours, see_through=see_through)
         if why is not None:
             found.append(Problem(rel, "", why))
     return found
 
 
-def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb]) -> str | None:
+def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb], *, see_through: bool = False) -> str | None:
     """Why ``art`` cannot be the texture ``<kind>/<art_id>``, or None when it can: its size, half-transparent pixels,
     colours outside ``colours`` (the project palette's; a window's picture keeps its own), a tile with a transparent
-    pixel."""
+    pixel unless it may be ``see_through``."""
     sizes = _sizes(kind, art_id)
     if (art.width, art.height) not in sizes:
         wanted = " or ".join(f"{width} x {height}" for width, height in sizes)
@@ -299,7 +327,7 @@ def unfit(kind: str, art_id: str, art: Image, colours: set[Rgb]) -> str | None:
         pixel[3] == 255 and pixel[:3] not in colours for pixel in art.pixels
     ):
         return _unclean("it has colours outside the project palette")
-    if kind in TILE_KINDS and not art.is_opaque():
+    if kind in TILE_KINDS and not see_through and not art.is_opaque():
         what = {BLOCK: "a block's tile", MATERIAL: "a spell look's material", COVER: "a body's cover"}.get(
             kind, "an armor look's cloth or trim"
         )

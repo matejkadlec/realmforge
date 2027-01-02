@@ -1,0 +1,10 @@
+{
+  "values": {
+    "realmforge:vaultwood": {
+      "stripped_block": "realmforge:stripped_vaultwood"
+    },
+    "realmforge:vaultwood_log": {
+      "stripped_block": "realmforge:stripped_vaultwood_log"
+    }
+  }
+}

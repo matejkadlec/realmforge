@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": "realmforge:stripped_vaultwood_log"
+  },
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "group": "bark",
+  "result": {
+    "count": 3,
+    "id": "realmforge:stripped_vaultwood"
+  }
+}

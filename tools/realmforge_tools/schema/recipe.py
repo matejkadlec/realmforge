@@ -25,6 +25,11 @@ PatternRow = Annotated[str, StringConstraints(min_length=1, max_length=3)]
 KeyChar = Annotated[str, StringConstraints(pattern=r"^\S$")]
 # Vanilla's crafting book categories (net.minecraft.world.item.crafting.CraftingBookCategory).
 RecipeCategory = Literal["building", "redstone", "equipment", "misc"]
+# A group of the recipe book: recipes of one group share a button there. Vanilla's are free names (wooden_slab, planks).
+RecipeGroup = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
+GROUP_DESCRIPTION = (
+    "Optional: its group in the recipe book, whose recipes share one button, e.g. vanilla's wooden_slab."
+)
 # An ingredient: an item, or an item tag as #namespace:path (vanilla's ingredient form: any item of the tag fits).
 Ingredient = Annotated[
     str,
@@ -60,6 +65,7 @@ class ShapedRecipeDef(StrictModel):
     )
     count: int = Field(default=1, ge=1, le=64, description="How many the recipe makes.")
     category: RecipeCategory = Field(default="misc", description="Its tab in the recipe book.")
+    group: RecipeGroup | None = Field(default=None, description=GROUP_DESCRIPTION)
 
     @model_validator(mode="after")
     def _grid(self) -> ShapedRecipeDef:
@@ -94,6 +100,7 @@ class ShapelessRecipeDef(StrictModel):
     )
     count: int = Field(default=1, ge=1, le=64, description="How many the recipe makes.")
     category: RecipeCategory = Field(default="misc", description="Its tab in the recipe book.")
+    group: RecipeGroup | None = Field(default=None, description=GROUP_DESCRIPTION)
 
     def ingredients_by_path(self) -> list[tuple[str, str]]:
         return [(f"ingredients.{n}", ingredient) for n, ingredient in enumerate(self.ingredients)]
