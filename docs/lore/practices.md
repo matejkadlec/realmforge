@@ -109,7 +109,8 @@ broke them. Each rule names the chapter 1 case that taught it, so the next chapt
 4. **No twist for its own sake.** The illusion villages were dropped, because pillagers are bad on their own. A twist
    must pay off, and its purpose is explained to Matěj plainly when it is proposed. The chapter 8 guard (no cells,
    bars, cages or "prisoner") applies only around the founder and the seals. Say so wherever it matters: the
-   Bastille's cages are fine.
+   Bastille's cages are fine. The small statue's face of an iron trapdoor is Matěj's own exception, for that figure
+   alone (RLM-1051).
 5. **A medieval world has no modern words.** "Home address" broke the theme.
 6. **Say plainly what the player must do, and why.** "The player knows what the theft costs" confused him.
 7. **After a pick, remove what leaned on the dropped choices.** No sentence may depend on a beat he didn't pick.
