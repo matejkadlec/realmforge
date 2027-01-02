@@ -175,7 +175,7 @@ that fits:
 | The Ithari (the Wayfarers' Lodge, Skyhearth's people) | a plain given name and a short surname, or "Name, the Title" | Maren Vell; Edric, the Explorer; Bonnie, the Jeweler |
 | The Gatewrights | titles of their craft; personal names are rare and old-sounding; a keeper's name is given to the stone and never spoken | the First Gatewright, the Stonebound |
 | The Cairnfolk | a short given name with hard sounds, and a clan name from stone or tools; outside Skyhearth a Cairnfolk is generated, with a random name and a role, never a unique name (RLM-448) | Torva Flintmark; a Keykeeper |
-| The Hewn | no personal names: "Hewn" and their role | Hewn Sentinel, Hewn Chanter, Hewn Miner, Hewn Overseer |
+| The Hewn | no personal names: "Hewn" and their role | Hewn Sentinel, Hewn Chanter, Hewn Hound, Hewn Miner, Hewn Overseer |
 | The Wellkeepers | longer given names with open vowels, and the oasis they come from | - |
 | The Gilded | titles of a court long gone | - |
 | The Kettlefolk | homely nicknames and family names | - |

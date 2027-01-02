@@ -430,7 +430,9 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   their default colour (the source of shulker shells). The Hewn Sentinel and the rarer Hewn Chanter spawn all over the
   cave, and none of vanilla's monsters do, which did not feel right there (Matěj, 2026-12-31, RLM-618); more mobs of
   the realm's own join them, the Rubble Slime first (RLM-350): a slime's cube of living rock that jumps, splits and
-  crumbles.
+  crumbles; then the **Hewn Hound** (RLM-935), the pack runner: a stone hound in groups of two or three, a little faster
+  than a walking player but slower than a sprint, with little health and no armor, which crouches and pounces at the
+  spot its target stands on from 4 to 8 blocks away, so a step aside dodges it.
 - **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a
