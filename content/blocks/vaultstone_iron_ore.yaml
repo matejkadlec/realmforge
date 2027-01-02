@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Iron ore set in Vaultstone (RLM-896). Drops Raw Iron with the experience, Fortune and smelting of vanilla's Iron Ore
+# (Matěj, 2026-10-19); hardness 3 and no tool-tier rule, so any pickaxe mines it (Matěj, 2026-10-26, RLM-450).
+# Only Vaultstone has ores (Matěj, 2026-12-31). Undervault generates it with RLM-897; its texture comes with RLM-902.
+id: vaultstone_iron_ore
+name:
+  en_us: Vaultstone Iron Ore
+hardness: 3
+blast_resistance: 3
+tool: pickaxe
+requires_tool: true
+sound: stone
+map_color: stone
+ore:
+  stone: realmforge:vaultstone
+  drops: minecraft:raw_iron
+  xp: [0, 0]
+  smelts_to: minecraft:iron_ingot
+  smelting_xp: 0.7
+tags:
+  - minecraft:iron_ores
+item_tags:
+  - minecraft:iron_ores
+creative_tabs:
+  - minecraft:natural_blocks

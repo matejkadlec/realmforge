@@ -122,7 +122,19 @@ Rules:
   to 4 Bricks, the stonecutter from the stone and from the Bricks, cracked in a furnace, mossy with a vine or a moss
   block). They have no files of their own. Each of the four full blocks takes its tile from
   `art/textures/block/<id>.png`, a placeholder of bricks until then; stairs, slab and wall show the Bricks'. A simple
-  block of `minecraft:natural_blocks` that a pickaxe mines must say `true`, or `false` when it has no Bricks (an ore).
+  block of `minecraft:natural_blocks` that a pickaxe mines must say `true`, or `false` when it has no Bricks. An ore never has
+  one and leaves the field out.
+- An ore in `blocks/` has an `ore` (RLM-896), and drops an item and experience instead of itself, as vanilla's ores do:
+  `stone`, the block it is set in; `drops`, the item (Silk Touch gets the block instead); `fortune`, whether Fortune
+  multiplies it by vanilla's ore formula (`true` by default); `xp`, `[lowest, highest]` experience points, 0 to 10 each
+  (`[0, 0]` by default); and, both or neither, `smelts_to`, the item a furnace (200 ticks) and a blast furnace (100
+  ticks) make from the block's item, and `smelting_xp`, the experience for it. An ore is a `simple` block with
+  `tool: pickaxe` and `requires_tool: true`.
+- `blocks/` may name `tags`, block tags the block joins beside its mining tags, and `item_tags`, item tags its block
+  item joins. A `minecraft:` tag must be one of vanilla's (`minecraft:iron_ores`); a tag of any other namespace is taken
+  as written (`realmforge:ruby_ores`). Blocks that name one tag share its file. NeoForge's `c:ores/iron`, `c:ores/gold`,
+  `c:ores/emerald` and with them `c:ores` already hold vanilla's ore tags, so a block in `minecraft:iron_ores` needs no
+  `c:` tag.
 - `items/` and `blocks/` may give an entry a `recipe` that makes it, of one of three kinds, told apart by their keys:
   a shaped crafting recipe, its `pattern` (one to three rows of one to three characters, all the same width, a space
   for an empty slot) and its `key` (each character of the pattern, and only those, to an ingredient); a shapeless one,

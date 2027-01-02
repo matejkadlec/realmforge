@@ -17,6 +17,81 @@
       "title": "LocalizedText",
       "type": "object"
     },
+    "OreDef": {
+      "additionalProperties": false,
+      "description": "What makes a block an ore: it drops an item and experience instead of itself, as vanilla's ores do.",
+      "properties": {
+        "drops": {
+          "description": "The item it drops when mined without Silk Touch, which gets the block. Validated as an item.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Drops",
+          "type": "string"
+        },
+        "fortune": {
+          "default": true,
+          "description": "Whether Fortune multiplies the drop, by vanilla's ore formula.",
+          "title": "Fortune",
+          "type": "boolean"
+        },
+        "smelting_xp": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The experience points of smelting one: iron 0.7, gold and emerald 1.0. Needs smelts_to.",
+          "title": "Smelting Xp"
+        },
+        "smelts_to": {
+          "anyOf": [
+            {
+              "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional: the item a furnace and a blast furnace make from the block's item. Needs smelting_xp.",
+          "title": "Smelts To"
+        },
+        "stone": {
+          "description": "The block the ore is set in, ours or vanilla's, e.g. realmforge:vaultstone. Validated as a block.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "title": "Stone",
+          "type": "string"
+        },
+        "xp": {
+          "default": [
+            0,
+            0
+          ],
+          "description": "The experience points it gives when mined without Silk Touch: [lowest, highest], [0, 0] for none.",
+          "items": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Xp",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stone",
+        "drops"
+      ],
+      "title": "OreDef",
+      "type": "object"
+    },
     "ShapedRecipeDef": {
       "additionalProperties": false,
       "description": "A shaped crafting recipe that makes the entry: its rows of the crafting grid and the ingredient each character\nstands for.",
@@ -151,7 +226,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A block that drops itself, with its block item.",
+  "description": "A block with its block item: it drops itself, or as an ore what ``ore`` says.",
   "properties": {
     "blast_resistance": {
       "default": 6.0,
@@ -171,7 +246,7 @@
         }
       ],
       "default": null,
-      "description": "Custom stones only: true makes the stone's whole Bricks family from this one entry, as vanilla's Stone has it (Bricks, Cracked Bricks, Brick Stairs, Brick Slab, Brick Wall, Chiseled Bricks, Mossy Bricks) with every recipe and the stonecutter's. A simple block a pickaxe mines in minecraft:natural_blocks must say true, or false when it has no Bricks (an ore).",
+      "description": "Custom stones only: true makes the stone's whole Bricks family from this one entry, as vanilla's Stone has it (Bricks, Cracked Bricks, Brick Stairs, Brick Slab, Brick Wall, Chiseled Bricks, Mossy Bricks) with every recipe and the stonecutter's. A simple block a pickaxe mines in minecraft:natural_blocks must say true, or false when it has no Bricks. An ore never has one and leaves it out.",
       "title": "Brick Family"
     },
     "creative_tabs": {
@@ -198,6 +273,17 @@
       "pattern": "^[a-z][a-z0-9_]*$",
       "title": "Id",
       "type": "string"
+    },
+    "item_tags": {
+      "description": "Item tags its block item joins, checked as tags are. No duplicates.",
+      "items": {
+        "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+        "type": "string"
+      },
+      "title": "Item Tags",
+      "type": "array",
+      "uniqueItems": true
     },
     "kind": {
       "default": "simple",
@@ -235,6 +321,18 @@
     "name": {
       "$ref": "#/$defs/LocalizedText",
       "description": "Display name."
+    },
+    "ore": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OreDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Ores only: what the block drops instead of itself, its experience and what it smelts into. An ore is a simple block with tool: pickaxe and requires_tool: true."
     },
     "recipe": {
       "anyOf": [
@@ -280,6 +378,17 @@
       ],
       "title": "Sound",
       "type": "string"
+    },
+    "tags": {
+      "description": "Block tags it joins beside its mining tags, e.g. minecraft:iron_ores. A minecraft: tag must be one of vanilla's; others are taken as written. No duplicates.",
+      "items": {
+        "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array",
+      "uniqueItems": true
     },
     "tool": {
       "anyOf": [

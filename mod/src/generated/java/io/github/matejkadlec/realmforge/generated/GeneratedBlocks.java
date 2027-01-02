@@ -5,8 +5,11 @@ package io.github.matejkadlec.realmforge.generated;
 
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.world.BlockKinds;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
@@ -531,6 +534,45 @@ public final class GeneratedBlocks {
     /** The block item of {@link #MOSSY_VAULTSTONE_BRICKS}. */
     public static final DeferredItem<BlockItem> MOSSY_VAULTSTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_VAULTSTONE_BRICKS);
 
+    /** {@code realmforge:vaultstone_emerald_ore} from {@code content/blocks/vaultstone_emerald_ore.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_EMERALD_ORE =
+            BLOCKS.registerBlock("vaultstone_emerald_ore",
+                    properties -> new DropExperienceBlock(UniformInt.of(3, 7), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_EMERALD_ORE}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_EMERALD_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_EMERALD_ORE);
+
+    /** {@code realmforge:vaultstone_gold_ore} from {@code content/blocks/vaultstone_gold_ore.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_GOLD_ORE =
+            BLOCKS.registerBlock("vaultstone_gold_ore",
+                    properties -> new DropExperienceBlock(ConstantInt.of(0), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_GOLD_ORE}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_GOLD_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_GOLD_ORE);
+
+    /** {@code realmforge:vaultstone_iron_ore} from {@code content/blocks/vaultstone_iron_ore.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_IRON_ORE =
+            BLOCKS.registerBlock("vaultstone_iron_ore",
+                    properties -> new DropExperienceBlock(ConstantInt.of(0), properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops());
+
+    /** The block item of {@link #VAULTSTONE_IRON_ORE}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_IRON_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_IRON_ORE);
+
     private GeneratedBlocks() {
     }
 
@@ -589,6 +631,9 @@ public final class GeneratedBlocks {
                 event.accept(MOTTLESTONE_ITEM);
                 event.accept(SILTSTONE_ITEM);
                 event.accept(VAULTSTONE_ITEM);
+                event.accept(VAULTSTONE_EMERALD_ORE_ITEM);
+                event.accept(VAULTSTONE_GOLD_ORE_ITEM);
+                event.accept(VAULTSTONE_IRON_ORE_ITEM);
             }
             default -> {
             }
