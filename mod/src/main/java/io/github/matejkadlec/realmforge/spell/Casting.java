@@ -33,6 +33,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -90,6 +91,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   cancelled, and the cast sets Better Combat's tag {@value CombatState#BETTER_COMBAT_DISABLED_TAG}, which stops its
  *   swings, unless the player already had it. The {@code combat} attachment records that the cast set it, so the end
  *   of the cast removes only a tag it added, and a login removes one a crash left behind.</li>
+ *   <li><b>No drawn bow while casting</b> (RLM-805): a player's cast time or channel stops the draw of a bow or
+ *   crossbow ({@link SpellRequirement#RANGED_WEAPONS}) when it begins, without a shot, and {@link #blocksDraw} keeps
+ *   a new one from starting, on the server and on the player's own client, until the cast ends; vanilla then draws
+ *   again by itself while the use key is held. A swing and an instant spell leave the draw alone, and every other item
+ *   is used as before.</li>
  *   <li><b>An instant spell's animation</b> (RLM-641; ADR 0073 decision 8, which amends ADR 0020 decision 3, and
  *   ADR 0077): a player's instant spell that is no swing runs its effects at once and is no cast in progress, but its animation
  *   plays for {@link SpellCast#PUSH_TICKS} ({@link #push}): its clients learn of it from a {@link CastStartedPayload}
@@ -130,6 +136,7 @@ public final class Casting {
     static void register() {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, Casting::onServerTick);
         NeoForge.EVENT_BUS.addListener(AttackEntityEvent.class, Casting::onAttack);
+        NeoForge.EVENT_BUS.addListener(LivingEntityUseItemEvent.Start.class, Casting::onUseStart);
         NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, Casting::onDeath);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, Casting::onLoggedIn);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, Casting::onLoggedOut);
@@ -168,6 +175,7 @@ public final class Casting {
             state.setSetBetterCombatTag(true);
         }
         caster.syncData(SpellAttachments.COMBAT);
+        stopDraw(caster);
         AttributeInstance speed = caster.getAttribute(Attributes.MOVEMENT_SPEED);
         if (!spellCast.castableWhileMoving()) {
             caster.setSprinting(false);
@@ -334,6 +342,27 @@ public final class Casting {
         return current(caster).filter(cast -> !cast.swing())
                 .flatMap(cast -> Spells.get(caster.registryAccess(), cast.spell()))
                 .filter(spell -> !spell.value().cast().castableWhileMoving()).isPresent();
+    }
+
+    /**
+     * Whether {@code caster}'s cast in progress keeps it from drawing a bow or loading a crossbow (RLM-805): a player's
+     * cast time or channel, never a swing. Reads the {@code combat} attachment, so the player's own client gets the
+     * same answer.
+     */
+    public static boolean blocksDraw(LivingEntity caster) {
+        return caster instanceof Player && current(caster).filter(cast -> !cast.swing()).isPresent();
+    }
+
+    /**
+     * Stops the draw of a bow or crossbow that {@code caster}'s cast does not allow ({@link #blocksDraw}): without a
+     * shot, as when the player switches items. The server does it as the cast begins, and the caster's own client when
+     * it hears of the cast, as it may have begun a draw meanwhile that the server refused.
+     */
+    public static void stopDraw(LivingEntity caster) {
+        if (blocksDraw(caster) && caster.isUsingItem()
+                && caster.getItemInHand(caster.getUsedItemHand()).is(SpellRequirement.RANGED_WEAPONS)) {
+            caster.stopUsingItem();
+        }
     }
 
     /** Lands {@code caster}'s swing now: its effects if they have not run, then its end; whether a swing ran. */
@@ -679,6 +708,13 @@ public final class Casting {
      */
     private static void onAttack(AttackEntityEvent event) {
         if (isCasting(event.getEntity()) || meleeBlocked(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** No bow is drawn and no crossbow loaded during a player's cast (RLM-805), on the server and on the client. */
+    private static void onUseStart(LivingEntityUseItemEvent.Start event) {
+        if (event.getItem().is(SpellRequirement.RANGED_WEAPONS) && blocksDraw(event.getEntity())) {
             event.setCanceled(true);
         }
     }

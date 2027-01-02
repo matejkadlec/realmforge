@@ -26,6 +26,9 @@ public final class GeneratedTexts {
     /** {@code cast.realmforge.no_melee_weapon} from {@code content/texts/cast.yaml}: "You need a melee weapon in your main hand" */
     public static final String CAST_NO_MELEE_WEAPON = "cast.realmforge.no_melee_weapon";
 
+    /** {@code cast.realmforge.no_ranged_weapon} from {@code content/texts/cast.yaml}: "You need a bow or crossbow in your main hand" */
+    public static final String CAST_NO_RANGED_WEAPON = "cast.realmforge.no_ranged_weapon";
+
     /** {@code cast.realmforge.no_shield} from {@code content/texts/cast.yaml}: "You need a shield in your hand" */
     public static final String CAST_NO_SHIELD = "cast.realmforge.no_shield";
 

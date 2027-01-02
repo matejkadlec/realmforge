@@ -896,9 +896,11 @@ Rules:
   the `crit` block (`can_crit`, `multiplier_percent` instead of 1 + the caster's crit damage, `bonus_chance_percent`
   added to the caster's crit chance, `bonus_chance_per_level_percent` more at every rank above 1; every spell can
   crit by default, heals too; a crit chance above 100 % turns into crit damage 1:1); `npc_only` for mob and boss
-  spells; `requires` (C4, RLM-499: `melee_weapon`, an item of `#realmforge:melee_weapons` in the main hand, or
-  `shield`, one in either hand; a player's physical spell that deals damage in melee range needs one, and a cast
-  without it is refused; never on an `npc_only` spell); `castable_while_stunned` (Will To Survive); `window`
+  spells; `requires` (C4, RLM-499: `melee_weapon`, an item of `#realmforge:melee_weapons` in the main hand,
+  `shield`, one in either hand, or `ranged_weapon` (RLM-805), an item of `#realmforge:ranged_weapons`, a bow or a
+  crossbow, in the main hand, which each cast wears by 1; a player's physical spell that deals damage outside a
+  projectile needs one, and a cast without it is refused; never on an `npc_only` spell);
+  `castable_while_stunned` (Will To Survive); `window`
   (RLM-540: `duration_seconds` the spell stays usable after what opens it, `opened_by` `block` or `kill`; a cast closes
   it, and a passive's proc may open it too); `target_health_below_percent` (castable only on an enemy below that share
   of its health: Execute's 20); `target_distance` (RLM-543: `min` and `max` blocks at rank 1 with `max_per_level`, an
@@ -971,7 +973,10 @@ Rules:
   sight and without the caster: a mob's Stone Ward, RLM-754) at the
   caster's feet, an enemy's or a ground point; `realmforge:teleport` (the caster to a ground
   point, or along a direction as far as its range and blocks allow); `realmforge:dash` (`strength`, a burst of
-  speed in blocks per tick toward an enemy, a ground point or along a direction); `realmforge:charge` (RLM-543, at an
+  speed in blocks per tick toward an enemy, a ground point or along a direction, at most 5 at `max_level`, with
+  `strength_per_level` more at every rank above 1 and `lift`, an upward speed of at most 2; `backward: true`, with
+  `realmforge:direction` targeting only, throws the caster against its look instead, level with the ground: a leap back,
+  RLM-805); `realmforge:charge` (RLM-543, at an
   enemy: the caster rushes at it at `speed` blocks a second, at most 60, until it stands against the side of it the
   charge came from, never through it, then hops a block back; at the closest point its own
   `effects` run on every enemy within `landing_radius` of where it lands: Charge's stun);

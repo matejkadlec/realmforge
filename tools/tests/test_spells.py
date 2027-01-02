@@ -188,6 +188,9 @@ def test_repository_spells_are_the_class_kits_engine_tests_stoneform_and_the_bos
         # A periodic effect applied again by a hasted channel and by a channel's overlapping areas (RLM-487).
         "test_kindle",
         "test_ember_field",
+        # A ranged weapon in hand and a leap back (RLM-805).
+        "test_ranged_shot",
+        "test_leap_back",
         # Two auras of one group (RLM-595).
         "test_stance_a",
         "test_stance_b",
@@ -416,6 +419,44 @@ def test_effects_fit_the_targeting(repo: RepoPaths, targeting: str, effect: str,
     assert_problem(repo, f"so the targeting is {allowed}, not")
 
 
+LEAP_BACK = (
+    "school: realmforge:physical\n"
+    "scales_with: attack_damage\n"
+    "targeting: {type: realmforge:direction, range: 8}\n"
+    "cast: {type: instant}\n"
+    "max_level: 3\n"
+    "effects:\n"
+    "  - {type: realmforge:dash, backward: true, strength: 1, strength_per_level: 0.5, lift: 0.4}\n"
+)
+
+
+def test_a_dash_may_leap_back_from_a_direction(repo: RepoPaths) -> None:
+    spell(repo, "leap", LEAP_BACK)
+    files = generate(repo)
+    assert json.loads(files[f"{SPELL_DATA}/leap.json"])["effects"] == [
+        {"type": "realmforge:dash", "strength": 1.0, "strength_per_level": 0.5, "lift": 0.4, "backward": True}
+    ]
+
+
+@pytest.mark.parametrize("targeting", ["enemy", "ground_point"])
+def test_a_backward_dash_needs_a_direction(repo: RepoPaths, targeting: str) -> None:
+    spell(repo, "leap", LEAP_BACK.replace("realmforge:direction", f"realmforge:{targeting}"))
+    assert_problem(repo, "effects.0.backward: a backward dash goes against the caster's look")
+    spell(
+        repo,
+        "leap",
+        LEAP_BACK.replace("realmforge:direction", f"realmforge:{targeting}").replace("backward: true, ", ""),
+    )
+    load_and_validate(repo)
+
+
+def test_a_dash_stays_within_its_strength_at_the_top_rank(repo: RepoPaths) -> None:
+    spell(repo, "leap", LEAP_BACK.replace("strength_per_level: 0.5", "strength_per_level: 2"))
+    load_and_validate(repo)
+    spell(repo, "leap", LEAP_BACK.replace("strength_per_level: 0.5", "strength_per_level: 2.1"))
+    assert_problem(repo, "the dash's strength is 5.2 at max_level 3, more than 5")
+
+
 def test_the_file_name_is_the_id(repo: RepoPaths) -> None:
     write(repo.content / "spells" / "fireball.yaml", "id: fire_ball\n" + TEXTS + FIREBALL)
     assert_problem(repo, "'fire_ball' must equal the file name 'fireball'")
@@ -508,9 +549,9 @@ def test_keys_and_expectations(repo: RepoPaths) -> None:
         "TEST_CLEANSE, "
         "TEST_CLEAVE, TEST_DEEP_WOUND, TEST_DEEP_WOUNDS, TEST_DRAIN, TEST_EMBER_FIELD, TEST_EXECUTE, "
         "TEST_FORWARD_MISSILE, TEST_FROSTBITE, TEST_HOMING_BOLT, TEST_HURL, TEST_ICE_LANCE, TEST_IGNITE, TEST_KINDLE, "
-        "TEST_LACERATE, TEST_LUNGE_LEAP, TEST_LUNGE_RUSH, TEST_MEND, TEST_MENDING_RING, "
+        "TEST_LACERATE, TEST_LEAP_BACK, TEST_LUNGE_LEAP, TEST_LUNGE_RUSH, TEST_MEND, TEST_MENDING_RING, "
         "TEST_MISSILE, TEST_NPC_BOLT, TEST_NPC_FAR_BOLT, TEST_NPC_RANDOM_BOLT, TEST_NPC_TARGET_BOLT, TEST_ORACLE_BLINK, TEST_OVERPOWER, "
-        "TEST_PROC_SPARK, TEST_REGROW, TEST_REND, TEST_ROLL, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
+        "TEST_PROC_SPARK, TEST_RANGED_SHOT, TEST_REGROW, TEST_REND, TEST_ROLL, TEST_SAP, TEST_SCORCH, TEST_SENTINEL_DECOY, TEST_SHOVE, TEST_SLOW_BOLT, TEST_SLOW_MISSILE, "
         "TEST_STANCE_A, TEST_STANCE_B, TEST_STOMP, TEST_STRIKE, TEST_SURE_CRIT, TEST_TARGETED_MISSILE, TEST_TITAN_DECOY, TEST_TITAN_HARDEN, TEST_TITAN_SUMMON, "
         "TEST_TWIN_FIRE, "
         "TEST_TWIN_FROST, TEST_VICTORY_RUSH, "
@@ -612,6 +653,10 @@ AREA = (
         ),
         ({"type": "realmforge:knockback", "strength": 0}, "greater than 0"),
         ({"type": "realmforge:dash", "strength": 6}, "less than or equal to 5"),
+        ({"type": "realmforge:dash", "strength": 1, "lift": 2.5}, "less than or equal to 2"),
+        ({"type": "realmforge:dash", "strength": 1, "lift": -0.1}, "greater than or equal to 0"),
+        ({"type": "realmforge:dash", "strength": 1, "strength_per_level": -1}, "greater than or equal to 0"),
+        ({"type": "realmforge:dash", "strength": 1, "strength_per_level": 1}, "nothing grows with the level"),
         ({"type": "realmforge:teleport", "distance": 5}, "Extra inputs are not permitted"),
         ({"type": "realmforge:projectile", "speed": 20, "effects": []}, "at least 1 item"),
         (

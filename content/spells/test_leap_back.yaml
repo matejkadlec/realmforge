@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Engine test (RLM-805): throws the caster back against its look, about 6 blocks on flat ground at rank 1 and 8 at rank
+# 2. Not gameplay content; the GameTests in the QA mod cast it.
+id: test_leap_back
+name: {en_us: Test Leap Back}
+description: {en_us: "Leaps you back, away from where you look."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:direction, range: 8}
+cast: {type: instant}
+max_level: 2
+effects:
+  - {type: realmforge:dash, backward: true, strength: 1.1, strength_per_level: 0.35, lift: 0.4}

@@ -252,7 +252,7 @@ public final class SpellEffectGameTests {
     }
 
     /** A husk with its physics but no AI goals, at level 1, that knockback pushes fully. */
-    private static Husk freeHusk(GameTestHelper helper, BlockPos pos) {
+    static Husk freeHusk(GameTestHelper helper, BlockPos pos) {
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, pos);
         MobLevels.setLevel(husk, EntityLevel.MIN);
         CombatGameTests.setBase(husk, Attributes.MAX_HEALTH, HEALTH);

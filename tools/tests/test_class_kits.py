@@ -112,9 +112,29 @@ def test_a_players_melee_damage_needs_a_requirement(repo: RepoPaths) -> None:
     assert_problem(repo, "needs a melee weapon in the main hand: requires: [melee_weapon]")
 
 
-@pytest.mark.parametrize("extra", ["requires: [melee_weapon]\n", "requires: [shield]\n", "npc_only: true\n"])
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "requires: [melee_weapon]\n",
+        "requires: [shield]\n",
+        "requires: [ranged_weapon]\n",
+        "npc_only: true\n",
+    ],
+)
 def test_a_requirement_or_a_mob_spell_passes(repo: RepoPaths, extra: str) -> None:
     write(repo.content / "spells" / "cleave.yaml", STRIKE + extra)
+    load_and_validate(repo)
+
+
+def test_a_shot_that_hits_an_area_passes_with_a_ranged_weapon(repo: RepoPaths) -> None:
+    shot = STRIKE.replace(
+        "  - {type: realmforge:damage, amount: 2, attack_damage_percent: 100}\n",
+        "  - type: realmforge:cone\n    range: 6\n    angle_degrees: 60\n    effects:\n"
+        "      - {type: realmforge:damage, amount: 2, attack_damage_percent: 100}\n",
+    ).replace("{type: realmforge:enemy, range: 4}", "{type: realmforge:self}")
+    write(repo.content / "spells" / "cleave.yaml", shot)
+    assert_problem(repo, "needs a melee weapon in the main hand")
+    write(repo.content / "spells" / "cleave.yaml", shot + "requires: [ranged_weapon]\n")
     load_and_validate(repo)
 
 
@@ -135,7 +155,7 @@ def test_a_physical_projectile_needs_nothing_in_hand(repo: RepoPaths) -> None:
     [
         ({"requires": ["melee_weapon"], "npc_only": True}, "requires is checked for players only"),
         ({"requires": ["shield", "shield"]}, "requires names each requirement once"),
-        ({"requires": ["wand"]}, "'melee_weapon' or 'shield'"),
+        ({"requires": ["wand"]}, "'melee_weapon', 'shield' or 'ranged_weapon'"),
     ],
 )
 def test_bad_requirements_are_refused(fields: dict, expected: str) -> None:
@@ -775,6 +795,18 @@ def test_the_melee_and_sword_like_tags_are_generated() -> None:
     sword_like = json.loads(files[f"{DATA}/tags/item/sword_like.json"])
     blades = sorted(weapon for weapon in weapons if not weapon.endswith("_hammer"))
     assert sword_like == {"values": ["#minecraft:swords", *blades]}
+
+
+def test_the_ranged_weapons_tag_takes_other_mods_bows_as_optional_entries() -> None:
+    ranged = json.loads(generate(RepoPaths())[f"{DATA}/tags/item/ranged_weapons.json"])
+    assert ranged == {
+        "values": [
+            "minecraft:bow",
+            "minecraft:crossbow",
+            {"id": "#c:tools/bow", "required": False},
+            {"id": "#c:tools/crossbow", "required": False},
+        ]
+    }
 
 
 def test_the_fixed_tags_name_vanilla_ids_that_exist() -> None:

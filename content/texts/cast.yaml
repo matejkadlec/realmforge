@@ -43,6 +43,9 @@ texts:
   # A melee spell without a melee weapon in the main hand (Matěj, 2026-10-29, RLM-499).
   no_melee_weapon:
     en_us: You need a melee weapon in your main hand
+  # A shot without a bow or crossbow in the main hand (RLM-805).
+  no_ranged_weapon:
+    en_us: You need a bow or crossbow in your main hand
   # A shield strike (Shield Bash) without a shield in either hand.
   no_shield:
     en_us: You need a shield in your hand

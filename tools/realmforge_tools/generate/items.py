@@ -54,6 +54,7 @@ from realmforge_tools.schema.item import (
     HELD_KINDS,
     MELEE_WEAPONS_TAG,
     NETHERITE_UPGRADABLE_CASTER_TAG,
+    OPTIONAL_ITEM_TAG_MEMBERS,
     PLAYER_ATTACK_DAMAGE,
     PLAYER_ATTACK_SPEED,
     SWORD_LIKE_TAG,
@@ -194,7 +195,8 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
     for tag, items in sorted(tags.items()):
         namespace, path = tag.split(":", 1)
         tag_file = paths.mod_generated / "resources" / "data" / namespace / "tags" / "item" / f"{path}.json"
-        files[tag_file] = dump_json({"values": sorted(items)})
+        optional = [{"id": member, "required": False} for member in OPTIONAL_ITEM_TAG_MEMBERS.get(tag, ())]
+        files[tag_file] = dump_json({"values": [*sorted(items), *optional]})
 
     files.update(_weapon_attributes(content, paths))
     files.update(_drops(content, paths))

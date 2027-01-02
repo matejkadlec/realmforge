@@ -198,7 +198,8 @@ public final class ContentSpellGameTests {
             case RemoveEffectEffect remove -> new EffectExpectation(type, Map.of(),
                     Map.of("effect", remove.effect().getRegisteredName()), List.of());
             case KnockbackEffect knockback -> numbers(type, Map.of("strength", knockback.strength()));
-            case DashEffect dash -> numbers(type, Map.of("strength", dash.strength()));
+            case DashEffect dash -> numbers(type, Map.of("strength", dash.strength(),
+                    "strength_per_level", dash.strengthPerLevel(), "lift", dash.lift()));
             case ChargeEffect charge -> new EffectExpectation(type, Map.of("speed", charge.speed(), "landing_radius",
                     charge.landingRadius()), Map.of(),
                     charge.effects().stream().map(ContentSpellGameTests::effect).toList());
