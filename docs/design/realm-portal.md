@@ -280,8 +280,8 @@ hoppers have nothing to take.
   directly), and a respawn never puts a player in a realm ([Respawn](#respawn)).
 - **What a locked realm shows elsewhere:** a portal someone else opened onto it looks the same as for anyone (its
   colour, particles and sound), so a player sees where a friend went. The realm's hint says how to unlock it. A
-  realm map with locked realms and their hints (RE-7) is a later view, in the guide (RLM-102, approved for M4 in
-  RLM-116) or a screen of its own; M2 needs none.
+  realm map with locked realms and their hints (RE-7) is a later view, in the guide (a section of
+  [the Journal](journal.md), RLM-1038) or a screen of its own; M2 needs none.
 - **No operator bypass:** a creative player needs the unlock and the entry level like anyone else, so tests and
   playtests see the real rule. `/advancement grant @s only realmforge:realm/stone`, or a QA command, unlocks a realm
   for testing, and `/qa level 6` gives the level.

@@ -21,8 +21,8 @@
 - The whole chapter is M2's, in two steps ([roadmap](../../roadmap.md#m2-in-two-steps),
   [ADR 0086](../../decisions/0086-v0-1-0-is-a-step-not-a-release-and-m2-comes-in-two-steps.md)). In v0.1.0 it can
   be played from start to end, and the quest book tells a short version, with the parts that are not in the game yet
-  ([In v0.1.0](#in-v010)); v0.2.0 adds those parts. This full text goes into the in-game guide, much later (Matěj,
-  2026-11-04).
+  ([In v0.1.0](#in-v010)); v0.2.0 adds those parts. This full text comes with v0.2.0, as the story pages of
+  [the Journal](../../design/journal.md) (RLM-1037; Matěj, 2027-01-02).
 
 ## Part 1: A Letter From the Sky
 

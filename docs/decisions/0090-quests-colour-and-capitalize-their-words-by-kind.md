@@ -2,7 +2,8 @@
 
 Date: 2026-12-31
 
-Status: Accepted (amends [0005](0005-content-pipeline-yaml-single-source-of-truth.md))
+Status: Accepted (amends [0005](0005-content-pipeline-yaml-single-source-of-truth.md)); amended by
+[0094](0094-the-journal-replaces-ftb-quests-window-and-reads-its-classes.md) (the Journal shows every quest's level)
 
 ## Context
 

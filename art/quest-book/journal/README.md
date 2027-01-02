@@ -1,7 +1,8 @@
 # The Journal: mock-ups
 
 One window of our own for the story, the quests, the merchants and the guide (RLM-1026, for v0.2.0). **Pictures only:
-nothing here is in the game.** Matěj picks from them before anything is built. They follow direction B of the [first
+nothing here is in the game.** Matěj approved them on 2027-01-02, and the plan is in the
+[Journal's design](../../../docs/design/journal.md) (RLM-1032). They follow direction B of the [first
 mock-ups](../README.md) (RLM-991), which stay as they are.
 
 ```bash
@@ -9,10 +10,10 @@ uv run python art/quest-book/journal.py             # all pictures
 uv run python art/quest-book/journal.py 2-quest     # one of them
 ```
 
-Pictures 1 to 6 are a whole screen of 1920 x 1080 at GUI scale 2, so you see how much of it the Journal takes. Picture
-7 shows details only.
+Every picture but 7 is a whole screen of 1920 x 1080 at GUI scale 2, so you see how much of it the Journal takes.
+Picture 7 shows details only.
 
-## What is decided and what is proposed
+## What is decided
 
 **Decided by Matěj** (2027-01-02, RLM-1026):
 
@@ -24,16 +25,16 @@ Pictures 1 to 6 are a whole screen of 1920 x 1080 at GUI scale 2, so you see how
 - a chapter is its map (about two thirds) and a plain quest list (one third), without groups by place;
 - `[4]` in front of a quest's name, added by the Journal and not written in the title; only boss quests keep their
   recommended level and equipment;
-- most of the screen, but not all of it; the checkbox "Scale Journal to Match GUI Size" (off) and the input "Journal
-  Scale" (50 to 250, default 100).
+- 85 % of the screen's width and 80 % of its height ("size look alright, we might polish that later");
+- the checkbox "Scale Journal to Match GUI Size" (off) and the input "Journal Scale" from 50 to 100 (100), only to make
+  the Journal smaller;
+- "Full Screen" (off): the window reaches the screen's edges, and letters and pictures keep their size. It may become
+  the default once he has seen it in the game;
+- the level number coloured by how hard the quest is for you, with the limits below (pictures 1 and 7);
+- "Getting Started" as the name of the four guide quests.
 
-**Proposed, to judge in the pictures:**
-
-- 85 % of the screen's width and 80 % of its height at scale 100 (pictures 1 to 6);
-- the level number coloured by how hard the quest is for you (pictures 1 and 7);
-- "Getting Started" as the name of the four guide quests (the menu);
-- everything else that the list above does not name, such as the title "Journal", the dark leather menu beside the
-  paper page, the guide's five subpages in the menu and the order of a page's parts.
+Everything else in the pictures, such as the title "Journal", the dark leather menu beside the paper page and the order
+of a page's parts, is the agent's. He saw it and asked for no change.
 
 ## The pictures
 
@@ -60,9 +61,9 @@ the story.
 
 ![A story page](3-story.png)
 
-The approved text of the [first chapter](../../../docs/lore/chapters/01-the-ominous-tale.md), as far as the quests
-have opened it. The line at the end names the quest that opens the rest. Its quests and guide entries stand on the
-right. Longer pages scroll.
+The approved text of the [first chapter](../../../docs/lore/chapters/01-the-ominous-tale.md), as far as the quests have
+opened it. It is longer than the window, so it scrolls; picture 9 shows all of it. The line at the bottom stays in
+its place and names the quest that opens the rest. The part's quests and guide entries stand on the right.
 
 ### 4. A merchant
 
@@ -84,14 +85,14 @@ Opened from the quest, so "Back to The Ominous Chief" stands at the top. The fac
 
 ![The settings](6-settings.png)
 
-The two settings, and a small picture of the result beside them.
+The three settings, and a small picture of the result beside them.
 
 ### 7. Details
 
 ![Details](7-details.png)
 
 - **A boss quest** has its level number like every quest and keeps its recommended level and equipment.
-- **The colours**, with the limits proposed here:
+- **The colours** and their limits:
 
 | Colour | The quest's level compared with yours | Meaning |
 | --- | --- | --- |
@@ -100,17 +101,18 @@ The two settings, and a small picture of the result beside them.
 | green | 3 or 4 below | easy |
 | grey | 5 or more below | gives less XP (the game's own limit, RLM-189) |
 
-## How the scale works, as understood here
+### 8. Full screen
 
-- **Checkbox off:** the Journal ignores Minecraft's GUI Scale. At 100 it takes 85 x 80 % of any 16:9 screen, and
-  window, letters and pictures grow and shrink together with the number.
-- **Above about 117** the window would be wider than the screen. It stops at the screen's edge, and from there only
-  the contents grow, so pages scroll more and the map has to be dragged.
-- **Checkbox on:** one Journal pixel is one GUI pixel. At GUI scale 2 on 1920 x 1080 that is the size in these
-  pictures. At GUI scale 3 the same screen has only 640 x 360 GUI pixels, so the window takes the room there is and
-  its contents scroll.
-- **Sharpness:** the small pictures are sharp only at whole steps. On a 2560 x 1440 screen scale 100 falls between two
-  steps, so the build has to draw them at the nearest whole step or accept slightly uneven pixels.
+![Full screen](8-full-screen.png)
+
+The window without its frame, out to the screen's edges. Letters and pictures are as large as in picture 1. The map
+spreads out, and the list holds the optional quests too, without scrolling.
+
+### 9. A story page in full screen
+
+![A story page in full screen](9-full-screen-story.png)
+
+The same page as picture 3, here with all of its text.
 
 ## What is real in the pictures
 
@@ -120,25 +122,9 @@ The two settings, and a small picture of the result beside them.
 - **The pictures of items and the Illusioner's portrait are stand-ins.** The game would show its own icons.
 - **The World of Warcraft picture Matěj meant to attach did not arrive,** so the list follows his description alone.
 
-## If it is built
+## How it gets built
 
-How the window would read FTB Quests, and what an update can break, is in the [first
-note](../README.md#if-it-is-built); it holds for the Journal too. New here are the guide's entries, the story pages,
-the links between pages and the scale. That is more than the L of direction B alone: several tickets, the window with
-its menu and the quests first, then the merchants, the story and the guide.
-
-**What has to change first.** Named only; nothing of it is changed yet:
-
-- **[ADR 0014](../../../docs/decisions/0014-core-mod-architecture.md), decision 7:** quests and the mod meet only
-  through standard FTB Quests features. The Journal reads FTB Quests' own classes, so a new ADR has to amend it.
-- **[ADR 0090](../../../docs/decisions/0090-quests-colour-and-capitalize-their-words-by-kind.md):** only a boss quest
-  shows a level. The Journal shows `[4]` on every quest (the titles stay without it). Its colours for kinds of words
-  are made for a dark ground, and paper needs darker ones.
-- **[The guide's design](../../../docs/design/guide.md):** "Separate from the quest book", a screen of its own, tabs
-  on top, the search at the top right and its own look all change.
-- **[The roadmap](../../../docs/roadmap.md):** the guide (RLM-116) is planned for M4 as a screen of its own. Bringing
-  it into v0.2.0 is a plan change, so it needs Matěj's word.
-- [ADR 0006](../../../docs/decisions/0006-quests-ftb-quests-generated-from-data.md) stays: FTB Quests remains the
-  quest system.
-
-The same scale settings for the Character Sheet and the Spellbook are RLM-1027, which waits for Matěj.
+In seven parts for v0.2.0: [the Journal's design](../../../docs/design/journal.md#parts) names them, with how the sizes
+work and what is still open. How the window reads FTB Quests, and what an update can break, is in the [first
+note](../README.md#if-it-is-built) and in
+[ADR 0094](../../../docs/decisions/0094-the-journal-replaces-ftb-quests-window-and-reads-its-classes.md).
