@@ -1,0 +1,214 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.realmforge.hewn_hound",
+        "texture_width": 128,
+        "texture_height": 128,
+        "visible_bounds_width": 5,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          0.65625,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            14.0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4.0,
+                10,
+                -16.0
+              ],
+              "size": [
+                8,
+                8,
+                14
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -3.0,
+                10,
+                -2.0
+              ],
+              "size": [
+                6,
+                6,
+                18
+              ],
+              "uv": [
+                44,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "pivot": [
+            0,
+            18.0,
+            -16.0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -3.5,
+                15,
+                -21.0
+              ],
+              "size": [
+                7,
+                6,
+                6
+              ],
+              "uv": [
+                92,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                15,
+                -26.0
+              ],
+              "size": [
+                3,
+                3,
+                5
+              ],
+              "uv": [
+                0,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "front_left_leg",
+          "pivot": [
+            1.75,
+            10,
+            -13.0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                0.75,
+                0,
+                -14.5
+              ],
+              "size": [
+                2,
+                10,
+                3
+              ],
+              "uv": [
+                16,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "front_right_leg",
+          "pivot": [
+            -1.75,
+            10,
+            -13.0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -2.75,
+                0,
+                -14.5
+              ],
+              "size": [
+                2,
+                10,
+                3
+              ],
+              "uv": [
+                26,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "back_left_leg",
+          "pivot": [
+            1.75,
+            10,
+            14.0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                0.75,
+                0,
+                12.5
+              ],
+              "size": [
+                2,
+                10,
+                3
+              ],
+              "uv": [
+                36,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "back_right_leg",
+          "pivot": [
+            -1.75,
+            10,
+            14.0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -2.75,
+                0,
+                12.5
+              ],
+              "size": [
+                2,
+                10,
+                3
+              ],
+              "uv": [
+                46,
+                24
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

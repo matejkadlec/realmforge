@@ -76,6 +76,27 @@ public final class GeneratedMobs {
                     MobCategory.MONSTER, builder -> builder.sized(0.7F, 3.0F)
                             .clientTrackingRange(8));
 
+    /** {@code realmforge:hewn_hound} from {@code content/mobs/hewn_hound.yaml}: melee, "Hewn Hound". */
+    private static final CustomMobSpec HEWN_HOUND_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
+            new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.hewn_hound.ambient"),
+                    CustomMobSpec.id("realmforge:entity.hewn_hound.hurt"),
+                    CustomMobSpec.id("realmforge:entity.hewn_hound.death"),
+                    CustomMobSpec.id("realmforge:entity.hewn_hound.step"), false,
+                    CustomMobSpec.id("realmforge:entity.hewn_hound.attack")),
+            CustomMobSpec.id("realmforge:vaultstone_bricks"),
+            new CustomMobSpec.Melee(20, 0.0,
+                    List.of(new CustomMobSpec.Ability(GeneratedSpells.HOUND_POUNCE, 4.0, 8.0, 0))),
+            Optional.empty(),
+            List.of(), Optional.empty(),
+            List.of(), Optional.empty(),
+            new CustomMobSpec.Hands(1.625, 1.0312), CustomMobSpec.Rig.QUADRUPED);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MeleeMob>> HEWN_HOUND =
+            ENTITY_TYPES.registerEntityType("hewn_hound",
+                    (type, level) -> new MeleeMob(type, level, HEWN_HOUND_SPEC),
+                    MobCategory.MONSTER, builder -> builder.sized(0.9F, 1.3F)
+                            .clientTrackingRange(8));
+
     /** {@code realmforge:hewn_sentinel} from {@code content/mobs/hewn_sentinel.yaml}: melee, "Hewn Sentinel". */
     private static final CustomMobSpec HEWN_SENTINEL_SPEC = new CustomMobSpec(CustomMobSpec.Idle.STROLL, Optional.empty(),
             new CustomMobSpec.Sounds(CustomMobSpec.id("realmforge:entity.hewn_sentinel.ambient"),
@@ -303,7 +324,7 @@ public final class GeneratedMobs {
 
     /** Every mob above but the slimes, in id order. */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<? extends CustomMob>>> ALL =
-            List.of(ASTONE, HEWN_CHANTER, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BOULDER, TEST_BRAWLER, TEST_HOUND, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
+            List.of(ASTONE, HEWN_CHANTER, HEWN_HOUND, HEWN_SENTINEL, ILLUSIONER, ILLUSIONER_IMAGE, TEST_BOULDER, TEST_BRAWLER, TEST_HOUND, TEST_HURLER, TEST_ORACLE, TEST_TITAN, TEST_TITAN_IMAGE);
 
     /** Every slime above, in id order: vanilla's slime in our look, no {@code CustomMob}. */
     public static final List<DeferredHolder<EntityType<?>, EntityType<SlimeMob>>> SLIMES =
@@ -341,6 +362,14 @@ public final class GeneratedMobs {
                 .add(Attributes.ATTACK_DAMAGE, 2.0)
                 .add(Attributes.ARMOR, 2.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 24.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
+                .build());
+        event.put(HEWN_HOUND.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 14.0)
+                .add(Attributes.ATTACK_DAMAGE, 3.5)
+                .add(Attributes.ARMOR, 0.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.33)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
                 .build());

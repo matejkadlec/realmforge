@@ -102,6 +102,7 @@ public final class QaGameTests {
             FrozenAndBleedingGameTests.class,
             GearGameTests.class,
             FtbTeamsGameTests.class,
+            HewnHoundGameTests.class,
             HindranceGameTests.class,
             HurtCooldownGameTests.class,
             IllagerInvasionGameTests.class,

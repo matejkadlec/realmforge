@@ -296,11 +296,12 @@ def test_no_magic_school_writes_no_armor_tag(repo: RepoPaths) -> None:
         file.unlink()
     drop_mob_ranks(repo)
     # Battle Shout, Shield Bash, Charge and the lunge test apply effects of no school, which went, and the class kits name
-    # the spells that went; the summon tests bring mobs that went.
+    # the spells that went; the summon tests bring mobs that went, and the Hound's pounce spares them.
     for name in (
         "battle_shout",
         "shield_bash",
         "charge",
+        "hound_pounce",
         "test_lunge_rush",
         "test_titan_summon",
         "test_sentinel_decoy",

@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../tools/schemas/sounds.schema.json
+# The Hewn Hound's sounds (RLM-935): a growl now and then, a crack when it is hurt, its crumbling, quick light steps, its
+# bite, and the snarl as it crouches to pounce. Until its own sounds (RLM-938) it plays the Hewn Sentinel's and the Hewn
+# Chanter's files at a higher pitch, so it does not sound like either.
+id: hewn_hound
+category: entity
+events:
+  ambient:
+    subtitle: {en_us: Hewn Hound growls}
+    sounds:
+      - {file: hewn_sentinel/ambient_1, volume: 0.8, pitch: 1.5}
+      - {file: hewn_sentinel/ambient_2, volume: 0.8, pitch: 1.5}
+  hurt:
+    subtitle: {en_us: Hewn Hound cracks}
+    sounds:
+      - {file: hewn_chanter/hurt_1, pitch: 1.3}
+      - {file: hewn_chanter/hurt_2, pitch: 1.3}
+  death:
+    subtitle: {en_us: Hewn Hound crumbles}
+    sounds:
+      - {file: hewn_chanter/death_1, pitch: 1.3}
+  step:
+    subtitle: {en_us: Hewn Hound pads}
+    sounds:
+      - {file: hewn_sentinel/step_1, volume: 0.25, pitch: 1.6}
+      - {file: hewn_sentinel/step_2, volume: 0.25, pitch: 1.6}
+  attack:
+    subtitle: {en_us: Hewn Hound bites}
+    sounds:
+      - {file: hewn_sentinel/attack_1, pitch: 1.5}
+  pounce:
+    subtitle: {en_us: Hewn Hound snarls}
+    sounds:
+      - {file: hewn_sentinel/ambient_1, pitch: 1.8}
+      - {file: hewn_sentinel/ambient_2, pitch: 1.8}

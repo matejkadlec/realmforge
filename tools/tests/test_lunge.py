@@ -52,6 +52,19 @@ def test_a_lunge_is_in_game_units(repo: RepoPaths) -> None:
     assert lunge["blocked_effects"][0]["duration_ticks"] == 50
 
 
+def test_a_lunge_spares_a_tag_our_mobs_fill(repo: RepoPaths) -> None:
+    spares = LUNGE.replace("    contact:", "    spares: realmforge:stone_creatures\n    contact:")
+    spell(repo, "test_pounce", spares)
+    files = generate(repo)
+    assert json.loads(files[f"{SPELL_DATA}/test_pounce.json"])["effects"][0]["spares"] == (
+        "realmforge:stone_creatures"
+    )
+    pounce = files[EXPECTATIONS].decode().split('"realmforge:test_pounce"')[1]
+    assert 'Map.of("spares", "realmforge:stone_creatures")' in pounce
+    spell(repo, "test_pounce", spares.replace("stone_creatures", "glass_creatures"))
+    assert_problem(repo, "effects.0.spares: no mob in content/mobs/ is tagged realmforge:glass_creatures")
+
+
 def test_unset_parts_of_a_lunge_are_left_out(repo: RepoPaths) -> None:
     """Without blocked_effects a wall runs end_effects, which an empty list would not say."""
     lunge = json.loads(generate(repo)[f"{SPELL_DATA}/test_lunge_leap.json"])["effects"][0]

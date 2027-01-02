@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# The Hewn Hound (RLM-935), the fourth of Undervault's monsters in the open: a stone hound the Gatewrights carved to run
+# down what the slow Sentinels could not catch (lore outline, Undervault). Matěj's idea (RLM-430: "a bigger, stony hound.
+# Aggressive, medium damage, low defenses") in the numbers of RLM-920's analysis. Its role is the pack runner: it comes in
+# twos and threes and is the only mob there that is faster than a walking player (about 4.7 blocks a second; a walk is 4.3,
+# a sprint 5.6), so walking away ends no fight, but it has little health and no armor, so turning on it does. With its
+# target 4 to 8 blocks away it crouches and pounces (hound_pounce). The Hewn are about 3 blocks tall and heavy (the Mobs
+# Guideline); the Hound is the stated exception. It drops nothing until the loot analysis (RLM-988), and its body is the
+# hound build's placeholder until its own look (RLM-939).
+id: hewn_hound
+name: {en_us: Hewn Hound}
+archetype: melee
+size: {width: 0.9, height: 1.3}
+attributes:
+  max_health: 14
+  attack_damage: 3.5
+  armor: 0
+  movement_speed: 0.33
+  follow_range: 24
+melee:
+  attack_interval_seconds: 1
+  abilities:
+    - {spell: realmforge:hound_pounce, min_range: 4, max_range: 8}
+sounds:
+  ambient: realmforge:entity.hewn_hound.ambient
+  hurt: realmforge:entity.hewn_hound.hurt
+  death: realmforge:entity.hewn_hound.death
+  step: realmforge:entity.hewn_hound.step
+  attack: realmforge:entity.hewn_hound.attack
+death_particles: realmforge:vaultstone_bricks
+tags: [realmforge:stone_creatures]
+model: {rig: quadruped, build: hound, color: "#6F7077"}

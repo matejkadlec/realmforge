@@ -106,7 +106,8 @@ def drop_boss_ranks(repo: RepoPaths) -> None:
 def drop_mob_ranks(repo: RepoPaths) -> None:
     """Deletes the kill XP ranks of all our mobs, bosses included, for a test that takes the mobs out."""
     drop_boss_ranks(repo)
-    (repo.content / "kill_xp_multipliers" / "rubble_slime.yaml").unlink()
+    for name in ("hewn_hound", "rubble_slime"):
+        (repo.content / "kill_xp_multipliers" / f"{name}.yaml").unlink()
 
 
 def without_signet_recipe(repo: RepoPaths) -> None:

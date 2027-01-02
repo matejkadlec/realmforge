@@ -83,8 +83,8 @@ public final class QaMobShots {
     private static final double QUADRUPED_DISTANCE = 4;
     private static final RawAnimation CURLED = RawAnimation.begin().thenLoop("misc.curled");
     /** The spells a mob is shot casting, by its id. */
-    private static final Map<String, List<String>> SPELLS = Map.of("hewn_chanter", List.of("stoneform"), "astone",
-            List.of("astone_boulder", "astone_quake"), "illusioner",
+    private static final Map<String, List<String>> SPELLS = Map.of("hewn_chanter", List.of("stoneform"), "hewn_hound",
+            List.of("hound_pounce"), "astone", List.of("astone_boulder", "astone_quake"), "illusioner",
             List.of("illusioner_bolt", "illusioner_silence", "illusioner_mirror_images"));
     /** For the spells to aim at; it survives them all. */
     private static final String TARGET = "summon minecraft:villager ~9 ~ ~-1 {NoAI:1b,Silent:1b,Health:1000.0f,"

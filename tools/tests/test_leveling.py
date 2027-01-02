@@ -136,6 +136,8 @@ def test_repository_kill_xp_multipliers_follow_the_model() -> None:
         "minecraft:slime": 0.25,
         # Undervault's slime of stone (RLM-350), as vanilla's.
         "realmforge:rubble_slime": 0.25,
+        # Half a mob, in packs of two or three (RLM-935).
+        "realmforge:hewn_hound": 0.5,
         "minecraft:cave_spider": 0.5,
         "minecraft:witch": 1.5,
         "minecraft:enderman": 1.5,
