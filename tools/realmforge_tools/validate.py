@@ -3106,7 +3106,8 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
     together, since a portal needs its frame, its sealstone and its portal block; an ore's stone is a block, its drop and
     what it smelts into are items; a sign's block on walls has an id no other block has; a vanilla tag it joins exists,
     a tag of another namespace is taken as written; a plant's loose drop is an item; a grove's ground has the blocks its
-    game code names (``VAULTGRASS_NEEDS``); the blocks
+    game code names (``VAULTGRASS_NEEDS``); a sapling's tree is a
+    configured feature of ours; the blocks
     a shape is made of and a log strips to are ours and fit (``_check_shape``)."""
     problems: list[Problem] = []
     portal_kinds = {
@@ -3126,6 +3127,7 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
             )
     items = {entry.model.id: entry.source for entry in content.items}
     ours = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.blocks}
+    trees = {f"{MOD_ID}:{file.id}" for file in content.worldgen if file.directory == "configured_feature"}
     kind_blocks: dict[str, str] = {}
     for entry in content.blocks:
         block = entry.model
@@ -3188,18 +3190,27 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
                             entry.source, "kind", f"a vaultgrass block needs the block {id_} of kind {kind}"
                         )
                     )
+        if block.tree is not None and block.tree not in trees:
+            problems.append(
+                Problem(
+                    entry.source,
+                    "tree",
+                    f"{block.tree} is not a configured feature of content/worldgen/configured_feature/",
+                )
+            )
         problems += _check_shape(entry.source, block, ours)
     return problems
 
 
 def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> list[Problem]:
-    """``texture_of``, ``strips_to``, ``particles_of`` and ``short_plant`` name a block of ours of the right kind: a slab, stairs, a
+    """``texture_of``, ``strips_to``, ``particles_of``, ``short_plant`` and ``sapling`` name a block of ours of the right kind: a slab, stairs, a
     fence, a gate, a button and a pressure plate are made of a full block, and a sign or shelf breaks into one or a log; a pillar
     shows the side of another pillar that has textures of its own, and strips to another pillar, which keeps the way it lies;
-    shears get a plant one block tall from a tall one."""
+    shears get a plant one block tall from a tall one, and leaves drop a sapling."""
     problems: list[Problem] = []
     for field, id_ in (
         ("short_plant", block.short_plant),
+        ("sapling", block.sapling),
         ("texture_of", block.texture_of),
         ("strips_to", block.strips_to),
         ("particles_of", block.particles_of),
@@ -3212,6 +3223,8 @@ def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> lis
             kinds = ("simple", "pillar")
         if field == "short_plant":
             kinds = ("plant",)
+        if field == "sapling":
+            kinds = ("sapling",)
         if target is None:
             problems.append(Problem(source, field, f"{id_} is not a block of ours (content/blocks/)"))
         elif target.id == block.id:

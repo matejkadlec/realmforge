@@ -138,7 +138,7 @@ def test_loot_has_vanillas_shape(files: dict[str, bytes]) -> None:
 def test_the_room_checks_know_which_of_them_is_a_cube() -> None:
     content, _ = load_and_validate(RepoPaths())
     for entry in content.blocks:
-        if entry.model.kind in ("vaultgrass", "plant", "double_plant"):
+        if entry.model.kind in ("vaultgrass", "plant", "double_plant", "leaves", "sapling"):
             assert is_full(f"realmforge:{entry.model.id}") == (entry.model.kind == "vaultgrass")
 
 

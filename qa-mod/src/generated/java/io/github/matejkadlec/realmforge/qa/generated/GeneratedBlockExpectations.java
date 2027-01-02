@@ -12,7 +12,7 @@ public final class GeneratedBlockExpectations {
      * Expected state of one block. Ids are full resource locations, e.g. {@code realmforge:vaultstone}; the tags
      * are the vanilla mining tags it is in, the block tags and the item tags its YAML names, and its block item
      * has the block's id. A block without an item has an empty loot table, and one that is no ore a null ore.
-     * A grass block, a plant and an ore do not drop themselves for every tool.
+     * A grass block, a plant, leaves and an ore do not drop themselves for every tool.
      */
     public record BlockExpectation(String id, String translationKey, float hardness, float blastResistance,
             boolean requiresTool, List<String> miningTags, List<String> tags, List<String> itemTags,
@@ -242,13 +242,13 @@ public final class GeneratedBlockExpectations {
                     "realmforge:stone_bush",
                     "block.realmforge.stone_bush",
                     0.0F, 0.0F, false,
-                    List.of(), List.of(), List.of(),
+                    List.of(), List.of("minecraft:replaceable_by_trees"), List.of(),
                     "realmforge:blocks/stone_bush", false, null),
             new BlockExpectation(
                     "realmforge:stone_grass",
                     "block.realmforge.stone_grass",
                     0.0F, 0.0F, false,
-                    List.of(), List.of(), List.of(),
+                    List.of(), List.of("minecraft:replaceable_by_trees"), List.of(),
                     "realmforge:blocks/stone_grass", false, null),
             new BlockExpectation(
                     "realmforge:stripped_vaultwood",
@@ -266,7 +266,7 @@ public final class GeneratedBlockExpectations {
                     "realmforge:tall_stone_grass",
                     "block.realmforge.tall_stone_grass",
                     0.0F, 0.0F, false,
-                    List.of(), List.of(), List.of(),
+                    List.of(), List.of("minecraft:replaceable_by_trees"), List.of(),
                     "realmforge:blocks/tall_stone_grass", false, null),
             new BlockExpectation(
                     "realmforge:vaultdirt",
@@ -371,6 +371,12 @@ public final class GeneratedBlockExpectations {
                     "realmforge:blocks/vaultstone_topaz_ore", false, new OreExpectation("realmforge:topaz", true, 3, 7,
                             "realmforge:topaz", 1.0F)),
             new BlockExpectation(
+                    "realmforge:vaulttree_sapling",
+                    "block.realmforge.vaulttree_sapling",
+                    0.0F, 0.0F, false,
+                    List.of(), List.of("minecraft:saplings"), List.of("minecraft:saplings", "minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaulttree_sapling", true, null),
+            new BlockExpectation(
                     "realmforge:vaultwood",
                     "block.realmforge.vaultwood",
                     4.0F, 2.0F, false,
@@ -406,6 +412,12 @@ public final class GeneratedBlockExpectations {
                     2.0F, 1.0F, false,
                     List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
                     "realmforge:blocks/vaultwood_hanging_sign", true, null),
+            new BlockExpectation(
+                    "realmforge:vaultwood_leaves",
+                    "block.realmforge.vaultwood_leaves",
+                    0.4F, 0.4F, false,
+                    List.of("minecraft:mineable/hoe"), List.of("minecraft:leaves"), List.of("minecraft:leaves"),
+                    "realmforge:blocks/vaultwood_leaves", false, null),
             new BlockExpectation(
                     "realmforge:vaultwood_log",
                     "block.realmforge.vaultwood_log",

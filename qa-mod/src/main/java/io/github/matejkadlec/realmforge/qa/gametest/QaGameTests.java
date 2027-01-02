@@ -36,6 +36,8 @@ public final class QaGameTests {
     public static final String PLATFORM = "platform_5x5";
     /** A 9 x 9 floor with 7 blocks of air above it: room for a realm portal's frame and space around it. */
     public static final String PLATFORM_9X9 = "platform_9x9";
+    /** A 9 x 9 floor with 13 blocks of air above it: room for a tree under a ceiling. */
+    public static final String PLATFORM_9X9_TALL = "platform_9x9_tall";
     /** A 17 x 17 floor with 5 blocks of air above it: room for a mob to fight at range and to back away. */
     public static final String PLATFORM_17X17 = "platform_17x17";
 
@@ -168,6 +170,7 @@ public final class QaGameTests {
             SwingAndSplashGameTests.class,
             SpellSoundGameTests.class,
             TrainingDummyGameTests.class,
+            VaulttreeGameTests.class,
             VaultwoodGameTests.class,
             VaultwoodPiecesGameTests.class,
             WeaponBlockGameTests.class,

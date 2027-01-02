@@ -9,5 +9,8 @@ hardness: 0
 blast_resistance: 0
 sound: grass
 map_color: terracotta_yellow
+# A tree grows through it, as through vanilla's grass (RLM-909).
+tags:
+  - minecraft:replaceable_by_trees
 creative_tabs:
   - minecraft:natural_blocks

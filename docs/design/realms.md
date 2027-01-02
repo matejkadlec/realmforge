@@ -386,7 +386,12 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **Vaultwood** (RLM-905), the wood of the Vaulttrees: log, wood, both stripped, planks, slab, stairs, fence and fence
     gate, door, trapdoor, button and pressure plate (RLM-906), sign, hanging sign and shelf (RLM-907), crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
     Nether's wood (Matěj, 2026-12-31, RLM-892): it never burns, lava does not light it, a furnace takes none of it as
-    fuel, and it makes no boat. The trees that grow it are still to come (RLM-268).
+    fuel, and it makes no boat.
+  - **The Vaulttree** (RLM-909): an oak a log taller, a straight trunk of 5 to 7 logs without branches, with Vaultwood
+    Leaves, twice as hard as oak's, which drop a Vaulttree Sapling or sticks now and then, but no apple. The sapling
+    grows in any light, by itself or with bone meal, and only on the groves' two soils (Matěj, 2026-12-31, RLM-892); a
+    trunk on a Vaultgrass Block turns it into Vaultdirt, as an oak does with grass. Leaves and sapling burn as little
+    as the wood. Their textures (RLM-915) and the groves themselves (RLM-268) are still to come.
   - **The groves' ground and plants** (RLM-908): the Vaultgrass Block and Vaultdirt, twice as hard as vanilla's grass
     block and dirt (Matěj, 2026-10-26, RLM-450) and to each other what those two are, but apart from them: the grass
     spreads to Vaultdirt alone, in any light, no hoe tills either, and no Overworld plant grows on them. Stone Grass,

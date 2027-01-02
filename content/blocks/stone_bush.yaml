@@ -11,5 +11,8 @@ map_color: color_light_gray
 loose_drop:
   item: minecraft:stick
   count: [0, 2]
+# A tree grows through it, as through vanilla's grass (RLM-909).
+tags:
+  - minecraft:replaceable_by_trees
 creative_tabs:
   - minecraft:natural_blocks
