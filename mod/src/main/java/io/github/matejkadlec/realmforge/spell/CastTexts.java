@@ -34,6 +34,7 @@ public final class CastTexts {
             case STUNNED -> GeneratedTexts.CAST_STUNNED;
             case SILENCED -> GeneratedTexts.CAST_SILENCED;
             case NO_MELEE_WEAPON -> GeneratedTexts.CAST_NO_MELEE_WEAPON;
+            case NO_RANGED_WEAPON -> GeneratedTexts.CAST_NO_RANGED_WEAPON;
             case NO_SHIELD -> GeneratedTexts.CAST_NO_SHIELD;
             case PASSIVE -> GeneratedTexts.CAST_PASSIVE;
             case NO_WINDOW -> GeneratedTexts.CAST_NO_WINDOW;

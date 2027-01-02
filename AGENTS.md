@@ -123,10 +123,12 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   RLM-597), with a cone along the look, Ice Lance's × 2 to × 4 against
   Frozen and Frostbite's freeze on a Slowness; the first spells of rank 5, and the Human's Will To Survive in the
   racial slot and Sword Specialization (its line reads "+10% Damage With Sword-like Weapons" on the character sheet and
-  an indented "+10% Damage" in the weapon's tooltip, RLM-563); melee spells need a melee weapon in the main hand and
-  Shield Bash a shield (RLM-499), stuns stop mobs and casts, crit chance above 100 % turns into crit damage, a
-  player's channel ticks every 0.5 s (RLM-518) but Blizzard's waves come a second apart and Cast Time Reduction adds
-  waves to it (RLM-572: Matěj's Frost numbers, cooldowns and costs by rank, a channel's cost up front), a cast with less
+  an indented "+10% Damage" in the weapon's tooltip, RLM-563); melee spells need a melee weapon in the main hand,
+  Shield Bash a shield (RLM-499) and a spell with `requires: [ranged_weapon]` a bow or crossbow in the main hand, which
+  no cast time or channel lets its player draw (RLM-805; no player spell has it yet), stuns stop mobs and casts,
+  crit chance above 100 % turns into crit damage, a player's channel ticks every 0.5 s (RLM-518) but
+  Blizzard's waves come a second apart and Cast Time Reduction adds waves to it (RLM-572: Matěj's Frost numbers,
+  cooldowns and costs by rank, a channel's cost up front), a cast with less
   than 0.25 s left finishes before the next spell (RLM-517), and an effect over time keeps the pace of its first
   application however often it is applied again (RLM-487).
   The first spells play our own sounds (RLM-445: Frostbolt's and Fireball's forming and impact, each of Arcane

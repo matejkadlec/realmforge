@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../tools/schemas/spells.schema.json
+# Engine test (RLM-805): a physical shot along the caster's look that a player casts only with a bow or crossbow in the
+# main hand, which wears by 1 per cast. Not gameplay content; the GameTests in the QA mod cast it.
+id: test_ranged_shot
+name: {en_us: Test Ranged Shot}
+description: {en_us: "Shoots the first enemy ahead for {damage} damage."}
+school: realmforge:physical
+scales_with: attack_damage
+targeting: {type: realmforge:direction, range: 32}
+cast: {type: instant}
+requires: [ranged_weapon]
+effects:
+  - type: realmforge:projectile
+    speed: 30
+    effects:
+      - {type: realmforge:damage, amount: 4, attack_damage_percent: 100}

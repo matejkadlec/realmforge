@@ -79,6 +79,9 @@ TWO_HANDED_TAG = f"{MOD_ID}:two_handed"
 # spears, the trident and the mace, and every melee weapon of ours (gear of kind weapon, RLM-617). Bows, crossbows,
 # wands and tools such as pickaxes are no melee weapons.
 MELEE_WEAPONS_TAG = f"{MOD_ID}:melee_weapons"
+# The item tag of ranged weapons (RLM-805): a spell that requires ranged_weapon needs one in the main hand. Bows and
+# crossbows, other mods' too (OPTIONAL_ITEM_TAG_MEMBERS); never the trident, which is a melee weapon.
+RANGED_WEAPONS_TAG = f"{MOD_ID}:ranged_weapons"
 # The item tag of sword-like weapons (Matěj, 2026-10-15, RLM-219): the Human's Sword Specialization. Swords, katanas
 # and rapiers, never hammers (Matěj, 2026-11-04, RLM-563): vanilla's swords and our weapons of a sword-like type
 # (WEAPON_TYPES, RLM-617).
@@ -109,6 +112,7 @@ FIXED_ITEM_TAGS: dict[str, tuple[str, ...]] = {
         "minecraft:trident",
         "minecraft:mace",
     ),
+    RANGED_WEAPONS_TAG: ("minecraft:bow", "minecraft:crossbow"),
     SWORD_LIKE_TAG: ("#minecraft:swords",),
     TWO_HANDED_WEAPONS_TAG: (),
     NETHERITE_UPGRADABLE_MELEE_TAG: (
@@ -121,6 +125,11 @@ FIXED_ITEM_TAGS: dict[str, tuple[str, ...]] = {
     # drops a whole tag that names a missing one, which would leave every upgrade recipe without a base (RLM-635).
     NETHERITE_UPGRADABLE_CASTER_TAG: (),
     NETHERITE_UPGRADABLE_TAG: (f"#{NETHERITE_UPGRADABLE_MELEE_TAG}", f"#{NETHERITE_UPGRADABLE_CASTER_TAG}"),
+}
+# Members of fixed item tags that the ID universe does not know, written as optional entries so the tag loads without
+# them: NeoForge's convention tags, which other mods' bows and crossbows join.
+OPTIONAL_ITEM_TAG_MEMBERS: dict[str, tuple[str, ...]] = {
+    RANGED_WEAPONS_TAG: ("#c:tools/bow", "#c:tools/crossbow"),
 }
 # A player's attack damage and attack speed without a weapon (vanilla's base values): a weapon's tooltip numbers are
 # its modifiers plus these.

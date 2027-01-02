@@ -1474,6 +1474,15 @@ def _check_spells(content: Content, universe: IdUniverse) -> list[Problem]:
                         f"not {spell.targeting.type}",
                     )
                 )
+            if effect.type == DASH and effect.backward and spell.targeting.type != DIRECTION:
+                problems.append(
+                    Problem(
+                        entry.source,
+                        f"{path}.backward",
+                        "a backward dash goes against the caster's look, not away from a target, so the targeting is "
+                        f"{DIRECTION}, not {spell.targeting.type}",
+                    )
+                )
             problems += _check_inner_effects(entry.source, path, effect, spell, universe, effects)
             if effect.type == PROJECTILE:
                 problems += _check_projectile(entry.source, path, effect, mob_tags, universe)
@@ -1822,8 +1831,8 @@ def _check_hit_bonuses(source: str, spell: SpellDef, school: SpellSchoolDef) -> 
 
 def _check_melee_requirement(source: str, spell: SpellDef, school: SpellSchoolDef) -> list[Problem]:
     """A player's physical spell that deals damage in melee (a damage effect of its own or of an area, not a
-    projectile's) names what it strikes with: a melee weapon in the main hand, or a shield (RLM-499). Mobs and bosses
-    cast without it, so their spells need none."""
+    projectile's) names what it strikes with: a melee weapon in the main hand, or a shield (RLM-499), or the bow or
+    crossbow that shoots it (RLM-805). Mobs and bosses cast without it, so their spells need none."""
     if spell.npc_only or school.kind != "physical" or spell.requires:
         return []
     melee = [
@@ -1838,7 +1847,7 @@ def _check_melee_requirement(source: str, spell: SpellDef, school: SpellSchoolDe
             source,
             "requires",
             f"a player's physical spell that deals damage in melee ({melee[0]}) needs a melee weapon in the main "
-            "hand: requires: [melee_weapon] (or [shield] for a shield strike), RLM-499",
+            "hand: requires: [melee_weapon] (or [shield] for a shield strike, [ranged_weapon] for a shot), RLM-499",
         )
     ]
 

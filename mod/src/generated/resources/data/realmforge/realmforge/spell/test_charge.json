@@ -23,7 +23,10 @@
   "effects": [
     {
       "type": "realmforge:dash",
-      "strength": 1.0
+      "strength": 1.0,
+      "strength_per_level": 0,
+      "lift": 0,
+      "backward": false
     }
   ]
 }

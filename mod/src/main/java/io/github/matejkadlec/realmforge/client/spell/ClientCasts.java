@@ -87,6 +87,9 @@ public final class ClientCasts {
             return;
         }
         TIMED.stop(casterId);
+        // RLM-805: a draw this client began before it heard of the cast, which the server refused.
+        caster(casterId).filter(LocalPlayer.class::isInstance).map(LocalPlayer.class::cast)
+                .ifPresent(Casting::stopDraw);
         caster(casterId).ifPresent(caster -> CastAnimation.show(caster,
                 animation(cast, cast.channel() ? CastAnimation.CHANNEL : CastAnimation.CAST)));
     }

@@ -35,8 +35,8 @@ import net.minecraft.world.item.ItemStack;
  *   <li>the caster is stunned or silenced (RLM-754), and the spell is not one cast while stunned (C4);</li>
  *   <li>the spell's own cooldown runs, or it summons and its caster has as many of its summons alive as it may
  *   ({@link SummonEffect#cap}, RLM-818), or the global cooldown runs and the spell is on it;</li>
- *   <li>a player lacks what the spell needs in hand: a melee weapon in the main hand, a shield in either hand
- *   ({@link SpellRequirement}, RLM-499);</li>
+ *   <li>a player lacks what the spell needs in hand: a melee weapon in the main hand, a shield in either hand, a
+ *   bow or crossbow in the main hand ({@link SpellRequirement}, RLM-499, RLM-805);</li>
  *   <li>a player's spell usable only in its window has its window closed ({@link Windows}, RLM-540);</li>
  *   <li>its targeting finds no valid target (an entity or a point) in range and in line of sight;</li>
  *   <li>a spell castable only on a target below a share of its health has a target above it (RLM-540: Execute);</li>
@@ -51,7 +51,8 @@ import net.minecraft.world.item.ItemStack;
  * SpellTarget}). A cast-time or channelled spell begins its cast ({@link Casting}): a cast time starts its own cooldown
  * when it completes, a channel when it begins, and a channel pays its cost again every second it lasts. Mobs and bosses
  * pay no cost: their cooldowns pace their spells (architecture 11.2 step 6). A player's wand in the main hand loses a
- * point of durability with the cost, once per cast, as a sword does per hit (RLM-172). A player's cast that may spend
+ * point of durability with the cost, once per cast, as a sword does per hit (RLM-172), and so does the bow or crossbow
+ * of a spell that requires one (RLM-805). A player's cast that may spend
  * extra resource does so after the cost, up to its maximum, and its damage grows with it (RLM-540: Execute); a cast
  * closes its spell's window. An instant spell with an animation (RLM-399, a Warrior's swing) starts its cooldown at once
  * but plays out over its animation ({@link Casting}), its effects at its hit moment.
@@ -211,7 +212,7 @@ public final class SpellCaster {
         pay(caster, value, startCost(caster, value, level), state);
         double extra = payExtra(caster, value, state);
         double damageScale = value.cost().flatMap(SpellCost::extra).map(more -> more.damageFactor(extra)).orElse(1.0);
-        wearWand(caster);
+        wearWeapon(caster, value);
         if (caster instanceof Player && value.conditions().window().isPresent()) {
             state.closeWindow(spell.key());
         }
@@ -351,13 +352,14 @@ public final class SpellCaster {
 
     /**
      * A player's wand in the main hand loses a point of durability, as a sword does per hit (RLM-172): once per cast,
-     * when it begins, whatever its cast type. A creative player's wand never wears.
+     * when it begins, whatever its cast type. So does the bow or crossbow of a spell that requires one (RLM-805); any
+     * other spell leaves it alone. A creative player's weapon never wears.
      */
-    static void wearWand(LivingEntity caster) {
+    static void wearWeapon(LivingEntity caster, Spell spell) {
         if (caster instanceof Player) {
-            ItemStack wand = caster.getMainHandItem();
-            if (wand.is(WANDS)) {
-                wand.hurtAndBreak(1, caster, EquipmentSlot.MAINHAND);
+            ItemStack weapon = caster.getMainHandItem();
+            if (weapon.is(WANDS) || spell.requires().contains(SpellRequirement.RANGED_WEAPON)) {
+                weapon.hurtAndBreak(1, caster, EquipmentSlot.MAINHAND);
             }
         }
     }

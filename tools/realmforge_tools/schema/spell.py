@@ -69,6 +69,8 @@ MAX_PROJECTILE_LIFETIME = 10.0
 MAX_AREA_RADIUS = 16.0
 MAX_AREA_DURATION = 60.0
 MAX_STRENGTH = 5.0
+# A dash's upward speed, in blocks per tick (RLM-805).
+MAX_DASH_LIFT = 2.0
 # Every channel a player casts ticks every half second (Matěj, 2026-10-29, RLM-518: more, smaller hits beat fewer,
 # bigger ones). Mob and boss spells keep their own pace for now (Astone's Quake slams every 0.75 s), and so does a
 # channel whose waves Cast Time Reduction multiplies (Matěj, 2026-11-01, RLM-572: Blizzard's wave a second).
@@ -96,8 +98,9 @@ MAX_BLINK_RADIUS = 32.0
 MAX_BLINK_MIN_DISTANCE = 16.0
 
 # What a player's cast needs in hand (RLM-499); mobs and bosses cast without it. melee_weapon: an item of
-# realmforge:melee_weapons in the main hand; shield: a shield (c:tools/shield) in either hand.
-Requirement = Literal["melee_weapon", "shield"]
+# realmforge:melee_weapons in the main hand; shield: a shield (c:tools/shield) in either hand; ranged_weapon (RLM-805):
+# an item of realmforge:ranged_weapons, a bow or a crossbow, in the main hand.
+Requirement = Literal["melee_weapon", "shield", "ranged_weapon"]
 
 DAMAGE = f"{MOD_ID}:damage"
 HEAL = f"{MOD_ID}:heal"
@@ -683,7 +686,8 @@ class TeleportEffectDef(StrictModel):
 
 class DashEffectDef(StrictModel):
     """Throws the caster toward the target (an enemy, a ground point or along a direction) with a burst of speed,
-    which friction then slows as for any push."""
+    which friction then slows as for any push; with ``backward`` away from where it looks (RLM-805: a ranged class's
+    leap back)."""
 
     type: Literal["realmforge:dash"]
     strength: float = Field(
@@ -692,6 +696,26 @@ class DashEffectDef(StrictModel):
         allow_inf_nan=False,
         description="The burst's speed in blocks per tick (1 carries about 2 blocks on the ground), at most 5.",
     )
+    strength_per_level: NonNegative = Field(
+        default=0, description="Added to strength for every rank above 1; at most 5 in all at max_level."
+    )
+    lift: float = Field(
+        default=0,
+        ge=0,
+        le=MAX_DASH_LIFT,
+        allow_inf_nan=False,
+        description="Upward speed in blocks per tick added to the throw (a player's jump is 0.42), at most 2. A throw "
+        "that leaves the ground carries farther, as only the ground slows it quickly.",
+    )
+    backward: bool = Field(
+        default=False,
+        description="Throws the caster against its look instead of along it, level with the ground however far up or "
+        "down it looks. Only with realmforge:direction targeting.",
+    )
+
+    def strength_at(self, level: int) -> float:
+        """The burst's speed at rank ``level``, in blocks per tick."""
+        return self.strength + self.strength_per_level * (level - 1)
 
 
 class ChargeEffectDef(StrictModel):
@@ -1784,8 +1808,9 @@ class SpellDef(StrictModel):
     requires: list[Requirement] = Field(
         default_factory=list,
         description="What a player needs in hand to cast it (RLM-499): melee_weapon (an item of "
-        "realmforge:melee_weapons in the main hand) or shield (a shield in either hand). A player's physical spell "
-        "that deals damage in melee names one. Mobs and bosses cast without it.",
+        "realmforge:melee_weapons in the main hand), shield (a shield in either hand) or ranged_weapon (RLM-805: an "
+        "item of realmforge:ranged_weapons, a bow or a crossbow, in the main hand, which every cast wears by 1). A "
+        "player's physical spell that deals damage outside a projectile names one. Mobs and bosses cast without it.",
     )
     castable_while_stunned: bool = Field(
         default=False,
@@ -1923,6 +1948,11 @@ class SpellDef(StrictModel):
             ):
                 raise ValueError(
                     f"{path}.against_effect: stays at most 1000 % more damage at max_level {top}"
+                )
+            if effect.type == DASH and effect.strength_at(top) > MAX_STRENGTH + 1e-9:
+                raise ValueError(
+                    f"{path}: the dash's strength is {effect.strength_at(top):g} at max_level {top}, more than "
+                    f"{MAX_STRENGTH:g}"
                 )
             if effect.type == APPLY_EFFECT:
                 if effect.duration_at(top) > MAX_APPLY_EFFECT_SECONDS:
@@ -2242,6 +2272,7 @@ def _grows_with_level(effect: BaseModel) -> bool:
     """Whether an effect has anything that grows with the spell level."""
     return (
         getattr(effect, "per_level", 0) != 0
+        or getattr(effect, "strength_per_level", 0) != 0
         or getattr(effect, "attack_damage_per_level_percent", None) is not None
         or getattr(effect, "spell_power_per_level_percent", None) is not None
         or getattr(effect, "max_health_per_level_percent", None) is not None

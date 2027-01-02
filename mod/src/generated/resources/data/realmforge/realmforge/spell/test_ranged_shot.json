@@ -1,0 +1,41 @@
+{
+  "name": "spell.realmforge.test_ranged_shot.name",
+  "description": "spell.realmforge.test_ranged_shot.description",
+  "school": "realmforge:physical",
+  "scales_with": "attack_damage",
+  "targeting": {
+    "type": "realmforge:direction",
+    "range": 32.0
+  },
+  "cast": {
+    "type": "instant"
+  },
+  "cooldown_ticks": 0,
+  "global_cooldown_ticks": 10,
+  "max_level": 1,
+  "crit": {
+    "can_crit": true,
+    "bonus_chance": 0.0
+  },
+  "npc_only": false,
+  "requires": [
+    "ranged_weapon"
+  ],
+  "castable_while_stunned": false,
+  "effects": [
+    {
+      "type": "realmforge:projectile",
+      "speed": 30.0,
+      "size": 0.5,
+      "effects": [
+        {
+          "amount": 4.0,
+          "per_level": 0,
+          "attack_damage": 1.0,
+          "type": "realmforge:damage"
+        }
+      ],
+      "trajectory": "realmforge:straight"
+    }
+  ]
+}

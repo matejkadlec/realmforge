@@ -1158,6 +1158,13 @@ Casting and Better Combat ([ADR 0020](decisions/0020-cast-animations-and-melee-w
   `spell/Casting` cancels the event and sets, records (`CombatState#setBetterCombatTag`, saved) and removes the tag;
   `client/spell/ClientCasts` cancels the attack key, swing included, while the local player casts. A mob attacks
   only when its AI says so, so W3's goal library keeps a casting mob from attacking (C3a-4 left it there).
+- **No drawn bow while casting** (RLM-805): a cast-time or channelled spell of a player stops the draw of an item of
+  `#realmforge:ranged_weapons` when it begins, without a shot, and `Casting#onUseStart` cancels
+  `LivingEntityUseItemEvent.Start` for one until the cast ends, on the server and, from the synced `combat` attachment,
+  on the player's own client (`Casting#blocksDraw`). Vanilla draws again by itself while the use key is held. A draw
+  the client began before it heard of the cast, which the server refused, stops with the `CastStartedPayload`
+  (`client/spell/ClientCasts`). Swings and instant spells leave the draw alone, and so does a cast every other item
+  (food, a raised two-handed weapon); a loaded crossbow still shoots, as that is no draw.
 - **No melee during an instant spell's animation either** (RLM-641,
   [ADR 0073](decisions/0073-spell-visuals-are-reusable-parts-in-data.md) decision 8, which amends ADR 0020's
   "instant spells have no such window"; Matěj, 2026-10-29): for the half second a player's instant spell plays its
@@ -1639,8 +1646,11 @@ during the cast and an impact sound of its own, from the parts of the spell visu
 
 - **What a cast needs in hand** (C4, RLM-499): `requires` lists `melee_weapon` (an item of
   `#realmforge:melee_weapons`: swords, axes, maces, spears, tridents and their like, never a wand) in the main hand
-  or `shield` (`#c:tools/shield`) in either hand; a player's physical spell that deals damage in melee needs one of
-  them (the pipeline checks it), and `spell/SpellRequirement` refuses the cast without it. Mobs need nothing.
+  or `shield` (`#c:tools/shield`) in either hand, or `ranged_weapon` (RLM-805: an item of `#realmforge:ranged_weapons`,
+  vanilla's bow and crossbow and other mods' through `c:tools/bow` and `c:tools/crossbow`, never the trident) in
+  the main hand; a player's physical spell that deals damage outside a projectile needs one of them (the pipeline
+  checks it), and `spell/SpellRequirement` refuses the cast without it. Mobs need nothing.
+  `RangedWeaponGameTests` covers the bow's.
 - **Conditions** (RLM-540, `spell/SpellConditions`): a spell may be usable only in its **window** (`spell/SpellWindow`,
   Overpower 5 s after a block, Victory Rush 20 s after a kill), and only on a target **below a share of its health**
   (Execute's 20 %, `CastFailure.TARGET_HEALTH_TOO_HIGH`), or **at a distance** that grows per rank
@@ -1713,10 +1723,11 @@ component lists spells granted while equipped or on use): the vision's "some fro
    ([ADR 0057](decisions/0057-a-cast-that-slows-its-caster-stops-its-sprint.md)).
 4. A cast pays its cost when it begins, a cast time too (Matěj, 2026-10-24: the bar shows the cost leave at once,
    and an interrupted cast keeps it spent). A player's wand in the main hand loses a point of durability then, once
-   per cast, as a sword per hit (RLM-172, [13](#13-items-gear-and-loot)). When a cast-time spell completes, the server checks the target again,
-   because it can die, leave the caster's dimension, move out of range or go behind cover during the cast. If the
-   check fails, the cast fails like an interrupt; a spell that should lock on says so in its data. Otherwise the spell's
-   own cooldown applies first (the global cooldown started with the cast), then every effect runs on the target with an
+   per cast, as a sword per hit (RLM-172, [13](#13-items-gear-and-loot)), and so does the bow or crossbow of a
+   spell that requires `ranged_weapon` (RLM-805, `SpellCaster#wearWeapon`). When a cast-time spell completes, the
+   server checks the target again, because it can die, leave the caster's dimension, move out of range or go behind
+   cover during the cast. If the check fails, the cast fails like an interrupt; a spell that should lock on says so in its
+   data. Otherwise the spell's own cooldown applies first (the global cooldown started with the cast), then every effect runs on the target with an
    `EffectContext` (caster, the entity that delivers it, spell, spell level, random source). Effects read the caster's
    stats as they run, those that a projectile or an area runs later included ([11.3](#113-spell-entities)).
 5. A channel pays its cost and starts its cooldown when it begins, and pays the cost again as each later second
@@ -2045,7 +2056,9 @@ type only for genuinely new behaviour.
   them, RLM-260) and `remove_effect` act on an entity; `teleport` moves the caster to the target's position (a ground
   point, the end of a direction's ray with its feet where its eyes would be, an entity's feet), stepping back toward
   the caster until its box is free, or not at all; `dash` throws the caster toward the target, or along a direction,
-  with a burst of speed in blocks per tick; `knockback` pushes its target along the spell's direction (away from the
+  with a burst of speed in blocks per tick, `strength_per_level` more per rank and with an upward `lift` if it has one,
+  or `backward` (RLM-805, with a direction only), against the caster's yaw alone, so looking up or down never changes
+  where the leap goes; `knockback` pushes its target along the spell's direction (away from the
   caster, along a projectile's flight, out from an area's middle) with vanilla's knockback, which Knockback Resistance
   weakens, and interrupts its cast. A player moves itself, so a dash or a knockback reaches it as a velocity its
   client applies; the server moves mobs. `SpellEffectGameTests` casts these.
@@ -3052,7 +3065,7 @@ proc engine at its end exists since C3a and serves passive spells.
     code never depends on registration order;
   - a **wand** (`kind: wand`) adds a base attack damage and speed (vanilla's base modifier ids) and vanilla's `WEAPON`
     component, so a hit wears it by one as a sword's does; casting a spell wears the wand in the caster's main hand
-    by one too, once per cast, when it begins (`spell/SpellCaster#wearWand`, through the item tag `realmforge:wands`
+    by one too, once per cast, when it begins (`spell/SpellCaster#wearWeapon`, through the item tag `realmforge:wands`
     the pipeline writes, so `spell` never names an item and needs no dependency on `item`). A wand is
     **two-handed** (`gear.two_handed`, item tag `realmforge:two_handed`; Matěj, 2026-10-26): while one is in a
     player's main hand, every shield (`c:tools/shield`) is locked, and stays locked for 3 minutes after it leaves the

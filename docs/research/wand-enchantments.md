@@ -14,7 +14,7 @@
 
 - **Already on wands today:** Unbreaking, Mending, Apothic Enchanting's Life Mending and the Curse of Vanishing, through
   `#minecraft:enchantable/durability`, which the pipeline puts every wand into. Unbreaking also saves the one point of
-  wear each cast costs (`SpellCaster#wearWand` goes through `hurtAndBreak`). Nothing else fits a wand yet.
+  wear each cast costs (`SpellCaster#wearWeapon` goes through `hurtAndBreak`). Nothing else fits a wand yet.
 - **Looting works for spell kills without code:** a mob's loot reads the killer from the damage source
   (`source.getEntity()`, the caster of our spells and of our damage over time) and Looting's level from the killer's
   main hand. Only Looting's `supported_items` must take wands. The same holds for Apothic Enchanting's Scavenger and
