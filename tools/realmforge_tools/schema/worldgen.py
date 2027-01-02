@@ -31,3 +31,11 @@ WORLDGEN_REGISTRIES: dict[str, str] = {
 def data_path(directory: str) -> str:
     """The folder under ``data/<namespace>/`` that holds the registry's entries (``worldgen/biome``)."""
     return WORLDGEN_REGISTRIES[directory].removeprefix("minecraft:")
+
+
+# The feature and density function types the core mod registers itself (world/WorldgenTypes.java), by the built-in
+# registry they join. The ID universe holds vanilla's only, so a new one joins this list with its Java class.
+OWN_TYPES: dict[str, frozenset[str]] = {
+    "minecraft:worldgen/feature": frozenset({"realmforge:floor_outcrop", "realmforge:small_vein"}),
+    "minecraft:worldgen/density_function_type": frozenset({"realmforge:free_pillars"}),
+}

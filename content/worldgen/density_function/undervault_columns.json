@@ -1,0 +1,18 @@
+{
+  "type": "realmforge:free_pillars",
+  "noise": "realmforge:undervault_columns",
+  "spacing": 56,
+  "radius": [
+    5.0,
+    9.0
+  ],
+  "roughness": 1.0,
+  "hollow_chance": 0.3,
+  "wall": 3.5,
+  "clearance": 8.0,
+  "clear_of": {
+    "type": "minecraft:max",
+    "argument1": "realmforge:undervault_walls",
+    "argument2": "realmforge:undervault_cave_entrance"
+  }
+}

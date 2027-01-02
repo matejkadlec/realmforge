@@ -1,11 +1,9 @@
 package io.github.matejkadlec.realmforge.world;
 
-import io.github.matejkadlec.realmforge.Realmforge;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -14,9 +12,6 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * {@code realmforge:small_vein} (RLM-898): a vein of 1 to {@code size} touching ore blocks, every length as likely, with
@@ -27,18 +22,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * neighbour of the vein that can. It ends early where no neighbour can.
  */
 public final class SmallVeinFeature extends Feature<OreConfiguration> {
-    private static final DeferredRegister<Feature<?>> FEATURES =
-            DeferredRegister.create(Registries.FEATURE, Realmforge.MOD_ID);
-
-    public static final DeferredHolder<Feature<?>, SmallVeinFeature> SMALL_VEIN =
-            FEATURES.register("small_vein", SmallVeinFeature::new);
-
-    private SmallVeinFeature() {
+    SmallVeinFeature() {
         super(OreConfiguration.CODEC);
-    }
-
-    public static void register(IEventBus modBus) {
-        FEATURES.register(modBus);
     }
 
     @Override

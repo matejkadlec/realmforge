@@ -30,8 +30,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
 /**
- * Dimension rules, access and monster caps, realms and the realm portal, world defaults, Night Vision, griefing protection, the
- * Wayfarer's Compass, the worldgen feature of small veins, and the blocks of {@code content/blocks/} (architecture 15.1,
+ * Dimension rules, access and monster caps, realms and the realm portal, world defaults, Night Vision, griefing
+ * protection, the Wayfarer's Compass, our worldgen types, and the blocks of {@code content/blocks/} (architecture 15.1,
  * 19.1).
  */
 public final class WorldFeature {
@@ -45,7 +45,7 @@ public final class WorldFeature {
         RealmPortalBlocks.register(modBus);
         GroveBlocks.register();
         GeneratedBlocks.register(modBus);
-        SmallVeinFeature.register(modBus);
+        WorldgenTypes.register(modBus);
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, WorldRegistries::registerDataPackRegistries);
 
         // Realms (realm portal spec): the refusal first, the shoulder entities last, once nothing refused the trip.

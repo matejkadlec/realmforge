@@ -1032,8 +1032,19 @@ Rules:
   through death and relog. Its description reads the same placeholders. No proc casts an aura and no boss names one.
   `test_stance_a` and `test_stance_b` are the engine's test auras, and Battle Stance (RLM-596) is the first.
 - `worldgen/` is the one exception to YAML: Minecraft's own worldgen JSON (`dimension/`, `dimension_type/`,
-  `biome/`, `noise_settings/`, ...), validated (location, id, JSON, dimension types, no clash with the core mod's
-  own `realmforge:instances`) and copied byte for byte; the game decodes it when a world loads.
+  `biome/`, `noise_settings/`, ...), validated (location, id, JSON, no clash with the core mod's own
+  `realmforge:instances`; that a dimension's type, a configured feature's type, a placed feature's feature, a biome's
+  features, and a density function's type and noise exist) and copied byte for byte; the game decodes it when a world
+  loads. Beside vanilla's types it may name our own (`world/WorldgenTypes`):
+  - the feature `realmforge:small_vein` (RLM-898): a vein of at most `size` blocks, configured as `minecraft:ore`;
+  - the feature `realmforge:floor_outcrop` (RLM-899): a low platform on a cave's floor, of the stone it stands on. Its
+    `config` has `diameter` (`[6, 10]`, the range its width along x and along z is each drawn from; the uneven outline
+    adds at most a block), `edge_height` (2, the outer half), `peak_height` (`[3, 4]`, the middle) and `stones` (the
+    blocks it stands on, a list or a tag). Place it on the floor's own block, with an `environment_scan` down;
+  - the density function `realmforge:free_pillars` (RLM-899): round pillars that stand alone, one in each square cell of
+    `spacing` blocks, with a `radius` range, a `noise` that moves the outline by up to `roughness` blocks, a
+    `hollow_chance`, the `wall` of the hollow ones, and a `clearance` to each other and to wherever `clear_of`, another
+    density function read at y 0, is above 0. It is exact per block: keep it outside `minecraft:interpolated`.
 - `rooms/` is the second exception: dungeon rooms are structure templates (`.nbt`), each with a YAML sidecar of
   the same name ([architecture 15.4](../docs/architecture.md#154-rooms),
   [ADR 0028](../docs/decisions/0028-dungeon-rooms-generated-or-imported.md)). A room's id is its path below

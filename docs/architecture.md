@@ -3932,7 +3932,17 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   except where the 2D mask `undervault_cave_entrance` is above 0. There the roof is lifted and the cave noise lowered
   towards the floor's top, which opens a **cave entrance** with sloping sides; about 1.6 % of the open columns are
   entrances, and many, not all, can be walked down. Portals never end in a cave, as a realm's `arrival` heights (y 46 to
-  90) lie above them, nor does `/qa realm enter`. The surface rule lays siltstone (hardness 4) below y 42 to 48 and coreslate (5) in the ceiling (swapped,
+  90) lie above them, nor does `/qa realm enter`. **Free-standing pillars** (RLM-899; Matěj, 2026-10-19) join the density
+  with `max`, beside the walls and outside `interpolated`, so no tunnel cuts one: `undervault_columns`, of our density
+  function type `realmforge:free_pillars` (`world/FreePillars`). It cuts the world into cells of `spacing` blocks (56),
+  puts one round pillar with a `radius` of 5 to 9 into each, its outline moved by up to a block by the noise of the same
+  name, and leaves out those nearer than `clearance` (8) to what `clear_of` names: a wall (`undervault_walls`, the walls'
+  term of its own) or a cave entrance. About three in ten are hollow, a closed ring 3 to 4 blocks thick round at least
+  4 blocks of air. A threshold on a noise, as the walls have, would give every size down to one block and no even ring.
+  They take about 1.5 % of the columns, and counted with the small pieces of wall that stand alone there are 3 solid ones
+  for each hollow one (Matěj, 2026-12-31: "like 3:1"). A hollow one has no way out: `PortalSpots` takes a place in a
+  closed shaft only when the search finds no other, and `/qa realm enter` never does. Mobs spawn inside them as in any
+  dark place and count towards the cap. The surface rule lays siltstone (hardness 4) below y 42 to 48 and coreslate (5) in the ceiling (swapped,
   Matěj, 2026-12-31, RLM-901), vaultstone (6, twice deepslate's; RLM-450) is the default block, and features add
   mottlestone (4.5) patches, glowstone in the ceiling, vaultstone blobs in the siltstone under the floor (about a third
   of the two below y 40, so siltstone stays about twice as common), gravel and tuff blobs from y 6 to 60 (about 4.5 % of
@@ -3940,14 +3950,20 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   and vaultstone under the floor (never exposed, at most y 46, two large and three small veins per chunk), our
   Vaultstone Iron, Gold and Emerald Ore at every height (RLM-897; no coal or diamond, RLM-449), the gem ores in veins
   of 1 to 3 (RLM-898, our feature `realmforge:small_vein` in `world/SmallVeinFeature` with the configuration of
-  `minecraft:ore`, whose own veins of size 3 mostly place nothing and now and then 4 blocks) and the Nether's bone
-  fossils, whose walk down stops at
+  `minecraft:ore`, whose own veins of size 3 mostly place nothing and now and then 4 blocks), low **outcrops** on the
+  floor (RLM-899, our feature `realmforge:floor_outcrop` in `world/FloorOutcropFeature`: 5 to 11 blocks wide, 2 high at
+  the edge and 3 or 4 in the middle, of the vaultstone or mottlestone they stand on, about one in seven chunks) and the
+  Nether's bone fossils, whose walk down stops at
   the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). Its dimension type
   links at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
-  and no respawn anchors. A GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the
-  walls) and generates the chunks at the origin, another counts their ores, `RealmStoneGameTests` measures the
-  stones under the floor and the gem ores in 64 chunks, and `RealmCaveGameTests` measures the caves
-  and the entrances, walks down one in generated chunks and enters the realm over them. Its only hostile mobs (RLM-618,
+  and no respawn anchors. The biome's feature steps run in vanilla's order: the outcrops in step 2 (local modifications),
+  so the ores and blobs of step 6 (underground ores) cut them as they cut the floor. Our own feature and density function
+  types are registered in `world/WorldgenTypes` and known to `rf validate` by `OWN_TYPES` in `schema/worldgen.py`. A
+  GameTest samples the density function over 2,048 blocks (the floor, the ceiling and the walls) and generates the
+  chunks at the origin, another counts their ores, `RealmStoneGameTests` measures the stones under the floor and the gem
+  ores in 64 chunks, and `RealmCaveGameTests` measures the caves and the entrances, walks down one in generated chunks and enters the realm over them,
+  `RealmPillarGameTests` measures the pillars block by block and enters the realm into hollow ones, and
+  `FloorOutcropGameTests` places outcrops and finds them in generated chunks. Its only hostile mobs (RLM-618,
   RLM-937) are our five, and no monster of vanilla's spawns there (Matěj, 2026-12-31):
 
   | Mob | Share of the spawns | Group | Weight |

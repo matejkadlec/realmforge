@@ -553,10 +553,12 @@ public final class RealmGameTests {
     /**
      * The full-height walls over the same 2,048 by 2,048 blocks, one column every 4 blocks: 10 % to 16 % of the columns
      * hold no air between {@link #WALL_FROM_Y} and {@link #WALL_TO_Y}, and the open runs between two such walls, along
-     * x and along z, are on average at most 0.70 of what they were before RLM-893. Logs both.
+     * x and along z, are on average at most 0.70 of what they were before RLM-893. The free-standing pillars are no
+     * walls and count as open here ({@link RealmPillarGameTests} measures them). Logs both.
      */
     private static void assertWalls(GameTestHelper helper, ServerLevel realm) {
         DensityFunction density = realm.getChunkSource().randomState().router().finalDensity();
+        DensityFunction pillars = RealmCaveGameTests.inRealm(realm, "undervault_columns");
         int size = 2048 / 4;
         boolean[][] wall = new boolean[size][size];
         int walls = 0;
@@ -567,7 +569,7 @@ public final class RealmGameTests {
                 while (y <= WALL_TO_Y && solid.test(y)) {
                     y++;
                 }
-                wall[i][j] = y > WALL_TO_Y;
+                wall[i][j] = y > WALL_TO_Y && !solid(pillars, -1024 + 4 * i, -1024 + 4 * j).test(OPEN_Y);
                 walls += wall[i][j] ? 1 : 0;
             }
         }

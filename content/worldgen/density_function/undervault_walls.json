@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:mul",
+  "argument1": {
+    "type": "minecraft:add",
+    "argument1": {
+      "type": "minecraft:noise",
+      "noise": "realmforge:undervault_pillars",
+      "xz_scale": 1.5,
+      "y_scale": 0.0
+    },
+    "argument2": -0.22
+  },
+  "argument2": 8.0
+}
