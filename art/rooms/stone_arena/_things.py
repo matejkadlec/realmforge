@@ -55,8 +55,14 @@ def mark(room: Room, name: str, wall: str, at: Pos) -> None:
 
 
 def weapon(room: Room, foot: Pos, kind: str, facing: str, height: int = 3) -> None:
-    """A stone weapon that stands upright on its shaft, head up, ``height`` blocks in all."""
+    """A stone weapon that stands upright on its shaft, head up, ``height`` blocks in all, every one of them free: inside
+    a wall nobody would see it."""
     x, y, z = foot
+    taken = [cell for up in range(height) if not room.open(cell := (x, y + up, z))]
+    if taken:
+        raise ValueError(
+            f"{room.name}: no {kind} stands at {foot}: {room[taken[0]]} is in its way at {taken[0]}"
+        )
     for up in range(height - 1):
         room.put((x, y + up, z), SHAFT)
     head = {

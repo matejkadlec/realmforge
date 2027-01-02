@@ -17,7 +17,7 @@ def build() -> Room:
     x, y, z = spots["niche"].pos
     room.skin("wall", THINGS.INLAY, within=box((1, 1, 0), (5, 3, 5)), touched=True)
     THINGS.weapon(room, (x, y, z), "hammer", "south")
-    THINGS.weapon(room, (x + 2, y, z - 1), "axe", "south")
+    THINGS.weapon(room, (x + 2, y, z), "axe", "south")
     THINGS.banner(room, (5, 3, 3), "south")
     room.barrel("outer_wall")
     return room
