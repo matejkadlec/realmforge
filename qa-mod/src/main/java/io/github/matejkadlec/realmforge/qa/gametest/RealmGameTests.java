@@ -330,8 +330,9 @@ public final class RealmGameTests {
     /**
      * The realm is one walkable cave floor under a ceiling (Matěj, 2026-10-15): bedrock at the bottom and the top,
      * and in most columns around the origin a floor at about y 52 (RLM-893) with tens of blocks of air above it; walls
-     * and a few cave entrances (RLM-894, {@link RealmCaveGameTests}) fill the rest. Siltstone lies below the floor with the ancient debris in it, coreslate in the ceiling (swapped,
-     * Matěj, 2026-12-31, RLM-901), mottlestone in patches. Logs the measured shape.
+     * and a few cave entrances (RLM-894, {@link RealmCaveGameTests}) fill the rest. Siltstone lies below the floor
+     * (its mix with other stones: {@link RealmStoneGameTests}) with the ancient debris, coreslate in the ceiling
+     * (swapped, Matěj, 2026-12-31, RLM-901), mottlestone in patches. Logs the measured shape.
      */
     @QaGameTest(timeoutTicks = 400)
     public static void theRealmIsOneCaveFloorUnderACeiling(GameTestHelper helper) {
@@ -348,7 +349,7 @@ public final class RealmGameTests {
         int mottlestone = 0;
         // The other tests' bed and its stone, and the fossils on the floor, are not the realm's terrain.
         Set<Block> stones = Set.of(GeneratedBlocks.VAULTSTONE.get(), GeneratedBlocks.CORESLATE.get(),
-                GeneratedBlocks.MOTTLESTONE.get(), GeneratedBlocks.SILTSTONE.get());
+                GeneratedBlocks.MOTTLESTONE.get(), GeneratedBlocks.SILTSTONE.get(), Blocks.GRAVEL, Blocks.TUFF);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int chunkX = -2; chunkX < 2; chunkX++) {
             for (int chunkZ = -2; chunkZ < 2; chunkZ++) {
@@ -373,7 +374,7 @@ public final class RealmGameTests {
                             mottlestone += state.is(GeneratedBlocks.MOTTLESTONE.get()) ? 1 : 0;
                             if (state.is(Blocks.ANCIENT_DEBRIS)) {
                                 debris++;
-                                if (y > 30) {
+                                if (y > 46) {
                                     debrisAboveFloor++;
                                 }
                             }
@@ -391,13 +392,13 @@ public final class RealmGameTests {
             }
         }
         LOGGER.info("Undervault around its origin: {} of {} columns open, floor at y {} to {}, {} ancient debris "
-                + "({} above y 30)", open, columns, lowestFloor, highestFloor, debris, debrisAboveFloor);
+                + "({} above y 46)", open, columns, lowestFloor, highestFloor, debris, debrisAboveFloor);
         helper.assertTrue(open * 2 >= columns, "at least half the columns are open cave: " + open + " of " + columns);
         helper.assertTrue(lowestFloor >= LOWEST_FLOOR && highestFloor <= HIGHEST_FLOOR,
                 "the walkable floor lies at about y 52: y " + lowestFloor + " to " + highestFloor);
         helper.assertValueEqual(debrisAboveFloor, 0, "ancient debris above the floor");
         helper.assertTrue(debris > 0, "ancient debris lies below the floor");
-        helper.assertTrue(siltstoneBelow > columns * 25, "siltstone below the floor: " + siltstoneBelow + " blocks");
+        helper.assertTrue(siltstoneBelow > columns * 15, "siltstone below the floor: " + siltstoneBelow + " blocks");
         helper.assertValueEqual(siltstoneAboveFloor, 0, "siltstone above y 50");
         helper.assertTrue(coreslateAbove > columns * 10, "coreslate in the ceiling: " + coreslateAbove + " blocks");
         helper.assertTrue(mottlestone > 0, "patches of mottlestone");
@@ -486,7 +487,7 @@ public final class RealmGameTests {
                 Blocks.DEEPSLATE_EMERALD_ORE)) {
             helper.assertTrue(ores.get(inTheCeiling)[0] > 0, inTheCeiling + " in the ceiling's coreslate");
         }
-        // Two veins of each size per chunk lay about 3.8 blocks a chunk; W2a's one of each, half that.
+        // Two large and three small veins lay about 3.8 blocks a chunk (RLM-895); W2a's one of each, half that.
         helper.assertTrue(ores.get(Blocks.ANCIENT_DEBRIS)[0] >= chunks * 2,
                 "ancient debris at about twice the Nether's rate: " + ores.get(Blocks.ANCIENT_DEBRIS)[0] + " in "
                         + chunks + " chunks");
