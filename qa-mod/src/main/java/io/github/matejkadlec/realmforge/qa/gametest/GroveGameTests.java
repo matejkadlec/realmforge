@@ -35,6 +35,9 @@ import net.minecraft.world.phys.AABB;
  */
 public final class GroveGameTests {
     private static final List<String> PLANTS = List.of("stone_grass", "tall_stone_grass", "stone_bush");
+    /** What grows out of the soil: the plants, and the sapling of the groves' trees ({@link VaulttreeGameTests}). */
+    private static final List<String> GROWTH = List.of("stone_grass", "tall_stone_grass", "stone_bush",
+            "vaulttree_sapling");
     private static final List<String> SOILS = List.of("vaultgrass_block", "vaultdirt");
     /** Enough random ticks, or broken bushes, that every outcome comes up; the ticks draw from a fixed seed. */
     private static final int DRAWS = 200;
@@ -134,7 +137,7 @@ public final class GroveGameTests {
         BlockPos at = soil.above();
         ServerPlayer miner = ApotheosisGameTests.player(helper, "qa-grove-digger");
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        for (String plant : PLANTS) {
+        for (String plant : GROWTH) {
             for (Block ground : List.of(Blocks.STONE, Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.SAND,
                     block("vaultstone"))) {
                 helper.setBlock(soil, ground);

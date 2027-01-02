@@ -6,7 +6,7 @@ import colorsys
 import hashlib
 import math
 
-from realmforge_tools.formats.png import Rgba, encode_rgba
+from realmforge_tools.formats.png import Rgba, decode_rgba, encode_rgba
 
 SIZE = 16
 
@@ -92,6 +92,17 @@ def placeholder_plant_texture(seed: str, half: str = "") -> bytes:
     elif half == "bottom":
         pixels = pixels[SIZE * SIZE :]
     return encode_rgba(SIZE, SIZE, pixels)
+
+
+def placeholder_leaves_texture(seed: str) -> bytes:
+    """A 16x16 tile of leaves: the speckles of ``placeholder_block_texture`` with about a quarter of them left out."""
+    width, height, pixels = decode_rgba(placeholder_block_texture(seed))
+    holes = b"".join(hashlib.sha256(f"{seed}/holes/{row}".encode()).digest()[:width] for row in range(height))
+    return encode_rgba(
+        width,
+        height,
+        [(0, 0, 0, 0) if hole < 64 else pixel for hole, pixel in zip(holes, pixels, strict=True)],
+    )
 
 
 VILLAGER_TEXTURE_SIZE = 64

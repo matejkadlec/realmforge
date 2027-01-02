@@ -214,7 +214,8 @@ def test_a_boss_altar_has_a_lit_and_a_dark_look(repo: RepoPaths) -> None:
 
 def test_simple_blocks_and_vanillas_shapes_need_no_block_kinds(repo: RepoPaths) -> None:
     for path in (repo.content / "blocks").glob("*.yaml"):
-        if "kind:" in path.read_text(encoding="utf-8") and "vaultwood" not in path.name:
+        vanillas_shape = "vaultwood" in path.name and path.stem != "vaultwood_leaves"
+        if "kind:" in path.read_text(encoding="utf-8") and not vanillas_shape:
             path.unlink()
     write(repo.content / "blocks" / "test_rock.yaml", BLOCK)
     assert "BlockKinds" not in generate(repo)[JAVA].decode()

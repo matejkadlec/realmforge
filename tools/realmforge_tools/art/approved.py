@@ -25,7 +25,8 @@ Two more kinds are the tiles of an armor look's worn textures, which ``generate/
 texture on every side, a log's side (``<block>.png``) and its ends (``<block>_top.png``, RLM-905), a door's halves
 (``<block>_top.png``, ``<block>_bottom.png``) and a trapdoor, which may have holes (RLM-906), a shelf on vanilla's layout
 of 32 x 32 (RLM-907), the grove's grass block (``<block>_top.png``, ``<block>_side.png``, ``<block>_bottom.png``) and its
-plants (``<block>.png``, a tall one ``<block>_top.png`` and ``<block>_bottom.png``), which may have holes (RLM-908), and for the Gatewright Bricks the tile every look of the realm portal's frame is made from
+plants (``<block>.png``, a tall one ``<block>_top.png`` and ``<block>_bottom.png``), and its trees' leaves and sapling
+(``<block>.png``, RLM-909), which may have holes, and for the Gatewright Bricks the tile every look of the realm portal's frame is made from
 (``generate/portal_frame.py``). ``BLOCK_TEXTURES`` says which textures a kind takes; blocks of other kinds draw their own or show another block's.
 
 ``sign``, ``hanging_sign`` (64 x 32, on the layout of vanilla's sign models) and ``hanging_sign_gui`` (16 x 16, what one
@@ -88,7 +89,8 @@ class BlockTexture:
 
 
 # The textures each block kind takes: a full cube with one tile on every side, the realm portal frame's bricks, whose
-# looks are made from it, a log's side and ends, a door's halves, a trapdoor, a shelf, a grass block and plants. The other kinds'
+# looks are made from it, a log's side and ends, a door's halves, a trapdoor, a shelf, a grass block, plants, leaves
+# and saplings. The other kinds'
 # textures are drawn or composed by their generators, or are another block's (``texture_of``).
 BLOCK_TEXTURES: dict[str, tuple[BlockTexture, ...]] = {
     "simple": (BlockTexture(),),
@@ -100,6 +102,8 @@ BLOCK_TEXTURES: dict[str, tuple[BlockTexture, ...]] = {
     "vaultgrass": (BlockTexture("_top"), BlockTexture("_side"), BlockTexture("_bottom")),
     "plant": (BlockTexture(see_through=True),),
     "double_plant": (BlockTexture("_top", see_through=True), BlockTexture("_bottom", see_through=True)),
+    "leaves": (BlockTexture(see_through=True),),
+    "sapling": (BlockTexture(see_through=True),),
 }
 
 

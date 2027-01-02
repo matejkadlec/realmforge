@@ -9,7 +9,7 @@ from typing import Any
 
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.project import MOD_ID
-from realmforge_tools.schema.block import FLAT_ITEM_KINDS, PLANT_KINDS, WALL_KINDS
+from realmforge_tools.schema.block import FLAT_ITEM_KINDS, GROWTH_KINDS, WALL_KINDS
 
 # What a pillar's ends add to its id: vanilla's oak_log_top.
 PILLAR_TOP = "_top"
@@ -39,7 +39,7 @@ _SHELF_CHAIN = ("unconnected", "left", "center", "right")
 
 def item_model(block_id: str, kind: str) -> str:
     """The model a block's item shows."""
-    if kind in (*FLAT_ITEM_KINDS, *PLANT_KINDS):
+    if kind in (*FLAT_ITEM_KINDS, *GROWTH_KINDS):
         return f"{MOD_ID}:item/{block_id}"
     return f"{MOD_ID}:block/{block_id}{_ITEM_SUFFIX.get(kind, '')}"
 

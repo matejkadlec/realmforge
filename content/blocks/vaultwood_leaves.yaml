@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# The stony, dead leaves of a Vaulttree (Matěj, 2026-10-19, RLM-268), twice as hard as oak's (Matěj, 2026-10-26, RLM-450).
+# They never burn, as all Vaultwood (Matěj, 2026-12-31, RLM-892). Their picture comes with RLM-915.
+id: vaultwood_leaves
+name:
+  en_us: Vaultwood Leaves
+kind: leaves
+sapling: realmforge:vaulttree_sapling
+hardness: 0.4
+blast_resistance: 0.4
+tool: hoe
+sound: grass
+map_color: terracotta_yellow
+tags:
+  - minecraft:leaves
+item_tags:
+  - minecraft:leaves
+creative_tabs:
+  - minecraft:natural_blocks

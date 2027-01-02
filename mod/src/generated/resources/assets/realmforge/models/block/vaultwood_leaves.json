@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "realmforge:block/vaultwood_leaves"
+  }
+}

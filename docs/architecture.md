@@ -477,11 +477,20 @@ vanilla's grass block, short and tall grass and dead bush (`_vaultgrass_loot`, `
 `VaultgrassBlock` names its dirt and grasses through `GeneratedBlocks`, so validation requires them
 (`VAULTGRASS_NEEDS`). Nothing places them in the world yet (RLM-268).
 
+**A grove's leaves and sapling** (RLM-909). The kinds `leaves` and `sapling` are vanilla's `LeavesBlock` and
+`SaplingBlock` with a few changes, in `world/grove/` too. `GroveLeavesBlock` drops no falling leaves, and lava does not
+light it; decay, the distance to a log and shears are vanilla's. `GroveSaplingBlock` stands on `#realmforge:grove_soil`
+alone and leaves out vanilla's light check, since no sky reaches Undervault. It grows the configured feature its YAML
+names as `tree`, through a `TreeGrower` that `GroveBlocks#sapling` makes; `GeneratedBlocks` calls that directly, not
+through `BlockKinds`, whose factories know only the properties. The leaves' loot is oak's without the apple
+(`_leaves_loot` in `generate/blocks.py`). The plants are in `#minecraft:replaceable_by_trees`, so a tree grows through
+them. The tree is worldgen ([15.1](#151-dimensions)).
+
 **Tags of a block.** `tags` and `item_tags` add a block and its item to tags of any namespace
 (`data/<namespace>/tags/block/`, `tags/item/`), one file per tag whoever names it; only `minecraft:` tags are validated.
 
 **Block kinds.** A block in `content/blocks/` is `simple` (a full block) unless its `kind` names one of vanilla's shapes
-(above) or behavior that is game code: a grove's three (above), `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
+(above) or behavior that is game code: a grove's five (above), `dungeon_portal`, `dungeon_exit` and `boss_altar` ([15.5](#155-instances)), and the realm portal's `gatewright_bricks`,
 `gatewright_sealstone` and `realm_portal` ([15.1](#151-dimensions)). `GeneratedBlocks` belongs to `world`, below the
 features that own most kinds, so it creates such a block through `world/BlockKinds`, a provider the owning feature fills
 when the mod is constructed (`dungeon/portal/DungeonBlocks`, `world/realm/RealmPortalBlocks`, `world/grove/GroveBlocks`); the kind also decides the
@@ -3954,7 +3963,11 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   floor (RLM-899, our feature `realmforge:floor_outcrop` in `world/FloorOutcropFeature`: 5 to 11 blocks wide, 2 high at
   the edge and 3 or 4 in the middle, of the vaultstone or mottlestone they stand on, about one in seven chunks) and the
   Nether's bone fossils, whose walk down stops at
-  the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). Its dimension type
+  the floor in the open cave but inside a wall may run on into a cave under it (accepted, RLM-894). The Vaulttree
+  (RLM-909) is a configured feature, `vaulttree`, which saplings grow already, and a placed one, `vaulttree_checked`,
+  which plants it only where its sapling stands; no biome names it until the groves (RLM-268). Its `minecraft:tree` has
+  oak's straight trunk and crown with a base height of 5, and its `below_trunk_provider` turns a Vaultgrass Block into
+  Vaultdirt and no other block. Its dimension type
   links at `coordinate_scale` 8 (the Nether's; Matěj, 2026-10-28), has no skylight, beds that set no spawn and do not explode,
   and no respawn anchors. The biome's feature steps run in vanilla's order: the outcrops in step 2 (local modifications),
   so the ores and blobs of step 6 (underground ores) cut them as they cut the floor. Our own feature and density function

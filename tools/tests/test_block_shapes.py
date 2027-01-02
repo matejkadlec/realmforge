@@ -95,7 +95,9 @@ def model(files: dict[str, bytes], name: str) -> tuple[str, set[str]]:
 
 def test_vaultwood_is_twice_as_hard_as_oak_and_never_burns() -> None:
     content, universe = load_and_validate(RepoPaths())
-    blocks = {e.model.id: e.model for e in content.blocks if "vaultwood" in e.model.id}
+    # The leaves are no wood: test_grove_trees.py.
+    wood_blocks = (e.model for e in content.blocks if "vaultwood" in e.model.id and e.model.kind != "leaves")
+    blocks = {block.id: block for block in wood_blocks}
     assert blocks.keys() == LOGS | MADE | PIECES.keys()
     for id_, wood in blocks.items():
         # Vanilla's oak: hardness 2, blast resistance 2 (logs) or 3 (Blocks.java).

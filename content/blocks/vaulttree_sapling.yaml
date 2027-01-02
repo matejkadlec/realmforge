@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Grows a Vaulttree on the groves' soil, in any light (RLM-909). Through non_flammable_wood a furnace takes none of it,
+# although every sapling in minecraft:saplings is fuel (Matěj, 2026-12-31, RLM-892).
+id: vaulttree_sapling
+name:
+  en_us: Vaulttree Sapling
+kind: sapling
+tree: realmforge:vaulttree
+hardness: 0
+blast_resistance: 0
+sound: grass
+map_color: terracotta_yellow
+tags:
+  - minecraft:saplings
+item_tags:
+  - minecraft:saplings
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:natural_blocks

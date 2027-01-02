@@ -284,7 +284,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A block with its block item: it drops itself, as an ore what ``ore`` says, and as a plant itself only for shears.",
+  "description": "A block with its block item: it drops itself, as an ore what ``ore`` says, and as a plant or leaves itself\nonly for shears.",
   "properties": {
     "blast_resistance": {
       "default": 6.0,
@@ -345,7 +345,7 @@
     },
     "kind": {
       "default": "simple",
-      "description": "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and double_plant (the same, two blocks tall). One block at most of each kind but simple, dungeon_portal, the shapes and the plants.",
+      "description": "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and double_plant (the same, two blocks tall), and its trees' leaves and sapling. One block at most of each kind but simple, dungeon_portal, the shapes, the plants, leaves and saplings.",
       "enum": [
         "simple",
         "dungeon_portal",
@@ -368,7 +368,9 @@
         "shelf",
         "vaultgrass",
         "plant",
-        "double_plant"
+        "double_plant",
+        "leaves",
+        "sapling"
       ],
       "title": "Kind",
       "type": "string"
@@ -463,6 +465,21 @@
       "description": "Drops nothing unless mined with the right tool, as stone needs a pickaxe. Needs a tool.",
       "title": "Requires Tool",
       "type": "boolean"
+    },
+    "sapling": {
+      "anyOf": [
+        {
+          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Needed by leaves, and only there: the sapling of ours they drop now and then without shears or Silk Touch, at vanilla's chance.",
+      "title": "Sapling"
     },
     "set": {
       "anyOf": [
@@ -590,6 +607,21 @@
       "default": null,
       "description": "Optional: the lowest tier of that tool that gets the drops (minecraft:needs_<tier>_tool).",
       "title": "Tool Tier"
+    },
+    "tree": {
+      "anyOf": [
+        {
+          "description": "Namespaced id, e.g. minecraft:stone. Validated against the ID universe.",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Needed by a sapling, and only there: the tree it grows, a configured feature of content/worldgen/configured_feature/, e.g. realmforge:vaulttree.",
+      "title": "Tree"
     }
   },
   "required": [

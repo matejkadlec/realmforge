@@ -5,6 +5,7 @@ package io.github.matejkadlec.realmforge.generated;
 
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.world.BlockKinds;
+import io.github.matejkadlec.realmforge.world.grove.GroveBlocks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -720,6 +721,19 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTSTONE_TOPAZ_ORE}. */
     public static final DeferredItem<BlockItem> VAULTSTONE_TOPAZ_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_TOPAZ_ORE);
 
+    /** {@code realmforge:vaulttree_sapling} from {@code content/blocks/vaulttree_sapling.yaml}. */
+    public static final DeferredBlock<Block> VAULTTREE_SAPLING =
+            BLOCKS.registerBlock("vaulttree_sapling",
+                    properties -> GroveBlocks.sapling("realmforge:vaulttree_sapling",
+                            "realmforge:vaulttree", properties),
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_YELLOW)
+                    .strength(0.0F, 0.0F)
+                    .sound(SoundType.GRASS));
+
+    /** The block item of {@link #VAULTTREE_SAPLING}. */
+    public static final DeferredItem<BlockItem> VAULTTREE_SAPLING_ITEM = ITEMS.registerSimpleBlockItem(VAULTTREE_SAPLING);
+
     /** {@code realmforge:vaultwood} from {@code content/blocks/vaultwood.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD =
             BLOCKS.registerBlock("vaultwood",
@@ -822,6 +836,18 @@ public final class GeneratedBlocks {
     public static final DeferredItem<BlockItem> VAULTWOOD_HANGING_SIGN_ITEM = ITEMS.registerItem("vaultwood_hanging_sign",
             properties -> new HangingSignItem(VAULTWOOD_HANGING_SIGN.get(), VAULTWOOD_WALL_HANGING_SIGN.get(), properties),
             properties -> properties.useBlockDescriptionPrefix().stacksTo(16));
+
+    /** {@code realmforge:vaultwood_leaves} from {@code content/blocks/vaultwood_leaves.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_LEAVES =
+            BLOCKS.registerBlock("vaultwood_leaves",
+                    properties -> BlockKinds.create("leaves", properties),
+                    properties -> properties
+                    .mapColor(MapColor.TERRACOTTA_YELLOW)
+                    .strength(0.4F, 0.4F)
+                    .sound(SoundType.GRASS));
+
+    /** The block item of {@link #VAULTWOOD_LEAVES}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_LEAVES_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_LEAVES);
 
     /** {@code realmforge:vaultwood_log} from {@code content/blocks/vaultwood_log.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD_LOG =
@@ -1038,7 +1064,9 @@ public final class GeneratedBlocks {
                 event.accept(VAULTSTONE_RUBY_ORE_ITEM);
                 event.accept(VAULTSTONE_SAPPHIRE_ORE_ITEM);
                 event.accept(VAULTSTONE_TOPAZ_ORE_ITEM);
+                event.accept(VAULTTREE_SAPLING_ITEM);
                 event.accept(VAULTWOOD_ITEM);
+                event.accept(VAULTWOOD_LEAVES_ITEM);
                 event.accept(VAULTWOOD_LOG_ITEM);
             }
             case "minecraft:redstone_blocks" -> {

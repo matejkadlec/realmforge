@@ -198,6 +198,12 @@ public final class VaultwoodGameTests {
             helper.assertTrue(new ItemStack(oak).getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0,
                     oak + " is fuel, so the check means something");
         });
+        for (String id : List.of("vaultwood_leaves", "vaulttree_sapling")) {
+            helper.assertValueEqual(new ItemStack(block(id)).getBurnTime(RecipeType.SMELTING, level.fuelValues()), 0,
+                    id + " burn time");
+        }
+        helper.assertTrue(new ItemStack(Blocks.OAK_SAPLING).getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0,
+                "an oak sapling is fuel");
         helper.succeed();
     }
 
@@ -209,6 +215,8 @@ public final class VaultwoodGameTests {
             BlockState state = block(id).defaultBlockState();
             helper.assertFalse(state.ignitedByLava(level, BlockPos.ZERO, Direction.UP), "lava lights no " + id);
         });
+        helper.assertFalse(block("vaultwood_leaves").defaultBlockState().ignitedByLava(level, BlockPos.ZERO, Direction.UP),
+                "lava lights no Vaultwood Leaves");
         GameRules rules = level.getGameRules();
         int radius = rules.get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
         // Without a player near, fire does nothing unless the rule lets it burn everywhere.
@@ -221,6 +229,8 @@ public final class VaultwoodGameTests {
                 helper.assertTrue(survivesFire(helper, block(id)), "fire leaves " + id + " alone");
                 helper.assertFalse(survivesFire(helper, oak), "the same fire burns " + oak);
             });
+            helper.assertTrue(survivesFire(helper, block("vaultwood_leaves")), "fire leaves Vaultwood Leaves alone");
+            helper.assertFalse(survivesFire(helper, Blocks.OAK_LEAVES), "the same fire burns oak leaves");
         } finally {
             rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, radius, level.getServer());
         }
