@@ -185,6 +185,12 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/pickaxe"), List.of(), List.of(),
                     "realmforge:blocks/mossy_mottlestone_bricks", true, null),
             new BlockExpectation(
+                    "realmforge:mottlestone_pebbles",
+                    "block.realmforge.mottlestone_pebbles",
+                    0.0F, 0.0F, false,
+                    List.of(), List.of(), List.of(),
+                    "realmforge:blocks/mottlestone_pebbles", true, null),
+            new BlockExpectation(
                     "realmforge:realm_portal",
                     "block.realmforge.realm_portal",
                     -1.0F, 0.0F, false,
@@ -349,6 +355,12 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/pickaxe"), List.of("minecraft:iron_ores"), List.of("minecraft:iron_ores"),
                     "realmforge:blocks/vaultstone_iron_ore", false, new OreExpectation("minecraft:raw_iron", true, 0, 0,
                             "minecraft:iron_ingot", 0.7F)),
+            new BlockExpectation(
+                    "realmforge:vaultstone_pebbles",
+                    "block.realmforge.vaultstone_pebbles",
+                    0.0F, 0.0F, false,
+                    List.of(), List.of(), List.of(),
+                    "realmforge:blocks/vaultstone_pebbles", true, null),
             new BlockExpectation(
                     "realmforge:vaultstone_ruby_ore",
                     "block.realmforge.vaultstone_ruby_ore",

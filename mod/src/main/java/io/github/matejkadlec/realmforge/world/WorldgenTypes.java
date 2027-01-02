@@ -24,6 +24,8 @@ final class WorldgenTypes {
             FEATURES.register("small_vein", SmallVeinFeature::new);
     static final DeferredHolder<Feature<?>, FloorOutcropFeature> FLOOR_OUTCROP =
             FEATURES.register("floor_outcrop", FloorOutcropFeature::new);
+    static final DeferredHolder<Feature<?>, MatchPebblesFeature> MATCH_PEBBLES =
+            FEATURES.register("match_pebbles", MatchPebblesFeature::new);
 
     static {
         DENSITY_FUNCTIONS.register("free_pillars", () -> FreePillars.MAP_CODEC);

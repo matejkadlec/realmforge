@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Small grey stones on Undervault's floor, one to three a block (Matěj, 2026-10-19, RLM-270; RLM-900): they lie on its
+# Vaultstone, show its texture, stop nobody and break at once.
+id: vaultstone_pebbles
+name:
+  en_us: Vaultstone Pebbles
+kind: pebbles
+texture_of: realmforge:vaultstone
+hardness: 0
+blast_resistance: 0
+sound: stone
+map_color: stone
+creative_tabs:
+  - minecraft:natural_blocks

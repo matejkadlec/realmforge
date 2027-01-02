@@ -7,6 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.github.matejkadlec.realmforge.world.PebblesBlock;
 import io.github.matejkadlec.realmforge.world.WorldRegistries;
 import io.github.matejkadlec.realmforge.world.realm.PortalSpots;
 import io.github.matejkadlec.realmforge.world.realm.Realm;
@@ -32,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * {@code /qa realm} for realms without the realm portal (W2a; the portal, W2b, needs a frame and a signet):
@@ -168,14 +170,15 @@ public final class RealmCommands {
 
     /**
      * The highest block from {@link #SEARCH_FROM_Y} down to {@code lowest} whose top a player stands on, with two blocks
-     * of air above it.
+     * of air above it, or pebbles and air.
      */
     private static BlockPos floor(ServerLevel level, int x, int z, int lowest) {
         level.getChunk(x >> 4, z >> 4);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, SEARCH_FROM_Y, z);
         for (int y = SEARCH_FROM_Y; y >= lowest; y--) {
             pos.setY(y);
-            if (level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(2)).isAir()
+            BlockState feet = level.getBlockState(pos.above());
+            if ((feet.isAir() || feet.getBlock() instanceof PebblesBlock) && level.getBlockState(pos.above(2)).isAir()
                     && level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP)) {
                 return pos.immutable();
             }

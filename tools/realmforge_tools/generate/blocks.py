@@ -18,7 +18,7 @@ from pathlib import Path
 from realmforge_tools.art import approved
 from realmforge_tools.content import Content
 from realmforge_tools.formats.jsonfmt import dump_json
-from realmforge_tools.generate import block_shapes, brick_family, portal_frame, portal_textures
+from realmforge_tools.generate import block_shapes, brick_family, pebbles, portal_frame, portal_textures
 from realmforge_tools.generate.datapack import data_dir
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
 from realmforge_tools.generate.textures import (
@@ -291,6 +291,8 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
     - vaultgrass: a full cube with a top, a side and a bottom (``<id>_top``, ``<id>_side``, ``<id>_bottom``).
     - plant: vanilla's cross, whose texture has transparent pixels; double_plant: one for each half
       (``half=lower``: ``<id>_bottom``, ``half=upper``: ``<id>_top``).
+    - pebbles: six models of one to three small stones with the texture of ``texture_of``, each in four turns, which the
+      game picks from by position (``pebbles.models``).
     - sapling: a cross as a plant's; leaves: vanilla's leaves with one texture, which may have holes, on every side, and no
       tint.
     """
@@ -352,6 +354,8 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
             )
             files[f"textures/block/{name}.png"] = placeholder_block_texture(f"{MOD_ID}:{name}")
         return files
+    if block.kind == "pebbles":
+        return pebbles.models(block_id, _made_of(block) or "")
     if block.kind in ("vaultgrass", "leaves", *GROWTH_KINDS):
         return _grove_models(block, paths)
     files[f"blockstates/{block_id}.json"] = dump_json({"variants": {"": {"model": model}}})

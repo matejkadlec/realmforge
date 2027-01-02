@@ -50,7 +50,11 @@
     ],
     [],
     [],
-    []
+    [
+      "realmforge:pebbles_vaultstone_undervault",
+      "realmforge:pebbles_mottlestone_undervault",
+      "realmforge:match_pebbles_undervault"
+    ]
   ],
   "has_precipitation": false,
   "spawn_costs": {},

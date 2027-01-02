@@ -357,6 +357,18 @@ public final class GeneratedBlocks {
     /** The block item of {@link #MOSSY_MOTTLESTONE_BRICKS}. */
     public static final DeferredItem<BlockItem> MOSSY_MOTTLESTONE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(MOSSY_MOTTLESTONE_BRICKS);
 
+    /** {@code realmforge:mottlestone_pebbles} from {@code content/blocks/mottlestone_pebbles.yaml}. */
+    public static final DeferredBlock<Block> MOTTLESTONE_PEBBLES =
+            BLOCKS.registerBlock("mottlestone_pebbles",
+                    properties -> BlockKinds.create("pebbles", properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(0.0F, 0.0F)
+                    .sound(SoundType.STONE));
+
+    /** The block item of {@link #MOTTLESTONE_PEBBLES}. */
+    public static final DeferredItem<BlockItem> MOTTLESTONE_PEBBLES_ITEM = ITEMS.registerSimpleBlockItem(MOTTLESTONE_PEBBLES);
+
     /** {@code realmforge:realm_portal} from {@code content/blocks/realm_portal.yaml}. */
     public static final DeferredBlock<Block> REALM_PORTAL =
             BLOCKS.registerBlock("realm_portal",
@@ -681,6 +693,18 @@ public final class GeneratedBlocks {
 
     /** The block item of {@link #VAULTSTONE_IRON_ORE}. */
     public static final DeferredItem<BlockItem> VAULTSTONE_IRON_ORE_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_IRON_ORE);
+
+    /** {@code realmforge:vaultstone_pebbles} from {@code content/blocks/vaultstone_pebbles.yaml}. */
+    public static final DeferredBlock<Block> VAULTSTONE_PEBBLES =
+            BLOCKS.registerBlock("vaultstone_pebbles",
+                    properties -> BlockKinds.create("pebbles", properties),
+                    properties -> properties
+                    .mapColor(MapColor.STONE)
+                    .strength(0.0F, 0.0F)
+                    .sound(SoundType.STONE));
+
+    /** The block item of {@link #VAULTSTONE_PEBBLES}. */
+    public static final DeferredItem<BlockItem> VAULTSTONE_PEBBLES_ITEM = ITEMS.registerSimpleBlockItem(VAULTSTONE_PEBBLES);
 
     /** {@code realmforge:vaultstone_ruby_ore} from {@code content/blocks/vaultstone_ruby_ore.yaml}. */
     public static final DeferredBlock<Block> VAULTSTONE_RUBY_ORE =
@@ -1049,6 +1073,7 @@ public final class GeneratedBlocks {
             case "minecraft:natural_blocks" -> {
                 event.accept(CORESLATE_ITEM);
                 event.accept(MOTTLESTONE_ITEM);
+                event.accept(MOTTLESTONE_PEBBLES_ITEM);
                 event.accept(SILTSTONE_ITEM);
                 event.accept(STONE_BUSH_ITEM);
                 event.accept(STONE_GRASS_ITEM);
@@ -1061,6 +1086,7 @@ public final class GeneratedBlocks {
                 event.accept(VAULTSTONE_EMERALD_ORE_ITEM);
                 event.accept(VAULTSTONE_GOLD_ORE_ITEM);
                 event.accept(VAULTSTONE_IRON_ORE_ITEM);
+                event.accept(VAULTSTONE_PEBBLES_ITEM);
                 event.accept(VAULTSTONE_RUBY_ORE_ITEM);
                 event.accept(VAULTSTONE_SAPPHIRE_ORE_ITEM);
                 event.accept(VAULTSTONE_TOPAZ_ORE_ITEM);

@@ -1,0 +1,185 @@
+{
+  "textures": {
+    "particle": "realmforge:block/mottlestone",
+    "stone": "realmforge:block/mottlestone"
+  },
+  "elements": [
+    {
+      "from": [
+        10,
+        0,
+        9
+      ],
+      "to": [
+        14,
+        1,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            8,
+            15,
+            12
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            11,
+            8,
+            15,
+            9
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            11,
+            11,
+            15,
+            12
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            8,
+            11,
+            12,
+            12
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            8,
+            14,
+            12,
+            15
+          ],
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        6
+      ],
+      "to": [
+        5,
+        1,
+        10
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            10,
+            10,
+            14,
+            14
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            10,
+            10,
+            14,
+            11
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            10,
+            13,
+            14,
+            14
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            10,
+            10,
+            14,
+            11
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            10,
+            13,
+            14,
+            14
+          ],
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        1,
+        7
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            12,
+            8,
+            14,
+            11
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            12,
+            8,
+            14,
+            9
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            12,
+            10,
+            14,
+            11
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            8,
+            12,
+            11,
+            13
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            8,
+            13,
+            11,
+            14
+          ],
+          "texture": "#stone"
+        }
+      }
+    }
+  ]
+}

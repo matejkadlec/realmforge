@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# The pebbles of Undervault's Mottlestone, like the Vaultstone Pebbles on its Vaultstone (RLM-900).
+id: mottlestone_pebbles
+name:
+  en_us: Mottlestone Pebbles
+kind: pebbles
+texture_of: realmforge:mottlestone
+hardness: 0
+blast_resistance: 0
+sound: stone
+map_color: color_light_gray
+creative_tabs:
+  - minecraft:natural_blocks

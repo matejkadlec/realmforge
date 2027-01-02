@@ -1,0 +1,67 @@
+{
+  "textures": {
+    "particle": "realmforge:block/mottlestone",
+    "stone": "realmforge:block/mottlestone"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        9
+      ],
+      "to": [
+        11,
+        1,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            4,
+            4,
+            8,
+            8
+          ],
+          "texture": "#stone"
+        },
+        "north": {
+          "uv": [
+            4,
+            4,
+            8,
+            5
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            4,
+            7,
+            8,
+            8
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            4,
+            4,
+            8,
+            5
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            4,
+            7,
+            8,
+            8
+          ],
+          "texture": "#stone"
+        }
+      }
+    }
+  ]
+}

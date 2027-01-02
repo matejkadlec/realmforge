@@ -217,6 +217,13 @@ def test_simple_blocks_and_vanillas_shapes_need_no_block_kinds(repo: RepoPaths) 
         vanillas_shape = "vaultwood" in path.name and path.stem != "vaultwood_leaves"
         if "kind:" in path.read_text(encoding="utf-8") and not vanillas_shape:
             path.unlink()
+    # This feature names the pebbles, which went with the other kinds.
+    (repo.content / "worldgen/configured_feature/match_pebbles_undervault.json").unlink()
+    (repo.content / "worldgen/placed_feature/match_pebbles_undervault.json").unlink()
+    biome = repo.content / "worldgen/biome/undervault.json"
+    data = json.loads(biome.read_text(encoding="utf-8"))
+    data["features"][10].remove("realmforge:match_pebbles_undervault")
+    write(biome, json.dumps(data))
     write(repo.content / "blocks" / "test_rock.yaml", BLOCK)
     assert "BlockKinds" not in generate(repo)[JAVA].decode()
 

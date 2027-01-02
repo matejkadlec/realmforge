@@ -293,7 +293,7 @@ public final class RealmCaveGameTests {
 
     /** Whether a player can stand with their feet at {@code pos}. */
     private static boolean stands(ServerLevel realm, BlockPos pos) {
-        return realm.getBlockState(pos).isAir() && realm.getBlockState(pos.above()).isAir()
+        return RealmGameTests.isOpen(realm.getBlockState(pos)) && realm.getBlockState(pos.above()).isAir()
                 && realm.getBlockState(pos.below()).isFaceSturdy(realm, pos.below(), Direction.UP);
     }
 }

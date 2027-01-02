@@ -361,7 +361,7 @@ public final class RealmSpawnGameTests {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
                 chunk.getPos().getMinBlockX() + realm.getRandom().nextInt(16), RealmGameTests.OPEN_Y,
                 chunk.getPos().getMinBlockZ() + realm.getRandom().nextInt(16));
-        int floor = RealmGameTests.floorBelow(y -> !chunk.getBlockState(pos.setY(y)).isAir());
+        int floor = RealmGameTests.floorBelow(y -> !RealmGameTests.isOpen(chunk.getBlockState(pos.setY(y))));
         return floor < 0 ? null : pos.setY(floor + 1).immutable();
     }
 }

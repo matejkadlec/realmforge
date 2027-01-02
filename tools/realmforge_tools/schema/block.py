@@ -11,7 +11,7 @@ Its kind says what it does: a simple full block, one of vanilla's shapes (``SHAP
 stairs, a fence, a fence gate; RLM-906, RLM-907: a door, a trapdoor, a button, a pressure plate, a sign, a hanging sign,
 a shelf), or a block whose behavior is game code in the feature that owns the kind (architecture
 6.2), such as the ground and the plants of Undervault's groves (``vaultgrass``, ``plant``, ``double_plant``, RLM-908) and
-their trees' ``leaves`` and ``sapling`` (RLM-909). The generated registration makes a shape from vanilla's own class and asks ``world/BlockKinds`` for the block of
+their trees' ``leaves`` and ``sapling`` (RLM-909), and the ``pebbles`` on its floor (RLM-900). The generated registration makes a shape from vanilla's own class and asks ``world/BlockKinds`` for the block of
 any other kind, which its feature provides; the kind also decides the blockstate and model. A sign's one entry is two
 blocks with one item, as vanilla's: the one that stands or hangs and the one on a wall (``WALL_KINDS``).
 """
@@ -89,6 +89,8 @@ WoodSet = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 # plant, a cross without collision that stands only on the block tag realmforge:grove_soil; double_plant, the same two
 # blocks tall. Their trees (RLM-909): leaves, which decay away from a log as vanilla's do and drop their sapling; sapling,
 # which stands on that tag as well and grows its tree in any light.
+# pebbles (RLM-900): one to three small stones, a pixel high, lying on any block with a whole top, without collision; they
+# show the texture of their stone (texture_of).
 BlockKind = Literal[
     "simple",
     "dungeon_portal",
@@ -114,6 +116,7 @@ BlockKind = Literal[
     "double_plant",
     "leaves",
     "sapling",
+    "pebbles",
 ]
 BLOCK_KINDS: tuple[str, ...] = get_args(BlockKind)
 # Kinds that are vanilla's own block classes, which need no code of ours.
@@ -131,9 +134,9 @@ SHAPE_KINDS = (
     "hanging_sign",
     "shelf",
 )
-# Shapes without a texture of their own: they show the one of the block they are made of (``texture_of``). The wall is
+# Shapes, and pebbles, without a texture of their own: they show the one of the block they are made of (``texture_of``). The wall is
 # only a Bricks family's (``schema/brick_family.py``).
-TEXTURE_OF_KINDS = ("slab", "stairs", "wall", "fence", "fence_gate", "button", "pressure_plate")
+TEXTURE_OF_KINDS = ("slab", "stairs", "wall", "fence", "fence_gate", "button", "pressure_plate", "pebbles")
 # Kinds that make a sound or open as their wood does (``set``).
 WOOD_SET_KINDS = ("fence_gate", "door", "trapdoor", "button", "pressure_plate", "sign", "hanging_sign")
 # Kinds whose own texture is not the one that flies off when they break (``particles_of``), as vanilla's.
@@ -141,11 +144,13 @@ PARTICLES_OF_KINDS = ("sign", "hanging_sign", "shelf")
 # Kinds whose one entry is a second block too, the one on a wall: what its id has in place of the kind at its end.
 WALL_KINDS = {"sign": "wall_sign", "hanging_sign": "wall_hanging_sign"}
 # Kinds whose item is a flat icon (``art/textures/item/<id>.png``) instead of the block.
-FLAT_ITEM_KINDS = ("door", "sign", "hanging_sign")
+FLAT_ITEM_KINDS = ("door", "sign", "hanging_sign", "pebbles")
 # The plants: no collision, broken instantly, and only shears get the plant itself.
 PLANT_KINDS = ("plant", "double_plant")
 # What grows out of a grove's soil: a cross with a flat item, broken instantly.
 GROWTH_KINDS = (*PLANT_KINDS, "sapling")
+# Kinds a bare hand breaks at once.
+INSTANT_KINDS = (*GROWTH_KINDS, "pebbles")
 # The blocks the game code of a vaultgrass block names (``world/grove``), by id, with their kind: the dirt it drops, turns
 # into and spreads to, and the two grasses bone meal grows on it.
 VAULTGRASS_DIRT = "vaultdirt"
@@ -248,8 +253,9 @@ class BlockDef(StrictModel):
             "or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, "
             "pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's "
             "vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and "
-            "double_plant (the same, two blocks tall), and its trees' leaves and sapling. One block at most of each "
-            "kind but simple, dungeon_portal, the shapes, the plants, leaves and saplings."
+            "double_plant (the same, two blocks tall), and its trees' leaves and sapling; or pebbles (one to three "
+            "small stones on the floor, without collision). One block at most of each "
+            "kind but simple, dungeon_portal, the shapes, the plants, leaves, saplings and pebbles."
         ),
     )
     hardness: float = Field(
@@ -319,7 +325,7 @@ class BlockDef(StrictModel):
         default=None,
         description=(
             "The block of ours whose texture this one shows. A slab, stairs, a fence, a fence_gate, a button and a "
-            "pressure_plate need it: the full block they are made of (planks). A pillar may name another pillar, whose side it shows on all six faces "
+            "pressure_plate need it: the full block they are made of (planks), and so do pebbles: their stone. A pillar may name another pillar, whose side it shows on all six faces "
             "(the block of bark to a log). Other kinds leave it out."
         ),
     )
@@ -384,10 +390,11 @@ class BlockDef(StrictModel):
 
     @model_validator(mode="after")
     def _plant(self) -> BlockDef:
-        if self.kind in GROWTH_KINDS and (
+        if self.kind in INSTANT_KINDS and (
             self.hardness != 0 or self.blast_resistance != 0 or self.tool is not None
         ):
-            raise ValueError(f"a {self.kind} breaks instantly: hardness: 0, blast_resistance: 0 and no tool")
+            what = "pebbles break" if self.kind == "pebbles" else f"a {self.kind} breaks"
+            raise ValueError(f"{what} instantly: hardness: 0, blast_resistance: 0 and no tool")
         if self.loose_drop is not None and self.kind not in PLANT_KINDS:
             raise ValueError(f"only a {' or a '.join(PLANT_KINDS)} has a loose_drop, not a {self.kind}")
         if (self.kind == "double_plant") != (self.short_plant is not None):

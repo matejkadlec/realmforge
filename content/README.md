@@ -160,6 +160,11 @@ Rules:
     the plants do. Its `tags` and `item_tags` need `minecraft:saplings`; `minecraft:non_flammable_wood` among the
     `item_tags` keeps it out of furnaces. Its texture, `<id>.png`, has holes and is its item's too.
   - What a tree may grow through is vanilla's block tag `minecraft:replaceable_by_trees`, which a grove's plants name.
+- `pebbles` (RLM-900) are one to three small stones on the floor, a pixel high and without collision: they lie on any
+  block with a whole top, break with it, and give way to a block placed into them. They need `texture_of`, the `simple`
+  stone whose texture they show, and `hardness` and `blast_resistance` 0 with no `tool`. `rf gen` writes their six
+  models, `<id>_1` to `<id>_6`, whose stones come from a hash of the id, and a blockstate with each in four turns. Their
+  item is flat, `art/textures/item/<id>.png`.
 - A custom stone in `blocks/` has a `brick_family` (RLM-619): `true` makes its whole Bricks family from the stone's one
   entry, as vanilla's Stone has it: `<stone>_bricks`, `cracked_<stone>_bricks`, `<stone>_brick_stairs`,
   `<stone>_brick_slab`, `<stone>_brick_wall`, `chiseled_<stone>_bricks` and `mossy_<stone>_bricks`, with the stone's
@@ -1058,6 +1063,10 @@ Rules:
     `config` has `diameter` (`[6, 10]`, the range its width along x and along z is each drawn from; the uneven outline
     adds at most a block), `edge_height` (2, the outer half), `peak_height` (`[3, 4]`, the middle) and `stones` (the
     blocks it stands on, a list or a tag). Place it on the floor's own block, with an `environment_scan` down;
+  - the feature `realmforge:match_pebbles` (RLM-900): turns the pebbles just outside the chunk, whose floor its ores and
+    blobs changed, into those of the stone they now lie on, or removes them. Its `config` has `pebbles` (the pebbles of
+    each stone), `from_y`, a height in the open cave, and `to_y`, the lowest height to look for the floor. Place it
+    without placement modifiers, after everything that changes the floor;
   - the density function `realmforge:free_pillars` (RLM-899): round pillars that stand alone, one in each square cell of
     `spacing` blocks, with a `radius` range, a `noise` that moves the outline by up to `roughness` blocks, a
     `hollow_chance`, the `wall` of the hollow ones, and a `clearance` to each other and to wherever `clear_of`, another
