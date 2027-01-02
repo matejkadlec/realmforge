@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "realmforge:vaultwood_planks"
+  ],
+  "group": "wooden_button",
+  "result": {
+    "id": "realmforge:vaultwood_button"
+  }
+}

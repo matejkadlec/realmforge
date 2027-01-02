@@ -166,6 +166,7 @@ public final class QaGameTests {
             SpellSoundGameTests.class,
             TrainingDummyGameTests.class,
             VaultwoodGameTests.class,
+            VaultwoodPiecesGameTests.class,
             WeaponBlockGameTests.class,
             WelcomeGameTests.class,
             WindowsAndProcsGameTests.class,

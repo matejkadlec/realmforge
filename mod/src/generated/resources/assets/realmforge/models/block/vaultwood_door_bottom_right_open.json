@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_right_open",
+  "textures": {
+    "bottom": "realmforge:block/vaultwood_door_bottom",
+    "top": "realmforge:block/vaultwood_door_top"
+  }
+}

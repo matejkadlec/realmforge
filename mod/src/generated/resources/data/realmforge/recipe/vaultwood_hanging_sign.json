@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "realmforge:stripped_vaultwood_log",
+    "X": "minecraft:iron_chain"
+  },
+  "pattern": [
+    "X X",
+    "###",
+    "###"
+  ],
+  "group": "hanging_sign",
+  "result": {
+    "count": 6,
+    "id": "realmforge:vaultwood_hanging_sign"
+  }
+}

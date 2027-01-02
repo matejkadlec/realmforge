@@ -31,6 +31,7 @@ import io.github.matejkadlec.realmforge.client.render.RealmPortalColors;
 import io.github.matejkadlec.realmforge.client.render.ScrollCharge;
 import io.github.matejkadlec.realmforge.client.render.SpellEntityRenderers;
 import io.github.matejkadlec.realmforge.client.render.SpellForming;
+import io.github.matejkadlec.realmforge.client.render.WoodSigns;
 import io.github.matejkadlec.realmforge.client.screen.CharacterCreationScreen;
 import io.github.matejkadlec.realmforge.client.spell.ClientCasts;
 import io.github.matejkadlec.realmforge.client.spell.ClientCharges;
@@ -95,6 +96,7 @@ public final class RealmforgeClient {
         FrozenLook.register(modBus);
         SwingShapes.register(modBus);
         RealmPortalColors.register(modBus);
+        WoodSigns.register(modBus);
         ScrollCharge.register(modBus);
         InstanceArrivalTitle.register();
     }

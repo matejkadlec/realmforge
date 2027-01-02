@@ -31,7 +31,19 @@ ALL_OCTANTS: frozenset[Octant] = frozenset((x, y, z) for x in (0, 1) for y in (0
 # Blocks of ours that are no full cube, by name or by the shape their name ends with; every other block of
 # content/blocks/ is one.
 _OURS_OPEN = frozenset({"realmforge:realm_portal", "realmforge:dungeon_exit"})
-_OURS_SHAPES = ("_stairs", "_slab", "_wall", "_fence", "_fence_gate")
+_OURS_SHAPES = (
+    "_stairs",
+    "_slab",
+    "_wall",
+    "_fence",
+    "_fence_gate",
+    "_door",
+    "_trapdoor",
+    "_button",
+    "_pressure_plate",
+    "_sign",
+    "_shelf",
+)
 # What the game takes away before anybody sees the room: a data marker is named like a full block, and is none.
 _NEVER_PLACED = "minecraft:structure_block"
 # Full cubes a wall, a fence or a pane never joins (Block#isExceptionForConnection), beside every kind of leaves.

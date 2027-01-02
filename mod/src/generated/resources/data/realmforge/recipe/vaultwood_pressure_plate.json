@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "realmforge:vaultwood_planks"
+  },
+  "pattern": [
+    "##"
+  ],
+  "group": "wooden_pressure_plate",
+  "result": {
+    "id": "realmforge:vaultwood_pressure_plate"
+  }
+}

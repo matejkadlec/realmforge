@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak door in Vaultwood: a hand opens it, and so does redstone.
+id: vaultwood_door
+name:
+  en_us: Vaultwood Door
+kind: door
+set: vaultwood
+hardness: 6
+blast_resistance: 3
+tool: axe
+sound: wood
+map_color: color_light_gray
+item_tags:
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:building_blocks
+  - minecraft:redstone_blocks
+recipe:
+  pattern: ["##", "##", "##"]
+  key:
+    "#": realmforge:vaultwood_planks
+  count: 3
+  category: redstone
+  group: wooden_door

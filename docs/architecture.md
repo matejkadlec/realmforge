@@ -458,7 +458,12 @@ classes, written straight into `GeneratedBlocks` like an ore's, with vanilla's b
 fences and walls connect by. `texture_of` is the block a shape shows, `strips_to` what an axe makes of a log (NeoForge's
 data map `data/neoforge/data_maps/block/strippables.json`), and `set` the wood of a gate, a `WoodType` and its
 `BlockSetType` in `GeneratedWoodTypes`. Stairs copy the state of their full block, so they register after every other
-block. The first set is Undervault's Vaultwood: twice oak's hardness, oak's blast resistance, and the Nether's wood in
+block. A wood also has its `door`, `trapdoor`, `button` and `pressure_plate` (RLM-906) and its `sign`, `hanging_sign` and
+`shelf` (RLM-907). A sign's one entry registers two blocks, the standing or hanging one and the one on a wall
+(`BlockDef.wall_id`), which shares the first one's item, loot table and name. Signs and shelves are block entities of
+vanilla's types, which `GeneratedBlocks` adds our blocks to (`BlockEntityTypeAddBlocksEvent`); the client tells
+vanilla's sign renderers our woods ([18](#18-client-code-rendering-gui-input)). `particles_of` is the block they break
+into. The first set is Undervault's Vaultwood: twice oak's hardness, oak's blast resistance, and the Nether's wood in
 fire (Matěj, RLM-892): no flammability, out of `#minecraft:logs_that_burn`, its items in
 `#minecraft:non_flammable_wood`, so it is no furnace fuel and makes no charcoal.
 
@@ -5271,6 +5276,10 @@ Cast bars and cooldowns are drawn from a start time and a duration, so they need
   tint from the synced realm registry, and its storm blink, which darkens that tint
   (`client/render/RealmPortalColors`). A tint is baked into the chunk mesh, so whatever changes it re-renders the
   blocks (`Level#sendBlockUpdated` on the client level).
+- **Our woods' signs** (RLM-907) are drawn by vanilla's sign renderers, from the pictures
+  `textures/entity/signs/<wood>.png` and `signs/hanging/<wood>.png`. `client/render/WoodSigns` adds our `WoodType`s to
+  `Sheets` at client setup, as NeoForge asks for (`Sheets` may load before they exist), and gives each sign block the model it
+  has in a block display (`RegisterBlockModelsEvent`).
 - **The rule:** no class outside `client/` imports `net.minecraft.client.*`, `com.mojang.blaze3d.*`,
   `net.neoforged.neoforge.client.*` or a library's rendering classes. An automated import check enforces it
   (`tools/tests/test_client_isolation.py`, run by `uv run pytest`): it scans the main and generated sources of the

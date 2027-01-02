@@ -1,5 +1,5 @@
-"""The blockstates and block models of vanilla's shapes (``schema/block.py`` ``SHAPE_KINDS``, RLM-905, and the wall of a
-Bricks family, RLM-619), as vanilla 26.1.2 has them for oak and for Stone Bricks: the same parents, states and turns,
+"""The blockstates and block models of vanilla's shapes (``schema/block.py`` ``SHAPE_KINDS``, RLM-905 to RLM-907,
+and the wall of a Bricks family, RLM-619), as vanilla 26.1.2 has them for oak and for Stone Bricks: the same parents, states and turns,
 with our textures.
 """
 
@@ -9,11 +9,21 @@ from typing import Any
 
 from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.project import MOD_ID
+from realmforge_tools.schema.block import FLAT_ITEM_KINDS, WALL_KINDS
 
 # What a pillar's ends add to its id: vanilla's oak_log_top.
 PILLAR_TOP = "_top"
-# The shapes whose item shows a model of its own, a piece with its arms, instead of the block's.
-_INVENTORY_KINDS = ("wall", "fence")
+# What a door's two halves' textures add to its id: vanilla's oak_door_top.
+DOOR_TOP, DOOR_BOTTOM = "_top", "_bottom"
+# The shapes whose item shows a model of its own, a piece with its arms, instead of the block's; a trapdoor's item shows
+# it closed.
+_ITEM_SUFFIX = {
+    "wall": "_inventory",
+    "fence": "_inventory",
+    "button": "_inventory",
+    "shelf": "_inventory",
+    "trapdoor": "_bottom",
+}
 # The y rotation of vanilla's stairs model per facing; the model itself climbs towards the east.
 _STAIRS_TURN = {"east": 0, "north": 270, "south": 90, "west": 180}
 _STAIRS_SHAPES = ("inner_left", "inner_right", "outer_left", "outer_right", "straight")
@@ -21,16 +31,24 @@ _STAIRS_SHAPES = ("inner_left", "inner_right", "outer_left", "outer_right", "str
 _SIDE_TURN = {"north": 0, "east": 90, "south": 180, "west": 270}
 # The y rotation of vanilla's fence gate model per facing; the model itself faces south.
 _GATE_TURN = {"south": 0, "west": 90, "north": 180, "east": 270}
+# The y rotation of vanilla's closed door per facing; the model itself faces east.
+_DOOR_TURN = {"east": 0, "south": 90, "west": 180, "north": 270}
+# The parts of vanilla's shelf: how its front joins its neighbours' while powered.
+_SHELF_CHAIN = ("unconnected", "left", "center", "right")
 
 
 def item_model(block_id: str, kind: str) -> str:
     """The model a block's item shows."""
-    return f"{MOD_ID}:block/{block_id}" + ("_inventory" if kind in _INVENTORY_KINDS else "")
+    if kind in FLAT_ITEM_KINDS:
+        return f"{MOD_ID}:item/{block_id}"
+    return f"{MOD_ID}:block/{block_id}{_ITEM_SUFFIX.get(kind, '')}"
 
 
-def models(block_id: str, kind: str, texture_of: str | None) -> dict[str, bytes]:
+def models(block_id: str, kind: str, texture_of: str | None, particle: str | None = None) -> dict[str, bytes]:
     """The blockstate and block models of a block of a shape, by path under ``assets/realmforge/``. ``texture_of`` is the
-    id of the block whose texture it shows; only a pillar may have none, and then shows its own two."""
+    id of the block whose texture it shows, or None when it has its own; ``particle`` the id of the block a sign or shelf
+    breaks into. A sign's model is only that particle, since its block entity draws it, and its block on walls is not in
+    here (``wall_blockstate``)."""
     model = f"{MOD_ID}:block/{block_id}"
     texture = f"{MOD_ID}:block/{texture_of or block_id}"
     blockstate: dict[str, Any]
@@ -79,6 +97,42 @@ def models(block_id: str, kind: str, texture_of: str | None) -> dict[str, bytes]
         textures = {"bottom": texture, "side": texture, "top": texture}
         parents = {"": "stairs", "_inner": "inner_stairs", "_outer": "outer_stairs"}
         blockstate = {"variants": _stairs_variants(model)}
+    elif kind == "door":
+        textures = {"bottom": f"{texture}{DOOR_BOTTOM}", "top": f"{texture}{DOOR_TOP}"}
+        parents = {
+            f"_{half}_{hinge}{is_open}": f"door_{half}_{hinge}{is_open}"
+            for half in ("bottom", "top")
+            for hinge in ("left", "right")
+            for is_open in ("", "_open")
+        }
+        blockstate = {"variants": _door_variants(model)}
+    elif kind == "trapdoor":
+        textures = {"texture": texture}
+        parents = {suffix: f"template_trapdoor{suffix}" for suffix in ("_bottom", "_top", "_open")}
+        blockstate = {"variants": _trapdoor_variants(model)}
+    elif kind == "button":
+        textures = {"texture": texture}
+        parents = {suffix: f"button{suffix}" for suffix in ("", "_pressed", "_inventory")}
+        blockstate = {"variants": _button_variants(model)}
+    elif kind == "pressure_plate":
+        textures = {"texture": texture}
+        parents = {"": "pressure_plate_up", "_down": "pressure_plate_down"}
+        blockstate = {
+            "variants": {"powered=false": {"model": model}, "powered=true": {"model": f"{model}_down"}}
+        }
+    elif kind in WALL_KINDS:
+        return {
+            f"blockstates/{block_id}.json": wall_blockstate(block_id),
+            f"models/block/{block_id}.json": dump_json(
+                {"textures": {"particle": f"{MOD_ID}:block/{particle}"}}
+            ),
+        }
+    elif kind == "shelf":
+        textures = {"all": texture, "particle": f"{MOD_ID}:block/{particle}"}
+        parents = {"": "template_shelf_body"} | {
+            f"_{part}": f"template_shelf_{part}" for part in ("unpowered", "inventory", *_SHELF_CHAIN)
+        }
+        blockstate = {"multipart": _shelf_parts(model)}
     else:
         raise ValueError(f"{kind} is none of vanilla's shapes")
     files = {f"blockstates/{block_id}.json": dump_json(blockstate)}
@@ -87,6 +141,69 @@ def models(block_id: str, kind: str, texture_of: str | None) -> dict[str, bytes]
             {"parent": f"minecraft:block/{parent}", "textures": textures}
         )
     return files
+
+
+def wall_blockstate(block_id: str) -> bytes:
+    """The blockstate of both blocks of the sign ``block_id``: one model in every state."""
+    return dump_json({"variants": {"": {"model": f"{MOD_ID}:block/{block_id}"}}})
+
+
+def _turned(model: str, y: int, x: int = 0) -> dict[str, Any]:
+    """A model turned by ``x`` and ``y`` degrees, without the turns that are none."""
+    variant: dict[str, Any] = {"model": model}
+    if x:
+        variant["x"] = x
+    if y % 360:
+        variant["y"] = y % 360
+    return variant
+
+
+def _door_variants(model: str) -> dict[str, dict[str, Any]]:
+    """Vanilla's 32 states of a door: an open one is turned a quarter about its hinge."""
+    variants: dict[str, dict[str, Any]] = {}
+    for facing, turn in _DOOR_TURN.items():
+        for half, part in (("lower", "bottom"), ("upper", "top")):
+            for hinge, swing in (("left", 90), ("right", 270)):
+                name = f"{model}_{part}_{hinge}"
+                state = f"facing={facing},half={half},hinge={hinge}"
+                variants[f"{state},open=false"] = _turned(name, turn)
+                variants[f"{state},open=true"] = _turned(f"{name}_open", turn + swing)
+    return variants
+
+
+def _trapdoor_variants(model: str) -> dict[str, dict[str, Any]]:
+    """Vanilla's 16 states of oak's trapdoor: only an open one is turned."""
+    variants: dict[str, dict[str, Any]] = {}
+    for facing, turn in _SIDE_TURN.items():
+        for half in ("bottom", "top"):
+            variants[f"facing={facing},half={half},open=false"] = {"model": f"{model}_{half}"}
+            variants[f"facing={facing},half={half},open=true"] = _turned(f"{model}_open", turn)
+    return variants
+
+
+def _button_variants(model: str) -> dict[str, dict[str, Any]]:
+    """Vanilla's 24 states of a button: on a floor, a wall or a ceiling."""
+    variants: dict[str, dict[str, Any]] = {}
+    for face, x, flip in (("floor", 0, 0), ("wall", 90, 0), ("ceiling", 180, 180)):
+        for facing, turn in _SIDE_TURN.items():
+            for powered, suffix in (("false", ""), ("true", "_pressed")):
+                variant = _turned(f"{model}{suffix}", turn + flip, x)
+                if face == "wall":
+                    variant["uvlock"] = True
+                variants[f"face={face},facing={facing},powered={powered}"] = variant
+    return variants
+
+
+def _shelf_parts(model: str) -> list[dict[str, Any]]:
+    """Vanilla's shelf: its body, and its front, which joins the powered shelves beside it."""
+    parts = [{"apply": _turned(model, turn), "when": {"facing": side}} for side, turn in _SIDE_TURN.items()]
+    fronts: list[tuple[str, dict[str, str]]] = [("unpowered", {"powered": "false"})]
+    fronts += [(part, {"powered": "true", "side_chain": part}) for part in _SHELF_CHAIN]
+    for part, state in fronts:
+        for side, turn in _SIDE_TURN.items():
+            when = [{name: value} for name, value in ({"facing": side} | state).items()]
+            parts.append({"apply": _turned(f"{model}_{part}", turn), "when": {"AND": when}})
+    return parts
 
 
 def _stairs_variants(model: str) -> dict[str, dict[str, Any]]:

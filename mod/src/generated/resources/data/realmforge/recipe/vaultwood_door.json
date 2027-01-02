@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "realmforge:vaultwood_planks"
+  },
+  "pattern": [
+    "##",
+    "##",
+    "##"
+  ],
+  "group": "wooden_door",
+  "result": {
+    "count": 3,
+    "id": "realmforge:vaultwood_door"
+  }
+}

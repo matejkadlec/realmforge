@@ -235,9 +235,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
   RLM-619: vanilla's Stone Bricks blocks and recipes), and with Vaultstone Iron, Gold and Emerald Ore as blocks (a
   block's `ore`, RLM-896; RLM-897) and Vaultstone Ruby, Sapphire and Topaz Ore, which need a diamond pickaxe and lie in
-  veins of at most 3 (RLM-898, `world/SmallVeinFeature`), the realm's only ores beside ancient debris, and nine
-  Vaultwood building blocks (RLM-905: vanilla's shapes as block kinds, like the Nether's wood in fire), sealed until the
-  player's own unlock
+  veins of at most 3 (RLM-898, `world/SmallVeinFeature`), the realm's only ores beside ancient debris, and sixteen
+  Vaultwood blocks, all of an oak set but the boats (RLM-905 to RLM-907: vanilla's shapes as block kinds, like the
+  Nether's wood in fire), sealed until the player's own unlock
   advancement `realmforge:realm/stone`
   (`content/realms/`, access requirements in the dimension rules), with no mob crossing into or out of it but through a
   realm portal, and every respawn in Overworld. Vanilla's Nether portals are dead (RLM-773, ADR 0089,

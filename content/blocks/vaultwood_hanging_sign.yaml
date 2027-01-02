@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Vanilla's oak hanging sign in Vaultwood. On a wall it is the block vaultwood_wall_hanging_sign.
+id: vaultwood_hanging_sign
+name:
+  en_us: Vaultwood Hanging Sign
+kind: hanging_sign
+set: vaultwood
+particles_of: realmforge:stripped_vaultwood_log
+hardness: 2
+blast_resistance: 1
+tool: axe
+sound: wood
+map_color: color_light_gray
+item_tags:
+  - minecraft:non_flammable_wood
+creative_tabs:
+  - minecraft:functional_blocks
+recipe:
+  pattern: ["X X", "###", "###"]
+  key:
+    "#": realmforge:stripped_vaultwood_log
+    "X": minecraft:iron_chain
+  count: 6
+  category: misc
+  group: hanging_sign

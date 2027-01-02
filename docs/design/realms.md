@@ -380,7 +380,7 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     Vaultstone Ruby, Sapphire and Topaz Ore, 3 as well (RLM-898). The gem ores alone need a diamond pickaxe or better
     (Matěj, 2026-12-31, RLM-892).
   - **Vaultwood** (RLM-905), the wood of the Vaulttrees: log, wood, both stripped, planks, slab, stairs, fence and fence
-    gate, crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
+    gate, door, trapdoor, button and pressure plate (RLM-906), sign, hanging sign and shelf (RLM-907), crafted as oak's and twice as hard as their oak counterparts (Matěj, 2026-10-26, RLM-450). It behaves as the
     Nether's wood (Matěj, 2026-12-31, RLM-892): it never burns, lava does not light it, a furnace takes none of it as
     fuel, and it makes no boat. The trees that grow it are still to come (RLM-268).
   - **Blocks to come:** the Vaultgrass Block and a Vaultdirt twice vanilla's grass block and dirt (RLM-268).

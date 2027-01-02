@@ -8,9 +8,11 @@ portal's portal block) has no block item, no loot table and no recipe. A stone's
 family (``brick_family``, ``schema/brick_family.py``).
 
 Its kind says what it does: a simple full block, one of vanilla's shapes (``SHAPE_KINDS``, RLM-905: a log, a slab,
-stairs, a fence, a fence gate), or a block whose behavior is game code in the feature that owns the kind (architecture
+stairs, a fence, a fence gate; RLM-906, RLM-907: a door, a trapdoor, a button, a pressure plate, a sign, a hanging sign,
+a shelf), or a block whose behavior is game code in the feature that owns the kind (architecture
 6.2). The generated registration makes a shape from vanilla's own class and asks ``world/BlockKinds`` for the block of
-any other kind, which its feature provides; the kind also decides the blockstate and model.
+any other kind, which its feature provides; the kind also decides the blockstate and model. A sign's one entry is two
+blocks with one item, as vanilla's: the one that stands or hangs and the one on a wall (``WALL_KINDS``).
 """
 
 from __future__ import annotations
@@ -44,8 +46,11 @@ Sound = Literal[
     "polished_deepslate",
     "glass",
     "wood",
+    "shelf",
 ]
 SOUNDS: tuple[str, ...] = get_args(Sound)
+# The sounds of wood, whose blocks play the bass under a note block.
+WOOD_SOUNDS = ("wood", "shelf")
 # Vanilla's MapColor constants (net.minecraft.world.level.material.MapColor) a block may show on maps.
 MapColor = Literal[
     "stone",
@@ -72,7 +77,9 @@ WoodSet = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 # generated, which a trip sets on the frames it builds, and drop only without it. realm_portal: the portal block that
 # fills a lit frame's opening (blockstate property axis), with no item, no loot and no collision.
 # Vanilla's shapes (RLM-905), each vanilla's own class: pillar, a full block with a side and two ends that lies along
-# the face it is placed on, as a log (blockstate property axis); slab, stairs, fence and fence_gate.
+# the face it is placed on, as a log (blockstate property axis); slab, stairs, fence and fence_gate; a wood's door,
+# trapdoor, button and pressure_plate, which a hand opens and an arrow presses (RLM-906); its sign and hanging_sign, each
+# with a second block on walls, and its shelf, which are block entities of vanilla's types (RLM-907).
 BlockKind = Literal[
     "simple",
     "dungeon_portal",
@@ -86,15 +93,41 @@ BlockKind = Literal[
     "stairs",
     "fence",
     "fence_gate",
+    "door",
+    "trapdoor",
+    "button",
+    "pressure_plate",
+    "sign",
+    "hanging_sign",
+    "shelf",
 ]
 BLOCK_KINDS: tuple[str, ...] = get_args(BlockKind)
 # Kinds that are vanilla's own block classes, which need no code of ours.
-SHAPE_KINDS = ("pillar", "slab", "stairs", "fence", "fence_gate")
+SHAPE_KINDS = (
+    "pillar",
+    "slab",
+    "stairs",
+    "fence",
+    "fence_gate",
+    "door",
+    "trapdoor",
+    "button",
+    "pressure_plate",
+    "sign",
+    "hanging_sign",
+    "shelf",
+)
 # Shapes without a texture of their own: they show the one of the block they are made of (``texture_of``). The wall is
 # only a Bricks family's (``schema/brick_family.py``).
-TEXTURE_OF_KINDS = ("slab", "stairs", "wall", "fence", "fence_gate")
+TEXTURE_OF_KINDS = ("slab", "stairs", "wall", "fence", "fence_gate", "button", "pressure_plate")
 # Kinds that make a sound or open as their wood does (``set``).
-WOOD_SET_KINDS = ("fence_gate",)
+WOOD_SET_KINDS = ("fence_gate", "door", "trapdoor", "button", "pressure_plate", "sign", "hanging_sign")
+# Kinds whose own texture is not the one that flies off when they break (``particles_of``), as vanilla's.
+PARTICLES_OF_KINDS = ("sign", "hanging_sign", "shelf")
+# Kinds whose one entry is a second block too, the one on a wall: what its id has in place of the kind at its end.
+WALL_KINDS = {"sign": "wall_sign", "hanging_sign": "wall_hanging_sign"}
+# Kinds whose item is a flat icon (``art/textures/item/<id>.png``) instead of the block.
+FLAT_ITEM_KINDS = ("door", "sign", "hanging_sign")
 # Kinds the game uses one block of, so at most one block may have them.
 SINGLE_BLOCK_KINDS = (
     "dungeon_exit",
@@ -169,7 +202,8 @@ class BlockDef(StrictModel):
             "What it does: simple (a full block), dungeon_portal (a dungeon key opens it, W4d), dungeon_exit (the "
             "way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where "
             "the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), "
-            "or one of vanilla's shapes: pillar (a log), slab, stairs, fence and fence_gate. One block at most of each "
+            "or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, "
+            "pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf. One block at most of each "
             "kind but simple, dungeon_portal and the shapes."
         ),
     )
@@ -239,8 +273,8 @@ class BlockDef(StrictModel):
     texture_of: ResourceId | None = Field(
         default=None,
         description=(
-            "The block of ours whose texture this one shows. A slab, stairs, a fence and a fence_gate need it: the full "
-            "block they are made of (planks). A pillar may name another pillar, whose side it shows on all six faces "
+            "The block of ours whose texture this one shows. A slab, stairs, a fence, a fence_gate, a button and a "
+            "pressure_plate need it: the full block they are made of (planks). A pillar may name another pillar, whose side it shows on all six faces "
             "(the block of bark to a log). Other kinds leave it out."
         ),
     )
@@ -251,8 +285,18 @@ class BlockDef(StrictModel):
     set: WoodSet | None = Field(
         default=None,
         description=(
-            "Needed by a fence_gate, and only there: the name of its wood, e.g. vaultwood. The blocks of one set share "
-            "the game's wood type of that name, with the sounds of vanilla's Overworld wood."
+            "Needed by a fence_gate, door, trapdoor, button, pressure_plate, sign and hanging_sign, and only there: the "
+            "name of its wood, e.g. vaultwood. The blocks of one set share the game's wood type of that name, with the "
+            "sounds of vanilla's Overworld wood, and its signs the pictures art/textures/sign/<set>.png, "
+            "hanging_sign/<set>.png and hanging_sign_gui/<set>.png."
+        ),
+    )
+
+    particles_of: ResourceId | None = Field(
+        default=None,
+        description=(
+            "Needed by a sign, a hanging_sign and a shelf, and only there: the block of ours whose texture flies off "
+            "when it breaks, as vanilla's: a sign's planks, a hanging sign's and a shelf's stripped log."
         ),
     )
 
@@ -270,7 +314,17 @@ class BlockDef(StrictModel):
             if self.sound != "wood":
                 raise ValueError(f"a {self.kind} sounds as its wood does: sound: wood")
         elif self.set is not None:
-            raise ValueError(f"only a {' or '.join(WOOD_SET_KINDS)} has a set, not a {self.kind}")
+            raise ValueError(f"a {self.kind} has no set: only a {', '.join(WOOD_SET_KINDS)} has one")
+        if self.kind in PARTICLES_OF_KINDS and self.particles_of is None:
+            raise ValueError(
+                f"a {self.kind} needs particles_of: the block whose texture flies off when it breaks"
+            )
+        if self.particles_of is not None and self.kind not in PARTICLES_OF_KINDS:
+            raise ValueError(f"a {self.kind} breaks into its own texture, so no particles_of")
+        if self.kind in WALL_KINDS and not self.id.endswith(f"_{self.kind}"):
+            raise ValueError(
+                f"a {self.kind}'s id ends with _{self.kind}: its block on walls is <wood>_{WALL_KINDS[self.kind]}"
+            )
         return self
 
     @model_validator(mode="after")
@@ -302,6 +356,13 @@ class BlockDef(StrictModel):
                 "brick_family: true makes the whole family, false says that it has none"
             )
         return self
+
+    @property
+    def wall_id(self) -> str | None:
+        """The id of the block a sign is on a wall, or None for a block that is one block: vaultwood_hanging_sign is
+        vaultwood_wall_hanging_sign there, as vanilla's."""
+        on_wall = WALL_KINDS.get(self.kind)
+        return None if on_wall is None else self.id.removesuffix(self.kind) + on_wall
 
     @property
     def is_stone(self) -> bool:

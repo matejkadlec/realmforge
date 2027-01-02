@@ -5,21 +5,39 @@ package io.github.matejkadlec.realmforge.generated;
 
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.world.BlockKinds;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
+import net.minecraft.world.item.HangingSignItem;
+import net.minecraft.world.item.SignItem;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CeilingHangingSignBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.ShelfBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.WallHangingSignBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -655,6 +673,37 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTWOOD}. */
     public static final DeferredItem<BlockItem> VAULTWOOD_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD);
 
+    /** {@code realmforge:vaultwood_button} from {@code content/blocks/vaultwood_button.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_BUTTON =
+            BLOCKS.registerBlock("vaultwood_button",
+                    properties -> new ButtonBlock(GeneratedWoodTypes.VAULTWOOD.setType(), 30, properties),
+                    properties -> properties
+                    .mapColor(MapColor.NONE)
+                    .strength(1.0F, 0.5F)
+                    .sound(SoundType.WOOD)
+                    .noCollision()
+                    .pushReaction(PushReaction.DESTROY));
+
+    /** The block item of {@link #VAULTWOOD_BUTTON}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_BUTTON_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_BUTTON);
+
+    /** {@code realmforge:vaultwood_door} from {@code content/blocks/vaultwood_door.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_DOOR =
+            BLOCKS.registerBlock("vaultwood_door",
+                    properties -> new DoorBlock(GeneratedWoodTypes.VAULTWOOD.setType(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(6.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.DESTROY));
+
+    /** The block item of {@link #VAULTWOOD_DOOR}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_DOOR_ITEM = ITEMS.registerItem("vaultwood_door",
+            properties -> new DoubleHighBlockItem(VAULTWOOD_DOOR.get(), properties),
+            properties -> properties.useBlockDescriptionPrefix());
+
     /** {@code realmforge:vaultwood_fence} from {@code content/blocks/vaultwood_fence.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD_FENCE =
             BLOCKS.registerBlock("vaultwood_fence",
@@ -683,6 +732,37 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTWOOD_FENCE_GATE}. */
     public static final DeferredItem<BlockItem> VAULTWOOD_FENCE_GATE_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_FENCE_GATE);
 
+    /** {@code realmforge:vaultwood_hanging_sign} from {@code content/blocks/vaultwood_hanging_sign.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_HANGING_SIGN =
+            BLOCKS.registerBlock("vaultwood_hanging_sign",
+                    properties -> new CeilingHangingSignBlock(GeneratedWoodTypes.VAULTWOOD, properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(2.0F, 1.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn()
+                    .noCollision());
+
+    /** {@code realmforge:vaultwood_wall_hanging_sign}, the block {@link #VAULTWOOD_HANGING_SIGN} is on a wall, from {@code content/blocks/vaultwood_hanging_sign.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_WALL_HANGING_SIGN =
+            BLOCKS.registerBlock("vaultwood_wall_hanging_sign",
+                    properties -> new WallHangingSignBlock(GeneratedWoodTypes.VAULTWOOD, properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(2.0F, 1.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn()
+                    .noCollision()
+                    .overrideLootTable(VAULTWOOD_HANGING_SIGN.get().getLootTable())
+                    .overrideDescription(VAULTWOOD_HANGING_SIGN.get().getDescriptionId()));
+
+    /** The block item of {@link #VAULTWOOD_HANGING_SIGN}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_HANGING_SIGN_ITEM = ITEMS.registerItem("vaultwood_hanging_sign",
+            properties -> new HangingSignItem(VAULTWOOD_HANGING_SIGN.get(), VAULTWOOD_WALL_HANGING_SIGN.get(), properties),
+            properties -> properties.useBlockDescriptionPrefix().stacksTo(16));
+
     /** {@code realmforge:vaultwood_log} from {@code content/blocks/vaultwood_log.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD_LOG =
             BLOCKS.registerBlock("vaultwood_log",
@@ -707,6 +787,68 @@ public final class GeneratedBlocks {
     /** The block item of {@link #VAULTWOOD_PLANKS}. */
     public static final DeferredItem<BlockItem> VAULTWOOD_PLANKS_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_PLANKS);
 
+    /** {@code realmforge:vaultwood_pressure_plate} from {@code content/blocks/vaultwood_pressure_plate.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_PRESSURE_PLATE =
+            BLOCKS.registerBlock("vaultwood_pressure_plate",
+                    properties -> new PressurePlateBlock(GeneratedWoodTypes.VAULTWOOD.setType(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(1.0F, 0.5F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn()
+                    .noCollision()
+                    .pushReaction(PushReaction.DESTROY));
+
+    /** The block item of {@link #VAULTWOOD_PRESSURE_PLATE}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_PRESSURE_PLATE_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_PRESSURE_PLATE);
+
+    /** {@code realmforge:vaultwood_shelf} from {@code content/blocks/vaultwood_shelf.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_SHELF =
+            BLOCKS.registerBlock("vaultwood_shelf",
+                    ShelfBlock::new,
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(4.0F, 3.0F)
+                    .sound(SoundType.SHELF)
+                    .instrument(NoteBlockInstrument.BASS));
+
+    /** The block item of {@link #VAULTWOOD_SHELF}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_SHELF_ITEM = ITEMS.registerItem("vaultwood_shelf",
+            properties -> new BlockItem(VAULTWOOD_SHELF.get(), properties),
+            properties -> properties.useBlockDescriptionPrefix().component(DataComponents.CONTAINER, ItemContainerContents.EMPTY));
+
+    /** {@code realmforge:vaultwood_sign} from {@code content/blocks/vaultwood_sign.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_SIGN =
+            BLOCKS.registerBlock("vaultwood_sign",
+                    properties -> new StandingSignBlock(GeneratedWoodTypes.VAULTWOOD, properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(2.0F, 1.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn()
+                    .noCollision());
+
+    /** {@code realmforge:vaultwood_wall_sign}, the block {@link #VAULTWOOD_SIGN} is on a wall, from {@code content/blocks/vaultwood_sign.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_WALL_SIGN =
+            BLOCKS.registerBlock("vaultwood_wall_sign",
+                    properties -> new WallSignBlock(GeneratedWoodTypes.VAULTWOOD, properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(2.0F, 1.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .forceSolidOn()
+                    .noCollision()
+                    .overrideLootTable(VAULTWOOD_SIGN.get().getLootTable())
+                    .overrideDescription(VAULTWOOD_SIGN.get().getDescriptionId()));
+
+    /** The block item of {@link #VAULTWOOD_SIGN}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_SIGN_ITEM = ITEMS.registerItem("vaultwood_sign",
+            properties -> new SignItem(VAULTWOOD_SIGN.get(), VAULTWOOD_WALL_SIGN.get(), properties),
+            properties -> properties.useBlockDescriptionPrefix().stacksTo(16));
+
     /** {@code realmforge:vaultwood_slab} from {@code content/blocks/vaultwood_slab.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD_SLAB =
             BLOCKS.registerBlock("vaultwood_slab",
@@ -719,6 +861,21 @@ public final class GeneratedBlocks {
 
     /** The block item of {@link #VAULTWOOD_SLAB}. */
     public static final DeferredItem<BlockItem> VAULTWOOD_SLAB_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_SLAB);
+
+    /** {@code realmforge:vaultwood_trapdoor} from {@code content/blocks/vaultwood_trapdoor.yaml}. */
+    public static final DeferredBlock<Block> VAULTWOOD_TRAPDOOR =
+            BLOCKS.registerBlock("vaultwood_trapdoor",
+                    properties -> new TrapDoorBlock(GeneratedWoodTypes.VAULTWOOD.setType(), properties),
+                    properties -> properties
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .strength(6.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .noOcclusion()
+                    .isValidSpawn(Blocks::never));
+
+    /** The block item of {@link #VAULTWOOD_TRAPDOOR}. */
+    public static final DeferredItem<BlockItem> VAULTWOOD_TRAPDOOR_ITEM = ITEMS.registerSimpleBlockItem(VAULTWOOD_TRAPDOOR);
 
     /** {@code realmforge:vaultwood_stairs} from {@code content/blocks/vaultwood_stairs.yaml}. */
     public static final DeferredBlock<Block> VAULTWOOD_STAIRS =
@@ -741,6 +898,7 @@ public final class GeneratedBlocks {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         modEventBus.addListener(GeneratedBlocks::addToCreativeTabs);
+        modEventBus.addListener(GeneratedBlocks::addToBlockEntityTypes);
     }
 
     private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
@@ -780,11 +938,15 @@ public final class GeneratedBlocks {
                 event.accept(CHISELED_VAULTSTONE_BRICKS_ITEM);
                 event.accept(MOSSY_VAULTSTONE_BRICKS_ITEM);
                 event.accept(VAULTWOOD_ITEM);
+                event.accept(VAULTWOOD_BUTTON_ITEM);
+                event.accept(VAULTWOOD_DOOR_ITEM);
                 event.accept(VAULTWOOD_FENCE_ITEM);
                 event.accept(VAULTWOOD_FENCE_GATE_ITEM);
                 event.accept(VAULTWOOD_LOG_ITEM);
                 event.accept(VAULTWOOD_PLANKS_ITEM);
+                event.accept(VAULTWOOD_PRESSURE_PLATE_ITEM);
                 event.accept(VAULTWOOD_SLAB_ITEM);
+                event.accept(VAULTWOOD_TRAPDOOR_ITEM);
                 event.accept(VAULTWOOD_STAIRS_ITEM);
             }
             case "minecraft:functional_blocks" -> {
@@ -794,6 +956,9 @@ public final class GeneratedBlocks {
                 event.accept(GATEWRIGHT_ALTAR_ITEM);
                 event.accept(GATEWRIGHT_BRICKS_ITEM);
                 event.accept(GATEWRIGHT_SEALSTONE_ITEM);
+                event.accept(VAULTWOOD_HANGING_SIGN_ITEM);
+                event.accept(VAULTWOOD_SHELF_ITEM);
+                event.accept(VAULTWOOD_SIGN_ITEM);
             }
             case "minecraft:natural_blocks" -> {
                 event.accept(CORESLATE_ITEM);
@@ -811,8 +976,21 @@ public final class GeneratedBlocks {
                 event.accept(VAULTWOOD_ITEM);
                 event.accept(VAULTWOOD_LOG_ITEM);
             }
+            case "minecraft:redstone_blocks" -> {
+                event.accept(VAULTWOOD_BUTTON_ITEM);
+                event.accept(VAULTWOOD_DOOR_ITEM);
+                event.accept(VAULTWOOD_PRESSURE_PLATE_ITEM);
+                event.accept(VAULTWOOD_TRAPDOOR_ITEM);
+            }
             default -> {
             }
         }
+    }
+
+    /** Signs and shelves are block entities of vanilla's types, which know their blocks. */
+    private static void addToBlockEntityTypes(BlockEntityTypeAddBlocksEvent event) {
+        event.modify(BlockEntityType.HANGING_SIGN, VAULTWOOD_HANGING_SIGN.get(), VAULTWOOD_WALL_HANGING_SIGN.get());
+        event.modify(BlockEntityType.SHELF, VAULTWOOD_SHELF.get());
+        event.modify(BlockEntityType.SIGN, VAULTWOOD_SIGN.get(), VAULTWOOD_WALL_SIGN.get());
     }
 }

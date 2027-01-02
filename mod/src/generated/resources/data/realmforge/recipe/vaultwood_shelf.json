@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "realmforge:stripped_vaultwood_log"
+  },
+  "pattern": [
+    "###",
+    "   ",
+    "###"
+  ],
+  "group": "shelf",
+  "result": {
+    "count": 6,
+    "id": "realmforge:vaultwood_shelf"
+  }
+}

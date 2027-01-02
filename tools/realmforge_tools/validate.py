@@ -357,6 +357,9 @@ def universe_with_content(vanilla: IdUniverse, content: Content) -> IdUniverse:
     for entry in content.blocks:
         if entry.model.kind not in ITEMLESS_KINDS:
             universe.add(ITEM_REGISTRY, f"{MOD_ID}:{entry.model.id}")
+        # A sign's block on walls, which has no entry of its own.
+        if entry.model.wall_id is not None:
+            universe.add(BLOCK_REGISTRY, f"{MOD_ID}:{entry.model.wall_id}")
         # The tags of our own namespace that blocks and their items are in (RLM-905: realmforge:vaultwood_logs).
         for registry, tags in ((BLOCK_REGISTRY, entry.model.tags), (ITEM_REGISTRY, entry.model.item_tags)):
             ours = {tag for tag in tags if tag.startswith(f"{MOD_ID}:")}
@@ -3061,7 +3064,8 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
     """A block's item takes the block's id, so no item may have it too; its creative tabs exist; a kind the game uses
     one block of (the dungeon exit, the realm portal's) has one block at most; the realm portal's three kinds come
     together, since a portal needs its frame, its sealstone and its portal block; an ore's stone is a block, its drop and
-    what it smelts into are items; a vanilla tag it joins exists, a tag of another namespace is taken as written; the blocks
+    what it smelts into are items; a sign's block on walls has an id no other block has; a vanilla tag it joins exists,
+    a tag of another namespace is taken as written; the blocks
     a shape is made of and a log strips to are ours and fit (``_check_shape``)."""
     problems: list[Problem] = []
     portal_kinds = {
@@ -3100,6 +3104,10 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
                     entry.source, "id", f"the block's item would clash with the item in {items[block.id]}"
                 )
             )
+        if f"{MOD_ID}:{block.wall_id}" in ours:
+            problems.append(
+                Problem(entry.source, "id", f"its block on walls would clash with the block {block.wall_id}")
+            )
         for i, tab in enumerate(block.creative_tabs):
             if not universe.contains(CREATIVE_TAB_REGISTRY, tab):
                 problems.append(
@@ -3129,24 +3137,32 @@ def _check_blocks(content: Content, universe: IdUniverse) -> list[Problem]:
 
 
 def _check_shape(source: str, block: BlockDef, ours: dict[str, BlockDef]) -> list[Problem]:
-    """``texture_of`` and ``strips_to`` name a block of ours of the right kind: a slab, stairs, a fence and a gate are
-    made of a full block; a pillar shows the side of another pillar that has textures of its own, and strips to another
-    pillar, which keeps the way it lies."""
+    """``texture_of``, ``strips_to`` and ``particles_of`` name a block of ours of the right kind: a slab, stairs, a
+    fence, a gate, a button and a pressure plate are made of a full block, and a sign or shelf breaks into one or a log; a pillar
+    shows the side of another pillar that has textures of its own, and strips to another pillar, which keeps the way it lies."""
     problems: list[Problem] = []
-    for field, id_ in (("texture_of", block.texture_of), ("strips_to", block.strips_to)):
+    for field, id_ in (
+        ("texture_of", block.texture_of),
+        ("strips_to", block.strips_to),
+        ("particles_of", block.particles_of),
+    ):
         if id_ is None:
             continue
         target = ours.get(id_)
-        kind = "pillar" if block.kind == "pillar" else "simple"
+        kinds = ("pillar",) if block.kind == "pillar" else ("simple",)
+        if field == "particles_of":
+            kinds = ("simple", "pillar")
         if target is None:
             problems.append(Problem(source, field, f"{id_} is not a block of ours (content/blocks/)"))
         elif target.id == block.id:
             problems.append(Problem(source, field, f"{id_} is the block itself"))
-        elif target.kind != kind:
+        elif target.kind not in kinds:
             problems.append(
-                Problem(source, field, f"{id_} is of kind {target.kind}, and it has to be a {kind}")
+                Problem(
+                    source, field, f"{id_} is of kind {target.kind}, and it has to be a {' or '.join(kinds)}"
+                )
             )
-        elif field == "texture_of" and target.texture_of is not None:
+        elif field != "strips_to" and target.texture_of is not None:
             problems.append(
                 Problem(
                     source,

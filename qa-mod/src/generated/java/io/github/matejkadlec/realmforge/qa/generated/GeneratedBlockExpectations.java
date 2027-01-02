@@ -346,6 +346,18 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/axe"), List.of("realmforge:vaultwood_logs", "minecraft:logs"), List.of("realmforge:vaultwood_logs", "minecraft:logs", "minecraft:non_flammable_wood"),
                     "realmforge:blocks/vaultwood", null),
             new BlockExpectation(
+                    "realmforge:vaultwood_button",
+                    "block.realmforge.vaultwood_button",
+                    1.0F, 0.5F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_button", null),
+            new BlockExpectation(
+                    "realmforge:vaultwood_door",
+                    "block.realmforge.vaultwood_door",
+                    6.0F, 3.0F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_door", null),
+            new BlockExpectation(
                     "realmforge:vaultwood_fence",
                     "block.realmforge.vaultwood_fence",
                     4.0F, 3.0F, false,
@@ -357,6 +369,12 @@ public final class GeneratedBlockExpectations {
                     4.0F, 3.0F, false,
                     List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
                     "realmforge:blocks/vaultwood_fence_gate", null),
+            new BlockExpectation(
+                    "realmforge:vaultwood_hanging_sign",
+                    "block.realmforge.vaultwood_hanging_sign",
+                    2.0F, 1.0F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_hanging_sign", null),
             new BlockExpectation(
                     "realmforge:vaultwood_log",
                     "block.realmforge.vaultwood_log",
@@ -370,6 +388,24 @@ public final class GeneratedBlockExpectations {
                     List.of("minecraft:mineable/axe"), List.of("minecraft:planks"), List.of("minecraft:planks", "minecraft:non_flammable_wood"),
                     "realmforge:blocks/vaultwood_planks", null),
             new BlockExpectation(
+                    "realmforge:vaultwood_pressure_plate",
+                    "block.realmforge.vaultwood_pressure_plate",
+                    1.0F, 0.5F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_pressure_plate", null),
+            new BlockExpectation(
+                    "realmforge:vaultwood_shelf",
+                    "block.realmforge.vaultwood_shelf",
+                    4.0F, 3.0F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_shelf", null),
+            new BlockExpectation(
+                    "realmforge:vaultwood_sign",
+                    "block.realmforge.vaultwood_sign",
+                    2.0F, 1.0F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_sign", null),
+            new BlockExpectation(
                     "realmforge:vaultwood_slab",
                     "block.realmforge.vaultwood_slab",
                     4.0F, 3.0F, false,
@@ -380,7 +416,13 @@ public final class GeneratedBlockExpectations {
                     "block.realmforge.vaultwood_stairs",
                     4.0F, 3.0F, false,
                     List.of("minecraft:mineable/axe"), List.of("minecraft:wooden_stairs"), List.of("minecraft:wooden_stairs", "minecraft:non_flammable_wood"),
-                    "realmforge:blocks/vaultwood_stairs", null));
+                    "realmforge:blocks/vaultwood_stairs", null),
+            new BlockExpectation(
+                    "realmforge:vaultwood_trapdoor",
+                    "block.realmforge.vaultwood_trapdoor",
+                    6.0F, 3.0F, false,
+                    List.of("minecraft:mineable/axe"), List.of(), List.of("minecraft:non_flammable_wood"),
+                    "realmforge:blocks/vaultwood_trapdoor", null));
 
     private GeneratedBlockExpectations() {
     }
