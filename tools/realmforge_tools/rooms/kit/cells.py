@@ -22,13 +22,21 @@ _THIN_SUFFIXES = (
     "end_rod",
     "_button",
     "_carpet",
+    "_banner",
     "glow_lichen",
     "minecraft:lever",
     "minecraft:tripwire_hook",
     "minecraft:soul_fire",
 )
 # Of those, the ones a player walks through.
-_WALKED_THROUGH = ("_button", "_carpet", "glow_lichen", "minecraft:lever", "minecraft:tripwire_hook")
+_WALKED_THROUGH = (
+    "_button",
+    "_carpet",
+    "_banner",
+    "glow_lichen",
+    "minecraft:lever",
+    "minecraft:tripwire_hook",
+)
 
 
 class RoomCells(Cells):

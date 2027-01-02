@@ -13,7 +13,8 @@ longer builds its room: Matěj changed it in the game, and the `.nbt` counts. Wh
 then edited by hand, in `out_of_reach` of its `.json`
 ([its shape](../../tools/README.md#the-room-kit)). A script that calls `room.content(...)`
 puts its room into the game: the build then writes it and its sidecar into `content/rooms/<dungeon>/` too (RLM-825).
-Sixteen rooms of Prisoner's Kingdom and nineteen of the catacombs are there, in no dungeon's pool yet.
+Sixteen rooms of Prisoner's Kingdom, nineteen of the catacombs and seventeen of the stone arena are there, in no
+dungeon's pool yet.
 
 `templates/` holds the shapes all dungeons share, shown in quartz with a stand-in on every spot. A dungeon's `_look.py`
 says what the shapes are made of there, and its rooms add things of their own
@@ -45,6 +46,12 @@ says what the shapes are made of there, and its rooms add things of their own
 | `side_embalmers_room` | 13 x 8 x 15 | 2, adjacent | a table in the middle, a work table and shelved niches in the walls, beams overhead |
 | `side_family_crypt` | 13 x 8 x 15 | 2 | four deep bays, a place of honour on a step opposite a bare wall |
 | `treasure_reliquary` | 13 x 9 x 15 | 1 | five niches for treasure round a half dome, behind a low wall with an open way through |
+| `gate_proving` | 15 x 11 x 19 | 1 | a run's start: a gatehouse, and behind the player a great shut gate with a lit grille |
+| `corridor_banners` | 9 x 9 x 17 | 2 | a tall straight way, a buttress on both walls every four blocks, bare wall between them |
+| `stair_grand` | 13 x 14 x 23 | 2, floors 6 apart | three flights seven wide with two landings, the vault climbing with them |
+| `crossing_plinths` | 19 x 11 x 19 | `doors` 3 or 4 | a round hall under a ribbed dome, a plinth between every two doorways |
+| `side_armory` | 13 x 8 x 15 | 2, adjacent | tall bays for racks in two walls, two stands in the middle |
+| `side_trophy_hall` | 13 x 10 x 21 | 2 | six low plinths in two rows, a place of honour on a step in one long wall |
 
 `templates/_ways.py` is no template: it holds what all but the first four share (wall courses, tunnels, groin vaults, flights, shelves, heaps), and a
 template loads it with `load("templates/_ways")`.
@@ -56,6 +63,7 @@ template loads it with `load("templates/_ways")`.
 | `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
 | `prisoners_kingdom/pk_*` | the first fourteen templates in Prisoner's Kingdom's look, "The Old Gaol" (`_look.py`; Matěj's choice, RLM-814), a longer `pk_corridor_vaulted_long` and a shorter `pk_corridor_cells_short`; what several of them hold is in `_things.py` |
 | `catacombs/cat_*` | nineteen templates in the stones of Undervault, the last nine and ten of the older ones (not its gatehouse, stairhead, cells and gate lobby); what several of them hold is in `_things.py`, the founder's statue among it (`founder`, 5 or 8 blocks high, facing any way) |
+| `stone_arena/arena_*` | seventeen templates in the look of the stone arena, where whoever wants Undervault's seal proves their strength: the catacombs' stones with Gatewright Bricks for the bands, borders and piers (`_look.py`; Matěj's choice, RLM-1016); the last six and eleven of the older ones, none of them a fight yet; banners, stone weapons, plain figures and the challengers' marks are in `_things.py` |
 
 The halls, strongrooms and Prisoner's Kingdom's corridors, bend, lobby, shrine, gatehouse and turning stair (a chest on
 its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826), each dungeon's on spots of its own. None lies

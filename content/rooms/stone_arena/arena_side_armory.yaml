@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/stone_arena/arena_side_armory.py: edit the script
+pools: []
+tags:
+  - "combat"
+  - "curved"
+weight: 1
+source:
+  file: "arena_side_armory.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

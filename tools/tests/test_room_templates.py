@@ -47,21 +47,27 @@ TEMPLATES = (
     "bend_ossuary",
     "bend_round",
     "corridor_alcoves",
+    "corridor_banners",
     "corridor_broken",
     "corridor_cells",
     "corridor_vaulted",
     "crossing_dome",
+    "crossing_plinths",
     "crossing_statue",
     "dead_end_shrine",
     "entrance_gatehouse",
     "entrance_old_stair",
     "entrance_stairhead",
+    "gate_proving",
     "hall_pillars",
     "junction_t",
     "lobby_antechamber",
     "lobby_gate",
+    "side_armory",
     "side_embalmers_room",
     "side_family_crypt",
+    "side_trophy_hall",
+    "stair_grand",
     "stair_spiral",
     "stair_straight",
     "stair_turning",
@@ -76,21 +82,27 @@ SPOTS = {
     "bend_ossuary": {"prop": 3, "chest": 1},
     "bend_round": {"prop": 1, "barrel": 1},
     "corridor_alcoves": {"prop": 6, "barrel": 1},
+    "corridor_banners": {"prop": 6, "barrel": 1},
     "corridor_broken": {"prop": 3},
     "corridor_cells": {"prop": 4, "barrel": 1},
     "corridor_vaulted": {"prop": 2, "barrel": 1},
     "crossing_dome": {"prop": 5},
+    "crossing_plinths": {"prop": 4, "barrel": 1},
     "crossing_statue": {"prop": 5},
     "dead_end_shrine": {"chest": 1, "prop": 1},
     "entrance_gatehouse": {"prop": 2, "barrel": 1},
     "entrance_old_stair": {"prop": 4, "barrel": 1},
     "entrance_stairhead": {"prop": 2},
+    "gate_proving": {"prop": 3, "barrel": 1},
     "hall_pillars": {"spawner": 4, "chest": 2, "barrel": 2, "prop": 4},
     "junction_t": {"prop": 2},
     "lobby_antechamber": {"prop": 4, "barrel": 1, "chest": 1},
     "lobby_gate": {"prop": 4, "barrel": 1},
+    "side_armory": {"chest": 2, "barrel": 2, "prop": 5, "spawner": 2},
     "side_embalmers_room": {"chest": 2, "barrel": 2, "prop": 4, "spawner": 2},
     "side_family_crypt": {"chest": 2, "barrel": 1, "prop": 4, "spawner": 2},
+    "side_trophy_hall": {"chest": 2, "barrel": 1, "prop": 7, "spawner": 2},
+    "stair_grand": {"prop": 4},
     "stair_spiral": {"prop": 2},
     "stair_straight": {"prop": 2},
     "stair_turning": {"prop": 1, "chest": 1},
@@ -350,6 +362,14 @@ def test_a_hall_with_other_doorways(doors: int, ruin: tuple[int, int] | None, un
     assert len(connectors(room.structure())) == doors and problems(room, universe) == ""
 
 
+@pytest.mark.parametrize("doors", [3, 4])
+def test_a_round_hall_with_other_doorways(doors: int, universe: IdUniverse) -> None:
+    room = template("crossing_plinths").template(QUARTZ, doors=doors)
+    assert len(connectors(room.structure())) == doors and problems(room, universe) == ""
+    with pytest.raises(ValueError, match="3 or 4 doorways, not 2"):
+        template("crossing_plinths").template(QUARTZ, doors=2)
+
+
 @pytest.mark.parametrize("length", [11, 13, 15, 19, 21])
 def test_a_passage_of_cells_of_another_length(length: int, universe: IdUniverse) -> None:
     cells = template("corridor_cells")
@@ -378,7 +398,15 @@ def test_nothing_worth_having_lies_in_a_shut_cell(length: int, universe: IdUnive
 
 
 @pytest.mark.parametrize(
-    "name", ["entrance_old_stair", "entrance_stairhead", "stair_spiral", "stair_straight", "stair_turning"]
+    "name",
+    [
+        "entrance_old_stair",
+        "entrance_stairhead",
+        "stair_grand",
+        "stair_spiral",
+        "stair_straight",
+        "stair_turning",
+    ],
 )
 def test_a_stair_climbs_six_blocks(name: str) -> None:
     room = template(name).template(QUARTZ)
@@ -387,7 +415,9 @@ def test_a_stair_climbs_six_blocks(name: str) -> None:
     assert max(heights) - min(heights) == 6
 
 
-@pytest.mark.parametrize("name", ["entrance_gatehouse", "entrance_old_stair", "entrance_stairhead"])
+@pytest.mark.parametrize(
+    "name", ["entrance_gatehouse", "entrance_old_stair", "entrance_stairhead", "gate_proving"]
+)
 def test_a_run_begins_in_an_entrance(name: str) -> None:
     assert [marker for marker, _ in template(name).template(QUARTZ).markers] == ["entrance"]
 
@@ -488,8 +518,12 @@ CATACOMBS = {
 
 @pytest.mark.parametrize("name", CATACOMBS)
 def test_a_quiet_room_of_the_catacombs(name: str) -> None:
-    tags, chests, barrels = CATACOMBS[name]
-    room = load(f"catacombs/{name}").build()
+    quiet("catacombs", name, *CATACOMBS[name])
+
+
+def quiet(dungeon: str, name: str, tags: set[str], chests: int, barrels: int) -> Room:
+    """The room, once it waits for its dungeon as it should: tags, no pool yet, its containers, and no fight."""
+    room = load(f"{dungeon}/{name}").build()
     sidecar = room.sidecar
     assert sidecar is not None and list(sidecar.pools) == [] and set(sidecar.tags) == tags
     placed = [b.state.name for b in room.structure().blocks]
@@ -498,3 +532,86 @@ def test_a_quiet_room_of_the_catacombs(name: str) -> None:
     assert {marker for marker, _ in room.markers} <= {"entrance"}, (
         "nothing to fight, and nothing left to fill"
     )
+    return room
+
+
+# --- the stone arena's rooms (RLM-1018) -----------------------------------------------------------------------------
+
+ARENA = {
+    "arena_gate_proving": ({"entrance", "dead_end"}, 0, 1),
+    "arena_corridor_banners": ({"hallway", "straight"}, 0, 0),
+    "arena_stair_grand": ({"stairs", "straight"}, 0, 0),
+    "arena_crossing_plinths": ({"hallway", "crossing"}, 0, 1),
+    "arena_side_armory": ({"combat", "curved"}, 1, 1),
+    "arena_side_trophy_hall": ({"combat", "straight"}, 1, 0),
+    "arena_corridor_vaulted": ({"hallway", "straight"}, 0, 0),
+    "arena_bend_round": ({"hallway", "curved"}, 0, 1),
+    "arena_junction_t": ({"hallway", "t_junction"}, 0, 0),
+    "arena_crossing_dome": ({"hallway", "crossing"}, 0, 0),
+    "arena_lobby_gate": ({"hallway", "crossing"}, 0, 1),
+    "arena_stair_straight": ({"stairs", "straight"}, 0, 0),
+    "arena_treasure_strongroom": ({"treasure", "dead_end"}, 3, 0),
+    "arena_corridor_alcoves": ({"hallway", "straight"}, 0, 0),
+    "arena_stair_spiral": ({"stairs", "curved"}, 0, 0),
+    "arena_crossing_statue": ({"hallway", "crossing"}, 0, 0),
+    "arena_lobby_antechamber": ({"hallway", "t_junction"}, 0, 1),
+}
+"""The stone arena's ways and quiet rooms: their tags, chests and barrels."""
+OF_THE_CATACOMBS = ("candle", "amethyst", "stained_glass", "tuff")
+"""Parts of the names of what only the catacombs have: lights for the dead, crystals, coffins."""
+
+
+def test_every_room_of_the_stone_arena_is_tested_here() -> None:
+    folder = REPO_ROOT / scripts.ROOM_SCRIPTS / "stone_arena"
+    assert {p.stem for p in folder.glob("[!_]*.py")} == set(ARENA)
+
+
+@pytest.mark.parametrize("name", ARENA)
+def test_a_quiet_room_of_the_stone_arena(name: str) -> None:
+    room = quiet("stone_arena", name, *ARENA[name])
+    blocks = [block.state.name for block in room.structure().blocks]
+    assert not [block for block in blocks if any(part in block for part in OF_THE_CATACOMBS)]
+    banners = {block for block in blocks if block.endswith("_banner")}
+    assert banners <= {"minecraft:red_wall_banner"}, "one colour for the whole dungeon"
+
+
+def test_the_arena_hides_its_prizes_elsewhere_than_the_catacombs() -> None:
+    def chests(room: str) -> set[Pos]:
+        built = load(room).build().structure()
+        return {block.pos for block in built.blocks if block.state.name == "minecraft:chest"}
+
+    arena = chests("stone_arena/arena_treasure_strongroom")
+    assert len(arena) == 3 and not arena & chests("catacombs/cat_treasure_strongroom")
+
+
+def test_the_arenas_look_is_the_catacombs_with_gatewright_bricks() -> None:
+    """Matěj's answer to RLM-1016, question 2: A."""
+    arena, catacombs = load("stone_arena/_look").LOOK, load("catacombs/_look").LOOK
+    changed = {f.name for f in fields(arena) if getattr(arena, f.name) != getattr(catacombs, f.name)}
+    assert changed == {"name", "wall_trim", "floor_border", "pillar"}
+    for material in (arena.wall_trim, arena.floor_border, arena.pillar.full):
+        assert names(material) == {"realmforge:gatewright_bricks"}
+
+
+@pytest.mark.parametrize("facing", STEPS)
+def test_a_rack_reads_from_left_to_right(facing: str) -> None:
+    """As whoever stands before it sees it, whichever wall it stands against."""
+    room = Room("racks", (11, 7, 11), rock=STONE)
+    room.carve(box((1, 1, 1), (9, 5, 9)))
+    load("stone_arena/_things").rack(room, (5, 1, 5), facing, ("hammer", None, "mace"))
+    dx, dz = STEPS[facing]
+    # Who looks at it looks against ``facing``; their left is to the facing's right.
+    left = (5 - dz, 3, 5 + dx)
+    right = (5 + dz, 3, 5 - dx)
+    assert (room[left].name, room[right].name) == ("minecraft:smooth_stone", "minecraft:heavy_core")
+
+
+def test_a_banner_hangs_free() -> None:
+    room = Room("banners", (11, 7, 11), rock=STONE)
+    room.carve(box((1, 1, 1), (9, 5, 9)))
+    things = load("stone_arena/_things")
+    things.banner(room, (1, 4, 5), "east")
+    assert room[1, 4, 5].get("facing") == "east"
+    for at, facing in (((1, 1, 3), "east"), ((2, 4, 3), "east"), ((0, 4, 3), "east")):
+        with pytest.raises(ValueError, match="no banner hangs"):
+            things.banner(room, at, facing)
