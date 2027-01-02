@@ -92,7 +92,7 @@ public final class GeneratedMobExpectations {
                     0.2, 16.0, 0.8,
                     "lurk",
                     40, 0.0, 0.0,
-                    List.of(new AbilityExpectation("realmforge:lurker_roll", 4.0, 12.0, 0)),
+                    List.of(new AbilityExpectation("realmforge:lurker_roll", 0.0, 12.0, 0)),
                     List.of(),
                     0.0, 0.0,
                     "realmforge:entity.boulder_lurker.ambient", "realmforge:entity.boulder_lurker.hurt", "realmforge:entity.boulder_lurker.death",

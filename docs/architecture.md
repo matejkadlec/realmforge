@@ -333,7 +333,7 @@ How features cooperate without breaking the direction:
 | `realmforge:chapter` | `content/chapters/` | story chapter (owned by `progression`, C2): order, the level cap while it is the player's current chapter and the one once it is completed; its advancement `realmforge:chapter/<id>` marks it completed (what a chapter unlocks names the chapter through `chapter_completed`) | yes | M1 |
 | `realmforge:quest_counter` | the counted tasks of `content/quests/` | what raises the custom statistic of a quest's counted task (owned by `progression`, RLM-716, [16](#16-progression-and-quests)): an event (`kill`, `block_break`, `reach`) and its filters, which name structures, entity types and blocks by id, looked up only when the event happens | no | M2 |
 | `realmforge:kill_xp_multiplier` | `content/kill_xp_multipliers/` | how much kill XP the mobs of one entity type give (owned by `character`, C2), named in an `entity` field, by size for slimes and magma cubes; the XP model calls it the mob's rank. Validation allows one entry per entity type | no | M1 |
-| `realmforge:dimension_rules` | `content/dimensions/` | gameplay rules of one dimension, named in a `dimension` field (for example `minecraft:overworld`): mob levels, the monster cap and the access requirements ([15.1](#151-dimensions)); flags later. Validation allows one entry per dimension; the server indexes the entries by dimension | no | M1 |
+| `realmforge:dimension_rules` | `content/dimensions/` | gameplay rules of one dimension, named in a `dimension` field (for example `minecraft:overworld`): mob levels, the monster cap, the largest pack and the access requirements ([15.1](#151-dimensions)); flags later. Validation allows one entry per dimension; the server indexes the entries by dimension | no | M1 |
 | `realmforge:realm` | `content/realms/` | a realm (owned by `world`, W2a): its dimension, name, the name as a sentence refers to it (`in_sentence`: "the Undervault", RLM-337, ADR 0045, which holds the name), subtitle, plain description ("stone realm"), locked hint, level band, the world tier a visit raises a player to (`world_tier`, optional, RLM-1011), flavour line and the icon of its unlock advancement `realmforge:realm/<id>`, and the realm portal's fields (W2b): its signet, colour, particle, sound pitch and arrival (where a trip may build a portal). Overworld has an entry too, which is no realm: no unlock, signet, description, hint or flavour, its colour the return portals', its in-sentence form "the Overworld". Validation allows one entry per dimension and one realm per signet; `world/realm/Realms` indexes them by dimension and by signet, and `Realms#of` never returns Overworld's | yes | M2 |
 | `realmforge:world_structure` | `content/structures/` | a place under our own name (owned by `world`, RLM-319): its name in a sentence, its title in a list and its group; its structures are the structure tag of the same id ([15.6](#156-world-structures-m2)) | yes | M2 |
 | `realmforge:structure_group` | `content/structure_groups/` | a group of places in the Wayfarer's Compass's window ([15.7](#157-the-wayfarers-compass)): name, order, icon item | yes | M2 |
@@ -3423,9 +3423,13 @@ outline](lore/outline.md)), its stone creatures (`#realmforge:stone_creatures`),
 Sentinel (melee, of one of three gems: Sapphire, Ruby or Topaz) and the Hewn Chanter (caster, with its spell
 Stoneform). The Rubble Slime joined them with RLM-350, and the Hewn Hound with
 RLM-935: a melee mob on four legs, 1.3 blocks tall (the stated exception to the Hewn's height), which runs a little
-faster than a player walks, comes in groups of two or three and pounces (`hound_pounce`, a melee ability that lunges).
+faster than a player walks, comes in groups of two and pounces (`hound_pounce`, a melee ability that lunges).
 The Boulder Lurker (RLM-936) is the fifth and no Hewn: living rock that lurks ("Lurking" below), the slowest of them, which spawns alone
-and rolls at a target 4 to 12 blocks away (`lurker_roll`, a melee ability that lunges and stuns its caster after).
+and rolls again and again at a target up to 12 blocks away, right in front of it too (`lurker_roll`, a melee ability that
+lunges and stuns its caster after). The roll is its main attack (Matěj, 2027-01-02, RLM-1054): its 4 s cooldown runs from
+the end of the curl, so after the roll and the stun of 1.5 s it has a pause of about 2 s, in which it slams once at most.
+`BoulderLurkerGameTests` counts five rolls or more in 30 s and holds the damage of a player who stands still to at most a
+quarter more than before.
 
 **Before designing or changing a custom mob, read the Realmforge Mobs Guideline**: Matěj's rules for every custom
 mob and boss (size, textures, eyes, wandering, animations, caster behaviour, sounds, drops, bosses), collected from
@@ -3899,7 +3903,7 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   `data/realmforge/dimension/`, `dimension_type/` and `worldgen/<registry>/`. Python checks the location, the id,
   that the file is a JSON object, that a dimension's `type` names a known dimension type, and that no file clashes
   with the core mod's own resources; the game decodes the rest when a world loads.
-- Gameplay rules in `realmforge:dimension_rules`: mob levels, the monster cap, the access requirements
+- Gameplay rules in `realmforge:dimension_rules`: mob levels, the monster cap, the largest pack, the access requirements
   (`core/Requirement`, from the type registry `realmforge:requirement_type`: an advancement, a level, a chapter), flags
   later.
 - **Monster cap** (RLM-937; Matěj, 2027-01-01, RLM-930): the rules' optional `monster_cap` (1 to 70) is how many
@@ -3913,6 +3917,11 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
   every mob it spawns, so a group stops at the cap too. Mobs that
   never despawn do not count, as in vanilla; spawners, eggs, commands and dungeon runs are not held back. It can only
   lower the number: vanilla stops trying at 70.
+- **Largest pack** (RLM-1055; Matěj, 2027-01-02): the rules' optional `max_pack` (1 to 4) is how many monsters one
+  natural spawn attempt brings at most, whatever their types. One attempt of vanilla's makes up to three groups round one
+  spot, each of a type drawn anew, and stops at 4 mobs (`Mob#getMaxSpawnClusterSize`), so small groups in the biome's list
+  alone still add up to a mixed pack. `world/MonsterCap` lowers that number in NeoForge's `SpawnClusterSizeEvent`, which
+  only `NaturalSpawner` posts. A group of two may thus lose its second mob to one that spawned before it.
 - **Realms** (W2a, RLM-32; the [realm portal spec](design/realm-portal.md)): a realm is a dimension of ours that an
   entry of `realmforge:realm` names, sealed until the player's own unlock, the advancement `realmforge:realm/<id>`
   (criterion `minecraft:impossible`), which its dimension rules require, and until the realm's entry level, which
@@ -3994,16 +4003,17 @@ Specialist (Ancient Workbench), which sell the Nether's and the End's materials.
 
   | Mob | Share of the spawns | Group | Weight |
   | --- | --- | --- | --- |
-  | Hewn Sentinel | 30 % | 1 to 2 | 220 |
-  | Hewn Hound | 22 % | 2 to 3 | 90 |
-  | Hewn Chanter | 18 % | 1 to 2 | 110 |
-  | Rubble Slime | 18 % | 1 to 2 | 125 |
-  | Boulder Lurker | 12 % | always 1 | 115 |
+  | Hewn Sentinel | 30 % | 1 | 220 |
+  | Hewn Hound | 22 % | 2 | 90 |
+  | Hewn Chanter | 18 % | 1 | 105 |
+  | Rubble Slime | 18 % | 1 | 125 |
+  | Boulder Lurker | 12 % | 1 | 88 |
 
   The weights are tuned by measuring, not by arithmetic: a wide mob fits fewer spots than its weight says.
   `RealmSpawnGameTests` counts the mobs over 8,000 tries of vanilla's spawner, logs the shares and fails when one is more
   than 4 points off, so a new mob or a changed size means tuning the table again. The weights set the shares, not the
-  number of mobs, which is the realm's monster cap, 50: the realm is always dark, so it is always full.
+  number of mobs, which is the realm's monster cap, 47 (a third less than vanilla's 70): the realm is always dark, so it is
+  always full. One spawn attempt brings at most two of them (`max_pack`), which the same GameTest counts.
 - **The realm portal** (W2b, RLM-154; the [realm portal spec](design/realm-portal.md)), in `world/realm/`:
   - **blocks:** Gatewright Bricks (`GatewrightBricksBlock`), the sealstone (`SealstoneBlock`, with
     `SealstoneBlockEntity`) and the portal block (`RealmPortalBlock`), the block kinds of `RealmPortalBlocks`, which

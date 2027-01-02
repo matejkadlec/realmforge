@@ -202,6 +202,21 @@
       "title": "Id",
       "type": "string"
     },
+    "max_pack": {
+      "anyOf": [
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional: how many monsters one natural spawn attempt brings at most, whatever their types, 1 to 4. Vanilla's attempt makes up to three groups round one spot, so the groups of a biome's spawners alone do not limit a pack. Without it, vanilla's 4 for most mobs.",
+      "title": "Max Pack"
+    },
     "mob_levels": {
       "anyOf": [
         {

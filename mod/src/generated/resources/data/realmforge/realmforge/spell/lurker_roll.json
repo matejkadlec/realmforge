@@ -16,7 +16,7 @@
     "type": "cast_time",
     "duration_ticks": 20
   },
-  "cooldown_ticks": 160,
+  "cooldown_ticks": 80,
   "global_cooldown_ticks": 10,
   "max_level": 1,
   "crit": {

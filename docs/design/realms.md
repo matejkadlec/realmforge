@@ -449,16 +449,19 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   their default colour (the source of shulker shells). The Hewn Sentinel and the rarer Hewn Chanter spawn all over the
   cave, and none of vanilla's monsters do, which did not feel right there (Matěj, 2026-12-31, RLM-618); more mobs of
   the realm's own join them, the Rubble Slime first (RLM-350): a slime's cube of living rock that jumps, splits and
-  crumbles; then the **Hewn Hound** (RLM-935), the pack runner: a stone hound in groups of two or three, a little faster
+  crumbles; then the **Hewn Hound** (RLM-935), the pack runner: a stone hound in groups of two, a little faster
   than a walking player but slower than a sprint, with little health and no armor, which crouches and pounces at the
   spot its target stands on from 4 to 8 blocks away, so a step aside dodges it; and the **Boulder Lurker** (RLM-936),
   the ambusher: living rock of Mottlestone, always alone, which lies curled up like a boulder until a player comes within
-  5 blocks, so the ground is worth a look. It is the slowest mob there. From 4 to 12 blocks away it curls up for a
-  second and rolls in a straight line through the spot its target stood on; a step aside dodges the roll, and it lies
-  stunned after it, longer when it hit a wall. Of the mobs that spawn, about 30 % are Sentinels, 22 % Hounds, 18 %
-  Chanters, 18 % Rubble Slimes and 12 % Lurkers (RLM-937): the Sentinel stays the mob a player meets most, in groups of
-  one or two, as a pack or a Lurker often stands near. At most 50 monsters stand around a player instead of vanilla's 70
-  (Matěj, 2027-01-01, RLM-930), because the realm is always dark and therefore always full.
+  5 blocks, so the ground is worth a look. It is the slowest mob there. Its roll is its main attack, which it repeats for
+  the whole fight (Matěj, 2027-01-02, RLM-1054): at a target up to 12 blocks away, right in front of it too, it curls up
+  for a second and rolls in a straight line through the spot the target stood on; a step aside dodges the roll, and it lies
+  stunned after it, longer when it hit a wall. About every 5 seconds the next roll begins, and it slams only in between. Of the mobs that spawn, about 30 % are Sentinels, 22 % Hounds, 18 %
+  Chanters, 18 % Rubble Slimes and 12 % Lurkers (RLM-937): the Sentinel stays the mob a player meets most. At most 47
+  monsters stand around a player, a third fewer than vanilla's 70, because the realm is always dark and therefore always
+  full, and they spawn in packs of at most two, whatever their kinds: Hounds as two, the others alone or beside one other
+  monster (Matěj, 2027-01-02, RLM-1055: "I'd rather have the mobs spawn more often but in smaller groups"; the first
+  answer was a cap of 50, 2027-01-01, RLM-930).
 - **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a

@@ -64,7 +64,7 @@ public final class GeneratedMobs {
                     CustomMobSpec.id("realmforge:entity.boulder_lurker.attack")),
             CustomMobSpec.id("realmforge:mottlestone"),
             new CustomMobSpec.Melee(40, 0.0,
-                    List.of(new CustomMobSpec.Ability(GeneratedSpells.LURKER_ROLL, 4.0, 12.0, 0))),
+                    List.of(new CustomMobSpec.Ability(GeneratedSpells.LURKER_ROLL, 0.0, 12.0, 0))),
             Optional.empty(),
             List.of(), Optional.empty(),
             List.of(), Optional.empty(),

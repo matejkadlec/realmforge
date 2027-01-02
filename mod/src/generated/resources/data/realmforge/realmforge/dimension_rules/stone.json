@@ -13,7 +13,8 @@
       5
     ]
   },
-  "monster_cap": 50,
+  "monster_cap": 47,
+  "max_pack": 2,
   "access": [
     {
       "type": "realmforge:has_advancement",

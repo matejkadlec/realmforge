@@ -1,5 +1,6 @@
 package io.github.matejkadlec.realmforge.qa.gametest;
 
+import com.mojang.logging.LogUtils;
 import io.github.matejkadlec.realmforge.Realmforge;
 import io.github.matejkadlec.realmforge.combat.CombatEvent;
 import io.github.matejkadlec.realmforge.generated.GeneratedEffects;
@@ -22,24 +23,32 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
 
 /**
  * RLM-936: the Boulder Lurker, Undervault's ambusher. It sleeps like a rock until a player is within 5 blocks, and with
- * its target 4 to 12 blocks away it curls up for 1 s and rolls through the spot the target stood on and 4 blocks beyond
- * ({@code lurker_roll}), at most every 8 s; then it lies stunned. Its numbers, sounds, tag, loot and levels are {@link
+ * its target at most 12 blocks away it curls up for 1 s and rolls through the spot the target stood on and 4 blocks beyond
+ * ({@code lurker_roll}), again and again, every 4 s at most (RLM-1054); then it lies stunned. Its numbers, sounds, tag, loot and levels are {@link
  * ContentMobGameTests}' and {@link CustomMobGameTests}', where it spawns {@link RealmSpawnGameTests}', and the rules of
  * lurking, abilities and lunges {@link LurkGameTests}', {@link MeleeAbilityGameTests}' and {@link LungeGameTests}'.
  */
 public final class BoulderLurkerGameTests {
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int WAKE = 20;
     private static final int CURL = 20;
-    private static final int COOLDOWN = 160;
+    private static final int COOLDOWN = 80;
     /** How long it lies stunned after a roll, and after one that a wall stopped, in ticks. */
     private static final int END_STUN = 30;
     private static final int BLOCKED_STUN = 50;
     private static final double OVERSHOOT = 4;
+    /** 30 s, the length of a whole fight. */
+    private static final int LONG_FIGHT = 600;
+    /** A roll's damage, its slam's being 1. */
+    private static final double ROLL_DAMAGE = 1.5;
+    /** What a player who stood still took in {@link #LONG_FIGHT} before RLM-1054, measured by the same fight. */
+    private static final double DAMAGE_BEFORE = 14.5;
     private static final Vec3 START = new Vec3(2.5, 1, 8.5);
-    /** 8 blocks from {@link #START}, in the middle of its roll's range window. */
+    /** 8 blocks from {@link #START}, inside its roll's range. */
     private static final Vec3 SPOT = new Vec3(10.5, 1, 8.5);
 
     private BoulderLurkerGameTests() {
@@ -148,34 +157,30 @@ public final class BoulderLurkerGameTests {
         });
     }
 
-    /** It never rolls at a target nearer than 4 blocks or farther than 12, and does at one in between. */
+    /** It never rolls at a target farther than 12 blocks away, and does at one right in front of it, through it. */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 200)
-    public static void itRollsOnlyInsideItsRangeWindow(GameTestHelper helper) {
-        Fight fight = new Fight(helper, "qa-lurker-window", START.add(3.5, 0, 0));
+    public static void itRollsAtATargetInFrontOfItAndNoneBeyondTwelveBlocks(GameTestHelper helper) {
+        Fight fight = new Fight(helper, "qa-lurker-window", START.add(12.5, 0, 0));
         root(fight.lurker);
-        int step = 40;
-        int[] stage = {0};
-        helper.onEachTick(() -> {
-            if (stage[0] < 2) {
-                helper.assertFalse(rolling(fight.lurker), "it rolls at a target " + (stage[0] == 0 ? 3.5 : 12.5)
-                        + " blocks away");
-                if (helper.getTick() >= step * (stage[0] + 1)) {
-                    helper.assertTrue(fight.lurker.getTarget() == fight.player
-                            && fight.lurker.hasLineOfSight(fight.player), "it sees its target");
-                    move(helper, fight.player, START.add(stage[0] == 0 ? 12.5 : 8, 0, 0));
-                    stage[0]++;
-                }
-            }
+        Vec3 near = START.add(1.5, 0, 0);
+        int tooFar = 40;
+        helper.runAfterDelay(tooFar, () -> {
+            helper.assertTrue(fight.lurker.getTarget() == fight.player && fight.lurker.hasLineOfSight(fight.player),
+                    "it sees its target");
+            helper.assertTrue(fight.rolls.isEmpty(), "it rolls at a target 12.5 blocks away: " + fight.rolls);
+            move(helper, fight.player, near);
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(stage[0] == 2 && rolling(fight.lurker), "it rolls at a target 8 blocks away");
+            Roll roll = fight.over();
+            assertEndedAt(helper, roll, near.add(OVERSHOOT, 0, 0));
+            helper.assertValueEqual(fight.rollHits, 1, "rolls that hit the target in front of it");
             fight.leave();
         });
     }
 
-    /** With its target 8 blocks away again right after a roll, it rolls again only 8 s after the last curl ended. */
+    /** With its target 8 blocks away again right after a roll, it rolls again only 4 s after the last curl ended. */
     @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = 400)
-    public static void itRollsAtMostEveryEightSeconds(GameTestHelper helper) {
+    public static void itRollsAtMostEveryFourSeconds(GameTestHelper helper) {
         Fight fight = new Fight(helper, "qa-lurker-cooldown", SPOT);
         // It stays where its roll ended, 4 blocks beyond the spot.
         root(fight.lurker);
@@ -193,6 +198,73 @@ public final class BoulderLurkerGameTests {
                     + " ticks: " + fight.rolls);
             fight.leave();
         });
+    }
+
+    /**
+     * Its roll is its main attack (Matěj, 2027-01-02, RLM-1054): at a player who stays within 3 blocks it rolls at least
+     * five times in 30 s, and slams them only in between.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = LONG_FIGHT + 100)
+    public static void itRollsAgainAndAgainAtAPlayerInFrontOfIt(GameTestHelper helper) {
+        Fight fight = new Fight(helper, "qa-lurker-close", START.add(2, 0, 0));
+        helper.onEachTick(() -> fight.keepPlayerWithin(1.5, 2.5));
+        afterALongFight(helper, fight, "stays within 3 blocks", () -> {
+            assertRollsAgainAndAgain(helper, fight);
+            // One before the first roll, and one in the pause after each.
+            helper.assertTrue(fight.slams > 0 && fight.slams <= fight.rolls.size() + 1, "it slams in between, at most "
+                    + "once a pause: " + fight.slams + " slams, " + fight.rolls.size() + " rolls");
+        });
+    }
+
+    /** The same at a player who stays 8 blocks away. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = LONG_FIGHT + 100)
+    public static void itRollsAgainAndAgainAtAPlayerEightBlocksAway(GameTestHelper helper) {
+        Fight fight = new Fight(helper, "qa-lurker-far", SPOT);
+        // It walks nowhere, as a player who keeps 8 blocks away would leave the platform.
+        root(fight.lurker);
+        helper.onEachTick(() -> fight.keepPlayerWithin(8, 8));
+        afterALongFight(helper, fight, "stays 8 blocks away", () -> assertRollsAgainAndAgain(helper, fight));
+    }
+
+    /**
+     * A player who stands still takes no more than a quarter more in 30 s than before the roll became its main attack:
+     * then it rolled once and slammed 13 times.
+     */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = LONG_FIGHT + 100)
+    public static void standingStillCostsAboutWhatItsSlamsDid(GameTestHelper helper) {
+        Fight fight = new Fight(helper, "qa-lurker-still", new Vec3(8.5, 1, 8.5));
+        afterALongFight(helper, fight, "stands still", () -> {
+            assertRollsAgainAndAgain(helper, fight);
+            helper.assertTrue(fight.damage() <= 1.25 * DAMAGE_BEFORE, "its damage in 30 s, " + fight.damage()
+                    + " slams', is at most a quarter more than " + DAMAGE_BEFORE);
+        });
+    }
+
+    /** One who steps aside from every roll, and goes back up to it to hit it, takes its slams alone. */
+    @QaGameTest(template = QaGameTests.PLATFORM_17X17, timeoutTicks = LONG_FIGHT + 100)
+    public static void steppingAsideFromEveryRollCostsOnlyItsSlams(GameTestHelper helper) {
+        Fight fight = new Fight(helper, "qa-lurker-dodger", SPOT);
+        helper.onEachTick(fight::dodge);
+        afterALongFight(helper, fight, "dodges", () -> {
+            assertRollsAgainAndAgain(helper, fight);
+            helper.assertValueEqual(fight.rollHits, 0, "rolls that hit a player who steps aside");
+        });
+    }
+
+    /** Runs {@code then} once {@code fight} has lasted 30 s, and logs what it did. */
+    private static void afterALongFight(GameTestHelper helper, Fight fight, String player, Runnable then) {
+        helper.runAfterDelay(LONG_FIGHT, () -> {
+            LOGGER.info("The Boulder Lurker in {} ticks against a player who {}: {} rolls, of which {} hit, and {} "
+                    + "slams: {} times its slam's damage", LONG_FIGHT, player, fight.rolls.size(), fight.rollHits,
+                    fight.slams, fight.damage());
+            then.run();
+            fight.leave();
+            helper.succeed();
+        });
+    }
+
+    private static void assertRollsAgainAndAgain(GameTestHelper helper, Fight fight) {
+        helper.assertTrue(fight.rolls.size() >= 5, "five rolls in 30 s: " + fight.rolls);
     }
 
     /** Its roll passes over the stone creatures in its way, a Sentinel and a Hound, and hurts its target behind them. */
@@ -252,6 +324,8 @@ public final class BoulderLurkerGameTests {
         private final Consumer<CombatEvent.Hit> onHit = this::onHit;
         /** The fastest the player was thrown along the roll's line, in blocks a tick. */
         private double pushed;
+        private int slams;
+        private int rollHits;
 
         private Fight(GameTestHelper helper, String name, Vec3 where) {
             this.helper = helper;
@@ -271,6 +345,49 @@ public final class BoulderLurkerGameTests {
         private void onHit(CombatEvent.Hit event) {
             if (event.getEntity() == player && event.getSource().getEntity() == lurker) {
                 hits.add(now());
+                // The roll deals spell damage, the slam is a mob's melee hit.
+                if (event.getSchool().isPresent()) {
+                    rollHits++;
+                } else {
+                    slams++;
+                }
+            }
+        }
+
+        /** What its hits dealt together, in its slam's damage: the same whatever its level. */
+        private double damage() {
+            return slams + ROLL_DAMAGE * rollHits;
+        }
+
+        /**
+         * Keeps the player {@code min} to {@code max} blocks from it while it is not curled up or rolling, on the side
+         * of the platform's middle, so that no roll leaves the platform.
+         */
+        private void keepPlayerWithin(double min, double max) {
+            if (rolling(lurker) || lurker.isLunging()) {
+                return;
+            }
+            Vec3 at = helper.relativeVec(lurker.position());
+            double distance = helper.relativeVec(player.position()).subtract(at).horizontalDistance();
+            if (distance < min || distance > max) {
+                Vec3 in = new Vec3(8.5 - at.x, 0, 8.5 - at.z);
+                Vec3 side = in.length() < 0.1 ? new Vec3(1, 0, 0) : in.normalize();
+                move(helper, player, new Vec3(at.x, 1, at.z).add(side.scale((min + max) / 2)));
+            }
+        }
+
+        /** Steps 3 blocks aside halfway through each curl, and back up to it, 2 blocks away, once the roll is over. */
+        private void dodge() {
+            if (rolls.isEmpty()) {
+                return;
+            }
+            Roll last = rolls.getLast();
+            if (last.rolled == 0 && now() == last.began + CURL / 2) {
+                Vec3 at = helper.relativeVec(player.position());
+                Vec3 line = at.subtract(helper.relativeVec(lurker.position())).multiply(1, 0, 1).normalize();
+                move(helper, player, at.add(-line.z * 3, 0, line.x * 3));
+            } else if (last.ended > 0) {
+                keepPlayerWithin(1.5, 2.5);
             }
         }
 
