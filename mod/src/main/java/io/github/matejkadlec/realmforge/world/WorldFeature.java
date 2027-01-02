@@ -4,6 +4,7 @@ import io.github.matejkadlec.realmforge.generated.GeneratedBlocks;
 import io.github.matejkadlec.realmforge.world.compass.CompassComponents;
 import io.github.matejkadlec.realmforge.world.compass.CompassSearches;
 import io.github.matejkadlec.realmforge.world.compass.WayfarersCompass;
+import io.github.matejkadlec.realmforge.world.grove.GroveBlocks;
 import io.github.matejkadlec.realmforge.world.realm.RealmAccess;
 import io.github.matejkadlec.realmforge.world.realm.RealmArrivals;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortalBlocks;
@@ -41,6 +42,7 @@ public final class WorldFeature {
         WorldAttachments.register(modBus);
         CompassComponents.register(modBus);
         RealmPortalBlocks.register(modBus);
+        GroveBlocks.register();
         GeneratedBlocks.register(modBus);
         SmallVeinFeature.register(modBus);
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, WorldRegistries::registerDataPackRegistries);

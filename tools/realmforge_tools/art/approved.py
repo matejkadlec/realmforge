@@ -24,7 +24,8 @@ Two more kinds are the tiles of an armor look's worn textures, which ``generate/
 ``block`` (``art/textures/block/<block>.png``, 16 x 16 and tileable, RLM-301) is a block's tile: a simple block's
 texture on every side, a log's side (``<block>.png``) and its ends (``<block>_top.png``, RLM-905), a door's halves
 (``<block>_top.png``, ``<block>_bottom.png``) and a trapdoor, which may have holes (RLM-906), a shelf on vanilla's layout
-of 32 x 32 (RLM-907), and for the Gatewright Bricks the tile every look of the realm portal's frame is made from
+of 32 x 32 (RLM-907), the grove's grass block (``<block>_top.png``, ``<block>_side.png``, ``<block>_bottom.png``) and its
+plants (``<block>.png``, a tall one ``<block>_top.png`` and ``<block>_bottom.png``), which may have holes (RLM-908), and for the Gatewright Bricks the tile every look of the realm portal's frame is made from
 (``generate/portal_frame.py``). ``BLOCK_TEXTURES`` says which textures a kind takes; blocks of other kinds draw their own or show another block's.
 
 ``sign``, ``hanging_sign`` (64 x 32, on the layout of vanilla's sign models) and ``hanging_sign_gui`` (16 x 16, what one
@@ -87,7 +88,7 @@ class BlockTexture:
 
 
 # The textures each block kind takes: a full cube with one tile on every side, the realm portal frame's bricks, whose
-# looks are made from it, a log's side and ends, a door's halves, a trapdoor and a shelf. The other kinds'
+# looks are made from it, a log's side and ends, a door's halves, a trapdoor, a shelf, a grass block and plants. The other kinds'
 # textures are drawn or composed by their generators, or are another block's (``texture_of``).
 BLOCK_TEXTURES: dict[str, tuple[BlockTexture, ...]] = {
     "simple": (BlockTexture(),),
@@ -96,6 +97,9 @@ BLOCK_TEXTURES: dict[str, tuple[BlockTexture, ...]] = {
     "door": (BlockTexture("_top", see_through=True), BlockTexture("_bottom", see_through=True)),
     "trapdoor": (BlockTexture(see_through=True),),
     "shelf": (BlockTexture(size=32),),
+    "vaultgrass": (BlockTexture("_top"), BlockTexture("_side"), BlockTexture("_bottom")),
+    "plant": (BlockTexture(see_through=True),),
+    "double_plant": (BlockTexture("_top", see_through=True), BlockTexture("_bottom", see_through=True)),
 }
 
 
@@ -318,7 +322,9 @@ def problems(paths: RepoPaths, content: Content) -> list[Problem]:
                 COVER: "cover look",
                 **{picture: "wood (set) with such a sign" for picture in SIGN_PICTURES},
             }.get(kind, kind)
-            takes = sorted(name for name in blocks if name in (f"{art_id}_top", f"{art_id}_bottom"))
+            takes = sorted(
+                name for name in blocks if name in (f"{art_id}_top", f"{art_id}_side", f"{art_id}_bottom")
+            )
             if kind == BLOCK and takes:
                 found.append(
                     Problem(rel, "", f"the block {art_id!r} takes {' and '.join(takes)}, not one tile")

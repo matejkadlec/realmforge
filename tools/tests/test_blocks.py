@@ -43,7 +43,7 @@ def generate(repo: RepoPaths) -> dict[str, bytes]:
     return {repo.rel(path): data for path, data in generate_all(content, repo).items()}
 
 
-def test_repository_blocks_are_undervaults_stones_bricks_ores_planks_portal_materials_and_workstations() -> (
+def test_repository_blocks_are_undervaults_stones_bricks_ores_planks_soil_portal_materials_and_workstations() -> (
     None
 ):
     content, universe = load_and_validate(RepoPaths())
@@ -71,7 +71,9 @@ def test_repository_blocks_are_undervaults_stones_bricks_ores_planks_portal_mate
     ores = {f"vaultstone_{ore}_ore": 3 for ore in ("iron", "gold", "emerald", "ruby", "sapphire", "topaz")}
     # Matěj, 2026-10-26 (RLM-450): Vaultwood twice as hard as oak (RLM-905; tests/test_block_shapes.py).
     wood = {"vaultwood_planks": 4}
-    assert hardness == stones | materials | bricks | workstations | ores | wood
+    # Matěj, 2026-10-26 (RLM-450): twice vanilla's dirt (RLM-908; tests/test_grove_blocks.py).
+    soil = {"vaultdirt": 1}
+    assert hardness == stones | materials | bricks | workstations | ores | wood | soil
     assert universe.contains("minecraft:block", "realmforge:vaultstone")
     assert universe.contains("minecraft:item", "realmforge:vaultstone")
 
@@ -483,7 +485,7 @@ def test_an_ore_becomes_vanillas_ore_block_loot_recipes_and_tags(repo: RepoPaths
     assert (
         'List.of("minecraft:mineable/pickaxe"), List.of("minecraft:iron_ores", "realmforge:test_ores"), '
         'List.of("minecraft:iron_ores", "c:test/ores"),\n'
-        '                    "realmforge:blocks/test_ore", new OreExpectation("minecraft:raw_iron", true, 1, 4,\n'
+        '                    "realmforge:blocks/test_ore", false, new OreExpectation("minecraft:raw_iron", true, 1, 4,\n'
         '                            "minecraft:iron_ingot", 0.7F))'
     ) in files[EXPECTATIONS].decode()
 

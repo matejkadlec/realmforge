@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# A stony, dead grass of Undervault's groves, one block tall, like vanilla's short grass (RLM-908).
+id: stone_grass
+name:
+  en_us: Stone Grass
+kind: plant
+hardness: 0
+blast_resistance: 0
+sound: grass
+map_color: terracotta_yellow
+creative_tabs:
+  - minecraft:natural_blocks

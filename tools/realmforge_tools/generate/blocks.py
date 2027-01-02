@@ -21,12 +21,18 @@ from realmforge_tools.formats.jsonfmt import dump_json
 from realmforge_tools.generate import block_shapes, brick_family, portal_frame, portal_textures
 from realmforge_tools.generate.datapack import data_dir
 from realmforge_tools.generate.javagen import constant_name, header, java_file_path, string_literal
-from realmforge_tools.generate.textures import placeholder_block_texture, placeholder_texture
+from realmforge_tools.generate.textures import (
+    placeholder_block_texture,
+    placeholder_plant_texture,
+    placeholder_texture,
+)
 from realmforge_tools.project import JAVA_PACKAGE, MOD_ID, QA_JAVA_PACKAGE, RepoPaths
 from realmforge_tools.schema.block import (
     FLAT_ITEM_KINDS,
     GENERATED_FLAG_KINDS,
     ITEMLESS_KINDS,
+    PLANT_KINDS,
+    VAULTGRASS_DIRT,
     WALL_KINDS,
     WOOD_SOUNDS,
     BlockDef,
@@ -105,9 +111,10 @@ SHAPE_PROPERTIES = {
 SILENT_SHAPES = ("button",)
 # How long vanilla's wooden buttons stay pressed, in ticks.
 BUTTON_TICKS = 30
-# The block items of the shapes that need more than a plain one: how Java makes it from ``{block}``, the sign's block on
+# The block items of the kinds that need more than a plain one: how Java makes it from ``{block}``, the sign's block on
 # walls ``{wall}`` and ``properties``, and what it adds to the properties.
 SHAPE_ITEMS = {
+    "double_plant": ("DoubleHighBlockItem({block}.get(), properties)", ""),
     "door": ("DoubleHighBlockItem({block}.get(), properties)", ""),
     "hanging_sign": ("HangingSignItem({block}.get(), {wall}.get(), properties)", ".stacksTo(16)"),
     "shelf": (
@@ -118,6 +125,17 @@ SHAPE_ITEMS = {
 }
 # Vanilla's block entity type of each shape that has a block entity.
 BLOCK_ENTITY_TYPES = {"hanging_sign": "HANGING_SIGN", "shelf": "SHELF", "sign": "SIGN"}
+
+
+# The loot condition of a tool with Silk Touch, as vanilla writes it.
+_SILK_TOUCH: dict[str, object] = {
+    "condition": "minecraft:match_tool",
+    "predicate": {
+        "predicates": {
+            "minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]
+        }
+    },
+}
 
 
 def translation_key(block_id: str) -> str:
@@ -192,6 +210,12 @@ def generate(content: Content, paths: RepoPaths) -> dict[Path, bytes]:
             files[assets / "textures" / "item" / f"{block_id}.png"] = approved.placeholder_or_approved(
                 paths, approved.ITEM, block_id, placeholder_texture(f"{MOD_ID}:{block_id}")
             )
+        if entry.model.kind in PLANT_KINDS:
+            # As vanilla's plants: the flat texture of the block, of a tall one its top.
+            texture = f"{MOD_ID}:block/{block_id}{'_top' if entry.model.kind == 'double_plant' else ''}"
+            files[assets / "models" / "item" / f"{block_id}.json"] = dump_json(
+                {"parent": "minecraft:item/generated", "textures": {"layer0": texture}}
+            )
         for kind, picture in approved.SIGN_PICTURES.items():
             if entry.model.kind == picture.block_kind and entry.model.set is not None:
                 name = entry.model.set
@@ -254,6 +278,9 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
     - door, trapdoor, shelf: vanilla's shapes with textures of their own (``approved.BLOCK_TEXTURES``).
     - sign, hanging_sign: nothing but the particles of ``particles_of``, for both of its blocks; the block entity draws
       the sign from the pictures of its wood (``approved.SIGN_PICTURES``).
+    - vaultgrass: a full cube with a top, a side and a bottom (``<id>_top``, ``<id>_side``, ``<id>_bottom``).
+    - plant: vanilla's cross, whose texture has transparent pixels; double_plant: one for each half
+      (``half=lower``: ``<id>_bottom``, ``half=upper``: ``<id>_top``).
     """
     block_id = block.id
     model = f"{MOD_ID}:block/{block_id}"
@@ -313,6 +340,8 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
             )
             files[f"textures/block/{name}.png"] = placeholder_block_texture(f"{MOD_ID}:{name}")
         return files
+    if block.kind == "vaultgrass" or block.kind in PLANT_KINDS:
+        return _grove_models(block, paths)
     files[f"blockstates/{block_id}.json"] = dump_json({"variants": {"": {"model": model}}})
     if block.kind == "dungeon_exit":
         files[f"models/block/{block_id}.json"] = dump_json(
@@ -332,6 +361,39 @@ def _models(block: BlockDef, paths: RepoPaths, bricks: str | None) -> dict[str, 
         if block.kind in approved.BLOCK_TEXTURES
         else placeholder
     )
+    return files
+
+
+def _grove_models(block: BlockDef, paths: RepoPaths) -> dict[str, bytes]:
+    """The blockstate, models and textures of a grove's ground or plant (``_models``)."""
+    model = f"{MOD_ID}:block/{block.id}"
+    files: dict[str, bytes] = {}
+    variants = {"": {"model": model}}
+    if block.kind == "vaultgrass":
+        files[f"models/block/{block.id}.json"] = dump_json(
+            {
+                "parent": "minecraft:block/cube_bottom_top",
+                "textures": {side: f"{model}_{side}" for side in ("top", "side", "bottom")},
+            }
+        )
+    else:
+        halves = {"half=lower": "_bottom", "half=upper": "_top"}
+        if block.kind == "double_plant":
+            variants = {state: {"model": f"{model}{suffix}"} for state, suffix in halves.items()}
+        for suffix in halves.values() if block.kind == "double_plant" else ("",):
+            files[f"models/block/{block.id}{suffix}.json"] = dump_json(
+                {"parent": "minecraft:block/cross", "textures": {"cross": f"{model}{suffix}"}}
+            )
+    files[f"blockstates/{block.id}.json"] = dump_json({"variants": variants})
+    for name, tile in approved.block_textures(block).items():
+        placeholder = (
+            placeholder_plant_texture(f"{MOD_ID}:{block.id}", tile.suffix.removeprefix("_"))
+            if block.kind in PLANT_KINDS
+            else placeholder_block_texture(f"{MOD_ID}:{name}")
+        )
+        files[f"textures/block/{name}.png"] = approved.placeholder_or_approved(
+            paths, approved.BLOCK, name, placeholder
+        )
     return files
 
 
@@ -356,11 +418,16 @@ def _portal_pane(axis: str) -> dict[str, object]:
 def _loot(block: BlockDef) -> dict[str, object]:
     """One copy of the block, unless an explosion destroyed it, as vanilla's own simple blocks drop; a block with the
     ``generated`` flag only when the flag is false, so a frame a trip built drops nothing. A double slab drops two, each
-    on its own chance in an explosion, as vanilla's. A door drops one, from its lower half. An ore drops its item (``_ore_loot``)."""
+    on its own chance in an explosion, as vanilla's. A door drops one, from its lower half. An ore drops its item (``_ore_loot``),
+    a grove's ground its dirt (``_vaultgrass_loot``) and a plant itself only for shears (``_plant_loot``)."""
     if block.ore is not None:
         return _ore_loot(block, block.ore)
     if block.kind == "slab":
         return _slab_loot(block)
+    if block.kind == "vaultgrass":
+        return _vaultgrass_loot(block)
+    if block.kind in PLANT_KINDS:
+        return _plant_loot(block)
     conditions: list[dict[str, object]] = [{"condition": "minecraft:survives_explosion"}]
     if block.kind in GENERATED_FLAG_KINDS:
         conditions.append(
@@ -396,14 +463,6 @@ def _loot(block: BlockDef) -> dict[str, object]:
 def _ore_loot(block: BlockDef, ore: OreDef) -> dict[str, object]:
     """Vanilla's loot table of an ore (``iron_ore.json``): the block itself with Silk Touch, otherwise its item, more of
     it with Fortune, each on its own chance in an explosion."""
-    silk_touch = {
-        "condition": "minecraft:match_tool",
-        "predicate": {
-            "predicates": {
-                "minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]
-            }
-        },
-    }
     functions: list[dict[str, object]] = []
     if ore.fortune:
         functions.append(
@@ -415,20 +474,92 @@ def _ore_loot(block: BlockDef, ore: OreDef) -> dict[str, object]:
         )
     functions.append({"function": "minecraft:explosion_decay"})
     children = [
-        {"type": "minecraft:item", "conditions": [silk_touch], "name": f"{MOD_ID}:{block.id}"},
+        {"type": "minecraft:item", "conditions": [_SILK_TOUCH], "name": f"{MOD_ID}:{block.id}"},
         {"type": "minecraft:item", "functions": functions, "name": ore.drops},
     ]
-    return {
-        "type": "minecraft:block",
-        "pools": [
-            {
-                "bonus_rolls": 0.0,
-                "entries": [{"type": "minecraft:alternatives", "children": children}],
-                "rolls": 1.0,
-            }
-        ],
-        "random_sequence": loot_table(block),
+    return _table(block, [_first_of(children)])
+
+
+def _first_of(
+    children: list[dict[str, object]], conditions: list[dict[str, object]] | None = None
+) -> dict[str, object]:
+    """A loot pool that drops the first of ``children`` whose conditions hold."""
+    pool: dict[str, object] = {
+        "bonus_rolls": 0.0,
+        "entries": [{"type": "minecraft:alternatives", "children": children}],
+        "rolls": 1.0,
     }
+    return pool if conditions is None else {**pool, "conditions": conditions}
+
+
+def _table(block: BlockDef, pools: list[dict[str, object]]) -> dict[str, object]:
+    return {"type": "minecraft:block", "pools": pools, "random_sequence": loot_table(block)}
+
+
+def _vaultgrass_loot(block: BlockDef) -> dict[str, object]:
+    """Vanilla's loot table of its grass block (``grass_block.json``): the block with Silk Touch, otherwise its dirt."""
+    return _table(
+        block,
+        [
+            _first_of(
+                [
+                    {
+                        "type": "minecraft:item",
+                        "conditions": [_SILK_TOUCH],
+                        "name": f"{MOD_ID}:{block.id}",
+                    },
+                    {
+                        "type": "minecraft:item",
+                        "conditions": [{"condition": "minecraft:survives_explosion"}],
+                        "name": f"{MOD_ID}:{VAULTGRASS_DIRT}",
+                    },
+                ]
+            )
+        ],
+    )
+
+
+def _plant_loot(block: BlockDef) -> dict[str, object]:
+    """A plant's loot, as vanilla's ``dead_bush.json`` and ``tall_grass.json``: shears get the plant, of a tall one two of
+    its short plant; anything else its ``loose_drop``, or nothing. Either half of a tall plant drops it once, while the
+    other half still stands."""
+    sheared: dict[str, object] = {
+        "type": "minecraft:item",
+        "conditions": [{"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}}],
+        "name": block.short_plant or f"{MOD_ID}:{block.id}",
+    }
+    if block.kind == "double_plant":
+        sheared["functions"] = [{"add": False, "count": 2.0, "function": "minecraft:set_count"}]
+    children = [sheared]
+    if block.loose_drop is not None:
+        lowest, highest = block.loose_drop.count
+        count = {"type": "minecraft:uniform", "max": float(highest), "min": float(lowest)}
+        children.append(
+            {
+                "type": "minecraft:item",
+                "functions": [
+                    {"add": False, "count": count, "function": "minecraft:set_count"},
+                    {"function": "minecraft:explosion_decay"},
+                ],
+                "name": block.loose_drop.item,
+            }
+        )
+    if block.kind == "plant":
+        return _table(block, [_first_of(children)])
+    pools = []
+    for half, other, offset in (("lower", "upper", 1), ("upper", "lower", -1)):
+        here = {
+            "block": f"{MOD_ID}:{block.id}",
+            "condition": "minecraft:block_state_property",
+            "properties": {"half": half},
+        }
+        there = {
+            "condition": "minecraft:location_check",
+            "offsetY": offset,
+            "predicate": {"block": {"blocks": f"{MOD_ID}:{block.id}", "state": {"half": other}}},
+        }
+        pools.append(_first_of(children, [here, there]))
+    return _table(block, pools)
 
 
 def _slab_loot(block: BlockDef) -> dict[str, object]:
@@ -749,7 +880,7 @@ def _expectations(content: Content) -> bytes:
             f"                    {string_literal(translation_key(block.id))},\n"
             f"                    {_float(block.hardness)}, {_float(block.blast_resistance)}, {str(block.requires_tool).lower()},\n"
             f"                    {_strings(mining_tags(block))}, {_strings(block.tags)}, {_strings(block.item_tags)},\n"
-            f"                    {string_literal(loot_table(block))}, {_ore_expectation(block.ore)})"
+            f"                    {string_literal(loot_table(block))}, {str(block.drops_itself).lower()}, {_ore_expectation(block.ore)})"
         )
     blocks = "List.of(\n" + ",\n".join(rows) + ")" if rows else "List.of()"
     source = (
@@ -764,10 +895,11 @@ def _expectations(content: Content) -> bytes:
         "     * Expected state of one block. Ids are full resource locations, e.g. {@code realmforge:vaultstone}; the tags\n"
         "     * are the vanilla mining tags it is in, the block tags and the item tags its YAML names, and its block item\n"
         "     * has the block's id. A block without an item has an empty loot table, and one that is no ore a null ore.\n"
+        "     * A grass block, a plant and an ore do not drop themselves for every tool.\n"
         "     */\n"
         "    public record BlockExpectation(String id, String translationKey, float hardness, float blastResistance,\n"
         "            boolean requiresTool, List<String> miningTags, List<String> tags, List<String> itemTags,\n"
-        "            String lootTable, @Nullable OreExpectation ore) {\n"
+        "            String lootTable, boolean dropsItself, @Nullable OreExpectation ore) {\n"
         "    }\n"
         "\n"
         "    /**\n"

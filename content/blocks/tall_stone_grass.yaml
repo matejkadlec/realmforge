@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# Stone Grass two blocks tall, like vanilla's tall grass (RLM-908).
+id: tall_stone_grass
+name:
+  en_us: Tall Stone Grass
+kind: double_plant
+short_plant: realmforge:stone_grass
+hardness: 0
+blast_resistance: 0
+sound: grass
+map_color: terracotta_yellow
+creative_tabs:
+  - minecraft:natural_blocks

@@ -90,13 +90,14 @@ public final class ContentBlockGameTests {
 
     /**
      * A block that needs a pickaxe drops itself for one and nothing for a bare hand; a block without an item drops
-     * nothing. An ore drops its item ({@link #oresDropWhatTheirContentSays}).
+     * nothing. An ore drops its item ({@link #oresDropWhatTheirContentSays}), and {@link GroveGameTests} breaks a grove's
+     * ground and plants.
      */
     @QaGameTest
     public static void contentBlocksDropThemselvesForTheRightTool(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
         for (BlockExpectation expected : GeneratedBlockExpectations.BLOCKS) {
-            if (expected.ore() != null) {
+            if (!expected.dropsItself()) {
                 continue;
             }
             Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(expected.id()));

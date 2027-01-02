@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# The ground of Undervault's groves, a dead grass (RLM-908): no hoe tills it, and bone meal grows only the realm's own
+# grasses. Twice the hardness of vanilla's grass block (Matěj, 2026-10-26, RLM-450).
+id: vaultgrass_block
+name:
+  en_us: Vaultgrass Block
+kind: vaultgrass
+hardness: 1.2
+blast_resistance: 1.2
+tool: shovel
+sound: grass
+map_color: terracotta_yellow
+tags:
+  - realmforge:grove_soil
+creative_tabs:
+  - minecraft:natural_blocks

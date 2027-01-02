@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "realmforge:block/tall_stone_grass_bottom"
+  }
+}

@@ -10,7 +10,7 @@ family (``brick_family``, ``schema/brick_family.py``).
 Its kind says what it does: a simple full block, one of vanilla's shapes (``SHAPE_KINDS``, RLM-905: a log, a slab,
 stairs, a fence, a fence gate; RLM-906, RLM-907: a door, a trapdoor, a button, a pressure plate, a sign, a hanging sign,
 a shelf), or a block whose behavior is game code in the feature that owns the kind (architecture
-6.2). The generated registration makes a shape from vanilla's own class and asks ``world/BlockKinds`` for the block of
+6.2), such as the ground and the plants of Undervault's groves (``vaultgrass``, ``plant``, ``double_plant``, RLM-908). The generated registration makes a shape from vanilla's own class and asks ``world/BlockKinds`` for the block of
 any other kind, which its feature provides; the kind also decides the blockstate and model. A sign's one entry is two
 blocks with one item, as vanilla's: the one that stands or hangs and the one on a wall (``WALL_KINDS``).
 """
@@ -47,6 +47,8 @@ Sound = Literal[
     "glass",
     "wood",
     "shelf",
+    "grass",
+    "gravel",
 ]
 SOUNDS: tuple[str, ...] = get_args(Sound)
 # The sounds of wood, whose blocks play the bass under a note block.
@@ -59,6 +61,7 @@ MapColor = Literal[
     "color_light_gray",
     "color_black",
     "terracotta_white",
+    "terracotta_yellow",
     "sand",
     "none",
     "quartz",
@@ -80,6 +83,10 @@ WoodSet = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 # the face it is placed on, as a log (blockstate property axis); slab, stairs, fence and fence_gate; a wood's door,
 # trapdoor, button and pressure_plate, which a hand opens and an arrow presses (RLM-906); its sign and hanging_sign, each
 # with a second block on walls, and its shelf, which are block entities of vanilla's types (RLM-907).
+# The ground and the plants of Undervault's groves (RLM-908): vaultgrass, a full block with a top, a side and a bottom
+# that spreads to Vaultdirt as grass spreads to dirt, in any light, and that bone meal covers with the realm's own grass;
+# plant, a cross without collision that stands only on the block tag realmforge:grove_soil; double_plant, the same two
+# blocks tall.
 BlockKind = Literal[
     "simple",
     "dungeon_portal",
@@ -100,6 +107,9 @@ BlockKind = Literal[
     "sign",
     "hanging_sign",
     "shelf",
+    "vaultgrass",
+    "plant",
+    "double_plant",
 ]
 BLOCK_KINDS: tuple[str, ...] = get_args(BlockKind)
 # Kinds that are vanilla's own block classes, which need no code of ours.
@@ -128,6 +138,16 @@ PARTICLES_OF_KINDS = ("sign", "hanging_sign", "shelf")
 WALL_KINDS = {"sign": "wall_sign", "hanging_sign": "wall_hanging_sign"}
 # Kinds whose item is a flat icon (``art/textures/item/<id>.png``) instead of the block.
 FLAT_ITEM_KINDS = ("door", "sign", "hanging_sign")
+# The plants: no collision, broken instantly, and only shears get the plant itself.
+PLANT_KINDS = ("plant", "double_plant")
+# The blocks the game code of a vaultgrass block names (``world/grove``), by id, with their kind: the dirt it drops, turns
+# into and spreads to, and the two grasses bone meal grows on it.
+VAULTGRASS_DIRT = "vaultdirt"
+VAULTGRASS_NEEDS: dict[str, BlockKind] = {
+    VAULTGRASS_DIRT: "simple",
+    "stone_grass": "plant",
+    "tall_stone_grass": "double_plant",
+}
 # Kinds the game uses one block of, so at most one block may have them.
 SINGLE_BLOCK_KINDS = (
     "dungeon_exit",
@@ -135,6 +155,7 @@ SINGLE_BLOCK_KINDS = (
     "gatewright_bricks",
     "gatewright_sealstone",
     "realm_portal",
+    "vaultgrass",
 )
 # The realm portal's kinds: a portal needs all three, so either every one has its block or none does.
 REALM_PORTAL_KINDS = ("gatewright_bricks", "gatewright_sealstone", "realm_portal")
@@ -191,8 +212,23 @@ class OreDef(StrictModel):
         return self
 
 
+class LooseDropDef(StrictModel):
+    """What a plant drops when it breaks without shears."""
+
+    item: ResourceId = Field(description="The item it drops, e.g. minecraft:stick. Validated as an item.")
+    count: list[Annotated[int, Field(ge=0, le=64)]] = Field(
+        min_length=2, max_length=2, description="How many: [lowest, highest], e.g. [0, 2]."
+    )
+
+    @model_validator(mode="after")
+    def _range(self) -> LooseDropDef:
+        if self.count[0] > self.count[1] or self.count[1] == 0:
+            raise ValueError("count is [lowest, highest], and the highest is at least 1")
+        return self
+
+
 class BlockDef(StrictModel):
-    """A block with its block item: it drops itself, or as an ore what ``ore`` says."""
+    """A block with its block item: it drops itself, as an ore what ``ore`` says, and as a plant itself only for shears."""
 
     id: ContentId
     name: LocalizedText = Field(description="Display name.")
@@ -203,8 +239,10 @@ class BlockDef(StrictModel):
             "way out the builder puts where players arrive in a dungeon), boss_altar (the altar of a boss's lair, where "
             "the dungeon's item calls the boss), or the realm portal's gatewright_bricks (its frame), gatewright_sealstone (the frame's bottom middle) and realm_portal (the portal block, without an item), "
             "or one of vanilla's shapes: pillar (a log), slab, stairs, fence, fence_gate, door, trapdoor, button, "
-            "pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf. One block at most of each "
-            "kind but simple, dungeon_portal and the shapes."
+            "pressure_plate, sign, hanging_sign (each of the two with its block on walls) and shelf; or a grove's "
+            "vaultgrass (its ground), plant (a cross without collision that stands only on realmforge:grove_soil) and "
+            "double_plant (the same, two blocks tall). One block at most of each "
+            "kind but simple, dungeon_portal, the shapes and the plants."
         ),
     )
     hardness: float = Field(
@@ -300,6 +338,34 @@ class BlockDef(StrictModel):
         ),
     )
 
+    loose_drop: LooseDropDef | None = Field(
+        default=None,
+        description=(
+            "Plants only, optional: what it drops when it breaks without shears, as vanilla's dead bush drops sticks. "
+            "Without it, nothing."
+        ),
+    )
+    short_plant: ResourceId | None = Field(
+        default=None,
+        description=(
+            "Needed by a double_plant, and only there: the plant of ours it is the tall one of. Shears get two of it, as "
+            "from vanilla's tall grass."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _plant(self) -> BlockDef:
+        if self.kind in PLANT_KINDS:
+            if self.hardness != 0 or self.blast_resistance != 0 or self.tool is not None:
+                raise ValueError(
+                    f"a {self.kind} breaks instantly: hardness: 0, blast_resistance: 0 and no tool"
+                )
+        elif self.loose_drop is not None:
+            raise ValueError(f"only a {' or a '.join(PLANT_KINDS)} has a loose_drop, not a {self.kind}")
+        if (self.kind == "double_plant") != (self.short_plant is not None):
+            raise ValueError("a double_plant, and nothing else, needs short_plant: what shears get two of")
+        return self
+
     @model_validator(mode="after")
     def _shape(self) -> BlockDef:
         if self.kind in TEXTURE_OF_KINDS and self.texture_of is None:
@@ -363,6 +429,11 @@ class BlockDef(StrictModel):
         vaultwood_wall_hanging_sign there, as vanilla's."""
         on_wall = WALL_KINDS.get(self.kind)
         return None if on_wall is None else self.id.removesuffix(self.kind) + on_wall
+
+    @property
+    def drops_itself(self) -> bool:
+        """Whether the right tool alone gets the block: not from an ore, a vaultgrass block or a plant."""
+        return self.ore is None and self.kind not in ("vaultgrass", *PLANT_KINDS)
 
     @property
     def is_stone(self) -> bool:

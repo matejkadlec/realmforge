@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../tools/schemas/blocks.schema.json
+# A stony dead bush of Undervault's groves, which drops sticks as vanilla's does (RLM-908).
+id: stone_bush
+name:
+  en_us: Stone Bush
+kind: plant
+hardness: 0
+blast_resistance: 0
+sound: grass
+map_color: color_light_gray
+loose_drop:
+  item: minecraft:stick
+  count: [0, 2]
+creative_tabs:
+  - minecraft:natural_blocks
