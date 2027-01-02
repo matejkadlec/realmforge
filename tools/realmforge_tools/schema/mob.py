@@ -369,6 +369,13 @@ class MobVariantDef(StrictModel):
     )
 
 
+# The rigs of a mob's model (RLM-933) and the builds of each: the bones are art/mob_models.py's.
+BIPED = "biped"
+QUADRUPED = "quadruped"
+BIPED_BUILDS = ("humanoid", "slim", "golem")
+QUADRUPED_BUILDS = ("hound", "boulder")
+
+
 class MobArtDef(StrictModel):
     """What the pipeline cannot read off a mob's own model (``art/models/entity/<id>.geo.json``)."""
 
@@ -376,7 +383,7 @@ class MobArtDef(StrictModel):
         default=None,
         gt=0,
         allow_inf_nan=False,
-        description="Every mob with arms names it, a slime has none. How high above its feet the middle of its hands is while its arms hang down, in model pixels "
+        description="Every mob with arms names it, a slime and a quadruped have none. How high above its feet the middle of its hands is while its arms hang down, in model pixels "
         "(16 a block). A projectile that its spell forms grows there once the arms are raised.",
     )
 
@@ -394,13 +401,22 @@ class MobModelDef(StrictModel):
     art: MobArtDef | None = Field(
         default=None,
         description="Its own model and textures, art/models/entity/<id>.geo.json and <id>.png (or "
-        "<id>_<variant>.png for each variant), take the placeholder's place. Beside it only build stays.",
+        "<id>_<variant>.png for each variant), take the placeholder's place. Beside it only rig and build stay.",
     )
-    build: Literal["humanoid", "slim", "golem"] = Field(
+    rig: Literal["biped", "quadruped"] = Field(
+        default="biped",
+        description="The bones its animations turn (RLM-933), all children of its body. biped: head, left_arm, "
+        "right_arm, left_leg, right_leg; quadruped: head, front_left_leg, front_right_leg, back_left_leg, "
+        "back_right_leg, without hands. A model may have more bones (a tail, a jaw).",
+    )
+    build: Literal["humanoid", "slim", "golem", "hound", "boulder"] = Field(
         default="humanoid",
-        description="humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a tall head; "
-        "golem: a broad body with shells on its front and back, long thick arms and a big head. The arms of a golem, "
-        "also of one with art, swing less as it walks.",
+        description="A biped's: humanoid: legs, body and head in thirds; slim: an enderman's long legs and arms, a "
+        "tall head; golem: a broad body with shells on its front and back, long thick arms and a big head. The arms of "
+        "a golem, also of one with art, swing less as it walks. A quadruped names one of: hound: a long lean body on "
+        "high legs, its muzzle before its chest; boulder: a big rounded body on short thick legs, its small head low. "
+        "A quadruped with art moves as its build does: a hound trots and leaps stretched out, a boulder treads heavily "
+        "and rolls.",
     )
     surface: Literal["speckled", "smooth", "mossy_bricks"] = Field(
         default="speckled",
@@ -433,15 +449,24 @@ class MobModelDef(StrictModel):
                     f"a mob that looks like another has only like in its model, no {', '.join(extra)}"
                 )
             return self
+        if (self.build in QUADRUPED_BUILDS) != (self.rig == QUADRUPED):
+            builds = QUADRUPED_BUILDS if self.rig == QUADRUPED else BIPED_BUILDS
+            raise ValueError(f"the build of a {self.rig} is {' or '.join(builds)}, not {self.build}")
+        if self.rig == QUADRUPED and self.arm_thickness is not None:
+            raise ValueError("a quadruped has no arms: leave arm_thickness out")
+        if self.rig == QUADRUPED and self.art is not None and self.art.hand_height is not None:
+            raise ValueError("a quadruped has no hands: leave model.art.hand_height out")
         if self.art is None:
             if self.color is None:
                 raise ValueError(
                     "a placeholder needs its color; a mob with its own model has art, or another's like"
                 )
             return self
-        extra = sorted(self.model_fields_set - {"art", "build"})
+        extra = sorted(self.model_fields_set - {"art", "rig", "build"})
         if extra:
-            raise ValueError(f"only a placeholder has {', '.join(extra)}: a mob with art keeps only build")
+            raise ValueError(
+                f"only a placeholder has {', '.join(extra)}: a mob with art keeps only rig and build"
+            )
         return self
 
 
@@ -511,7 +536,11 @@ class MobDef(StrictModel):
             only = [name for name in ("jump", "land", "split") if getattr(self.sounds, name) is not None]
             if only:
                 raise ValueError(f"sounds.{only[0]} is only for archetype slime, not {self.archetype}")
-            if self.model.art is not None and self.model.art.hand_height is None:
+            if (
+                self.model.art is not None
+                and self.model.art.hand_height is None
+                and self.model.rig != QUADRUPED
+            ):
                 raise ValueError("model.art names the hand_height of a mob with arms")
         if self.archetype == "caster" and self.caster is None:
             raise ValueError("a caster names its spells: caster: {spells: [...]}")

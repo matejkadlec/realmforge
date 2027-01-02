@@ -96,11 +96,14 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
         "hewn_chanter": "caster",
         "hewn_sentinel": "melee",
         "rubble_slime": "slime",
+        "test_boulder": "melee",
         "test_brawler": "melee",
+        "test_hound": "melee",
         "test_hurler": "melee",
     }
-    # The GameTests' mobs with abilities (RLM-931, RLM-1009), no creatures of Undervault.
-    del mobs["test_brawler"], mobs["test_hurler"]
+    # The GameTests' mobs with abilities (RLM-931, RLM-1009) or on four legs (RLM-933), no creatures of Undervault.
+    for name in [name for name in mobs if name.startswith("test_")]:
+        del mobs[name]
     assert all(model.tags == ["realmforge:stone_creatures"] for model in mobs.values())
     # RLM-350: as big as vanilla's slime in every size.
     slime = mobs.pop("rubble_slime")
@@ -175,7 +178,7 @@ def test_repository_mobs_are_the_hewn_and_the_rubble_slime() -> None:
             "one drop per item: minecraft:diamond",
         ),
         ({"model": {"color": "#8C8577", "eyes": "gem"}}, "gem eyes take their pupils from the variants"),
-        ({"model": {"color": "#8C8577", "build": "giant"}}, "Input should be 'humanoid', 'slim' or 'golem'"),
+        ({"model": {"color": "#8C8577", "build": "giant"}}, "Input should be 'humanoid', 'slim', 'golem'"),
         ({"sounds": {"step": "quiet"}}, "sounds.step"),
     ],
 )
@@ -523,8 +526,11 @@ def test_the_spec_and_the_expectations_carry_the_hands(repo: RepoPaths) -> None:
     mob(repo, "hewn_brute", caster("realmforge:stoneform"))
     files = generate(repo)
     ahead, up = placeholder_model(mob_model(model={"color": "#8C8577"})).hands()
-    assert f"new CustomMobSpec.Hands({ahead!r}, {up!r}))" in files[REGISTRATIONS].decode()
-    assert f"{ahead!r}, {up!r}," in files[EXPECTATIONS].decode()
+    assert (
+        f"new CustomMobSpec.Hands({ahead!r}, {up!r}), CustomMobSpec.Rig.BIPED)"
+        in files[REGISTRATIONS].decode()
+    )
+    assert f'{ahead!r}, {up!r}, "biped",' in files[EXPECTATIONS].decode()
 
 
 def test_the_slam_animation_beats_the_fists_once_a_slam() -> None:

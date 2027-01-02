@@ -1907,7 +1907,7 @@ its projectile (`grow` or `storm`, `SpellVisuals#formedProjectile`) launches its
 caster's raised hands (`SpellVisuals#formPoint`, the caster's body
 facing) toward the target's middle, where its clients drew it forming ([11.6](#116-client-side)). A cast-time or
 channelled spell's `animation` says how a custom mob moves its arms while it runs (`SpellCast.Animation`: `raise`, the
-default, or `slam`, [14.2](#142-custom-mobs)); players' casts ignore it. The Hewn Chanter's
+default, or `slam`; a quadruped's `crouch`, its default, or `curl`, [14.2](#142-custom-mobs)); players' casts ignore it. The Hewn Chanter's
 Stoneform keeps sight for the whole cast and range for its first half (Matěj's playtest, 2026-10-23);
 `CustomMobGameTests` covers both.
 
@@ -3505,14 +3505,25 @@ holds the same text. New feedback on a mob goes into both in the same run.
   YAML's `model.art.hand_height`, or half an arm's thickness back from the end of a placeholder's arm.
   GeckoLib gives a visible mob's model no outline colour, so both renderers of ours submit the model once more into
   vanilla's outline target while the mob glows (`client/render/GlowOutline`, RLM-1008).
+- **A mob on four legs** (RLM-933) has `model.rig: quadruped` and seven animations of its own
+  (`generate/quadrupeds.py`): `misc.idle`, `move.walk` (diagonal pairs of legs), `attack.swing` (its head snaps down: a
+  bite or a butt), `attack.crouch` and `attack.curl` for its casts, taken once and held until the cast ends
+  (`SpellCast.Animation#held`), `move.lunge` while `CustomMob#isLunging` (a `hound` stretched out, a `boulder` rolling,
+  one turn every 0.4 s) and `misc.curled`, the curl held, which nothing plays yet (RLM-934). `rf gen` works the poses
+  out from the model, so its feet stay on the ground and its curled legs and head lie in its body.
+  `CustomMobSpec.Rig#shown` picks what a rig plays for a spell: a spell that names no animation is `raise`, for which a
+  quadruped crouches, and validation refuses one that names another rig's. It has no hands: what its spell forms grows
+  at the middle of its head's front face. The test hound and the test boulder are on this rig (`QuadrupedGameTests`).
 - **A mob's look** is its own model and textures from `art/models/entity/` (`model.art`, `art/mob_models.py`,
   [ADR 0083](decisions/0083-a-mobs-texture-keeps-its-own-colours.md), [art/README](../art/README.md)), which `rf gen`
-  writes as they are and checks for the six bones the animations turn (a slime's: its body and its pieces). The animations are generated for every mob. The
+  writes as they are and checks for the bones the animations turn: its `model.rig`'s six (a slime's: its body and its
+  pieces). The animations are generated for every mob. The
   Hewn Sentinel, the Hewn Chanter and Astone have theirs since RLM-743 (Matěj's picks of 2026-12-28): the Sentinel
   mossy bricks in two halves that its gem holds together, with cut gems for eyes; the Chanter pale stones joined by
   amethyst; Astone below. A mob without `art` has a placeholder from the YAML's `model`: a build that fills the hitbox
   (`humanoid`; `slim`, an enderman's long legs and arms and a tall head; `golem`, a broad body with shells on its front
-  and back, long arms as thick as a player's and a big head, moss hanging off the shells), arms of the build's
+  and back, long arms as thick as a player's and a big head, moss hanging off the shells; a quadruped's `hound`, lean, longer than its hitbox, its muzzle before its
+  chest, and `boulder`, three stacked boxes on short thick legs, its small head low), arms of the build's
   thickness or the YAML's `arm_thickness`, a surface (`speckled`,
   `smooth`, or `mossy_bricks`: vanilla's brick layout of 8 by 4 pixels with grey mortar, every brick its own shade and
   lit on its top and left edges, moss in clumps of at least 5 pixels, and on each shell's outer face a long crack after

@@ -346,8 +346,10 @@ Rules:
   worth having (the vision), so no sticks, nuggets, rotten flesh, dirt or cobblestone (`TRASH_LOOT` in `schema/mob.py`). `model` is the
   mob's look. With `art` it is the mob's own model and textures from `art/models/entity/`
   ([art/README](../art/README.md), RLM-743): `hand_height` says how high the middle of its hands is while its arms hang
-  down, in model pixels above its feet, and of the fields below only `build` stays, for how far the arms swing as it
-  walks. Without `art` it is a placeholder: a `build` (`humanoid`, `slim`, `golem`), a `surface` (`speckled`, `smooth`,
+  down, in model pixels above its feet, and of the fields below only `rig` and `build` stay, for how it moves. `rig` is
+  `biped` (the default) or `quadruped` (RLM-933): four legs, no arms and no `hand_height`; what its spell forms grows in
+  front of its face, and the spells it casts use the animations `crouch` (its default) and `curl`. Without `art` it is a placeholder: a `build` (a biped's `humanoid`, `slim` or `golem`; a quadruped names `hound`, a long lean body on high legs, or
+  `boulder`, a big rounded body on short ones), a `surface` (`speckled`, `smooth`,
   `mossy_bricks`), `eyes` (`dot`, `tall`, or `gem` in the variants' accents), its `color` (and `moss`), and an optional
   `arm_thickness` in pixels (2 to 12; the build's by default, a golem's 4), its raised hands, where a
   projectile its spell forms grows, at the end of those arms. With `like`, alone in `model`, it has the model, textures
@@ -830,7 +832,8 @@ Rules:
   event the caster makes when the cast begins; an instant spell may name one too, which plays as its hands push or
   its swing begins, RLM-445), a channel's `tick_sound` (played at each tick as its effects run: each of Arcane
   Missiles' launches), and `animation`, how a custom mob or boss moves its arms while it
-  casts (`raise`, the default, or `slam`: its fists beat up and down, one slam every 0.75 s, a quake); its `visuals`
+  casts (`raise`, the default, or `slam`: its fists beat up and down, one slam every 0.75 s, a quake; a quadruped's are
+  `crouch`, its default, and `curl`, and validation refuses a mob's spell that names one its rig does not have); its `visuals`
   (below: its look and what forms in the caster's hands during the cast); an optional `cost` (`resource` `realmforge:mana` or `realmforge:rage`, `amount` at level
   1, `per_level`; a channel's is per second, and a channel may add `up_front`, `{amount, per_level}` paid with its
   first second's when it begins, RLM-572: Blizzard's 40 mana, then 15 a second); `cooldown_seconds` and

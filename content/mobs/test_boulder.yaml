@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../tools/schemas/mobs.schema.json
+# The quadruped rig's test (RLM-933): a boulder on four short legs that butts, and curls up and rolls at a target 4 to 12
+# blocks away. Not gameplay content; the GameTests in the QA mod fight it.
+id: test_boulder
+name: {en_us: Test Boulder}
+archetype: melee
+size: {width: 1.8, height: 1.6}
+attributes:
+  max_health: 100
+  attack_damage: 3
+  movement_speed: 0.2
+melee:
+  attack_interval_seconds: 2
+  abilities:
+    - {spell: realmforge:test_roll, min_range: 4, max_range: 12, cooldown_seconds: 6}
+loot:
+  - {item: minecraft:diamond}
+model: {rig: quadruped, build: boulder, surface: speckled, eyes: tall, color: "#86807D"}

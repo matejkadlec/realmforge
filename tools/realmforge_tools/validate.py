@@ -105,7 +105,17 @@ from realmforge_tools.schema.item import (
 from realmforge_tools.schema.kill_xp_multiplier import SIZED_ENTITY_TYPES
 from realmforge_tools.schema.leveling import LEVELING_CURVES
 from realmforge_tools.schema.merchant import MAX_COST_SLOTS
-from realmforge_tools.schema.mob import BOSS, SLIME, TRASH_LOOT, MobDef, melee_of, mob_description_id, mob_id
+from realmforge_tools.schema.mob import (
+    BIPED,
+    BOSS,
+    QUADRUPED,
+    SLIME,
+    TRASH_LOOT,
+    MobDef,
+    melee_of,
+    mob_description_id,
+    mob_id,
+)
 from realmforge_tools.schema.quest import (
     COUNTER_TASKS,
     CUSTOM_STATS,
@@ -2163,11 +2173,32 @@ def _unfit_ability(spell_id: str, spell: SpellDef) -> str | None:
     return None
 
 
+# The cast animations each rig of a custom mob's model has (RLM-933), its default first: what it plays for a spell that
+# names none (CustomMobSpec.Rig).
+CAST_ANIMATIONS = {BIPED: ("raise", "slam"), QUADRUPED: ("crouch", "curl")}
+
+
+def _rig(mob: MobDef, mobs: dict[str, MobDef]) -> str:
+    """The rig of the model ``mob`` has: its own, or that of the mob it looks like."""
+    return mobs.get(mob.model.like or "", mob).model.rig
+
+
+def _wrong_animation(spell_id: str, spell: SpellDef, rig: str) -> str | None:
+    """Why a mob of ``rig`` cannot move as ``spell`` says while it casts, or None when it can."""
+    animation = getattr(spell.cast, "animation", None)
+    if animation is None or animation in CAST_ANIMATIONS[rig]:
+        return None
+    return (
+        f"{spell_id} is cast with the animation {animation}, which the model of a {rig} does not have: it has "
+        f"{' and '.join(CAST_ANIMATIONS[rig])}"
+    )
+
+
 def _check_abilities(
-    entry: Entry[MobDef], spells: dict[str, SpellDef], universe: IdUniverse
+    entry: Entry[MobDef], spells: dict[str, SpellDef], rig: str, universe: IdUniverse
 ) -> list[Problem]:
-    """A melee mob's abilities (RLM-931) are npc_only spells that exist, are cast and that it can aim, each with a
-    range window that is not empty and that ends where the spell's reach does at the latest."""
+    """A melee mob's abilities (RLM-931) are npc_only spells that exist, are cast and that it can aim, with an
+    animation its ``rig`` has, each with a range window that is not empty and that ends where the spell's reach does at the latest."""
     problems: list[Problem] = []
     for n, ability in enumerate(melee_of(entry.model).abilities):
         path = f"melee.abilities.{n}"
@@ -2176,7 +2207,7 @@ def _check_abilities(
             unknown = _unknown(ability.spell, SPELL_REGISTRY, universe)
             problems.append(Problem(entry.source, f"{path}.spell", unknown))
             continue
-        unfit = _unfit_ability(ability.spell, spell)
+        unfit = _unfit_ability(ability.spell, spell) or _wrong_animation(ability.spell, spell, rig)
         if unfit is not None:
             problems.append(Problem(entry.source, f"{path}.spell", unfit))
             continue
@@ -2235,7 +2266,7 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
     """A mob's loot (its own and its variants') names items that exist and are worth having (no trash loot, principle
     10), its sounds and death particles exist, and a caster's spells exist, target an enemy and reach farther than one
     step of its kiting, or help its kin round it (RLM-754), a melee mob's abilities are spells it can cast within their
-    range windows (RLM-931), and the effect it enrages with exists. A mob looks like
+    range windows (RLM-931), and the effect it enrages with exists. Its spells' animations are its rig's (RLM-933). A mob looks like
     another that exists and has a look of its own, of the same size and variants (RLM-822)."""
     problems: list[Problem] = []
     spells = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
@@ -2308,7 +2339,8 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
                     entry.source, "enrage.effect", _unknown(mob.enrage.effect, MOB_EFFECT_REGISTRY, universe)
                 )
             )
-        problems += _check_abilities(entry, spells, universe)
+        rig = _rig(mob, mobs)
+        problems += _check_abilities(entry, spells, rig, universe)
         if mob.caster is None:
             continue
         cast = [spells[spell_id] for spell_id in mob.caster.spells if spell_id in spells]
@@ -2326,6 +2358,9 @@ def _check_mobs(content: Content, universe: IdUniverse) -> list[Problem]:
             if spell is None:
                 problems.append(Problem(entry.source, path, _unknown(spell_id, SPELL_REGISTRY, universe)))
                 continue
+            wrong = _wrong_animation(spell_id, spell, rig)
+            if wrong is not None:
+                problems.append(Problem(entry.source, path, wrong))
             if _helps_kin(spell):
                 continue
             if spell.targeting.type not in MOB_SPELL_TARGETING:
@@ -2357,7 +2392,7 @@ BOSS_SPELL_TARGETING = (SELF, ENEMY, CURRENT_TARGET, RANDOM_PLAYER, FARTHEST_PLA
 
 def _check_bosses(content: Content, universe: IdUniverse) -> list[Problem]:
     """A boss runs on a mob of archetype boss, one boss per such mob and every such mob a boss's, and its phases cast
-    spells that exist, that are active and that a boss can aim (architecture 14.3)."""
+    spells that exist, that are active, that a boss can aim and whose animation its rig has (architecture 14.3)."""
     problems: list[Problem] = []
     spells = {f"{MOD_ID}:{entry.model.id}": entry.model for entry in content.spells}
     mobs = {mob_id(entry.model.id): entry.model for entry in content.mobs}
@@ -2433,6 +2468,10 @@ def _check_bosses(content: Content, universe: IdUniverse) -> list[Problem]:
                             f"{', '.join(BOSS_SPELL_TARGETING)}",
                         )
                     )
+                elif mob is not None:
+                    wrong = _wrong_animation(spell_id, spell, _rig(mob, mobs))
+                    if wrong is not None:
+                        problems.append(Problem(entry.source, path, wrong))
     for entry in content.mobs:
         mob = entry.model
         if mob.archetype == BOSS and mob_id(mob.id) not in bodies:
