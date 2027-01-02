@@ -102,11 +102,11 @@ def place(screen, quest, x, y, chosen=False):
         screen.put(mark(sign), x + reach - 9, y + reach - 9 if sign != "reward" else y - reach - 1)
 
 
-def _legs():
+def _legs(places, middle):
     """The road from quest to quest, each leg a soft curve."""
-    for i, (a, b) in enumerate(pairwise(PLACES)):
+    for i, (a, b) in enumerate(pairwise(places)):
         if abs(a[0] - b[0]) < 20:  # the road turns at the map's edge
-            out = 22 if a[0] > 240 else -22
+            out = 22 if a[0] > middle else -22
             yield [a, *bezier(a, (a[0] + out, a[1] + 14), (b[0] + out, b[1] - 14), b)]
         else:
             bend = 7 if i % 2 else -7
@@ -128,9 +128,11 @@ def _steps(line, gap):
     return out
 
 
-def road(screen):
-    walked = [line for line, quest in zip(_legs(), QUESTS[1:], strict=True) if quest.state != "locked"]
-    ahead = [line for line, quest in zip(_legs(), QUESTS[1:], strict=True) if quest.state == "locked"]
+def road(screen, places=PLACES, aside=ASIDE):
+    legs = list(zip(_legs(places, screen.w / 2), QUESTS[1:], strict=True))
+    walked = [line for line, quest in legs if quest.state != "locked"]
+    ahead = [line for line, quest in legs if quest.state == "locked"]
+    at = {quest.title: spot for quest, spot in zip(QUESTS, places, strict=True)}
 
     def red(c):
         for line in walked:
@@ -143,9 +145,9 @@ def road(screen):
 
     def side(c):
         for start, end in (
-            (QUESTS_AT["Bad Omen"], ASIDE[0]),
-            (ASIDE[0], ASIDE[1]),
-            (QUESTS_AT["Raise the Gate"], ASIDE[2]),
+            (at["Bad Omen"], aside[0]),
+            (aside[0], aside[1]),
+            (at["Raise the Gate"], aside[2]),
         ):
             for x, y in _steps([start, end], 4):
                 c.circle(x, y, 0.8, 0.5)
@@ -161,9 +163,6 @@ def road(screen):
         (side, "#9a7a50", 1),
     ):
         screen.put(dwp.relief(screen.w, screen.h, draw, dwp.ramp(color), cover=0.4, detail=4), 0, 0, strength)
-
-
-QUESTS_AT = {quest.title: at for quest, at in zip(QUESTS, PLACES, strict=True)}
 
 
 def country(screen):

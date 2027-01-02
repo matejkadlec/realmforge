@@ -4,6 +4,9 @@ Pictures of how our own quest book window could look (RLM-991). **Nothing here i
 Matěj picks a direction from the pictures, or none, before anything is built. It is about the book's window, not the
 quest tracker on the screen's edge (RLM-859).
 
+**Matěj took direction B further:** the newer mock-ups are [the Journal](journal/README.md) (RLM-1026), one window for
+the story, the quests, the merchants and the guide. What follows is the first round, as it was.
+
 Every picture is drawn in code with draw-with-python, in the style of the spellbook and the character sheet, with the
 typeface Philosopher. They show a game window of 480 x 270 GUI pixels, two picture pixels each. The pictures of single
 pages (6 and 7) show only the pages.
