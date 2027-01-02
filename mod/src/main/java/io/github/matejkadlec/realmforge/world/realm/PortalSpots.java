@@ -1,7 +1,11 @@
 package io.github.matejkadlec.realmforge.world.realm;
 
+import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -11,9 +15,15 @@ import net.minecraft.core.Direction;
  * frame sits in the floor (Matěj, 2026-10-20: "the bottom side in the floor … so player doesn't have to jump in order
  * to get in, but can just walk"): its bottom row replaces solid floor, the rest of the frame and the opening are free,
  * and one side has floor and two free blocks in front of the opening, at its height. Spots at the same distance go by
- * how near their height lies to the preferred one (the source portal's, clamped into the arrival heights).
+ * how near their height lies to the preferred one (the source portal's, clamped into the arrival heights). A spot in a
+ * closed shaft, such as the inside of one of Undervault's hollow pillars (RLM-899), is taken only when there is no other.
  */
 public final class PortalSpots {
+    /** The widest closed shaft, in blocks: a hollow pillar's inside is at most 13 across. Farther away is a way out. */
+    private static final int SHAFT_WIDTH = 14;
+    /** How far above a player's feet a way out of a column may lie: ground that only rises steeply closes nothing. */
+    private static final int WAY_OUT_ABOVE = 8;
+
     private PortalSpots() {
     }
 
@@ -41,10 +51,66 @@ public final class PortalSpots {
 
     /**
      * The best frame within {@code radius} columns of {@code origin} (a square, as vanilla's search) whose bottom row
-     * lies at {@code minY} to {@code maxY}, or empty when none fits.
+     * lies at {@code minY} to {@code maxY}, or empty when none fits. One in a closed shaft only when none fits outside.
      */
     public static Optional<PortalFrame.Frame> find(Terrain terrain, BlockPos origin, int radius, int minY, int maxY,
             int preferredY) {
+        Set<BlockPos> shafts = new HashSet<>();
+        Optional<PortalFrame.Frame> best = nearest(terrain, origin, radius, minY, maxY, preferredY, shafts);
+        for (Optional<PortalFrame.Frame> next = best; next.isPresent();
+                next = nearest(terrain, origin, radius, minY, maxY, preferredY, shafts)) {
+            BlockPos sealstone = next.get().sealstone();
+            Set<BlockPos> shaft = shaft(terrain, sealstone.above());
+            if (shaft.isEmpty()) {
+                return next;
+            }
+            shafts.addAll(shaft);
+        }
+        return best;
+    }
+
+    /**
+     * Whether a player with their feet at {@code foot} stands in a closed shaft: at most {@value #SHAFT_WIDTH}
+     * blocks across, with rock all round from their feet up. The inside of a hollow pillar is one, a cave is not.
+     */
+    public static boolean isInShaft(Terrain terrain, BlockPos foot) {
+        return !shaft(terrain, foot).isEmpty();
+    }
+
+    /** The columns of the closed shaft round {@code foot}, at y 0, or none when there is a way out of it. */
+    private static Set<BlockPos> shaft(Terrain terrain, BlockPos foot) {
+        Set<BlockPos> columns = new HashSet<>(Set.of(foot.atY(0)));
+        Deque<BlockPos> queue = new ArrayDeque<>(columns);
+        while (!queue.isEmpty()) {
+            BlockPos column = queue.poll();
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = column.relative(direction);
+                if (!columns.contains(next) && leadsOn(terrain, next.atY(foot.getY()))) {
+                    if (Math.abs(next.getX() - foot.getX()) > SHAFT_WIDTH
+                            || Math.abs(next.getZ() - foot.getZ()) > SHAFT_WIDTH) {
+                        return Set.of();
+                    }
+                    columns.add(next);
+                    queue.add(next);
+                }
+            }
+        }
+        return columns;
+    }
+
+    /** Whether a column has room for a player at {@code foot}'s height or a little above it. */
+    private static boolean leadsOn(Terrain terrain, BlockPos foot) {
+        for (int up = 0; up <= WAY_OUT_ABOVE; up++) {
+            if (terrain.free(foot.above(up)) && terrain.free(foot.above(up + 1))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The best frame that fits, leaving out those whose sealstone lies in one of the columns {@code without}. */
+    private static Optional<PortalFrame.Frame> nearest(Terrain terrain, BlockPos origin, int radius, int minY, int maxY,
+            int preferredY, Set<BlockPos> without) {
         Comparator<PortalFrame.Frame> nearest = Comparator
                 .comparingLong((PortalFrame.Frame frame) -> horizontalDistanceSqr(frame, origin))
                 .thenComparingInt(frame -> Math.abs(frame.sealstone().getY() - preferredY))
@@ -55,6 +121,9 @@ public final class PortalSpots {
             for (int dz = -radius; dz <= radius; dz++) {
                 int x = origin.getX() + dx;
                 int z = origin.getZ() + dz;
+                if (without.contains(new BlockPos(x, 0, z))) {
+                    continue;
+                }
                 int top = Math.min(maxY, terrain.top(x, z));
                 for (int y = top; y >= minY; y--) {
                     // Quick reject: the sealstone replaces floor, and the opening above it is free.

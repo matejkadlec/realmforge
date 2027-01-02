@@ -1,0 +1,18 @@
+{
+  "type": "realmforge:floor_outcrop",
+  "config": {
+    "diameter": [
+      6,
+      10
+    ],
+    "edge_height": 2,
+    "peak_height": [
+      3,
+      4
+    ],
+    "stones": [
+      "realmforge:vaultstone",
+      "realmforge:mottlestone"
+    ]
+  }
+}

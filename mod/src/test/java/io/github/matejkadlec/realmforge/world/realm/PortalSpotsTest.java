@@ -1,6 +1,7 @@
 package io.github.matejkadlec.realmforge.world.realm;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
@@ -107,6 +108,36 @@ class PortalSpotsTest {
                 pos -> false, 1_000_000, 127);
         assertEquals(70, PortalSpots.find(ledges, BlockPos.ZERO, 7, 46, 90, 90).orElseThrow().sealstone().getY());
         assertEquals(52, PortalSpots.find(ledges, BlockPos.ZERO, 7, 46, 90, 46).orElseThrow().sealstone().getY());
+    }
+
+    /** A cave with a closed ring of rock round x 0, z 0 from the floor to the ceiling, its inside 13 blocks across. */
+    private static boolean hollowPillar(BlockPos pos) {
+        double distance = Math.hypot(pos.getX(), pos.getZ());
+        return pos.getY() <= 52 || pos.getY() >= 100 || distance > 6.5 && distance < 10;
+    }
+
+    /** A trip never builds its portal inside a hollow pillar of Undervault, which has no way out (RLM-899). */
+    @Test
+    void aSpotInsideAHollowPillarIsNoneWhileOneFitsOutside() {
+        Terrain ring = new Terrain(PortalSpotsTest::hollowPillar, pos -> false, 1_000_000, 127);
+        assertTrue(PortalSpots.isInShaft(ring, new BlockPos(0, 53, 0)));
+        assertTrue(PortalSpots.isInShaft(ring, new BlockPos(-6, 53, 2)));
+        assertFalse(PortalSpots.isInShaft(ring, new BlockPos(12, 53, 0)));
+        BlockPos spot = PortalSpots.find(ring, BlockPos.ZERO, 15, 46, 90, 64).orElseThrow().sealstone();
+        assertTrue(Math.hypot(spot.getX(), spot.getZ()) >= 10, "outside the ring, not at " + spot);
+        // Nothing else within 5 blocks: better the inside than a frame carved out of the rock.
+        assertTrue(PortalSpots.find(ring, BlockPos.ZERO, 5, 46, 90, 64).isPresent());
+    }
+
+    /** A ring with one way through it, a step up to it or a pit with a climb of a few blocks is no closed shaft. */
+    @Test
+    void aShaftWithAWayOutIsNone() {
+        Terrain gap = new Terrain(pos -> hollowPillar(pos) && !(pos.getX() == 0 && pos.getZ() > 0 && pos.getY() > 55
+                && pos.getY() < 58), pos -> false, 1_000_000, 127);
+        assertFalse(PortalSpots.isInShaft(gap, new BlockPos(0, 53, 0)));
+        Terrain pit = new Terrain(pos -> pos.getY() <= (Math.hypot(pos.getX(), pos.getZ()) < 6 ? 46 : 52),
+                pos -> false, 1_000_000, 127);
+        assertFalse(PortalSpots.isInShaft(pit, new BlockPos(0, 47, 0)));
     }
 
     @Test

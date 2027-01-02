@@ -10,6 +10,7 @@ import io.github.matejkadlec.realmforge.world.realm.FrameLook;
 import io.github.matejkadlec.realmforge.world.realm.GatewrightBricksBlock;
 import io.github.matejkadlec.realmforge.world.realm.PortalAnimation;
 import io.github.matejkadlec.realmforge.world.realm.PortalFrame;
+import io.github.matejkadlec.realmforge.world.realm.PortalSpots;
 import io.github.matejkadlec.realmforge.world.realm.Realm;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortalBlock;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortalBlocks;
@@ -709,6 +710,40 @@ public final class RealmPortalGameTests {
                 helper.assertTrue(built.sealstone().getY() >= 46 && built.sealstone().getY() <= 90,
                         "the frame built near the entrance at " + entrance + " stands on the floor: " + built.sealstone());
                 assertArrivedAt(helper, player, built);
+                player.teleportTo(level, start.at(1, 1).getX(), 100, start.at(1, 1).getZ(), Set.of(), 0.0F, 0.0F, true);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Trips to the middle of Undervault's hollow pillars, which have no way out (RLM-899), build their frames on the open
+     * floor outside.
+     */
+    @QaGameTest(timeoutTicks = 400)
+    public static void tripsIntoHollowPillarsBuildTheirFramesOutside(GameTestHelper helper) {
+        RealmExpectation stone = RealmGameTests.stone();
+        ServerLevel level = helper.getLevel();
+        ServerLevel realm = RealmGameTests.realm(helper, stone);
+        int scale = scale(realm);
+        // Away from the other tests' portals.
+        List<RealmPillarGameTests.Pillar> pillars = RealmPillarGameTests
+                .nearest(RealmPillarGameTests.pillars(realm, 4_800, 4_800, 256), true).limit(4).toList();
+        helper.assertValueEqual(pillars.size(), 4, "hollow pillars in the 1,024 blocks from 4,800 4,800");
+        ServerPlayer player = QaPlayers.loginOnPlatform(helper, "qa-portal-pillars");
+        try {
+            RealmGameTests.unlock(helper, player, stone);
+            for (RealmPillarGameTests.Pillar pillar : pillars) {
+                BlockPos middle = pillar.middle();
+                PortalFrame.Frame start = litOverworldFrame(level, middle.getX() * scale + 1, middle.getZ() * scale + 1,
+                        stone);
+                travel(helper, player, level, start.at(1, 1));
+                PortalFrame.Frame built = realmPortalNear(helper, realm, middle.atY(REALM_FLOOR));
+                assertArrivedAt(helper, player, built);
+                helper.assertFalse(PortalSpots.isInShaft(RealmPortalLinker.terrain(realm), player.blockPosition()),
+                        "the frame at " + built.sealstone() + " stands outside " + pillar);
                 player.teleportTo(level, start.at(1, 1).getX(), 100, start.at(1, 1).getZ(), Set.of(), 0.0F, 0.0F, true);
             }
         } finally {

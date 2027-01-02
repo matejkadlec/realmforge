@@ -231,8 +231,9 @@ dungeons and their mobs may come from mods too; instanced dungeons stay ours
   cooldown sweep, a spellbook (P) whose tooltips fill a spell's numbers from data, a 0.5 s global cooldown that every
   spell is on (RLM-402) and an optional spell queue (client options). Our own status effects come from
   `content/effects/` (C3c): attribute modifiers and damage or healing over time from their caster's stats, remembering
-  who applied them. The first realm exists (W2a): Undervault, the stone realm (`realmforge:stone`), one giant cave of
-  four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
+  who applied them. The first realm exists (W2a): Undervault, the stone realm (`realmforge:stone`), one giant cave
+  with pillars that stand alone, some of them hollow, and low outcrops on its floor (RLM-899, `world/FreePillars`,
+  `world/FloorOutcropFeature`), of four slow custom stones (`content/blocks/`), each with its whole Bricks family from its one entry (`brick_family`,
   RLM-619: vanilla's Stone Bricks blocks and recipes), and with Vaultstone Iron, Gold and Emerald Ore as blocks (a
   block's `ore`, RLM-896; RLM-897) and Vaultstone Ruby, Sapphire and Topaz Ore, which need a diamond pickaxe and lie in
   veins of at most 3 (RLM-898, `world/SmallVeinFeature`), the realm's only ores beside ancient debris, and sixteen

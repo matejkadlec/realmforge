@@ -8,8 +8,10 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.matejkadlec.realmforge.world.WorldRegistries;
+import io.github.matejkadlec.realmforge.world.realm.PortalSpots;
 import io.github.matejkadlec.realmforge.world.realm.Realm;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortalBlocks;
+import io.github.matejkadlec.realmforge.world.realm.RealmPortalLinker;
 import io.github.matejkadlec.realmforge.world.realm.RealmPortals;
 import io.github.matejkadlec.realmforge.world.realm.Realms;
 import java.util.Comparator;
@@ -37,7 +39,8 @@ import net.minecraft.world.level.Level;
  *   <li>{@code /qa realm enter <realm> [<x> <z>]} takes the player to the realm's floor at x, z (0, 0 by default):
  *       the highest standing spot below y {@value #SEARCH_FROM_Y} with two blocks of air above it, in a realm never
  *       below its arrival heights, so not in a cave under the floor (RLM-894): over a cave entrance or in a wall, the
- *       nearest floor within {@value #FLOOR_RADIUS} blocks. It moves the player as {@code /tp} does, so a player
+ *       nearest floor within {@value #FLOOR_RADIUS} blocks, and never the inside of a hollow pillar (RLM-899), which has
+ *       no way out. It moves the player as {@code /tp} does, so a player
  *       without the realm's unlock is refused as on every way in;
  *   <li>{@code /qa realm unlock <realm>} and {@code /qa realm lock <realm>} grant and revoke the realm's unlock
  *       advancement, as {@code /advancement grant|revoke @s only realmforge:realm/<realm>} does;
@@ -158,7 +161,9 @@ public final class RealmCommands {
                 .map(BlockPos::immutable)
                 .sorted(Comparator.comparingDouble(offset -> offset.distSqr(BlockPos.ZERO)))
                 .map(offset -> floor(level, x + offset.getX(), z + offset.getZ(), lowest))
-                .filter(Objects::nonNull).findFirst().orElse(null);
+                .filter(Objects::nonNull)
+                .filter(floor -> !PortalSpots.isInShaft(RealmPortalLinker.terrain(level), floor.above()))
+                .findFirst().orElse(null);
     }
 
     /**

@@ -231,7 +231,7 @@ public final class RealmPortalLinker {
     }
 
     /** The level as {@link PortalSpots.Terrain}. */
-    static PortalSpots.Terrain terrain(ServerLevel level) {
+    public static PortalSpots.Terrain terrain(ServerLevel level) {
         WorldBorder border = level.getWorldBorder();
         return new PortalSpots.Terrain() {
             @Override

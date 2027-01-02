@@ -67,7 +67,7 @@ public final class RealmCaveGameTests {
     public static void cavesRunUnderTheFloorAndSomeOpenOntoIt(GameTestHelper helper) {
         ServerLevel realm = RealmGameTests.realm(helper, RealmGameTests.stone());
         DensityFunction density = density(realm);
-        DensityFunction entrancePlaces = entrancePlaces(realm);
+        DensityFunction entrancePlaces = inRealm(realm, "undervault_cave_entrance");
         LongAdder rock = new LongAdder();
         LongAdder caves = new LongAdder();
         LongAdder carvedTooLow = new LongAdder();
@@ -237,12 +237,14 @@ public final class RealmCaveGameTests {
         return width;
     }
 
-    /** The content's own map of entrance places, {@code undervault_cave_entrance}, with the realm's noises: 0 is none. */
-    private static DensityFunction entrancePlaces(ServerLevel realm) {
+    /**
+     * One of the content's own density functions, with the realm's noises: {@code undervault_cave_entrance} is above 0
+     * in an entrance's place, {@code undervault_columns} in a pillar's rock.
+     */
+    static DensityFunction inRealm(ServerLevel realm, String path) {
         RandomState random = realm.getChunkSource().randomState();
         return realm.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION)
-                .getValueOrThrow(ResourceKey.create(Registries.DENSITY_FUNCTION,
-                        Realmforge.id("undervault_cave_entrance")))
+                .getValueOrThrow(ResourceKey.create(Registries.DENSITY_FUNCTION, Realmforge.id(path)))
                 .mapAll(new DensityFunction.Visitor() {
                     @Override
                     public DensityFunction apply(DensityFunction input) {

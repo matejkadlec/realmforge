@@ -352,7 +352,11 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   caves, as Overworld's has, and some of them open onto the floor as cave entrances (Matěj, 2026-10-20: "we add
   underground caves to Undervault, so it's not all just solid blocks", "caves can be exposed on the floor, with like
   cave entrance"; RLM-894; the first version had neither caves nor chasms). The entrances are few
-  and a few blocks wide, so the floor stays open space that is easy to cross, unlike the Nether. No second floor level
+  and a few blocks wide, so the floor stays open space that is easy to cross, unlike the Nether. Round pillars 8 to 20
+  blocks across stand alone on the open floor and reach the ceiling (Matěj, 2026-10-19: "a big pillar wall, that is like
+  open space from each sides"); some are solid rock and some hollow, a closed ring to mine into, about 3 to 1 (Matěj,
+  2026-12-31: "both A and B, with A being more present, like 3:1"). Low outcrops of the floor's own stone, 2 blocks high
+  at the edge and up to 4 in the middle, lie on the floor here and there (Matěj, 2026-10-19; RLM-899). No second floor level
   and no floating islands. Sub-regions of rising level from the realm's origin
   outwards (about 6–10, 10–14 and 14–18), with a crystal grotto as one sub-zone (RE-11). Portals arrive near the
   origin: they link at 1:8, as the Nether does (Matěj, 2026-10-28; 1:16 before), so every Overworld portal within

@@ -8,7 +8,7 @@ import difflib
 import json
 import math
 import re
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from itertools import pairwise
 from pathlib import PurePosixPath
 from typing import NamedTuple
@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from realmforge_tools.apotheosis import Snapshot, fit, load_snapshot
 from realmforge_tools.art import approved, frame_looks, mob_models, spell_models
-from realmforge_tools.content import Content, Entry, RoomEntry, SetPieceEntry, load_content
+from realmforge_tools.content import Content, Entry, RoomEntry, SetPieceEntry, WorldgenFile, load_content
 from realmforge_tools.id_universe import NEOFORGE_ATTRIBUTES, IdUniverse, load_pack, load_vanilla
 from realmforge_tools.problems import Problem, ValidationFailed
 from realmforge_tools.project import MOD_ID, RepoPaths
@@ -214,7 +214,7 @@ from realmforge_tools.schema.spell_visuals import MAX_SWING_ALIVE, MAX_SWIRL_ALI
 from realmforge_tools.schema.stat import StatDef
 from realmforge_tools.schema.text import TOOLTIP_TEXT_GROUP, text_constant
 from realmforge_tools.schema.world_structure import world_structure_tag
-from realmforge_tools.schema.worldgen import WORLDGEN_REGISTRIES, data_path
+from realmforge_tools.schema.worldgen import OWN_TYPES, WORLDGEN_REGISTRIES, data_path
 from realmforge_tools.sound import art as sound_art
 
 ITEM_REGISTRY = "minecraft:item"
@@ -2951,19 +2951,56 @@ def _check_text_groups(content: Content) -> list[Problem]:
 def _check_worldgen_references(content: Content, universe: IdUniverse) -> list[Problem]:
     """The references Python can check cheaply; the game decodes the rest when a world loads."""
     problems: list[Problem] = []
+
+    def check(file: WorldgenFile, path: str, value: object, registry: str) -> None:
+        # Anything but an id is an inline definition or a tag, which the game reads.
+        if not isinstance(value, str) or value.startswith("#"):
+            return
+        value = value if ":" in value else f"minecraft:{value}"
+        if value not in OWN_TYPES.get(registry, ()) and not universe.contains(registry, value):
+            problems.append(Problem(file.source, path, _unknown(value, registry, universe)))
+
     for file in content.worldgen:
-        if file.directory != "dimension":
-            continue
-        dimension_type = file.data.get("type")
-        if dimension_type is None:
-            problems.append(Problem(file.source, "type", "a dimension needs a type (a dimension_type id)"))
-        elif isinstance(dimension_type, str) and not universe.contains(
-            DIMENSION_TYPE_REGISTRY, dimension_type
-        ):
-            problems.append(
-                Problem(file.source, "type", _unknown(dimension_type, DIMENSION_TYPE_REGISTRY, universe))
-            )
+        data = file.data
+        if file.directory == "dimension":
+            if data.get("type") is None:
+                problems.append(
+                    Problem(file.source, "type", "a dimension needs a type (a dimension_type id)")
+                )
+            check(file, "type", data.get("type"), DIMENSION_TYPE_REGISTRY)
+        elif file.directory == "configured_feature":
+            check(file, "type", data.get("type"), "minecraft:worldgen/feature")
+            if data.get("type") == "realmforge:floor_outcrop":
+                config = data.get("config")
+                stones = config.get("stones") if isinstance(config, dict) else None
+                for n, stone in enumerate(stones if isinstance(stones, list) else [stones]):
+                    check(file, f"config.stones.{n}", stone, BLOCK_REGISTRY)
+        elif file.directory == "placed_feature":
+            check(file, "feature", data.get("feature"), WORLDGEN_REGISTRIES["configured_feature"])
+        elif file.directory == "biome":
+            steps = data.get("features")
+            for n, step in enumerate(steps if isinstance(steps, list) else []):
+                for m, feature in enumerate(step if isinstance(step, list) else [step]):
+                    check(file, f"features.{n}.{m}", feature, WORLDGEN_REGISTRIES["placed_feature"])
+        elif file.directory in ("density_function", "noise_settings"):
+            root = "noise_router" if file.directory == "noise_settings" else ""
+            for path, function in _density_functions(data.get(root) if root else data, root):
+                prefix = f"{path}." if path else ""
+                check(file, f"{prefix}type", function.get("type"), "minecraft:worldgen/density_function_type")
+                check(file, f"{prefix}noise", function.get("noise"), WORLDGEN_REGISTRIES["noise"])
     return problems
+
+
+def _density_functions(value: object, path: str) -> Iterator[tuple[str, dict[str, object]]]:
+    """Every density function written out in ``value``, with its path: an object with a ``type``."""
+    if isinstance(value, dict):
+        if "type" in value:
+            yield path, value
+        for key, child in value.items():
+            yield from _density_functions(child, f"{path}.{key}" if path else key)
+    elif isinstance(value, list):
+        for n, child in enumerate(value):
+            yield from _density_functions(child, f"{path}.{n}")
 
 
 def _check_world_structures(content: Content, universe: IdUniverse) -> list[Problem]:

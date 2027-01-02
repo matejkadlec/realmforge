@@ -25,7 +25,9 @@
   "features": [
     [],
     [],
-    [],
+    [
+      "realmforge:floor_outcrop"
+    ],
     [],
     [],
     [],
