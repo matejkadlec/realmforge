@@ -442,7 +442,10 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   the ambusher: living rock of Mottlestone, always alone, which lies curled up like a boulder until a player comes within
   5 blocks, so the ground is worth a look. It is the slowest mob there. From 4 to 12 blocks away it curls up for a
   second and rolls in a straight line through the spot its target stood on; a step aside dodges the roll, and it lies
-  stunned after it, longer when it hit a wall.
+  stunned after it, longer when it hit a wall. Of the mobs that spawn, about 30 % are Sentinels, 22 % Hounds, 18 %
+  Chanters, 18 % Rubble Slimes and 12 % Lurkers (RLM-937): the Sentinel stays the mob a player meets most, in groups of
+  one or two, as a pack or a Lurker often stands near. At most 50 monsters stand around a player instead of vanilla's 70
+  (Matěj, 2027-01-01, RLM-930), because the realm is always dark and therefore always full.
 - **Natural structures:** the **Hewn's Mine** (v0.2.0, RLM-429), hostile: Hewn Miners dig the Gatewrights' ore and Hewn
   Overseers guard it; **Cairnfolk houses** (M4, RLM-448), friendly, cut into the cave walls, sometimes 2–3 together as
   a hamlet, each with a generated **Keykeeper** who trades the realm's ores for a dungeon's key, like a villager with a

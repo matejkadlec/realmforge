@@ -67,21 +67,21 @@
     "monster": [
       {
         "type": "realmforge:hewn_sentinel",
-        "maxCount": 3,
+        "maxCount": 2,
         "minCount": 1,
-        "weight": 250
+        "weight": 220
       },
       {
         "type": "realmforge:hewn_chanter",
         "maxCount": 2,
         "minCount": 1,
-        "weight": 100
+        "weight": 110
       },
       {
         "type": "realmforge:rubble_slime",
         "maxCount": 2,
         "minCount": 1,
-        "weight": 100
+        "weight": 125
       },
       {
         "type": "realmforge:hewn_hound",
@@ -93,7 +93,7 @@
         "type": "realmforge:boulder_lurker",
         "maxCount": 1,
         "minCount": 1,
-        "weight": 120
+        "weight": 115
       }
     ],
     "underground_water_creature": [],

@@ -152,7 +152,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The gameplay rules of one dimension, which the ``dimension`` field names: the rule for mob levels and what a\nplayer needs to enter it. At most one entry per dimension.",
+  "description": "The gameplay rules of one dimension, which the ``dimension`` field names: the rule for mob levels, how\nmany monsters spawn there by themselves and what a player needs to enter it. At most one entry per dimension.",
   "properties": {
     "access": {
       "anyOf": [
@@ -213,6 +213,21 @@
       ],
       "default": null,
       "description": "Optional: the level of mobs spawning there. Without it, mobs have no level."
+    },
+    "monster_cap": {
+      "anyOf": [
+        {
+          "maximum": 70,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional: how many monsters may stand around a player before no more spawn there by themselves, 1 to 70. Without it, vanilla's 70. Spawners, spawn eggs and commands are not held back.",
+      "title": "Monster Cap"
     }
   },
   "required": [

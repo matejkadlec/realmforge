@@ -283,7 +283,7 @@ def test_rules_without_mob_levels(repo: RepoPaths) -> None:
     files = generate(repo)
     assert json.loads(files[f"{DATA}/the_end.json"]) == {"dimension": "minecraft:the_end"}
     assert (
-        '"minecraft:the_end",\n                    Optional.empty(),\n                    List.of(),\n                    List.of())'
+        '"minecraft:the_end",\n                    Optional.empty(),\n                    List.of(),\n                    OptionalInt.empty(),\n                    List.of())'
         in files[EXPECTATIONS].decode()
     )
 
@@ -296,6 +296,45 @@ def test_no_rules_still_compile(repo: RepoPaths) -> None:
     files = {repo.rel(path): data for path, data in generated.items()}
     assert "DIMENSION_RULES = List.of();" in files[EXPECTATIONS].decode()
     assert not any(path.startswith(DATA) for path in files)
+
+
+# The monster cap (RLM-937)
+
+
+def test_undervaults_monster_cap_reaches_the_game(repo: RepoPaths) -> None:
+    files = generate(repo)
+    assert json.loads(files[f"{DATA}/stone.json"])["monster_cap"] == 50
+    assert "monster_cap" not in json.loads(files[f"{DATA}/overworld.json"])
+    expectations = files[EXPECTATIONS].decode()
+    assert expectations.count("OptionalInt.of(50)") == 1
+    assert expectations.count("OptionalInt.empty()") == 1
+
+
+@pytest.mark.parametrize("cap", [1, 70])
+def test_a_monster_cap_is_at_most_vanillas(repo: RepoPaths, cap: int) -> None:
+    write(
+        repo.content / "dimensions" / "the_end.yaml",
+        rules("the_end", "minecraft:the_end", f"monster_cap: {cap}\n"),
+    )
+    content, _ = load_and_validate(repo)
+    (end,) = [e.model for e in content.dimensions if e.model.id == "the_end"]
+    assert end.monster_cap == cap
+
+
+@pytest.mark.parametrize(
+    ("cap", "expected"),
+    [
+        ("0", "monster_cap: Input should be greater than or equal to 1"),
+        ("71", "monster_cap: Input should be less than or equal to 70"),
+        ("2.5", "monster_cap: Input should be a valid integer"),
+    ],
+)
+def test_bad_monster_caps_are_rejected(repo: RepoPaths, cap: str, expected: str) -> None:
+    write(
+        repo.content / "dimensions" / "the_end.yaml",
+        rules("the_end", "minecraft:the_end", f"monster_cap: {cap}\n"),
+    )
+    assert any(expected in p for p in problems_for(repo)), problems_for(repo)
 
 
 # Access

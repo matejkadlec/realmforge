@@ -17,6 +17,8 @@ JAVA_INT_MAX = 2**31 - 1
 # (world/MobLevelRule.MAX_WEIGHT): far beyond any sensible rule, so a weight sum always fits an int.
 MAX_SPREAD = 10
 MAX_WEIGHT = 1000
+# Vanilla's monster cap (MobCategory.MONSTER): a rule may lower it, not raise it, as vanilla stops trying at it.
+VANILLA_MONSTER_CAP = 70
 # The registry of world generation structures, which a structure floor names (or one of its tags).
 WORLDGEN_STRUCTURE_REGISTRY = "minecraft:worldgen/structure"
 
@@ -158,14 +160,23 @@ class MobLevelRuleDef(StrictModel):
 
 
 class DimensionRulesDef(StrictModel):
-    """The gameplay rules of one dimension, which the ``dimension`` field names: the rule for mob levels and what a
-    player needs to enter it. At most one entry per dimension."""
+    """The gameplay rules of one dimension, which the ``dimension`` field names: the rule for mob levels, how
+    many monsters spawn there by themselves and what a player needs to enter it. At most one entry per dimension."""
 
     id: ContentId
     dimension: ResourceId = Field(description="The dimension these rules are for, e.g. minecraft:overworld.")
     mob_levels: MobLevelRuleDef | None = Field(
         default=None,
         description="Optional: the level of mobs spawning there. Without it, mobs have no level.",
+    )
+    monster_cap: int | None = Field(
+        default=None,
+        ge=1,
+        le=VANILLA_MONSTER_CAP,
+        description=(
+            "Optional: how many monsters may stand around a player before no more spawn there by themselves, 1 to "
+            f"{VANILLA_MONSTER_CAP}. Without it, vanilla's {VANILLA_MONSTER_CAP}. Spawners, spawn eggs and commands are not held back."
+        ),
     )
     access: list[RequirementDef] | None = Field(
         default=None,

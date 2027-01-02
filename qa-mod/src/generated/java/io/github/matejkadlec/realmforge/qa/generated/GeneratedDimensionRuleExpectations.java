@@ -5,6 +5,7 @@ package io.github.matejkadlec.realmforge.qa.generated;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /** What {@code content/dimensions/} says about every dimension, so GameTests can check that the game agrees. */
 public final class GeneratedDimensionRuleExpectations {
@@ -30,7 +31,7 @@ public final class GeneratedDimensionRuleExpectations {
      * and the dimension's, e.g. {@code minecraft:overworld}. Each access requirement is the JSON the data holds.
      */
     public record DimensionRulesExpectation(String id, String dimension, Optional<MobLevelRule> mobLevels,
-            List<Sample> samples, List<String> access) {
+            List<Sample> samples, OptionalInt monsterCap, List<String> access) {
     }
 
     public static final List<DimensionRulesExpectation> DIMENSION_RULES = List.of(
@@ -58,6 +59,7 @@ public final class GeneratedDimensionRuleExpectations {
                             new Sample(60, 40, 57, List.of(5, 10, 20, 30)),
                             new Sample(61, 40, 58, List.of(5, 10, 20)),
                             new Sample(64, 40, 60, List.of(1))),
+                    OptionalInt.empty(),
                     List.of()),
             new DimensionRulesExpectation(
                     "realmforge:stone",
@@ -75,6 +77,7 @@ public final class GeneratedDimensionRuleExpectations {
                             new Sample(60, 6, 57, List.of(5, 10, 20, 30)),
                             new Sample(61, 6, 58, List.of(5, 10, 20)),
                             new Sample(64, 6, 60, List.of(1))),
+                    OptionalInt.of(50),
                     List.of("{\n  \"advancement\": \"realmforge:realm/stone\",\n  \"type\": \"realmforge:has_advancement\"\n}", "{\n  \"level\": 6,\n  \"type\": \"realmforge:level_at_least\"\n}")));
 
     private GeneratedDimensionRuleExpectations() {
