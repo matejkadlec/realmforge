@@ -3,7 +3,7 @@ rested."""
 
 from __future__ import annotations
 
-from realmforge_tools.rooms.kit import Room, load
+from realmforge_tools.rooms.kit import Room, box, load
 
 NAME = "cat_stair_spiral"
 LOOK = load("catacombs/_look").LOOK
@@ -18,5 +18,6 @@ def build() -> Room:
     THINGS.candles(room, spots["landing"].pos, 4)
     THINGS.candles(room, (2, 4, 1), 2)
     THINGS.candles(room, spots["top"].pos, 3)
-    THINGS.plaque(room, 2, "north", (4, 4, 6))
+    room.fill(box((4, 1, 6), (6, 5, 6)), LOOK.wall)
+    THINGS.sign(room, 2, "north", (4, 4, 6))
     return room

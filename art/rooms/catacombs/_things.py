@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from realmforge_tools.rooms.block_states import DIRECTIONS, OPPOSITE
-from realmforge_tools.rooms.kit import Picture, Room, box, load
+from realmforge_tools.rooms.kit import Room, box, load
 from realmforge_tools.rooms.set_pieces import transform, transform_state
 from realmforge_tools.rooms.structure import BlockState, Pos
 
@@ -14,12 +14,6 @@ TREASURY = load("undervault/treasure_treasury")
 def sign(room: Room, index: int, wall: str, at: Pos) -> None:
     """A sign of the Gatewrights' script, three by three, let into a pale wall: ``at`` is its top left block."""
     TREASURY.inscribe(room, TREASURY.SCRIPT[index], wall, at)
-
-
-def plaque(room: Room, index: int, wall: str, at: Pos) -> None:
-    """A sign on a pale stone of its own: by soul light the strokes are lost in any darker wall."""
-    room.hang(Picture.drawn(["www"] * 3, {"w": "minecraft:polished_andesite"}), wall, at)
-    sign(room, index, wall, at)
 
 
 def candles(room: Room, pos: Pos, count: int = 3) -> None:

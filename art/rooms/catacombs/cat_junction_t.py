@@ -14,6 +14,6 @@ def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
     room.content(pools=[], tags=["hallway", "t_junction"])
     spots = room.spots
-    THINGS.plaque(room, 1, "north", (5, 4, 0))
+    THINGS.sign(room, 1, "north", (5, 4, 0))
     THINGS.crystal(room, spots["north_wall"].pos, 3)
     return room

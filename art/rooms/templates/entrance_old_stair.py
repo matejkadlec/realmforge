@@ -98,7 +98,7 @@ def fallen_way(room: Room, look: Look) -> None:
     room.fill(box((2, LANDING, 0), (8, 11, 0)), look.pillar.full)
     room.fill(box((3, LANDING, 0), (7, 10, 0)), look.rubble)
     room.put((MIDDLE, 11, 0), look.accent)
-    WAYS.heap(room, look, (6.3, 0.2), 4.2, 1.25, 17, LANDING)
+    WAYS.heap(room, look, (5.4, 0.2), 3.5, 1.35, 17, LANDING)
 
 
 def cameras(room: Room) -> None:

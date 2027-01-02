@@ -13,7 +13,7 @@ longer builds its room: Matěj changed it in the game, and the `.nbt` counts. Wh
 then edited by hand, in `out_of_reach` of its `.json`
 ([its shape](../../tools/README.md#the-room-kit)). A script that calls `room.content(...)`
 puts its room into the game: the build then writes it and its sidecar into `content/rooms/<dungeon>/` too (RLM-825).
-Sixteen rooms of Prisoner's Kingdom and four of the catacombs are there, in no dungeon's pool yet.
+Sixteen rooms of Prisoner's Kingdom and nineteen of the catacombs are there, in no dungeon's pool yet.
 
 `templates/` holds the shapes all dungeons share, shown in quartz with a stand-in on every spot. A dungeon's `_look.py`
 says what the shapes are made of there, and its rooms add things of their own
@@ -36,8 +36,17 @@ says what the shapes are made of there, and its rooms add things of their own
 | `dead_end_shrine` | 7 x 7 x 9 | 1 | a walled-off end with a shrine in the wall |
 | `stair_straight` | 9 x 13 x 19 | 2, floors 6 apart | two flights five wide, a landing between them |
 | `stair_turning` | 13 x 13 x 13 | 2, adjacent, floors 6 apart | a stair round a square pier, a balcony over its foot |
+| `entrance_old_stair` | 11 x 13 x 21 | 1, 6 below the arrival | a run's start: a stair in three short flights, a niche on either side of each tread, the way in fallen shut |
+| `corridor_alcoves` | 9 x 7 x 15 | 2 | three alcoves in each wall, between piers under a barrel vault |
+| `bend_ossuary` | 11 x 7 x 11 | 2, adjacent | shelves in two tiers along both outer walls, a light in the corner pier |
+| `stair_spiral` | 11 x 14 x 11 | 2, adjacent, floors 6 apart | a stair that winds round a square pier, lights in the pier |
+| `crossing_statue` | 17 x 11 x 17 | 4 | a high groin vault over a stepped plinth; `figure=False` leaves the plinth free for a dungeon's statue |
+| `lobby_antechamber` | 15 x 9 x 17 | 3 | a T-shaped waiting hall: benches, tables in the corners, a stone lid in the floor |
+| `side_embalmers_room` | 13 x 8 x 15 | 2, adjacent | a table in the middle, a work table and shelved niches in the walls, beams overhead |
+| `side_family_crypt` | 13 x 8 x 15 | 2 | four deep bays, a place of honour on a step opposite a bare wall |
+| `treasure_reliquary` | 13 x 9 x 15 | 1 | five niches for treasure round a half dome, behind a low wall with an open way through |
 
-`templates/_ways.py` is no template: it holds what the last ten share (wall courses, tunnels, flights, heaps), and a
+`templates/_ways.py` is no template: it holds what all but the first four share (wall courses, tunnels, groin vaults, flights, shelves, heaps), and a
 template loads it with `load("templates/_ways")`.
 
 | Room | What |
@@ -45,8 +54,8 @@ template loads it with `load("templates/_ways")`.
 | `samples/kit_sample` | a small hall that uses most of the kit; no dungeon has it |
 | `undervault/boss_seal_chamber` | the catacombs' seal chamber, where Astone is called (RLM-750) |
 | `undervault/treasure_treasury` | the catacombs' treasury, the Gatewrights' grave (RLM-750) |
-| `prisoners_kingdom/pk_*` | the fourteen templates in Prisoner's Kingdom's look, "The Old Gaol" (`_look.py`; Matěj's choice, RLM-814), a longer `pk_corridor_vaulted_long` and a shorter `pk_corridor_cells_short`; what several of them hold is in `_things.py` |
-| `catacombs/cat_*` | the first four templates in the stones of Undervault |
+| `prisoners_kingdom/pk_*` | the first fourteen templates in Prisoner's Kingdom's look, "The Old Gaol" (`_look.py`; Matěj's choice, RLM-814), a longer `pk_corridor_vaulted_long` and a shorter `pk_corridor_cells_short`; what several of them hold is in `_things.py` |
+| `catacombs/cat_*` | nineteen templates in the stones of Undervault, the last nine and ten of the older ones (not its gatehouse, stairhead, cells and gate lobby); what several of them hold is in `_things.py`, the founder's statue among it (`founder`, 5 or 8 blocks high, facing any way) |
 
 The halls, strongrooms and Prisoner's Kingdom's corridors, bend, lobby, shrine, gatehouse and turning stair (a chest on
 its balcony) hold their spawners, chests and barrels (RLM-819, RLM-826), each dungeon's on spots of its own. None lies

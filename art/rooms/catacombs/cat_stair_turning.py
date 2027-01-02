@@ -17,5 +17,5 @@ def build() -> Room:
     spots = room.spots
     room.pot(spots["balcony_end"].pos, "east", "friend", "burn")
     THINGS.candles(room, spots["landing"].pos, 3)
-    THINGS.plaque(room, 3, "north", (9, 4, 8))
+    THINGS.sign(room, 3, "north", (9, 4, 8))
     return room

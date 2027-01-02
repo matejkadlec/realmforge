@@ -22,6 +22,6 @@ def build() -> Room:
         THINGS.candles(room, (x, y, z), count)
         THINGS.candles(room, (x, y, z + 1), count - 2)
     room.skull((9, 5, 7))
-    THINGS.plaque(room, 4, "south", (6, 8, 20))
+    THINGS.sign(room, 4, "south", (6, 8, 20))
     room.barrel("landing")
     return room

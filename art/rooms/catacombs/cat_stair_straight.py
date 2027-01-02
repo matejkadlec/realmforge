@@ -14,7 +14,7 @@ def build() -> Room:
     room = TEMPLATE.template(LOOK.for_room(NAME), NAME)
     room.content(pools=[], tags=["stairs", "straight"])
     spots = room.spots
-    THINGS.plaque(room, 6, "west", (0, 7, 12))
+    THINGS.sign(room, 6, "west", (0, 7, 12))
     x, y, z = spots["landing_west"].pos
     THINGS.candles(room, (x, y, z), 4)
     THINGS.candles(room, (x, y, z + 1), 2)
