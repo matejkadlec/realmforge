@@ -30,6 +30,9 @@
     [],
     [],
     [
+      "realmforge:ore_vaultstone_deep",
+      "realmforge:ore_gravel_undervault",
+      "realmforge:ore_tuff_undervault",
       "realmforge:ore_mottlestone",
       "realmforge:ore_iron_undervault",
       "realmforge:ore_gold_undervault",

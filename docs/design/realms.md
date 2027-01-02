@@ -370,6 +370,9 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
   - **Where they lie:** Vaultstone in the walls and the floor, with patches of Mottlestone; Coreslate, the darkest, in
     the ceiling; Siltstone, the brightest, below the floor (Matěj, 2026-12-31, RLM-901: with their drawn textures the
     pale Siltstone ceiling made the realm too bright, so the two swapped places).
+  - **The mix under the floor** (Matěj, 2026-10-19, RLM-895): the rock is not all Siltstone. Vaultstone lies in it in
+    blobs, about half as common as the Siltstone; Gravel and Tuff lie in smaller amounts from the bedrock up to the
+    floor, where they show as patches.
   - **Every custom stone has Bricks** (Matěj, 2026-11-04, RLM-619), named after it as Vaultstone Bricks are, with the
     whole Stone Bricks family of vanilla: stairs, slab, wall, chiseled, cracked and mossy, by vanilla's recipes and as
     hard as the stone. It goes for every later stone too.
@@ -391,8 +394,8 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     | Coal, Diamond | none: they stay Overworld's | |
 
     The first numbers, per chunk (`content/worldgen/`): iron 16 veins of up to 9, gold and emerald 10 each, at every
-    height; ancient debris two small and two large veins, about twice the Nether's rate: beds don't explode here, so
-    nobody farms it with them. Until RLM-266 sets ores into Undervault's stones they are vanilla's ore blocks, their
+    height; ancient debris three small and two large veins (RLM-895: a third small one, because more of them now meet a
+    cave, keeps the amount), about twice the Nether's rate: beds don't explode here, so nobody farms it with them. Until RLM-266 sets ores into Undervault's stones they are vanilla's ore blocks, their
     deepslate ores in the ceiling's Coreslate;
   - **Vaultstone copies the netherite template** (Matěj, 2026-10-25, RLM-447): 7 diamonds, 1 Vaultstone and 1
     Netherite Upgrade Smithing Template make 2 templates, in vanilla's shape, with Vaultstone in netherrack's place;
@@ -403,8 +406,8 @@ it offers most of what the Nether offered ([ADR 0025](../decisions/0025-remove-t
     (3×3) craft an upgrade for netherite armour: defense, offense or utility, at most one per piece and no set
     bonuses, so players combine them freely. **Topaz** is for curios. All three also go into other recipes of
     Undervault's tier or higher, so the armour upgrade is never a gem's only use;
-  - **ancient debris** (Matěj, 2026-10-15): netherite is Undervault's tier, so the debris generates here, only below
-    the walkable floor's Y, never in walls or ceilings;
+  - **ancient debris** (Matěj, 2026-10-15): netherite is Undervault's tier, so the debris generates here, in the
+    Siltstone and Vaultstone under the floor, never exposed and never in walls or ceilings (RLM-895);
   - **gated ores** that drop only for a pickaxe of a later world tier
     ([Tool tiers and gated ores](#tool-tiers-and-gated-ores)), so players come back to mine; probably materials for
     curios and the like, not gear;

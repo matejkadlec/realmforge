@@ -12,6 +12,15 @@
           "predicate_type": "minecraft:block_match",
           "block": "realmforge:siltstone"
         }
+      },
+      {
+        "state": {
+          "Name": "minecraft:ancient_debris"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "realmforge:vaultstone"
+        }
       }
     ]
   }
