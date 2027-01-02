@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/catacombs/cat_dead_end_shrine.py: edit the script
+pools: []
+tags:
+  - "hallway"
+  - "dead_end"
+weight: 1
+source:
+  file: "cat_dead_end_shrine.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

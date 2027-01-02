@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../tools/schemas/rooms.schema.json
+# Written by `rf rooms build` from art/rooms/catacombs/cat_bend_ossuary.py: edit the script
+pools: []
+tags:
+  - "hallway"
+  - "curved"
+weight: 1
+source:
+  file: "cat_bend_ossuary.nbt"
+  format: nbt
+  data_version: 4790
+  ours: true

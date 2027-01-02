@@ -8,7 +8,7 @@ from bisect import bisect_right
 from collections.abc import Collection, Iterable, Mapping, Sequence
 
 from realmforge_tools.rooms.block_states import DIRECTIONS
-from realmforge_tools.rooms.kit import Look, Room, arch, barrel_vault, door_frame, speck
+from realmforge_tools.rooms.kit import Look, Room, arch, barrel_vault, door_frame, groin_vault, speck
 from realmforge_tools.rooms.structure import Pos
 
 FLOOR = 1
@@ -55,6 +55,30 @@ def tunnel(
     beam = look.ribs.laid("x" if axis == "z" else "z")
     room.sculpt(on_ribs, barrel_vault(middle, springing - 0.9, curve, axis), beam, carve=False)
     room.sculpt(free - on_ribs, barrel_vault(middle, springing, curve, axis), look.vault, carve=False)
+
+
+def groin(
+    room: Room,
+    look: Look,
+    cells: Iterable[Pos],
+    centre: tuple[float, float],
+    half: float,
+    springing: float,
+    rise: float,
+) -> None:
+    """A square groin vault over the open ones of ``cells``: high over the middle of each side, low in the corners, with
+    a rib a block deeper along both diagonals. ``centre`` is the middle (x, z), ``half`` from there to a side."""
+    curve = arch(half, rise)
+    shell = groin_vault(centre, springing, curve, curve)
+    free = {c for c in cells if room.open(c)}
+    on_ribs = {c for c in free if abs(abs(c[0] + 0.5 - centre[0]) - abs(c[2] + 0.5 - centre[1])) < 0.1}
+    room.sculpt(on_ribs, lambda x, y, z: shell(x, y + 0.9, z), look.ribs, carve=False)
+    room.sculpt(free - on_ribs, shell, look.vault, carve=False)
+
+
+def shelf(room: Room, look: Look, cells: Iterable[Pos]) -> None:
+    """Boards of slabs in the upper half of ``cells``: what stands on one stands in the cell above it."""
+    room.fill(cells, look.trim.slabs("top"))
 
 
 def bays(edges: Sequence[float], rise: float, at: float) -> float:
