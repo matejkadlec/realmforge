@@ -16,6 +16,7 @@ import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
@@ -29,7 +30,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
 /**
- * Dimension rules and access, realms and the realm portal, world defaults, Night Vision, griefing protection, the
+ * Dimension rules, access and monster caps, realms and the realm portal, world defaults, Night Vision, griefing protection, the
  * Wayfarer's Compass, the worldgen feature of small veins, and the blocks of {@code content/blocks/} (architecture 15.1,
  * 19.1).
  */
@@ -65,6 +66,9 @@ public final class WorldFeature {
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, WayfarersCompass::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, CompassSearches::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, CompassSearches::onServerStopped);
+
+        // A realm's own monster cap (RLM-937).
+        NeoForge.EVENT_BUS.addListener(MobSpawnEvent.SpawnPlacementCheck.class, MonsterCap::onSpawnPlacementCheck);
 
         // Vanilla's Nether portals never light (RLM-773).
         NeoForge.EVENT_BUS.addListener(BlockEvent.PortalSpawnEvent.class, NetherPortals::onPortalSpawn);

@@ -566,8 +566,10 @@ Rules:
   Overworld's Ancient Cities are 40 and more. A mob keeps the level it spawned with. What a level adds
   comes from the curves
   `mob_health` (a multiple of maximum health), `mob_damage` (a multiple of the damage of every hit the mob causes)
-  and `mob_armor` (armor points). Its optional `access` lists what a player needs to enter the dimension, every one
-  at once, refused on every way in (a portal, `/tp`, a warp; [architecture 15.1](../docs/architecture.md#151-dimensions)):
+  and `mob_armor` (armor points). Its optional `monster_cap` (1 to 70) is how many monsters may stand around a player
+  before no more spawn there by themselves, instead of vanilla's 70 (RLM-937; Undervault's is 50); spawners, eggs and
+  commands do not ask it, and which monsters they are is the biome's `spawners`. Its optional `access` lists what a
+  player needs to enter the dimension, every one at once, refused on every way in (a portal, `/tp`, a warp; [architecture 15.1](../docs/architecture.md#151-dimensions)):
   `{type: realmforge:has_advancement, advancement: <id>}` (an advancement that exists, ours or vanilla's),
   `{type: realmforge:level_at_least, level: <n>}` or `{type: realmforge:chapter_completed, chapter: <chapter>}`. A
   refused player reads what the first one they do not meet says, in the list's order: a level's "Requires level
