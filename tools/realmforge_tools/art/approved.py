@@ -125,7 +125,7 @@ SIGN_PICTURES: dict[str, SignPicture] = {
 }
 ICON_SIZE = 16
 # A drawn spell icon fills its 24 x 24 slot inside the frame (RLM-701). One of ICON_SIZE is a sprite on the slot's ground,
-# as every spell icon was before; it works until its picture is drawn anew (RLM-702).
+# as every spell icon was before they were drawn (RLM-702); it still works.
 SPELL_ICON_SIZE = 22
 EFFECT_ICON_SIZE = 18
 # A body's skin is laid out on 64 x 64 pixels, so a cover of that size has pixels as large as the body's own.

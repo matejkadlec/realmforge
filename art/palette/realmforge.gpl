@@ -235,6 +235,39 @@ Columns: 8
  36  52 108	ground blue 4
  52  76 142	ground blue 5
  78 108 178	ground blue 6
+# The materials and grounds of the other spell icons (RLM-702, art/draw/frost_icons.py and spell_icons.py): clear ice
+# and the arcane, with a ground each, and the fire spells' ground.
+ 12  30  62	icon ice 1
+ 26  70 122	icon ice 2
+ 48 120 180	icon ice 3
+ 92 172 222	icon ice 4
+150 212 244	icon ice 5
+206 238 252	icon ice 6
+250 254 255	icon ice 7
+ 36  10  70	icon arcane 1
+ 76  24 130	icon arcane 2
+122  50 190	icon arcane 3
+168  96 234	icon arcane 4
+210 158 252	icon arcane 5
+246 226 255	icon arcane 6
+  6  14  32	ground frost 1
+ 10  26  54	ground frost 2
+ 16  42  78	ground frost 3
+ 24  62 106	ground frost 4
+ 38  88 138	ground frost 5
+ 64 124 172	ground frost 6
+ 14   8  28	ground arcane 1
+ 26  14  50	ground arcane 2
+ 42  22  78	ground arcane 3
+ 62  32 108	ground arcane 4
+ 88  48 144	ground arcane 5
+120  76 180	ground arcane 6
+ 28   8   4	ground fire 1
+ 54  16   6	ground fire 2
+ 88  28   8	ground fire 3
+128  44  12	ground fire 4
+170  70  20	ground fire 5
+208 106  40	ground fire 6
 # Undervault's stones (RLM-901, art/draw/undervault_stones.py): Vaultstone a mid grey with cool shadows and warm lights,
 # as the Hewn's own stone (art/models/entity/) has; Mottlestone brown; Siltstone pale; Coreslate the darkest, a plain
 # dark grey as Matěj asked (2026-10-19). What is made of a stone (its bricks, ores, pebbles) takes its ramp;

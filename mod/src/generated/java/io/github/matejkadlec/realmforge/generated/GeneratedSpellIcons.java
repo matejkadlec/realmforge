@@ -12,9 +12,9 @@ import java.util.Set;
  */
 public final class GeneratedSpellIcons {
     /** The paths of the {@code realmforge} spells with an icon. */
-    public static final Set<String> SPELLS = Set.of("arcane_missiles", "battle_shout", "battle_stance", "blizzard", "bloodthirst", "charge", "cone_of_cold", "deep_wounds", "execute", "fireball", "frost_nova", "frostbite", "frostbolt", "ice_barrier", "ice_lance", "improved_frostbolt", "overpower", "reckless_strike", "rend", "shatter", "shield_bash", "slam", "two_handed_weapon_specialization", "victory_rush", "will_to_survive");
+    public static final Set<String> SPELLS = Set.of("arcane_missiles", "battle_shout", "battle_stance", "blizzard", "bloodthirst", "charge", "cone_of_cold", "deep_wounds", "execute", "fireball", "frost_nova", "frostbite", "frostbolt", "ice_barrier", "ice_lance", "icy_veins", "improved_frostbolt", "overpower", "reckless_strike", "rend", "shatter", "shield_bash", "slam", "two_handed_weapon_specialization", "victory_rush", "will_to_survive");
     /** Those of them whose icon is 22 pixels square and fills its slot; the others' are 16 pixels square. */
-    public static final Set<String> FULL_SLOT = Set.of("battle_stance", "charge", "execute", "overpower", "rend", "slam", "victory_rush");
+    public static final Set<String> FULL_SLOT = Set.of("arcane_missiles", "battle_shout", "battle_stance", "blizzard", "bloodthirst", "charge", "cone_of_cold", "deep_wounds", "execute", "fireball", "frost_nova", "frostbite", "frostbolt", "ice_barrier", "ice_lance", "icy_veins", "improved_frostbolt", "overpower", "reckless_strike", "rend", "shatter", "shield_bash", "slam", "two_handed_weapon_specialization", "victory_rush", "will_to_survive");
 
     private GeneratedSpellIcons() {
     }

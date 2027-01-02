@@ -7,7 +7,7 @@ images before they are processed into game textures. Nothing here is loaded by t
 | Path | What |
 | --- | --- |
 | `branding/` | the logos and the icon at full size, not game textures: no palette, no grid ([Branding](#branding), below) |
-| `draw/` | **the scripts that draw our pictures** with draw-with-python, one per picture or family (`arms_icons.py`: seven of the Arms Warrior's spell icons, RLM-701; `effect_icons.py`: eight status effects' icons, RLM-754; `undervault_stones.py`: the tiles of Undervault's four stones and of Vaultstone Bricks, RLM-901). `uv run rf art draw <script>` writes their PNGs into `textures/` (Texture pipeline, below) |
+| `draw/` | **the scripts that draw our pictures** with draw-with-python, one per picture or family (`arms_icons.py`, `frost_icons.py` and `spell_icons.py`: the spell icons of the Arms Warrior, of the Frost Mage and of the other spells, each with the icons of the effects those spells give, RLM-701, RLM-702; `effect_icons.py`: the other status effects' icons, RLM-754, RLM-702; `undervault_stones.py`: the tiles of Undervault's four stones and of Vaultstone Bricks, RLM-901). `uv run rf art draw <script>` writes their PNGs into `textures/` (Texture pipeline, below) |
 | `models/draw/` | the scripts that write mobs' models and textures, run with `uv run python` (the Rubble Slime's so far) |
 | `models/entity/` | the custom mobs' own models and textures (`content/mobs/` with `model.art`): `<id>.geo.json` and `<id>.png`, or `<id>_<variant>.png` for each variant (mob models, below) |
 | `models/spell/` | the spell models of shape `cubes` (`content/spell_models/`): `<id>.geo.json`, Bedrock geometry from Blockbench or a script, which `rf gen` turns into the game's GeckoLib model (spell models, below) |
@@ -17,7 +17,7 @@ images before they are processed into game textures. Nothing here is loaded by t
 | `robes/` | the caster robes' batch (RLM-505): the candidates of the four sets' item icons and of each set's cloth and trim tile, with their prompts and picks in `candidates/gallery.yaml`. Only the Arcane Silk icons are picks: the other three sets' icons are scripted from them (`textures/variants.yaml`), and their own candidates are kept as the alternative |
 | `rooms/` | the rooms we design as code, a script with its template and cameras each ([tools/README](../tools/README.md#the-room-kit)), and the import rules of the third-party dungeon rooms in `content/rooms/third_party/`, one folder per source, and where each source comes from ([README](rooms/README.md)) |
 | `sounds/` | **our sound files:** each pick converted to mono OGG Vorbis, `<subject>/<name>.ogg`, which `rf gen` copies into the jar and a sound event of `content/sounds/` plays (`file: <subject>/<name>`), and `sources.yaml`, where every file comes from: the candidate and its prompt, or a third-party sound's author, URL and licence (our credits). The candidates themselves are in the sound store, outside the repository (Sound pipeline, below) |
-| `spell-icons/` | A1's first batch (RLM-588, RLM-591, RLM-609, RLM-642): the candidates of the M1 player spells' icons that are not drawn yet, the Frozen and Bleeding effect icons (Bleeding's retired with RLM-601: Rend's and Deep Wounds' effects show their spells' icons) and the spellbook's two tiles, with their prompts and picks in `candidates/gallery.yaml`. A subject goes when its picture is drawn anew (RLM-702) |
+| `spell-icons/` | what is left of A1's first batch (RLM-588, RLM-591, RLM-609, RLM-642): the retired Bleeding effect icon and the spellbook's two tiles, with their prompts and picks in `candidates/gallery.yaml`. The spells' and the other effects' candidates went when their icons were drawn (RLM-701, RLM-702). `compared/` shows each family of icons, the generated ones above and the drawn ones below |
 | `spike5/` | spike 5: the same 10 textures from Retro Diffusion and PixelLab, and their review gallery ([README](spike5/README.md)) |
 | `spike-guide-ui/` | guide UI spike: window frames (two RD Fast rounds and an RD Pro version) and category icons from Retro Diffusion, nine-slice previews ([README](spike-guide-ui/README.md)) |
 | `textures/` | **approved art:** the drawn picture, or the cleaned texture of an older pick, `<kind>/<id>.png`, which `rf gen` writes in place of the generated placeholder, and `variants.yaml`, the item textures scripted from another one (step 5 below) |
@@ -53,6 +53,8 @@ How a texture gets into the game ([ADR 0007](../docs/decisions/0007-asset-pipeli
    one per picture, or per family that shares its materials. Its function `draw()` returns the pictures by their place
    in `art/textures/`: `{"spell/slam": picture}`. The script is committed next to the pictures it draws. General drawing
    tools (reliefs, grounds, curves) come from the library, never from a copy here.
+   Spell and status effect icons share `realmforge_tools.art.icon_kit`: their grid, light and ground. A subject drawn
+   on the spells' 22 x 22 grid draws on the effects' 18 x 18 too, so a spell's effect needs no second drawing.
 2. **Take the colours from the project palette:** `ramp("icon steel")` (`realmforge_tools.art.draw`) is one of its ramps
    from dark to light. When a picture needs a material the palette does not have, add a ramp to
    `palette/realmforge.gpl`, named `<material> <n>`. So there is one list of our colours, and validation needs no
@@ -196,9 +198,7 @@ Chanter and Astone.
 
 Our font's symbols (the mob level's skull, RLM-340) are pixel rows in
 `tools/realmforge_tools/generate/fonts.py`, on the default Minecraft font's 8x8 grid in palette colours, and `rf gen`
-writes the font and its texture. A few status effect icons are drawn the same way (Battle Shout's shouting head and Ice
-Barrier's ice shield, Matěj, 2026-10-30): 18x18 pixel rows in `tools/realmforge_tools/generate/effect_icons.py`,
-which `rf gen` writes instead of the effect's placeholder. Small GUI icons in the vanilla GUI style (the spellbook's
+writes the font and its texture. Small GUI icons in the vanilla GUI style (the spellbook's
 gear, RLM-497) are pixel rows too, in `tools/realmforge_tools/generate/gui_icons.py`, which `rf gen` writes as sprites
 under `textures/gui/sprites/icon/`. So are the four spell school icons (`generate/school_icons.py`, RLM-642): they
 stand before a number in a tooltip as a glyph 8 pixels tall, with the last column and row empty.

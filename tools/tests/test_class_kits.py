@@ -5,15 +5,13 @@ by level, the racial spell and passive, and the melee and sword-like item tags."
 from __future__ import annotations
 
 import json
-import struct
 
 import pytest
 
 from realmforge_tools.generate import generate_all
-from realmforge_tools.generate.effect_icons import ICONS, PIXELS, drawn_icon
 from realmforge_tools.id_universe import load_vanilla
 from realmforge_tools.problems import ValidationFailed
-from realmforge_tools.project import MOD_ID, REPO_ROOT, RepoPaths
+from realmforge_tools.project import MOD_ID, RepoPaths
 from realmforge_tools.schema.character import passive_bonuses, passive_modifier_id
 from realmforge_tools.schema.effect import EffectDef, EffectModifierDef
 from realmforge_tools.schema.item import (
@@ -953,26 +951,3 @@ def test_will_to_survive_has_no_school_in_the_data() -> None:
     expectations = files[f"{QA}/GeneratedSpellExpectations.java"].decode()
     will = expectations[expectations.index('"realmforge:will_to_survive"') :]
     assert will.index("Optional.empty()") < will.index('"attack_damage"')
-
-
-def test_battle_shout_and_ice_barrier_have_drawn_icons() -> None:
-    files = generate(RepoPaths())
-    icons = "mod/src/generated/resources/assets/realmforge/textures/mob_effect"
-    for effect in ("battle_shout", "ice_barrier"):
-        icon = files[f"{icons}/{effect}.png"]
-        assert icon == drawn_icon(effect)
-        assert icon.startswith(b"\x89PNG") and struct.unpack(">II", icon[16:24]) == (18, 18)
-    assert drawn_icon("stunned") is None
-
-
-def test_drawn_icons_use_only_palette_colours() -> None:
-    palette = {
-        tuple(int(part) for part in line.split()[:3])
-        for line in (REPO_ROOT / "art" / "palette" / "realmforge.gpl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line[:1].isspace() or line[:1].isdigit()
-    }
-    assert all(colour[3] == 0 or colour[:3] in palette for colour in PIXELS.values())
-    for rows in ICONS.values():
-        assert all(char in PIXELS for row in rows for char in row)

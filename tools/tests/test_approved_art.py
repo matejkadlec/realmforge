@@ -18,9 +18,8 @@ from realmforge_tools.project import REPO_ROOT, RepoPaths
 from realmforge_tools.validate import load_and_validate
 
 ASSETS = "mod/src/generated/resources/assets/realmforge"
-# The player spells whose icons the first batch drew (RLM-588, RLM-591, RLM-642): M1's two trees and the spells beside
-# them, as they were on 2026-11-10.
-FIRST_BATCH_SPELLS = frozenset(
+# M1's player spells, whose icons are drawn (RLM-701, RLM-702): the two trees and the spells beside them.
+DRAWN_SPELLS = frozenset(
     {
         "arcane_missiles",
         "battle_shout",
@@ -37,6 +36,7 @@ FIRST_BATCH_SPELLS = frozenset(
         "frost_nova",
         "ice_barrier",
         "ice_lance",
+        "icy_veins",
         "improved_frostbolt",
         "overpower",
         "reckless_strike",
@@ -246,15 +246,52 @@ def test_the_repositorys_art_is_clean_and_names_content() -> None:
     paths = RepoPaths()
     content, _ = load_and_validate(paths)
     assert approved.problems(paths, content) == []
-    # The player spells of the first icon batch keep their icons (RLM-588, RLM-591, RLM-642). A spell added later
-    # may still show its initials until a script in art/draw/ draws its icon (ADR 0081).
-    assert set(approved.ids(paths, approved.SPELL)) >= FIRST_BATCH_SPELLS
-    # Rend's and Deep Wounds' effects show their spells' icons, as WoW shows a debuff (RLM-601). Rend's spell icon is
-    # drawn (RLM-701) and its effect's follows with the other effect icons (RLM-702).
-    assert {"frozen", "rend", "deep_wounds"} <= set(approved.ids(paths, approved.EFFECT))
-    root = approved.approved_dir(paths)
-    effect_icon = (root / approved.EFFECT / "deep_wounds.png").read_bytes()
-    assert effect_icon == (root / approved.SPELL / "deep_wounds.png").read_bytes()
+    # M1's player spells keep their drawn icons, which fill their slots. A spell added later may still show its
+    # initials until a script in art/draw/ draws its icon (ADR 0081).
+    assert set(approved.ids(paths, approved.SPELL)) >= DRAWN_SPELLS
+    for spell in DRAWN_SPELLS:
+        icon = approved.image(paths, approved.SPELL, spell)
+        assert icon is not None and (icon.width, icon.height) == (22, 22), spell
+    # Every effect players meet has a drawn icon.
+    effects = {entry.model.id for entry in content.effects if not entry.model.id.startswith("test_")}
+    assert set(approved.ids(paths, approved.EFFECT)) >= effects
+
+
+@pytest.mark.parametrize(
+    ("effect", "spell"),
+    [
+        ("battle_shout", "battle_shout"),
+        ("burning", "fireball"),
+        ("deep_wounds", "deep_wounds"),
+        ("ice_barrier", "ice_barrier"),
+        ("icy_veins", "icy_veins"),
+        ("rend", "rend"),
+    ],
+)
+def test_a_spells_effect_shows_that_spells_icon(effect: str, spell: str) -> None:
+    """As WoW shows a debuff (RLM-601). The two have different sizes, 18 and 22, so the check is that of all spell
+    icons, sampled at the effect's size, the spell's own is by far the closest to it."""
+    paths = RepoPaths()
+    shown = approved.image(paths, approved.EFFECT, effect)
+    assert shown is not None and shown.width == 18
+
+    def distance(name: str) -> float:
+        icon = approved.image(paths, approved.SPELL, name)
+        assert icon is not None
+        total = 0
+        for y in range(18):
+            for x in range(18):
+                there = icon.pixels[
+                    int((y + 0.5) * icon.height / 18) * icon.width + int((x + 0.5) * icon.width / 18)
+                ]
+                total += sum(abs(a - b) for a, b in zip(shown.pixels[y * 18 + x][:3], there[:3], strict=True))
+        return total / (18 * 18)
+
+    distances = {name: distance(name) for name in DRAWN_SPELLS}
+    others = min(value for name, value in distances.items() if name != spell)
+    assert distances[spell] < others * 0.75, (
+        f"{effect}: {distances[spell]:.0f}, the next spell's {others:.0f}"
+    )
 
 
 def test_the_school_icons_are_drawn_in_palette_colours_with_their_gap() -> None:
@@ -335,23 +372,10 @@ def test_the_gallery_refuses_a_pick_that_is_no_candidate(tmp_path: Path) -> None
         gallery.collect(tmp_path, load_gpl(REPO_ROOT / DEFAULT_PALETTE), 16)
 
 
-def test_the_repositorys_picks_have_their_textures() -> None:
-    """Each subject of the spell icon batch has a pick, and the texture that pick installed is there at the pick's
-    size. The texture's pixels are not compared with the pick cleaned again: the palette is a living file,
-    so a new ramp may snap an old pick to other colours, and art that is in the game is not cleaned again for it. That
-    the texture is clean is validation's check (``approved.problems``)."""
+def test_the_spell_icon_batch_holds_only_retired_pictures() -> None:
+    """The spells' and effects' candidates went when their icons were drawn (RLM-701, RLM-702). Bleeding split into Rend
+    and Deep Wounds (RLM-601), and the spellbook's two tiles gave way to a drawn book (RLM-700)."""
     batch = REPO_ROOT / "art" / "spell-icons" / "candidates"
-    palette = load_gpl(REPO_ROOT / DEFAULT_PALETTE)
-    info, _ = gallery.collect(batch, palette, 16)
-    targets = {"effect_frozen": "effect/frozen", "rend": "effect/rend"}
-    # Bleeding split into Rend and Deep Wounds, which show their spells' icons (RLM-601), and the spellbook's two tiles
-    # gave way to a drawn book (RLM-700): their picks are no textures.
-    retired = {"effect_bleeding", "book_page", "book_cover"}
-    assert all(subject.pick for subject in info.subjects.values())
-    for name, subject in info.subjects.items():
-        assert (batch / name / f"{subject.pick}.png").is_file(), name
-        if name in retired:
-            continue
-        target = REPO_ROOT / "art" / "textures" / f"{targets.get(name, f'spell/{name}')}.png"
-        width, height, _ = decode_rgba(target.read_bytes())
-        assert (width, height) == (subject.size or 16, subject.size or 16), name
+    info, subjects = gallery.collect(batch, load_gpl(REPO_ROOT / DEFAULT_PALETTE), 16)
+    assert set(info.subjects) == {"effect_bleeding", "book_page", "book_cover"}
+    assert {subject.name for subject in subjects} == set(info.subjects)

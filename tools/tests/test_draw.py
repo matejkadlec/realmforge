@@ -60,19 +60,32 @@ def test_a_scripts_pictures_are_the_committed_ones(name: str) -> None:
     assert draw.outdated(paths, draw.run(paths, draw.find(paths, name))) == []
 
 
-def test_the_arms_icons_fill_their_slots() -> None:
+def test_the_drawn_spell_icons_fill_their_slots() -> None:
     paths = RepoPaths()
-    full = set(full_slot_icons(spell_icons(load_content(paths), paths), paths))
-    assert {
-        "battle_stance",
-        "charge",
-        "execute",
-        "overpower",
-        "rend",
-        "slam",
-        "victory_rush",
-    } <= full
-    assert "fireball" not in full or approved.image(paths, approved.SPELL, "fireball").width == 22
+    drawn = {
+        target.removeprefix("spell/")
+        for name in ("arms_icons", "frost_icons", "spell_icons")
+        for target in draw.run(paths, draw.find(paths, name))
+        if target.startswith("spell/")
+    }
+    assert len(drawn) == 26
+    assert set(full_slot_icons(spell_icons(load_content(paths), paths), paths)) == drawn
+
+
+def test_an_icon_drawn_smaller_keeps_its_places() -> None:
+    """A spell's effect is the spell's icon on 18 pixels: the kit scales the grid of 22 to them (RLM-702)."""
+    from realmforge_tools.art.icon_kit import EDGE, SPELL
+
+    for size in (22, 18):
+        icon = SPELL.ground(draw.ramp("ground red"), 11, 11, size=size)
+        assert icon.shape == (size, size, 4)
+        icon = SPELL.part(icon, lambda c: c.rectangle(0, 0, 11, 11, 1), draw.ramp("icon steel"), None)
+        light = tuple(draw.ramp("icon steel")[-1])
+        assert tuple(icon[size // 2 - 1, size // 2 - 1, :3]) == light
+        assert tuple(icon[size // 2, size // 2, :3]) != light
+        icon = SPELL.dots(icon, (1, 2, 3), (21, 21))
+        assert tuple(icon[size - 1, size - 1]) == (1, 2, 3, 255)
+    assert EDGE == "#0e0808"
 
 
 def test_drawing_writes_only_what_changed(art_repo: RepoPaths) -> None:
